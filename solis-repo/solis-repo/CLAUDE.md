@@ -97,10 +97,12 @@ pedido dele em 18/11/2026.
     "Jarvis" que circulam na internet: se lá tem melhor, o nosso não serve.
   - **Comparar e medir as opções de verdade** (OpenRouter, local, pagas, o que existir) e ficar
     com a melhor, sem se prender às ferramentas de costume. "Funcionou mais ou menos" não fecha.
-  - **Sem prints e aprovação de telinha até a refação do visual.** O visual inteiro vai ser
-    refeito no fim, com tudo funcionando. Até lá, mudança de tela não precisa dos prints nos 3
+  - **Sem prints e aprovação de telinha.** O visual foi refeito inteiro de 27 a 29/11/2026 (o
+    visual novo, aprovado por ele tela por tela; as folhas em `design/visual-novo/`), e depois
+    disso ele decidiu (29/11) seguir sem prints: mudança de tela não precisa dos prints nos 3
     temas × 2 navs nem de aprovação (vale sobre a Regra 2 e o passo 3 do fluxo): segue, testa,
-    commita. As telas aprovadas por referência continuam como estão.
+    commita. O visual novo é a base aprovada: o que for novo segue a moldura dele (`TelaColuna`
+    em `src/components/TelaNova.tsx`, os tokens `layout.visualNovo`).
   - **O progresso fica num painel visual** que ele acompanha (onde estamos, o que falta, por que
     demora): o fonte é `docs/progresso.html`, publicado em
     https://claude.ai/artifact/PSKGzSftMkVLtf3XBE59fc (atualizar publicando com esse `url`). Manter
@@ -108,4 +110,4 @@ pedido dele em 18/11/2026.
 
 ## Lembrete de fluxo para o Matheus (o Claude Code deve reforçar isto)
 
-Se o Matheus pedir para construir várias telas de uma vez, o Claude Code deve lembrá-lo do fluxo (uma tela por vez, validada antes da próxima) antes de executar — não apenas obedecer. Pedido sem referência visual não bloqueia mais: desenha-se com o Claude como base (Regra 1) e os prints vão pra aprovação dele.
+Se o Matheus pedir para construir várias telas de uma vez, o Claude Code deve lembrá-lo do fluxo (uma tela por vez, validada antes da próxima) antes de executar — não apenas obedecer. Pedido sem referência visual não bloqueia mais: desenha-se com o Claude como base (Regra 1), na moldura do visual novo, sem prints pra aprovação (decisão dele, 29/11/2026).
