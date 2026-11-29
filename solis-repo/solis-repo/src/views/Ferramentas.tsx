@@ -15,7 +15,7 @@ import { LinhaArquivos, Registro, useArquivos } from './FerramentaArquivos';
  *  operacional, via Tauri, e "Abrir configurações do sistema" vai abrir o painel
  *  nativo.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a moldura da
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a moldura da
  *  Memória e de Modelos locais, as linhas sem o véu do hover (são linhas de
  *  ajuste, não um alvo inteiro) e o interruptor de 64 x 32, na escala da
  *  referência 14. */

@@ -29,7 +29,7 @@ import {
  *  editar e apagar no hover, a edição no próprio item, apagar com Desfazer, o dia
  *  vazio, e "dia todo" na coluna da hora.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
  *  outras telas (a coluna da conversa), os botões do cabeçalho no botão do "Nova
  *  conversa" (no celular o Novo compromisso fica só com o +, e a fileira desce
  *  pra baixo do título), e o hover de cada linha no formato do cartão da vez

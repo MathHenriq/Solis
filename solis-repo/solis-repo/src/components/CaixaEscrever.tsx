@@ -4,7 +4,7 @@ import { Icone } from './icons';
 
 /** A caixa de escrever do visual novo, a mesma na Conversa vazia e na thread.
  *
- *  PROVISÓRIO — desenho próprio (27/11/2026), a direção "B com o melhor da C"
+ *  APROVADO pelos prints — desenho próprio (27/11/2026), a direção "B com o melhor da C"
  *  que o Matheus escolheu no canvas: a caixa de duas linhas do Claude (o campo
  *  em cima, os controles embaixo, a seta num círculo de accent) e, da C, o botão
  *  grande da voz ao lado. Medidas em layout.visualNovo.composer e .voz.

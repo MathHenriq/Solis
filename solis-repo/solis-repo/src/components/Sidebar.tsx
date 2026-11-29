@@ -5,7 +5,7 @@ import { SimboloDoLogo } from './SimboloDoLogo';
 
 /** A barra lateral do visual novo.
  *
- *  PROVISÓRIO — desenho próprio (27/11/2026), a direção B que o Matheus escolheu
+ *  APROVADO pelos prints — desenho próprio (27/11/2026), a direção B que o Matheus escolheu
  *  no canvas, com o Claude como base: o logo pequeno à esquerda, "Nova conversa"
  *  numa caixa de borda logo embaixo, os itens em linhas de 36 sem indicador (o
  *  ativo só ganha o véu), as conversas recentes, e Configurações e o perfil no

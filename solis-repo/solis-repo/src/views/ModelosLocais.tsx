@@ -7,7 +7,7 @@ import { escolherModelo, listarModelos, modeloEmUso, type Modelo, type Resultado
 /** Modelos locais — o que está instalado, o que ocupa disco, o que está em uso.
  *  Referência: referencias/telas/13-modelos-locais.png.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a moldura da
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a moldura da
  *  Memória aprovada (a coluna da conversa, a linha com o hover arredondado), as
  *  distâncias medidas na 13 (da contagem à lista, e a seção serifada como lá),
  *  o Em uso no tamanho da referência, o Baixar no botão do "Nova conversa" e as

@@ -27,7 +27,7 @@ import {
  *  edição no próprio item, com data e hora; apagar com Desfazer; os grupos
  *  "Atrasadas" e "Sem data", que a referência não tem. Medidas em layout.tarefas.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
  *  outras telas (a coluna da conversa, a linha com o hover arredondado, que aqui
  *  tem a divisória em cima), o "Nova tarefa" no botão do "Nova conversa", a
  *  caixa de marcar com a borda visível (--vn-inativo) e as ações flutuando à

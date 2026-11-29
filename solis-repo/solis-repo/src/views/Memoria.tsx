@@ -19,7 +19,7 @@ import {
  *  Medidas de texto em docs/solis-tokens.json → layout.memoria, tiradas de
  *  referencias/telas/09-memoria.png.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a tela fica na
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a tela fica na
  *  coluna da conversa (--vn-coluna), no centro, como a lista de conversas do
  *  Claude; antes ia da divisória da barra até a borda da janela. O hover da linha
  *  é um bloco arredondado que passa 16 da coluna, a busca tem o fundo e a borda

@@ -30,7 +30,7 @@ import { CartaoVoz } from './CartaoVoz';
  *  também não é mais uma escolha livre — deixar o usuário trocar reintroduziria
  *  o problema de contraste que a derivação resolveu.
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.config): a moldura
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.config): a moldura
  *  das outras telas (a coluna da conversa) e, como nas configurações do Claude,
  *  abas no topo em vez de 16 cartões numa coluna só. Cada cartão vira uma seção
  *  sem caixa, separada da próxima por uma divisória (.cfg-cartao no index.css). */

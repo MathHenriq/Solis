@@ -32,7 +32,7 @@ import {
  *  o aviso de baixo. "Adicionar fonte" abre um menu: arquivo ou página da web (o
  *  campo de endereço é desenho próprio, PROVISÓRIO até o Matheus aprovar).
  *
- *  PROVISÓRIO — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
+ *  APROVADO pelos prints — visual novo (27/11/2026, layout.visualNovo.tela): a moldura das
  *  outras telas (a coluna da conversa, a busca da Memória), a grade em 2 colunas
  *  (na coluna de 720 o cartão fica do tamanho do da referência, que tinha 3 numa
  *  tela inteira), os cartões e os menus com a borda e o fundo da caixa de
