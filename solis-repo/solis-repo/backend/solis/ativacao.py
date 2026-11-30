@@ -118,6 +118,21 @@ PREVIA = 2.0  # segundos do começo do trecho que vão pro Whisper procurar a pa
 RASCUNHO_SILENCIO = 0.35
 FIM_CEDO = 0.6
 FIM_CEDO_PONTOS = ('?',)
+# A frase completa também encerra cedo: o rascunho que acaba em ponto, e não
+# numa palavra que pede continuação ("me lembra de." é a pausa no meio, não o
+# fim). Medido em 30/11/2026 na gravação do teste da escuta do Matheus, no ritmo
+# real (design/medir-escuta-ritmo.py): do fim da fala ao texto, mediana 0,94 s
+# hoje, 0,90 com isto, 0,81 com o rascunho em 0,25 s e 0,87 com os dois; os
+# mesmos 11 de 12 entendidos, 0 falsos. A diferença cabe na variação da Groq:
+# quem segura é a transcrição (~0,55 s depois do rascunho), não o silêncio.
+# Fica desligado; vale ligar quando a transcrição for em tempo real.
+FIM_CEDO_COMPLETO = False
+CONTINUA = frozenset('''
+    de do da dos das pra pro pras pros para com e ou que o a os as um uma uns umas no na nos nas em
+    num numa ao aos à às porque mas se quando como sobre até entre por pelo pela pelos pelas meu
+    minha meus minhas seu sua seus suas teu tua nosso nossa esse essa esses essas este esta estes
+    estas aquele aquela daqui dali lá cá tipo
+'''.split())
 # O Whisper errou mais com o trecho cortado em RASCUNHO_SILENCIO do que com os
 # FIM_SILENCIO de silêncio no fim (o teste da escuta, 16/11/2026: "sexta" virou
 # "cesta"). Com isto, o silêncio do fim é completado (repetindo o ruído do
@@ -293,6 +308,22 @@ def mais_perto(texto: str, minimo: float = 0.6) -> str:
         if n > nota:
             melhor, nota = original, n
     return melhor if nota >= minimo else ''
+
+
+def fim_cedo(rascunho: str | None) -> bool:
+    """O rascunho já é o pedido inteiro? A pergunta (FIM_CEDO_PONTOS) sempre;
+    com FIM_CEDO_COMPLETO, também a frase que acaba em ponto ou exclamação,
+    desde que a última palavra não peça continuação (CONTINUA) e não acabe em
+    reticências."""
+    if rascunho is None:
+        return False
+    t = rascunho.rstrip()
+    if t.endswith(FIM_CEDO_PONTOS):
+        return True
+    if not FIM_CEDO_COMPLETO or not t.endswith(('.', '!')) or t.endswith(('...', '…')):
+        return False
+    palavras = re.findall(r'\w+', t.lower())
+    return bool(palavras) and palavras[-1] not in CONTINUA
 
 
 def tem_fala(texto: str | None) -> bool:
@@ -511,7 +542,7 @@ class Escuta:
         else:
             self.silencio += dur
         total = len(self.comando) / TAXA
-        cedo = (self.rascunho is not None and self.rascunho.rstrip().endswith(FIM_CEDO_PONTOS)
+        cedo = (fim_cedo(self.rascunho)
                 and self.silencio >= FIM_CEDO)
         acabou = ((self.fala >= FALA_MINIMA and (self.silencio >= self.fim_silencio or cedo))
                   or total >= COMANDO_MAX + self.espera_extra)

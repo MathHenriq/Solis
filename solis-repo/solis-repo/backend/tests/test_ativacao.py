@@ -701,3 +701,22 @@ def test_com_o_microfone_do_windows_a_escuta_ouve_pelo_servidor_e_nao_cede(monke
         _time.sleep(0.02)
     assert fechou == [True]
     microfone.vigia.outros = []
+
+
+def test_fim_cedo_pela_pergunta_e_pela_frase_completa(monkeypatch):
+    """O rascunho que já é o pedido inteiro encerra cedo (FIM_CEDO): a pergunta
+    sempre; a frase completa, com FIM_CEDO_COMPLETO — mas não a que para numa
+    palavra que pede continuação, nem a que acaba em reticências."""
+    monkeypatch.setattr(ativacao, 'FIM_CEDO_COMPLETO', False)
+    assert ativacao.fim_cedo('Que horas são?')
+    assert not ativacao.fim_cedo('Desliga a música.')
+    assert not ativacao.fim_cedo(None)
+    monkeypatch.setattr(ativacao, 'FIM_CEDO_COMPLETO', True)
+    assert ativacao.fim_cedo('Desliga a música.')
+    assert ativacao.fim_cedo('Abre a minha agenda de sexta.')
+    assert ativacao.fim_cedo('Anota que gastei 30 reais no almoço!')
+    assert not ativacao.fim_cedo('Me lembra de.')
+    assert not ativacao.fim_cedo('Coloca uma música do.')
+    assert not ativacao.fim_cedo('Anota que gastei com a...')
+    assert not ativacao.fim_cedo('Liga a luz da sala e')
+    assert not ativacao.fim_cedo('')
