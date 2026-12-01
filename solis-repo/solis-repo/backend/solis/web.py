@@ -14,10 +14,12 @@ conversas) e levaria pra fora. O texto vai cercado e sem as ordens escondidas
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import ipaddress
 import os
 import re
 import socket
+import weakref
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
 import httpx
@@ -96,14 +98,51 @@ def _resultados(html: bytes) -> list[tuple[str, str, str]]:
     return saida[:RESULTADOS_MAX]
 
 
+# A busca numa conexão que fica aberta (01/12/2026, medido em 6 buscas): abrir a
+# conexão com o DuckDuckGo (o aperto de mão do HTTPS) custava até 0,3 s de cada
+# busca (0,64 a 0,91 s com a conexão nova, 0,51 a 0,70 s com ela aberta). Pela
+# voz, ela abre (aquecer) no instante em que o pedido vai pro Gemini, enquanto ele
+# decide buscar. Uma por laço de eventos: a conexão do httpx é presa ao laço.
+_conexoes: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def _conexao() -> httpx.AsyncClient:
+    laco = asyncio.get_running_loop()
+    c = _conexoes.get(laco)
+    if c is None or c.is_closed:
+        c = httpx.AsyncClient(timeout=conhecimento.TIMEOUT_PAGINA, follow_redirects=True,
+                              headers={'User-Agent': conhecimento.NAVEGADOR},
+                              limits=httpx.Limits(keepalive_expiry=60))
+        _conexoes[laco] = c
+    return c
+
+
+async def aquecer() -> None:
+    """Abre a conexão com a busca antes de ela ser pedida (não manda nada do pedido)."""
+    with contextlib.suppress(httpx.HTTPError):
+        await _conexao().head(BUSCA.split('?')[0])
+
+
+async def _baixar_busca(endereco: str, transporte) -> tuple[str, bytes]:
+    if transporte is not None:  # os testes (o site simulado)
+        try:
+            final, _, corpo = await conhecimento.baixar(endereco, transporte)
+        except conhecimento.NaoLeu as e:
+            raise NaoLeu(str(e)) from e
+        return final, corpo
+    try:
+        r = await _conexao().get(endereco)
+    except httpx.HTTPError as e:
+        raise NaoLeu('não consegui abrir a busca (sem internet, ou o site está fora)') from e
+    if r.status_code >= 400:
+        raise NaoLeu(f'a busca respondeu {r.status_code}')
+    return str(r.url), r.content
+
+
 async def buscar(termos: str, transporte=None, voz: bool = False) -> tuple[str, str, str]:
     """(endereço, título, texto) da busca: a lista dos resultados, pro modelo ler o que serve.
     `voz`: menos resultados, e o que as melhores páginas dizem já junto (_ja_lidas)."""
-    endereco = BUSCA + quote_plus(termos)
-    try:
-        final, _, corpo = await conhecimento.baixar(endereco, transporte)
-    except conhecimento.NaoLeu as e:
-        raise NaoLeu(str(e)) from e
+    final, corpo = await _baixar_busca(BUSCA + quote_plus(termos), transporte)
     resultados = await asyncio.to_thread(_resultados, corpo)
     if not resultados:
         raise NaoLeu('a busca não trouxe resultados (tente outras palavras, ou leia direto um site)')
@@ -170,13 +209,71 @@ def trecho_do_assunto(texto: str, termos: str, limite: int = TRECHO_MAX) -> str:
     return '\n'.join(linhas[i] for i in sorted(escolhidas))
 
 
+# As páginas lidas junto da busca saem por um extrator leve (01/12/2026, medido em
+# 21 páginas de 8 buscas de voz): baixar levava 0,1 a 0,6 s, mas a trafilatura
+# levava até 2,1 s nas páginas grandes (g1, Kabum, Apple), 8,5 s numa (o
+# AdoroCinema), 20,7 s somadas — e o prazo acabava sem nenhuma página. Tirando
+# só scripts, menus e rodapés com o lxml, 0,97 s somadas, e o trecho do assunto
+# sai igual ou melhor (as manchetes da CNN e a lista do Cinemark, que a
+# trafilatura perdia). A leitura inteira (o WebFetch de uma página, o
+# Conhecimento) segue pela trafilatura.
+_FORA = ('script', 'style', 'noscript', 'svg', 'nav', 'footer', 'aside', 'iframe', 'button', 'select', 'template')
+_BLOCOS = ('p', 'div', 'li', 'td', 'th', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'article', 'section', 'main',
+           'header', 'br', 'dd', 'dt', 'blockquote', 'pre', 'table', 'ul', 'ol')
+PRINCIPAL_MIN = 600  # caracteres no <main> pra ficar só com ele
+
+
+def _decodificar(corpo: bytes, tipo: str) -> str:
+    """O texto no charset da página (o do cabeçalho, o do <meta>, ou UTF-8)."""
+    m = re.search(r'charset=["\']?([\w-]+)', tipo or '', re.I)
+    charset = m.group(1) if m else None
+    if not charset:
+        m = re.search(rb'<meta[^>]+charset=["\']?([\w-]+)', corpo[:4096], re.I)
+        charset = m.group(1).decode('ascii', 'ignore') if m else 'utf-8'
+    try:
+        return corpo.decode(charset, errors='replace')
+    except LookupError:
+        return corpo.decode('utf-8', errors='replace')
+
+
+def _linhas(elemento) -> str:
+    return '\n'.join(' '.join(l.split()) for l in elemento.text_content().splitlines() if l.strip())
+
+
+def texto_leve(corpo: bytes, tipo: str) -> tuple[str | None, str]:
+    """(título, texto) da página sem scripts, menus e rodapés, um bloco por linha."""
+    import lxml.html
+    from lxml import etree
+    html = _decodificar(corpo, tipo)
+    if 'html' not in (tipo or '') and '<html' not in html[:4000].lower():
+        return None, '\n'.join(l.strip() for l in html.splitlines() if l.strip())  # texto puro
+    # O lxml recusa texto com a declaração do XML ("encoding=...") na frente.
+    html = re.sub(r'^\s*<\?xml[^>]*\?>', '', html)
+    try:
+        raiz = lxml.html.fromstring(html)
+    except (etree.ParserError, ValueError):
+        return None, ''
+    titulo = raiz.findtext('.//title')
+    titulo = ' '.join(titulo.split()) if titulo else None
+    # O formulário fica: a página do ASP.NET (a da Caixa) vem inteira dentro de um <form>.
+    etree.strip_elements(raiz, *_FORA, with_tail=False)
+    for el in raiz.iter(*_BLOCOS):
+        el.tail = '\n' + (el.tail or '')
+    principal = raiz.find('.//main')
+    if principal is not None:
+        texto = _linhas(principal)
+        if len(texto) >= PRINCIPAL_MIN:
+            return titulo, (titulo + '\n' + texto) if titulo else texto
+    return titulo, _linhas(raiz)
+
+
 def _guardar_leitura(url: str, transporte) -> asyncio.Task:
     agora = asyncio.get_running_loop().time()
     for u, (quando, _) in list(_guardadas.items()):
         if agora - quando > GUARDADA_S:
             _guardadas.pop(u, None)
     if url not in _guardadas:
-        tarefa = asyncio.create_task(_ler_de_verdade(url, transporte))
+        tarefa = asyncio.create_task(_ler_de_verdade(url, transporte, leve=True))
         # A que ninguém pediu e falhou não vira "exception was never retrieved" no log.
         tarefa.add_done_callback(lambda t: t.cancelled() or t.exception())
         _guardadas[url] = (agora, tarefa)
@@ -216,7 +313,8 @@ async def ler(url: str, transporte=None, voz: bool = False) -> tuple[str, str, s
     return await _ler_de_verdade(url, transporte)
 
 
-async def _ler_de_verdade(url: str, transporte=None) -> tuple[str, str, str]:
+async def _ler_de_verdade(url: str, transporte=None, leve: bool = False) -> tuple[str, str, str]:
+    """`leve`: a página lida junto da busca, pelo extrator leve (texto_leve)."""
     try:
         endereco = conhecimento._endereco(url)
     except conhecimento.NaoLeu as e:
@@ -231,13 +329,17 @@ async def _ler_de_verdade(url: str, transporte=None) -> tuple[str, str, str]:
         raise NaoLeu(str(e)) from e
     if final != endereco and not await asyncio.to_thread(_publico, urlsplit(final).hostname or ''):
         raise NaoLeu('a página mandou pra um endereço do computador ou da rede de casa: não li')
-    try:
-        nome, lido = await asyncio.to_thread(conhecimento.preparar_pagina, final, tipo, corpo)
-    except conhecimento.NaoLeu as e:
-        if not LEITOR_LIGADO:
-            raise NaoLeu(str(e)) from e
-        nome, lido = final, {'trechos': []}
-    texto = '\n\n'.join(t for _, t in lido['trechos'])
+    if leve and ('html' in tipo or 'text/plain' in tipo):
+        nome, texto = await asyncio.to_thread(texto_leve, corpo, tipo)
+        nome = nome or final
+    else:
+        try:
+            nome, lido = await asyncio.to_thread(conhecimento.preparar_pagina, final, tipo, corpo)
+        except conhecimento.NaoLeu as e:
+            if not LEITOR_LIGADO:
+                raise NaoLeu(str(e)) from e
+            nome, lido = final, {'trechos': []}
+        texto = '\n\n'.join(t for _, t in lido['trechos'])
     if len(texto) < POUCO_TEXTO and LEITOR_LIGADO:
         renderizado = await _renderizado(final, transporte)
         if renderizado and len(renderizado) > len(texto):

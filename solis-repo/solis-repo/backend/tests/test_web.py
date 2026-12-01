@@ -275,3 +275,63 @@ def test_pagina_com_script_enorme_le_o_mesmo_texto_e_rapido():
     assert time.perf_counter() - t0 < 3
     texto = '\n'.join(t for _, t in lido['trechos'])
     assert nome == 'Carros elétricos no Brasil' and 'cresceram 80% em 2025' in texto and 'produto' not in texto
+
+
+# --- pela voz, as páginas lidas junto saem pelo extrator leve (01/12/2026) ---
+
+def test_o_extrator_leve_tira_scripts_menus_e_rodapes_e_fica_com_o_texto():
+    titulo, texto = web.texto_leve(PAGINA.replace('<body>', '<body><script>var x = "segredo";</script>').encode(),
+                                   'text/html')
+    assert titulo == 'Carros elétricos no Brasil'
+    assert 'cresceram 80% em 2025' in texto and 'Menu Início' not in texto and 'Rodapé' not in texto
+    assert 'segredo' not in texto
+    # Um bloco por linha: o trecho do assunto separa as frases de cada parágrafo.
+    assert '\nAs vendas de carros elétricos cresceram' in texto
+
+
+def test_o_extrator_leve_fica_com_o_formulario_e_respeita_o_charset():
+    """A página do ASP.NET (a da Caixa, 01/12/2026) vem inteira dentro de um <form>:
+    tirado o formulário, sobrava só "Mega-Sena"."""
+    caixa = ('<html><head><meta charset="iso-8859-1"><title>Mega-Sena</title></head><body><form id="aspnetForm">'
+             '<p>Concurso 3092: dezenas 04 19 22 23 28 37. Prêmio estimado: R$ 79 milhões.</p></form></body></html>')
+    titulo, texto = web.texto_leve(caixa.encode('latin-1'), 'text/html')
+    assert 'dezenas 04 19 22 23 28 37' in texto and 'Prêmio estimado' in texto
+    # O charset do cabeçalho vale sobre o UTF-8.
+    _, texto = web.texto_leve('<html><body><p>Preço de hoje</p></body></html>'.encode('latin-1'),
+                              'text/html; charset=ISO-8859-1')
+    assert 'Preço de hoje' in texto
+
+
+def test_o_extrator_leve_fica_com_o_main_quando_ele_tem_o_conteudo():
+    corpo = '<p>' + 'O conteúdo da página. ' * 40 + '</p>'
+    pagina = (f'<html><head><title>Notícia</title></head><body><div>Cadastre-se Promoções Ofertas</div>'
+              f'<main>{corpo}</main></body></html>')
+    titulo, texto = web.texto_leve(pagina.encode(), 'text/html')
+    assert texto.startswith('Notícia\nO conteúdo da página.') and 'Cadastre-se' not in texto
+    # O <main> curto (só um pedaço) não basta: vai a página inteira.
+    _, texto = web.texto_leve(pagina.replace(corpo, '<p>Curto.</p>').encode(), 'text/html')
+    assert 'Cadastre-se' in texto and 'Curto.' in texto
+
+
+def test_pela_voz_as_paginas_lidas_junto_nao_passam_pela_trafilatura(monkeypatch):
+    """Medido em 21 páginas: a trafilatura levava até 8,5 s numa página, e o
+    prazo acabava sem nenhuma; o extrator leve, 0,97 s somadas."""
+    from solis import conhecimento
+
+    def lenta(*_):
+        raise AssertionError('a leitura junto da busca não passa pela trafilatura')
+    monkeypatch.setattr(conhecimento, 'preparar_pagina', lenta)
+    monkeypatch.setattr(web, '_publico', lambda host: True)
+    monkeypatch.setattr(web, 'PRAZO_JUNTO', 0.8)
+    _, _, texto = asyncio.run(web.buscar('preço PlayStation 5 Brasil', _sites_da_ps5([]), voz=True))
+    assert '[3] PS5 no Comparador\n' in texto and 'R$ 3.599,00' in texto
+
+
+def test_a_busca_usa_a_mesma_conexao_no_mesmo_laco():
+    """Medido: abrir a conexão com o DuckDuckGo custava até 0,3 s de cada busca."""
+    async def duas():
+        return web._conexao(), web._conexao()
+    a, b = asyncio.run(duas())
+    assert a is b
+    # Outro laço de eventos, outra conexão (a do httpx é presa ao laço).
+    assert asyncio.run(duas())[0] is not a
