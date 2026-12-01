@@ -2558,23 +2558,37 @@ async def escuta(ws: WebSocket):
     pausada = cedida = False
     pausou_em = 0.0
     # O pedido ao vivo (pedido_ao_vivo.py): a conversa aberta na tela e se a
-    # resposta é falada (a tela manda); a sessão do Gemini, aberta no "Solis"
-    # (conecta enquanto ele fala o pedido); e a resposta, em segundo plano.
+    # resposta é falada (a tela manda); a sessão do Gemini, já aberta e quente
+    # enquanto a escuta está ligada (pedido_ao_vivo.QUENTE_S: trocada depois de
+    # cada uso e antes de envelhecer); e a resposta, em segundo plano.
     ao_vivo = {'conversa': None, 'falar': False}
     sessao_viva = None
     tarefa_viva: asyncio.Task | None = None
 
     def preparar_ao_vivo() -> None:
+        """Deixa uma sessão quente pronta (a que está aberta, se ainda serve)."""
         nonlocal sessao_viva
         from . import pedido_ao_vivo
         if not ao_vivo['falar'] or not pedido_ao_vivo.disponivel():
+            largar_ao_vivo()
             return
-        largar_ao_vivo()
         # Na voz de quem está falando na conversa (personalidades.py): se o
         # pedido chamar outra, a sessão é aberta de novo com a voz dela.
         atual = personalidades.da_conversa(ao_vivo['conversa'])
+        if pedido_ao_vivo.quente(sessao_viva, ao_vivo['conversa'], atual):
+            return
+        largar_ao_vivo()
         sessao_viva = pedido_ao_vivo.Sessao(ao_vivo['conversa'], personalidades.voz_gemini(atual), quem=atual)
         sessao_viva.abrir()
+
+    async def manter_quente() -> None:
+        """Troca a sessão parada antes de o Google encerrá-la."""
+        while True:
+            await asyncio.sleep(60)
+            try:
+                preparar_ao_vivo()
+            except Exception:  # noqa: BLE001 — a sessão quente nunca derruba a escuta
+                log.exception('pedido ao vivo: a sessão quente não abriu')
 
     def largar_ao_vivo() -> None:
         nonlocal sessao_viva
@@ -2596,13 +2610,16 @@ async def escuta(ws: WebSocket):
                    else 'texto' if not ao_vivo['falar'] else 'texto_sem_gemini' if not pedido_ao_vivo.disponivel()
                    else None)
         if caminho is not None:
-            largar_ao_vivo()
+            # A sessão quente fica pro próximo pedido; sem a resposta falada ou
+            # sem o Gemini, não serve.
+            if caminho in ('texto', 'texto_sem_gemini'):
+                largar_ao_vivo()
             registro_voz.anotar('pedido', caminho=caminho, texto_s=texto_s)
             return False
         atual = personalidades.da_conversa(ao_vivo['conversa'])
         agora = personalidades.quem(texto, atual)
         sessao = sessao_viva
-        if sessao is None or sessao.quem != agora:
+        if not pedido_ao_vivo.quente(sessao, ao_vivo['conversa'], agora):
             # Outra personalidade: a voz é da sessão, então abre outra (medido: ~0,3 s).
             if sessao is not None:
                 asyncio.ensure_future(sessao.fechar())
@@ -2661,6 +2678,9 @@ async def escuta(ws: WebSocket):
             if not enviou:
                 pausada = False
             await sessao.fechar()
+            # A próxima já começa a abrir: o próximo "Solis" não espera a conexão.
+            with contextlib.suppress(Exception):
+                preparar_ao_vivo()
     log.info('escuta: conectada')
     # A palavra treinada em modo sombra (21/11/2026): ouve junto com o Whisper e
     # só anota no log quando acordaria — e, a cada ativação do Whisper, se ela
@@ -2702,6 +2722,7 @@ async def escuta(ws: WebSocket):
                 cedida = False
                 await ws.send_json({'tipo': 'retomar'})
     t_ws = t_audio = None
+    quente = None
     try:
         # Quem está no microfone agora, antes da tela abrir o dela.
         await microfone.vigia.primeira_leitura()
@@ -2709,6 +2730,7 @@ async def escuta(ws: WebSocket):
             cedida = True
             await ws.send_json({'tipo': 'ceder', 'por': microfone.vigia.outros})
         vigiando = asyncio.create_task(vigiar())
+        quente = asyncio.create_task(manter_quente())
         # A tela só abre o microfone depois disto: escuta que não funciona (falta o
         # modelo, por exemplo) não pode deixar o microfone do PC aberto à toa.
         # Com o microfone nativo, a tela não abre o dela ("microfone": "servidor").
@@ -2733,9 +2755,11 @@ async def escuta(ws: WebSocket):
                 except ValueError:
                     continue
                 if 'conversa' in pedido or 'falar' in pedido:
-                    # A conversa aberta na tela e se a resposta é falada: o pedido ao vivo.
+                    # A conversa aberta na tela e se a resposta é falada: o pedido ao
+                    # vivo. A sessão quente já abre (ou troca, se a conversa mudou).
                     ao_vivo['conversa'] = pedido.get('conversa', ao_vivo['conversa'])
                     ao_vivo['falar'] = bool(pedido.get('falar', ao_vivo['falar']))
+                    preparar_ao_vivo()
                     if 'pausa' not in pedido:
                         continue
                 agora_pausada = bool(pedido.get('pausa'))
@@ -2846,6 +2870,8 @@ async def escuta(ws: WebSocket):
     finally:
         if vigiando is not None:
             vigiando.cancel()
+        if quente is not None:
+            quente.cancel()
         for t in (t_ws, t_audio):
             if t is not None:
                 t.cancel()

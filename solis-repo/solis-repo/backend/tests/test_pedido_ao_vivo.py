@@ -76,9 +76,11 @@ def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkey
         assert ws.receive_json() == {'tipo': 'ao_vivo_fim', 'conversa': conversa,
                                      'pedido': 'qual é a cotação do dólar', 'disse': 'O dólar está R$ 5,95.',
                                      'quem': 'solis'}
-    [g] = GeminiFalso.criadas
-    # A sessão abriu já no "Solis" (conecta enquanto ele fala), e fechou no fim.
+    g, proxima = GeminiFalso.criadas
+    # A sessão já estava aberta (a quente, desde que a tela ligou a resposta
+    # falada): o pedido não espera a conexão. Usada, fechou, e a próxima já abriu.
     assert g.abriu and g.fechada and g.conversa == conversa and g.texto == 'qual é a cotação do dólar'
+    assert proxima.abriu and proxima.texto is None and proxima.conversa == conversa
     assert [(m['papel'], m['texto']) for m in banco.mensagens(conversa)] == [
         ('pessoa', 'qual é a cotação do dólar'), ('solis', 'O dólar está R$ 5,95.')]
 
@@ -217,3 +219,42 @@ def test_o_motivo_da_falha_nao_leva_a_mensagem_do_gemini():
     assert registro_voz.motivo_da_falha('ClientError: 429 RESOURCE_EXHAUSTED quota') == 'limite'
     assert registro_voz.motivo_da_falha('não começou a responder a tempo') == 'demorou'
     assert registro_voz.motivo_da_falha('não abriu (ConnectionError: ...)') == 'nao_abriu'
+
+
+def test_a_sessao_quente_abre_antes_do_solis_e_fica_pro_pedido_rapido(monkeypatch):
+    """A sessão quente abre quando a tela liga a resposta falada, antes de
+    qualquer "Solis"; o pedido que sai em código (a hora, rapidas.py) não a
+    gasta: ela fica pro próximo."""
+    _escuta(monkeypatch, texto='que horas são')
+    with TestClient(main.app).websocket_connect('/escuta') as ws:
+        ws.receive_json()
+        ws.send_text(json.dumps({'conversa': None, 'falar': True}))
+        _chamar(ws)
+        assert ws.receive_json()['tipo'] == 'texto'
+        [g] = GeminiFalso.criadas
+        assert g.abriu and not g.fechada and g.texto is None
+    assert g.fechada  # a escuta fechou: a quente fecha junto
+
+
+def test_quente_serve_so_pra_mesma_conversa_e_voz_e_antes_de_envelhecer(monkeypatch):
+    s = pedido_ao_vivo.Sessao.__new__(pedido_ao_vivo.Sessao)
+    s.conversa, s.quem, s.entrou, s._abrindo = 7, 'solis', False, None
+    s.aberta_em = pedido_ao_vivo.time.monotonic()
+    assert pedido_ao_vivo.quente(s, 7, 'solis')
+    assert not pedido_ao_vivo.quente(s, 8, 'solis')     # outra conversa na tela
+    assert not pedido_ao_vivo.quente(s, 7, 'ed')        # outra voz
+    assert not pedido_ao_vivo.quente(None, 7, 'solis')
+    s.aberta_em -= pedido_ao_vivo.QUENTE_S + 1           # o Google encerra a parada
+    assert not pedido_ao_vivo.quente(s, 7, 'solis')
+
+
+def test_o_pedido_leva_a_hora_e_a_cotacao_de_agora(monkeypatch):
+    monkeypatch.setattr(pedido_ao_vivo, '_cotacao', ('Dólar: R$ 5,58 (compra)', pedido_ao_vivo.time.monotonic()))
+    ctx = pedido_ao_vivo.contexto(None)
+    assert ctx.startswith('Agora: ') and 'Dólar: R$ 5,58' in ctx and 'sem chamar a ferramenta' in ctx
+    # Velha demais, não vai: ele chama a ferramenta como antes.
+    monkeypatch.setattr(pedido_ao_vivo, '_cotacao',
+                        ('Dólar: R$ 5,58 (compra)', pedido_ao_vivo.time.monotonic() - pedido_ao_vivo.COTACAO_VALE_S - 1))
+    assert 'Dólar' not in pedido_ao_vivo.contexto(None)
+    # A abertura não leva a hora (envelheceria): vai no pedido.
+    assert 'Agora:' not in pedido_ao_vivo.base()

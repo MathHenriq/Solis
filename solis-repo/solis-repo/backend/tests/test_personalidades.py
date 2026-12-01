@@ -262,9 +262,12 @@ def test_ao_vivo_a_sessao_abre_na_voz_de_quem_responde(monkeypatch):
         ws.receive_json()
         ws.receive_bytes()
         assert ws.receive_json()['quem'] == 'ed'
-    # A do "Solis" abriu na voz do Solis; o pedido chamou o Ed, e abriu outra na voz dele.
-    assert [(g.voz, g.quem) for g in GeminiFalso.criadas] == [('Aoede', 'solis'), ('Fenrir', 'ed')]
+    # A quente estava na voz do Solis; o pedido chamou o Ed, e abriu outra na voz
+    # dele (que se apresenta). Depois, a quente seguinte já é a do Ed: a conversa
+    # agora é dele.
+    assert [(g.voz, g.quem) for g in GeminiFalso.criadas] == [('Aoede', 'solis'), ('Fenrir', 'ed'), ('Fenrir', 'ed')]
     assert GeminiFalso.criadas[0].fechada and GeminiFalso.criadas[1].entrou
+    assert not GeminiFalso.criadas[2].entrou
     assert banco.personalidade_da_conversa(conversa) == 'ed'
     assert banco.mensagens(conversa)[-1]['personalidade'] == 'ed'
 

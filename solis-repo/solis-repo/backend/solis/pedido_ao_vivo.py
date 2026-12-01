@@ -44,6 +44,27 @@ PRIMEIRO_MAX_S = 6.0
 TUDO_MAX_S = 45.0
 HISTORICO = 8
 
+# A sessão quente (01/12/2026). Medido (design/medir-pedido-ao-vivo.py): abrir a
+# sessão leva ~0,5 s (a conexão; montar as ferramentas, 0,01 s), e no primeiro
+# pedido depois de ligar, 2,2 a 3,0 s (a biblioteca do Google carregando). No
+# "Solis, ..." dito de uma vez, a abertura começava no fim da frase e entrava
+# inteira na espera. Agora uma sessão fica aberta enquanto a escuta está ligada
+# (main.escuta), e é trocada depois de cada uso e antes de QUENTE_S: o Google
+# encerra a sessão parada por volta dos 10 min. A hora e a conversa vão no
+# pedido (contexto), não na abertura, pra não envelhecer. PROVISÓRIO: medir se
+# as aberturas seguidas pesam na cota grátis do Gemini.
+QUENTE_S = 8 * 60
+
+# Os dados de agora: o que se pergunta todo dia e fica velho rápido, buscado em
+# segundo plano e entregue junto com o pedido — o Gemini responde sem chamar a
+# ferramenta. Medido: com a ferramenta, só o vai e volta (decidir chamar e voltar
+# a falar) custava ~1,4 s, contra ~0,8 s sem ferramenta. A cotação (AwesomeAPI,
+# ~0,2 s) é buscada de novo a cada COTACAO_S, e só vale até COTACAO_VALE_S.
+COTACAO_S = 5 * 60
+COTACAO_VALE_S = 15 * 60
+_cotacao: tuple[str, float] | None = None
+_tarefas: set = set()
+
 SISTEMA = (
     'Você é o Solis, o assistente pessoal do Matheus. Ele te chamou pela voz ("Solis, ...") e a sua resposta '
     'vai ser FALADA. Fale em português do Brasil como um assistente competente respondendo em voz alta: direto '
@@ -84,19 +105,70 @@ def ferramentas(c: corpo.Corpo, specs: list[dict]) -> list[dict]:
     return livres
 
 
-def sistema(conversa: int | None, quem: str = 'solis', entrou: bool = False) -> str:
-    """Quem ele é (e a personalidade que responde, personalidades.py), a hora, o
-    que o Solis sabe do Matheus e o fim da conversa (só o que não é privado)."""
+def base(quem: str = 'solis', entrou: bool = False) -> str:
+    """O que vai na abertura da sessão e não envelhece em minutos: quem ele é (e
+    a personalidade que responde, personalidades.py) e o que o Solis sabe do
+    Matheus (só o que não é privado)."""
     from . import personalidades
     memorias = [m for m in banco.memorias() if not m.get('privada')]
-    partes = [SISTEMA + personalidades.nota(personalidades.de(quem), entrou),
-              'Agora: ' + time.strftime('%A, %d/%m/%Y, %H:%M') + '.', ollama.contexto(memorias)]
+    # Sem a linha da hora do bloco das memórias: a hora vai no pedido (contexto).
+    sabe = re.sub(r'^Agora: [^\n]*\n*', '', ollama.contexto(memorias))
+    partes = [SISTEMA + personalidades.nota(personalidades.de(quem), entrou), sabe]
+    return '\n\n'.join(p for p in partes if p)
+
+
+def contexto(conversa: int | None) -> str:
+    """O que vai junto com cada pedido: a hora, os dados de agora e o fim da
+    conversa (só o que não é privado)."""
+    from . import personalidades
+    agora = time.localtime()
+    partes = [f'Agora: {ollama.DIAS[agora.tm_wday]}, ' + time.strftime('%d/%m/%Y, %H:%M', agora) + '.']
+    if _cotacao is not None and time.monotonic() - _cotacao[1] < COTACAO_VALE_S:
+        partes.append('Cotação de agora, direto da fonte (exata: responda com ela, sem chamar a ferramenta, '
+                      'a não ser que ele pergunte de outra moeda):\n' + _cotacao[0])
     if conversa is not None:
         msgs = [m for m in banco.mensagens(conversa) if not m.get('privada')][-HISTORICO:]
         if msgs:
             partes.append('A conversa até agora:\n' + '\n'.join(
                 f'{personalidades.quem_disse(m)}: {m["texto"]}' for m in msgs))
-    return '\n\n'.join(p for p in partes if p)
+    return '\n\n'.join(partes)
+
+
+def sistema(conversa: int | None, quem: str = 'solis', entrou: bool = False) -> str:
+    """Tudo junto (a base e o contexto), como era antes da sessão quente."""
+    return base(quem, entrou) + '\n\n' + contexto(conversa)
+
+
+def atualizar_dados() -> None:
+    """Busca em segundo plano o que ficou velho (a cotação), sem esperar."""
+    if _cotacao is not None and time.monotonic() - _cotacao[1] < COTACAO_S:
+        return
+
+    async def buscar() -> None:
+        global _cotacao
+        from . import dados_ao_vivo
+        try:
+            _cotacao = (await dados_ao_vivo.cotacao('dolar, euro'), time.monotonic())
+        except Exception as e:  # noqa: BLE001 — sem a cotação, ele chama a ferramenta como antes
+            log.info('pedido ao vivo: a cotação de agora não veio (%s)', e)
+
+    tarefa = asyncio.ensure_future(buscar())
+    _tarefas.add(tarefa)
+    tarefa.add_done_callback(_tarefas.discard)
+
+
+def quente(sessao, conversa: int | None, quem: str) -> bool:
+    """A sessão aberta serve pra este pedido: a mesma conversa e a mesma voz,
+    sem a apresentação de uma personalidade, abriu sem erro e não passou de
+    QUENTE_S."""
+    if sessao is None or getattr(sessao, 'quem', None) != quem or getattr(sessao, 'conversa', None) != conversa:
+        return False
+    if getattr(sessao, 'entrou', False):
+        return False
+    abrindo = getattr(sessao, '_abrindo', None)
+    if abrindo is not None and abrindo.done() and (abrindo.cancelled() or abrindo.exception() is not None):
+        return False
+    return time.monotonic() - getattr(sessao, 'aberta_em', time.monotonic()) < QUENTE_S
 
 
 def _cliente():
@@ -129,6 +201,7 @@ class Sessao:
         self._pilha = contextlib.AsyncExitStack()
         self._sessao = None
         self._abrindo: asyncio.Task | None = None
+        self.aberta_em = time.monotonic()
 
     def abrir(self) -> asyncio.Task:
         if self._abrindo is None:
@@ -137,13 +210,14 @@ class Sessao:
 
     async def _abrir(self) -> None:
         from google.genai import types
+        atualizar_dados()
         specs = ferramentas(self.corpo, await self.corpo.especificacoes())
         cfg = types.LiveConnectConfig(
             response_modalities=['AUDIO'],
             output_audio_transcription=types.AudioTranscriptionConfig(),
             speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
                 prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=self.voz))),
-            system_instruction=sistema(self.conversa, self.quem, self.entrou),
+            system_instruction=base(self.quem, self.entrou),
             tools=[types.Tool(function_declarations=[types.FunctionDeclaration(
                 name=s['function']['name'], description=s['function']['description'],
                 parameters_json_schema=s['function']['parameters']) for s in specs])],
@@ -169,7 +243,11 @@ class Sessao:
         s = self._sessao
         r = Resultado(fala=texto)
         try:
-            await s.send_client_content(turns=[types.Content(role='user', parts=[types.Part(text=texto)])],
+            # A hora, os dados de agora e a conversa vão junto, marcados como do
+            # Solis: a sessão pode ter aberto minutos antes (a sessão quente).
+            pedido = f'[Contexto do Solis, não é o Matheus falando]\n{contexto(self.conversa)}\n\n' \
+                     f'[O que o Matheus pediu]\n{texto}'
+            await s.send_client_content(turns=[types.Content(role='user', parts=[types.Part(text=pedido)])],
                                         turn_complete=True)
             fim_fala = time.perf_counter()
             async with asyncio.timeout(TUDO_MAX_S):
