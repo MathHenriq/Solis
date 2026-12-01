@@ -11,7 +11,7 @@ Roda numa CÓPIA do banco (os lembretes e compromissos de teste não caem nos
 dados do Matheus), e os pedidos são texto escrito aqui, nada gravado dele.
 
     $env:SOLIS_BANCO = <cópia do banco>
-    python design/medir-pedido-ao-vivo.py [filtro]
+    python design/medir-pedido-ao-vivo.py [filtro ...]
 """
 import asyncio
 import json
@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-from solis import banco, pedido_ao_vivo, personalidades  # noqa: E402
+from solis import banco, conexoes, pedido_ao_vivo, personalidades  # noqa: E402
 
 PEDIDOS = [
     'Que horas são?',
@@ -38,6 +38,10 @@ PEDIDOS = [
     'Qual o preço da gasolina hoje?',
     'Quais filmes estão em cartaz no cinema esta semana?',
     'Quem ganhou o Oscar de melhor filme este ano?',
+    # Os jogos e o clima (01/12/2026: a conexão aberta e o time guardado).
+    'Como foi o último jogo da Seleção Brasileira?',
+    'O Palmeiras ganhou o último jogo?',
+    'Como está o tempo em São Paulo agora?',
 ]
 
 
@@ -50,6 +54,10 @@ async def um(pedido: str) -> dict:
     ta = time.perf_counter()
     await s.abrir()
     abrir_s = round(time.perf_counter() - ta, 2)
+    # Como na escuta (main._aquecer): no "Solis", as fontes do corpo abrem a
+    # conexão, e o pedido chega ~1,5 s depois (ele falando, a transcrição).
+    conexoes.aquecer('busca', 'dados')
+    await asyncio.sleep(1.5)
     marcas = {'ferramentas': []}
     rodar = s.corpo.rodar
 
@@ -85,10 +93,10 @@ async def um(pedido: str) -> dict:
 
 
 async def main():
-    filtro = (sys.argv[1] if len(sys.argv) > 1 else '').lower()
+    filtros = [f.lower() for f in sys.argv[1:]]
     banco.migrar() if hasattr(banco, 'migrar') else None
     for p in PEDIDOS:
-        if filtro and filtro not in p.lower():
+        if filtros and not any(f in p.lower() for f in filtros):
             continue
         print(json.dumps(await um(p), ensure_ascii=False), flush=True)
         await asyncio.sleep(2)  # sem pressa: a cota grátis do Gemini

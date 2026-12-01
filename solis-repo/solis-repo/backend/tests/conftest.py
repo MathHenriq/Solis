@@ -77,6 +77,19 @@ def sem_ollama_de_verdade(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def sem_aquecer_de_verdade(monkeypatch):
+    """Nenhum teste abre conexão de verdade no "Solis" (conexoes.aquecer: a Groq, a
+    busca, a ESPN, o clima). Devolve os nomes que seriam aquecidos."""
+    from solis import conexoes
+    aquecidos = []
+
+    async def falso(nome):
+        aquecidos.append(nome)
+    monkeypatch.setattr(conexoes, '_abrir', falso)
+    return aquecidos
+
+
+@pytest.fixture(autouse=True)
 def sem_aviso_de_verdade(monkeypatch):
     """Nenhum teste põe notificação na tela do Matheus: o aviso "sai" numa lista."""
     from solis import avisos

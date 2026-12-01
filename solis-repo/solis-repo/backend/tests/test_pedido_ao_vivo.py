@@ -63,7 +63,7 @@ def _chamar(ws):
     assert ws.receive_json() == {'tipo': 'ativou'}
 
 
-def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkeypatch):
+def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkeypatch, sem_aquecer_de_verdade):
     _escuta(monkeypatch)
     conversa = banco.nova_conversa()
     with TestClient(main.app).websocket_connect('/escuta') as ws:
@@ -83,6 +83,9 @@ def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkey
     assert proxima.abriu and proxima.texto is None and proxima.conversa == conversa
     assert [(m['papel'], m['texto']) for m in banco.mensagens(conversa)] == [
         ('pessoa', 'qual é a cotação do dólar'), ('solis', 'O dólar está R$ 5,95.')]
+    # No "Solis", as fontes do corpo (a busca, a ESPN, o clima) já abriram a conexão
+    # enquanto ele falava o pedido (conexoes.py, 01/12/2026).
+    assert {'busca', 'dados'} <= set(sem_aquecer_de_verdade)
 
 
 def test_o_privado_nao_vai_pro_google(monkeypatch):

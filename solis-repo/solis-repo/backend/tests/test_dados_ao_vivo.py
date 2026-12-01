@@ -6,7 +6,10 @@ import asyncio
 import httpx
 import pytest
 
-from solis import corpo, dados_ao_vivo as d
+from solis import conexoes, corpo, dados_ao_vivo as d
+
+# O _abrir de verdade, guardado antes de o conftest trocar por um falso (sem rede).
+ABRIR_DE_VERDADE = conexoes._abrir
 
 
 def test_cotacao_em_reais_com_a_hora_e_os_nomes_que_ele_fala():
@@ -122,3 +125,80 @@ def test_a_conta_com_datas_e_do_relogio_e_nao_de_cabeca(monkeypatch):
     assert conta(dias='45').endswith('Daqui a 45 dias: terça, 05/01/2027.')
     assert 'Não entendi a data' in conta(data='semana que vem')
     assert 'datas' in [f.nome for f in corpo.DO_SOLIS]
+
+
+# --- os jogos mais rápidos e certos (01/12/2026) ---
+
+def _espn(times, pedidos):
+    """A ESPN simulada: a busca devolve `times`; a agenda, um jogo de quem foi pedido."""
+    def api(req):
+        pedidos.append(req.url.path)
+        if 'search' in req.url.path:
+            return httpx.Response(200, json={'results': [{'type': 'team', 'contents': times}]})
+        codigo = req.url.path.split('/teams/')[1].split('/')[0]
+        return httpx.Response(200, json={'events': [
+            _evento(codigo, '2026-11-29T19:00Z', 'post', f'Time {codigo}', '1', 'Outro', '0')]})
+    return httpx.MockTransport(api)
+
+
+def test_a_selecao_nao_vira_o_corinthians():
+    """01/12/2026: a busca da ESPN por "Brazil" traz o Corinthians primeiro (o mais
+    procurado), e "Seleção Brasileira" respondia com os jogos do Corinthians."""
+    times = [{'uid': 's:600~t:874', 'displayName': 'Corinthians', 'sport': 'soccer', 'defaultLeagueSlug': 'bra.1'},
+             {'uid': 's:600~t:2752', 'displayName': 'Brasil', 'sport': 'soccer',
+              'defaultLeagueSlug': 'conmebol.america.femenina'},
+             {'uid': 's:600~t:205', 'displayName': 'Brasil', 'sport': 'soccer', 'defaultLeagueSlug': 'fifa.world'}]
+    for nome in ('Seleção Brasileira', 'seleção', 'Brasil'):
+        pedidos = []
+        asyncio.run(d.jogos(nome, _espn(times, pedidos)))
+        # A masculina principal (a feminina fica pra depois, como a base).
+        assert {p.split('/teams/')[1].split('/')[0] for p in pedidos if '/teams/' in p} == {'205'}, nome
+    # O nome que não é igual a nenhum (o "Lakers"): o primeiro principal, como antes.
+    lakers = [{'uid': 's:40~t:13', 'displayName': 'Los Angeles Lakers', 'sport': 'basketball',
+               'defaultLeagueSlug': 'nba'}]
+    assert asyncio.run(d.jogos('Lakers', _espn(lakers, []))).startswith('Los Angeles Lakers')
+
+
+def test_o_time_achado_fica_guardado_e_a_busca_nao_se_repete():
+    """Medido: a busca de times da ESPN levava 0,7 a 1,2 s, mais que as 4 agendas."""
+    times = [{'uid': 's:600~t:819', 'displayName': 'Flamengo', 'sport': 'soccer', 'defaultLeagueSlug': 'bra.1'}]
+    pedidos = []
+    asyncio.run(d.jogos('Flamengo', _espn(times, pedidos)))
+    assert sum('search' in p for p in pedidos) == 1
+    pedidos.clear()
+    asyncio.run(d.jogos('mengão', _espn(times, pedidos)))  # o apelido dá no mesmo time
+    assert not [p for p in pedidos if 'search' in p] and '/teams/819/' in pedidos[0]
+
+
+def test_o_time_guardado_que_nao_serve_mais_e_buscado_de_novo():
+    from solis import banco
+    banco.guardar_ajuste(d.TIMES_AJUSTE, {'flamengo': {'displayName': 'Flamengo', 'sport': 'soccer',
+                                                      'defaultLeagueSlug': 'bra.1', 'uid': 's:600~t:999'}})
+    pedidos = []
+
+    def api(req):
+        pedidos.append(req.url.path)
+        if 'search' in req.url.path:
+            return httpx.Response(200, json={'results': [{'type': 'team', 'contents': [
+                {'uid': 's:600~t:819', 'displayName': 'Flamengo', 'sport': 'soccer', 'defaultLeagueSlug': 'bra.1'}]}]})
+        if '/teams/999/' in req.url.path:
+            return httpx.Response(404)
+        return httpx.Response(200, json={'events': [
+            _evento('1', '2026-11-29T19:00Z', 'post', 'Flamengo', '2', 'Vasco', '0')]})
+    assert 'Flamengo 2 x 0 Vasco' in asyncio.run(d.jogos('Flamengo', httpx.MockTransport(api)))
+    assert banco.ajuste(d.TIMES_AJUSTE)['flamengo']['uid'] == 's:600~t:819'
+
+
+def test_as_fontes_abrem_no_solis_uma_conexao_por_pedido_ao_mesmo_tempo(monkeypatch):
+    """As 4 agendas da ESPN levavam até 0,7 s em conexões novas e 0,03 s nas abertas:
+    no "Solis" abre uma conexão por agenda (e as do clima), sem nada do pedido."""
+    pedidos = []
+
+    def fonte(req):
+        pedidos.append(str(req.url))
+        return httpx.Response(404)
+    monkeypatch.setattr(conexoes, '_abrir', ABRIR_DE_VERDADE)
+    monkeypatch.setattr(conexoes, 'cliente', lambda nome: httpx.AsyncClient(transport=httpx.MockTransport(fonte)))
+    asyncio.run(conexoes._abrir('dados'))
+    assert sorted(pedidos) == sorted(conexoes.AQUECER['dados'])
+    assert sum('espn' in p for p in pedidos) == 4 and not [p for p in pedidos if '?' in p]

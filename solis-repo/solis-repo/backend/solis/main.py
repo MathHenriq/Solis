@@ -2333,9 +2333,12 @@ def _aquecer() -> None:
     """Ouviu "Solis": carrega o modelo local enquanto a pessoa ainda fala o
     pedido — a resposta não espera o modelo subir na GPU."""
     # A conexão com a Groq e com a Fish abre agora, enquanto a pessoa fala:
-    # a resposta não paga o TLS (conexoes.py).
+    # a resposta não paga o TLS (conexoes.py). E as fontes do corpo (a busca, a
+    # ESPN, o clima, 01/12/2026): o pedido de pesquisa, de jogo ou de clima não
+    # paga a conexão (nada do pedido vai nelas).
     from . import apis, conexoes
-    conexoes.aquecer(*[n for n, tem in (('groq', apis._chave_de('groq')), ('fish', fala.chave_fish())) if tem])
+    conexoes.aquecer(*[n for n, tem in (('groq', apis._chave_de('groq')), ('fish', fala.chave_fish())) if tem],
+                     'busca', 'dados')
     # Depois de o servidor reiniciar, o da última vez (guardado).
     modelo = _ultimo_modelo or banco.ajuste('modelo_local')
     if modelo:

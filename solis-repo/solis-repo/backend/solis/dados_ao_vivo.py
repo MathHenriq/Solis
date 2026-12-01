@@ -20,11 +20,14 @@ São ferramentas do Solis (corpo.DO_SOLIS): valem pra qualquer cérebro.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
 import httpx
+
+from . import banco, conexoes
 
 COTACAO_URL = 'https://economia.awesomeapi.com.br/json/last/{pares}'
 GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search'
@@ -49,6 +52,21 @@ TEMPO_WMO = {0: 'céu limpo', 1: 'quase limpo', 2: 'parcialmente nublado', 3: 'n
 
 class SemDado(Exception):
     pass
+
+
+# As fontes numa conexão que fica aberta (conexoes.py, 01/12/2026, medido): as 4
+# agendas de um time na ESPN levavam 0,22 a 0,71 s em conexões novas e 0,03 a
+# 0,04 s nas abertas. Elas abrem no "Solis" (main._aquecer). Nos testes
+# (`transporte`, o site simulado), um cliente novo.
+@contextlib.asynccontextmanager
+async def _cliente(transporte: httpx.AsyncBaseTransport | None):
+    if transporte is not None:
+        async with httpx.AsyncClient(timeout=TEMPO, transport=transporte) as c:
+            yield c
+    else:
+        c = conexoes.cliente('dados')
+        c.timeout = TEMPO  # o cliente é só destas fontes
+        yield c
 
 
 def _simples(t: str) -> str:
@@ -76,7 +94,7 @@ async def cotacao(moedas: str, transporte: httpx.AsyncBaseTransport | None = Non
     """O valor de agora em reais (compra), com a hora da cotação."""
     codigos = _codigos(moedas)
     try:
-        async with httpx.AsyncClient(timeout=TEMPO, transport=transporte) as c:
+        async with _cliente(transporte) as c:
             r = await c.get(COTACAO_URL.format(pares=','.join(f'{m}-BRL' for m in codigos)))
     except httpx.HTTPError as e:
         raise SemDado(f'a fonte da cotação não respondeu ({e.__class__.__name__})') from e
@@ -103,7 +121,7 @@ async def clima(cidade: str, transporte: httpx.AsyncBaseTransport | None = None)
     if not cidade:
         raise SemDado('faltou a cidade: pergunte ao Matheus ou procure na memória onde ele mora')
     try:
-        async with httpx.AsyncClient(timeout=TEMPO, transport=transporte) as c:
+        async with _cliente(transporte) as c:
             g = await c.get(GEO_URL, params={'name': cidade, 'count': 1, 'language': 'pt', 'format': 'json'})
             lugar = ((g.json() or {}).get('results') or [None])[0] if g.status_code == 200 else None
             if not lugar:
@@ -149,7 +167,66 @@ _DE_BASE = re.compile(r'\b[US]-?\d{2}\b|youth|sub-?\d{2}|reserv', re.I)
 def _principal(t: dict) -> int:
     """0 pro time principal; a base (sub-20) e o feminino ficam pra depois."""
     liga = t.get('defaultLeagueSlug') or ''
-    return int(bool(_DE_BASE.search(t.get('displayName', '')) or '.w.' in liga or 'youth' in liga or '_u' in liga))
+    return int(bool(_DE_BASE.search(t.get('displayName', '')) or '.w.' in liga or 'youth' in liga or '_u' in liga
+                    or 'femenin' in liga or 'women' in liga))
+
+
+def _escolher(achados: list[dict], nome: str, busca: str) -> dict:
+    """O time que ele pediu: o de nome igual primeiro, e o principal.
+
+    01/12/2026: a busca da ESPN por "Brazil" traz o Corinthians antes da Seleção
+    (o mais procurado primeiro), e "Seleção Brasileira" respondia com os jogos do
+    Corinthians. Os apelidos que dão na mesma busca valem como o nome ("Brasil")."""
+    exatos = {_simples(nome), _simples(busca)} | {k for k, v in APELIDOS.items() if v == busca}
+    # O min é estável: entre iguais, o primeiro da lista.
+    return min(achados, key=lambda t: (_simples(t.get('displayName') or '') not in exatos, _principal(t)))
+
+
+# O time achado fica guardado (01/12/2026, medido): a busca de times da ESPN levava
+# 0,7 a 1,2 s, mais que as 4 agendas juntas, e o código de um time não muda. No
+# banco (ajuste TIMES_AJUSTE), pra valer depois de religar o Solis; se as agendas
+# do guardado vierem vazias, ele é buscado de novo.
+TIMES_AJUSTE = 'jogos_times'
+_CAMPOS_DO_TIME = ('displayName', 'sport', 'defaultLeagueSlug', 'uid')
+
+
+def _time_guardado(chave: str) -> dict | None:
+    return (banco.ajuste(TIMES_AJUSTE) or {}).get(chave)
+
+
+def _guardar_time(chave: str, t: dict | None) -> None:
+    times = banco.ajuste(TIMES_AJUSTE) or {}
+    if t is None:
+        times.pop(chave, None)
+    else:
+        times[chave] = {k: t.get(k) for k in _CAMPOS_DO_TIME}
+    banco.guardar_ajuste(TIMES_AJUSTE, times)
+
+
+async def _achar_time(c: httpx.AsyncClient, nome: str, busca: str) -> dict:
+    r = await c.get(ESPN_BUSCA, params={'query': busca, 'limit': 8, 'type': 'team', 'lang': 'pt', 'region': 'br'})
+    achados = [x for res in (r.json().get('results') or []) if res.get('type') == 'team'
+               for x in res.get('contents') or []] if r.status_code == 200 else []
+    if not achados:
+        raise SemDado(f'não achei o time "{nome}"')
+    return _escolher(achados, nome, busca)
+
+
+async def _agendas(c: httpx.AsyncClient, t: dict) -> dict:
+    """Os jogos do time (id -> evento), das agendas da liga dele e de todas."""
+    esporte, liga = t.get('sport') or 'soccer', t.get('defaultLeagueSlug') or 'all'
+    codigo = (t.get('uid') or '').rsplit('t:', 1)[-1]
+    # A liga do time traz o jogo de hoje primeiro; "all" (só no futebol) traz as copas.
+    ligas = [liga] + (['all'] if esporte == 'soccer' and liga != 'all' else [])
+    pedidos = [c.get(ESPN_AGENDA.format(esporte=esporte, liga=lg, time=codigo),
+                     params={'lang': 'pt', 'region': 'br', **extra})
+               for lg in ligas for extra in ({}, {'fixture': 'true'})]
+    eventos = {}
+    for resp in await asyncio.gather(*pedidos, return_exceptions=True):
+        if isinstance(resp, httpx.Response) and resp.status_code == 200:
+            for e in resp.json().get('events') or []:
+                eventos.setdefault(e.get('id'), e)
+    return eventos
 
 
 def _quando(iso: str, hora: bool = True) -> str:
@@ -186,30 +263,21 @@ async def jogos(time: str, transporte: httpx.AsyncBaseTransport | None = None) -
     if not nome:
         raise SemDado('faltou o time')
     busca = APELIDOS.get(_simples(nome), nome)
+    chave = _simples(busca)
+    guardado = _time_guardado(chave)
     try:
-        async with httpx.AsyncClient(timeout=TEMPO, transport=transporte) as c:
-            r = await c.get(ESPN_BUSCA, params={'query': busca, 'limit': 8, 'type': 'team', 'lang': 'pt',
-                                                'region': 'br'})
-            achados = [x for res in (r.json().get('results') or []) if res.get('type') == 'team'
-                       for x in res.get('contents') or []] if r.status_code == 200 else []
-            if not achados:
-                raise SemDado(f'não achei o time "{nome}"')
-            t = min(achados, key=_principal)  # o min é estável: o primeiro principal da lista
-            esporte, liga = t.get('sport') or 'soccer', t.get('defaultLeagueSlug') or 'all'
-            codigo = (t.get('uid') or '').rsplit('t:', 1)[-1]
-            # A liga do time traz o jogo de hoje primeiro; "all" (só no futebol) traz as copas.
-            ligas = [liga] + (['all'] if esporte == 'soccer' and liga != 'all' else [])
-            pedidos = [c.get(ESPN_AGENDA.format(esporte=esporte, liga=lg, time=codigo),
-                             params={'lang': 'pt', 'region': 'br', **extra})
-                       for lg in ligas for extra in ({}, {'fixture': 'true'})]
-            respostas = await asyncio.gather(*pedidos, return_exceptions=True)
+        async with _cliente(transporte) as c:
+            t = guardado or await _achar_time(c, nome, busca)
+            eventos = await _agendas(c, t)
+            if not eventos and guardado:  # o guardado não serve mais: busca de novo
+                t = await _achar_time(c, nome, busca)
+                eventos = await _agendas(c, t)
     except httpx.HTTPError as e:
         raise SemDado(f'a fonte dos jogos não respondeu ({e.__class__.__name__})') from e
-    eventos = {}
-    for resp in respostas:
-        if isinstance(resp, httpx.Response) and resp.status_code == 200:
-            for e in resp.json().get('events') or []:
-                eventos.setdefault(e.get('id'), e)
+    if eventos and t is not guardado:
+        _guardar_time(chave, t)
+    elif not eventos and guardado:
+        _guardar_time(chave, None)
     linhas, passados, futuros = [], [], []
     for e in sorted(eventos.values(), key=lambda e: e.get('date', '')):
         comp = (e.get('competitions') or [{}])[0]

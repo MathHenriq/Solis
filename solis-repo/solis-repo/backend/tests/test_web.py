@@ -327,11 +327,19 @@ def test_pela_voz_as_paginas_lidas_junto_nao_passam_pela_trafilatura(monkeypatch
     assert '[3] PS5 no Comparador\n' in texto and 'R$ 3.599,00' in texto
 
 
-def test_a_busca_usa_a_mesma_conexao_no_mesmo_laco():
-    """Medido: abrir a conexão com o DuckDuckGo custava até 0,3 s de cada busca."""
-    async def duas():
-        return web._conexao(), web._conexao()
-    a, b = asyncio.run(duas())
-    assert a is b
-    # Outro laço de eventos, outra conexão (a do httpx é presa ao laço).
-    assert asyncio.run(duas())[0] is not a
+def test_a_busca_vai_pela_conexao_aberta_com_o_navegador(monkeypatch):
+    """Medido: abrir a conexão com o DuckDuckGo custava até 0,3 s de cada busca. A
+    busca vai pela conexão que fica aberta (conexoes.py, aquecida no "Solis")."""
+    from solis import conexoes, conhecimento
+    agentes, usados = [], []
+
+    def ddg(request):
+        agentes.append(request.headers.get('user-agent'))
+        return httpx.Response(200, html=BUSCA_DDG)
+
+    def cliente(nome):
+        usados.append(nome)
+        return httpx.AsyncClient(transport=httpx.MockTransport(ddg))
+    monkeypatch.setattr(conexoes, 'cliente', cliente)
+    _, _, texto = asyncio.run(web.buscar('dólar hoje'))
+    assert usados == ['busca'] and agentes == [conhecimento.NAVEGADOR] and 'Dólar hoje - Wise' in texto

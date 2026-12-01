@@ -30,7 +30,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import aprovacoes, banco, corpo, memoria, ollama, web
+from . import aprovacoes, banco, corpo, memoria, ollama
 from .etapas import MUDA
 
 log = logging.getLogger('solis.pedido_ao_vivo')
@@ -280,10 +280,6 @@ class Sessao:
             # Solis: a sessão pode ter aberto minutos antes (a sessão quente).
             pedido = f'[Contexto do Solis, não é o Matheus falando]\n{contexto(self.conversa)}\n\n' \
                      f'[O que o Matheus pediu]\n{texto}'
-            # A conexão com a busca já abre enquanto o Gemini decide se busca
-            # (~0,5 s): até 0,3 s a menos quando ele busca (web.aquecer).
-            if self._busca:
-                _solto(web.aquecer())
             await s.send_client_content(turns=[types.Content(role='user', parts=[types.Part(text=pedido)])],
                                         turn_complete=True)
             fim_fala = time.perf_counter()

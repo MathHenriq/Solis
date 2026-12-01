@@ -14,17 +14,15 @@ conversas) e levaria pra fora. O texto vai cercado e sem as ordens escondidas
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import ipaddress
 import os
 import re
 import socket
-import weakref
 from urllib.parse import parse_qs, quote_plus, urlsplit
 
 import httpx
 
-from . import conhecimento
+from . import conexoes, conhecimento
 
 TEXTO_MAX = 10_000   # caracteres da página que vão pro modelo (o resto, cortado com aviso)
 # Pela voz (21/11/2026): com a página inteira, cada leitura comia quase metade do
@@ -98,31 +96,10 @@ def _resultados(html: bytes) -> list[tuple[str, str, str]]:
     return saida[:RESULTADOS_MAX]
 
 
-# A busca numa conexão que fica aberta (01/12/2026, medido em 6 buscas): abrir a
-# conexão com o DuckDuckGo (o aperto de mão do HTTPS) custava até 0,3 s de cada
-# busca (0,64 a 0,91 s com a conexão nova, 0,51 a 0,70 s com ela aberta). Pela
-# voz, ela abre (aquecer) no instante em que o pedido vai pro Gemini, enquanto ele
-# decide buscar. Uma por laço de eventos: a conexão do httpx é presa ao laço.
-_conexoes: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
-
-
-def _conexao() -> httpx.AsyncClient:
-    laco = asyncio.get_running_loop()
-    c = _conexoes.get(laco)
-    if c is None or c.is_closed:
-        c = httpx.AsyncClient(timeout=conhecimento.TIMEOUT_PAGINA, follow_redirects=True,
-                              headers={'User-Agent': conhecimento.NAVEGADOR},
-                              limits=httpx.Limits(keepalive_expiry=60))
-        _conexoes[laco] = c
-    return c
-
-
-async def aquecer() -> None:
-    """Abre a conexão com a busca antes de ela ser pedida (não manda nada do pedido)."""
-    with contextlib.suppress(httpx.HTTPError):
-        await _conexao().head(BUSCA.split('?')[0])
-
-
+# A busca numa conexão que fica aberta (conexoes.py; 01/12/2026, medido em 6
+# buscas): abrir a conexão com o DuckDuckGo custava até 0,3 s de cada busca (0,64
+# a 0,91 s com a conexão nova, 0,51 a 0,70 s com ela aberta). Ela abre no "Solis"
+# (main._aquecer), enquanto ele ainda fala o pedido.
 async def _baixar_busca(endereco: str, transporte) -> tuple[str, bytes]:
     if transporte is not None:  # os testes (o site simulado)
         try:
@@ -131,7 +108,8 @@ async def _baixar_busca(endereco: str, transporte) -> tuple[str, bytes]:
             raise NaoLeu(str(e)) from e
         return final, corpo
     try:
-        r = await _conexao().get(endereco)
+        r = await conexoes.cliente('busca').get(endereco, headers={'User-Agent': conhecimento.NAVEGADOR},
+                                                 timeout=conhecimento.TIMEOUT_PAGINA, follow_redirects=True)
     except httpx.HTTPError as e:
         raise NaoLeu('não consegui abrir a busca (sem internet, ou o site está fora)') from e
     if r.status_code >= 400:
