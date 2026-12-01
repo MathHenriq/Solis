@@ -258,3 +258,66 @@ def test_o_pedido_leva_a_hora_e_a_cotacao_de_agora(monkeypatch):
     assert 'Dólar' not in pedido_ao_vivo.contexto(None)
     # A abertura não leva a hora (envelheceria): vai no pedido.
     assert 'Agora:' not in pedido_ao_vivo.base()
+
+
+def _mensagens_do_gemini(antes_da_busca: bool):
+    """O Gemini simulado: (opcional: fala antes), pede a busca, e responde."""
+    from types import SimpleNamespace as N
+
+    def audio(dado):
+        return N(tool_call=None, server_content=N(output_transcription=N(text='Achei. '), turn_complete=False,
+                                                    model_turn=N(parts=[N(inline_data=N(data=dado))])))
+    busca = N(tool_call=N(function_calls=[N(name=corpo.WEBFETCH, id='1',
+                                            args={'url': 'https://www.google.com/search?q=ps5'})]),
+              server_content=None)
+    fim = N(tool_call=None, server_content=N(output_transcription=None, model_turn=None, turn_complete=True))
+    return ([audio(b'VOU')] if antes_da_busca else []) + [busca, audio(b'RESPOSTA'), fim]
+
+
+def _sessao_simulada(msgs):
+    import asyncio
+
+    class Ao:
+        respostas = []
+
+        async def send_client_content(self, **_):
+            pass
+
+        async def send_tool_response(self, function_responses):
+            Ao.respostas += function_responses
+
+        async def receive(self):
+            while msgs:
+                yield msgs.pop(0)
+                await asyncio.sleep(0)
+    s = pedido_ao_vivo.Sessao(None, 'Aoede')
+    s._sessao, s._aviso = Ao(), b'AVISO'
+    s._abrindo = asyncio.get_running_loop().create_future()
+    s._abrindo.set_result(None)
+
+    async def rodar(nome, args):
+        return 'PS5: R$ 3.599'
+    s.corpo.rodar = rodar
+    return s
+
+
+def test_vai_pesquisar_sem_ter_dito_nada_e_o_deixa_eu_ver_sai_antes(monkeypatch):
+    """01/12/2026: ao vivo, a pesquisa era 2,7 a 4,4 s de silêncio. A frase gravada
+    do caminho de hoje ("Deixa eu ver.") sai assim que o Gemini pede a busca; o
+    primeiro som da resposta continua medido à parte."""
+    import asyncio
+    tocou = []
+
+    async def ir(antes):
+        s = _sessao_simulada(_mensagens_do_gemini(antes))
+
+        async def enviar(dado):
+            tocou.append(dado)
+        return await s.responder('pesquisa o preço do PS5', enviar)
+    r = asyncio.run(ir(False))
+    assert tocou == [b'AVISO', b'RESPOSTA'] and r.aviso is not None and r.primeiro_som >= r.aviso
+    assert r.ferramentas == [corpo.WEBFETCH] and 'AVISO' not in r.disse
+    # Ele já disse algo antes de buscar: sem o aviso por cima.
+    tocou.clear()
+    r = asyncio.run(ir(True))
+    assert tocou == [b'VOU', b'RESPOSTA'] and r.aviso is None

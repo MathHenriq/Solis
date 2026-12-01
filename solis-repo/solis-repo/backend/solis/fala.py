@@ -739,6 +739,17 @@ def _a_escolhida(quem: str = 'solis') -> str | None:
     return 'fish' if chave_fish() and quem == 'solis' else None
 
 
+def frase_do_disco(nome: str, quem: str = 'solis') -> tuple[bytes, str] | None:
+    """(áudio, tipo) da frase já gravada na voz de agora, sem gerar nada."""
+    from . import personalidades
+    quem = personalidades.de(quem).id
+    for ext, tipo in (('mp3', 'audio/mpeg'), ('wav', 'audio/wav')):
+        arquivo = _arquivo_da_frase(nome, ext, quem)
+        if arquivo.is_file():
+            return arquivo.read_bytes(), tipo
+    return None
+
+
 async def frase(nome: str, quem: str = 'solis') -> tuple[bytes, str, str]:
     """(áudio, tipo, quem) de uma frase fixa: do disco, ou gerada agora e guardada.
     KeyError se a frase não existe. Na mesma voz das respostas (falar_aos_pedacos):
@@ -746,10 +757,9 @@ async def frase(nome: str, quem: str = 'solis') -> tuple[bytes, str, str]:
     from . import personalidades
     quem = personalidades.de(quem).id
     texto = FRASES[nome]
-    for ext, tipo in (('mp3', 'audio/mpeg'), ('wav', 'audio/wav')):
-        arquivo = _arquivo_da_frase(nome, ext, quem)
-        if arquivo.is_file():
-            return arquivo.read_bytes(), tipo, 'gravada'
+    gravada = frase_do_disco(nome, quem)
+    if gravada is not None:
+        return gravada[0], gravada[1], 'gravada'
     pedacos, tipo, falou = await falar_aos_pedacos(texto, quem=quem)
     audio = b''.join([p async for p in pedacos]) if not isinstance(pedacos, (bytes, bytearray)) else bytes(pedacos)
     # Só fica gravada na voz escolhida: a reserva que falou porque a escolhida

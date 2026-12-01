@@ -33,6 +33,11 @@ PEDIDOS = [
     'Me lembra de beber água daqui a 20 minutos.',
     'Quantos dias faltam pro Natal?',
     'Pesquisa o preço do PS5 hoje.',
+    # As pesquisas na internet (01/12/2026: o extrator leve e o "Deixa eu ver.").
+    'Quais são as notícias de hoje?',
+    'Qual o preço da gasolina hoje?',
+    'Quais filmes estão em cartaz no cinema esta semana?',
+    'Quem ganhou o Oscar de melhor filme este ano?',
 ]
 
 
@@ -71,7 +76,7 @@ async def um(pedido: str) -> dict:
         return {'pedido': pedido, 'abrir': abrir_s, 'falhou': str(e)}
     await s.fechar()
     linha = {'pedido': pedido, 'abrir': abrir_s, 'primeiro_som': r.primeiro_som, 'disse': r.disse[:120],
-             'ferramentas': marcas['ferramentas'], 'passou': r.passar}
+             'ferramentas': marcas['ferramentas'], 'passou': r.passar, 'aviso': r.aviso}
     if 'pediu' in marcas and som:
         linha['decidir'] = round(marcas['pediu'] - t0, 2)
         linha['ferramenta'] = round(marcas['voltou'] - marcas['pediu'], 2)

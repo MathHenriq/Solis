@@ -2666,10 +2666,11 @@ async def escuta(ws: WebSocket):
             conversa = ao_vivo['conversa'] or banco.nova_conversa()
             banco.guardar_personalidade(conversa, sessao.quem)
             conversa_voz.salvar_turno(conversa, texto, r.disse, personalidade=sessao.quem)
-            log.info('pedido ao vivo: primeiro som em %s s (%s)', r.primeiro_som,
-                     ', '.join(r.ferramentas) or 'sem ferramenta')
+            log.info('pedido ao vivo: primeiro som em %s s (%s)%s', r.primeiro_som,
+                     ', '.join(r.ferramentas) or 'sem ferramenta',
+                     f'; o "Deixa eu ver." em {r.aviso} s' if r.aviso is not None else '')
             registro_voz.anotar('pedido', caminho='ao_vivo', texto_s=texto_s, primeiro_som_s=r.primeiro_som,
-                                ferramentas=r.ferramentas or None)
+                                aviso_s=r.aviso, ferramentas=r.ferramentas or None)
             await ws.send_json({'tipo': 'ao_vivo_fim', 'conversa': conversa, 'pedido': texto, 'disse': r.disse,
                                 'quem': sessao.quem})
         except (WebSocketDisconnect, RuntimeError):

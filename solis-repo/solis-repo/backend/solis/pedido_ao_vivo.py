@@ -30,7 +30,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import aprovacoes, banco, corpo, memoria, ollama
+from . import aprovacoes, banco, corpo, memoria, ollama, web
 from .etapas import MUDA
 
 log = logging.getLogger('solis.pedido_ao_vivo')
@@ -88,7 +88,8 @@ class Resultado:
     disse: str = ''          # o que o Solis respondeu (a transcrição da voz)
     passar: str | None = None  # o pedido que vai pelo caminho de hoje (passar_pro_solis)
     ferramentas: list[str] = field(default_factory=list)
-    primeiro_som: float | None = None  # segundos do fim da fala até o primeiro som
+    primeiro_som: float | None = None  # segundos do fim da fala até o primeiro som da resposta
+    aviso: float | None = None  # segundos até o "Deixa eu ver." da pesquisa (aviso_da_pesquisa)
 
 
 def ferramentas(c: corpo.Corpo, specs: list[dict]) -> list[dict]:
@@ -152,7 +153,34 @@ def atualizar_dados() -> None:
         except Exception as e:  # noqa: BLE001 — sem a cotação, ele chama a ferramenta como antes
             log.info('pedido ao vivo: a cotação de agora não veio (%s)', e)
 
-    tarefa = asyncio.ensure_future(buscar())
+    _solto(buscar())
+
+
+async def aviso_da_pesquisa(quem: str) -> bytes | None:
+    """O "Deixa eu ver." (fala.FRASES, a frase gravada na voz de quem responde) em
+    PCM 24 kHz, como a voz do Gemini chega na tela.
+
+    No caminho de hoje a tela fala essa frase quando a pesquisa começa (desde
+    22/11/2026). Ao vivo, era silêncio do pedido até a resposta: medido em
+    01/12/2026, 2,7 a 4,4 s nas pesquisas. Agora ela sai assim que o Gemini pede
+    a busca, se ele ainda não disse nada.
+
+    Só a que já está gravada (fala.gravar_frases grava ao ligar; a de uma
+    personalidade, na primeira vez que ela pesquisa pelo caminho de hoje): gerar
+    aqui atrasaria a abertura e gastaria a voz grátis (10 falas por dia) a cada
+    sessão nova, se a geração falhasse. Sem ela, o silêncio de antes."""
+    from . import conversa_voz, fala
+    try:
+        gravada = await asyncio.to_thread(fala.frase_do_disco, 'pesquisa', quem)
+        return (await asyncio.to_thread(conversa_voz.pcm24, gravada[0])) if gravada else None
+    except Exception as e:  # noqa: BLE001 — sem a frase, o silêncio de antes
+        log.info('pedido ao vivo: sem o aviso da pesquisa (%s)', e)
+        return None
+
+
+def _solto(coro) -> None:
+    """Roda em segundo plano, sem esperar (e sem a tarefa sumir no meio)."""
+    tarefa = asyncio.ensure_future(coro)
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
 
@@ -202,6 +230,8 @@ class Sessao:
         self._sessao = None
         self._abrindo: asyncio.Task | None = None
         self.aberta_em = time.monotonic()
+        self._busca = False  # a sessão tem a busca (WebFetch) entre as ferramentas
+        self._aviso: bytes | None = None  # o "Deixa eu ver." pronto pra tocar
 
     def abrir(self) -> asyncio.Task:
         if self._abrindo is None:
@@ -212,6 +242,9 @@ class Sessao:
         from google.genai import types
         atualizar_dados()
         specs = ferramentas(self.corpo, await self.corpo.especificacoes())
+        self._busca = any(s['function']['name'] == corpo.WEBFETCH for s in specs)
+        if self._busca:
+            self._aviso = await aviso_da_pesquisa(self.quem)
         cfg = types.LiveConnectConfig(
             response_modalities=['AUDIO'],
             output_audio_transcription=types.AudioTranscriptionConfig(),
@@ -247,6 +280,10 @@ class Sessao:
             # Solis: a sessão pode ter aberto minutos antes (a sessão quente).
             pedido = f'[Contexto do Solis, não é o Matheus falando]\n{contexto(self.conversa)}\n\n' \
                      f'[O que o Matheus pediu]\n{texto}'
+            # A conexão com a busca já abre enquanto o Gemini decide se busca
+            # (~0,5 s): até 0,3 s a menos quando ele busca (web.aquecer).
+            if self._busca:
+                _solto(web.aquecer())
             await s.send_client_content(turns=[types.Content(role='user', parts=[types.Part(text=pedido)])],
                                         turn_complete=True)
             fim_fala = time.perf_counter()
@@ -258,8 +295,15 @@ class Sessao:
                     async with asyncio.timeout(prazo):
                         async for msg in s.receive():
                             if msg.tool_call:
+                                chamadas = msg.tool_call.function_calls or []
+                                nomes = {fc.name for fc in chamadas}
+                                # Vai pesquisar e ainda não disse nada: "Deixa eu ver."
+                                if (corpo.WEBFETCH in nomes and PASSAR not in nomes and self._aviso
+                                        and r.primeiro_som is None and r.aviso is None):
+                                    r.aviso = round(time.perf_counter() - fim_fala, 2)
+                                    await enviar_audio(self._aviso)
                                 respostas = []
-                                for fc in msg.tool_call.function_calls or []:
+                                for fc in chamadas:
                                     args = dict(fc.args or {})
                                     if fc.name == PASSAR:
                                         r.passar = str(args.get('pedido') or texto).strip()
