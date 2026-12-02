@@ -123,6 +123,19 @@ header { display: grid; gap: 12px; }
 .lista .d { font-family: var(--mono); font-size: 12px; color: var(--muted); padding-top: 2px; }
 .lista.voce li { grid-template-columns: 1fr; border-left: 3px solid var(--accent); padding-left: 12px; }
 .lista.voce span { color: var(--muted); }
+/* Tudo o que falta: um cartão por frente, cada item com a origem; "em parte" leva a borda âmbar e a palavra */
+.grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .grupos { grid-template-columns: 1fr; } }
+.grupo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.grupo .cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.grupo .qtd { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; }
+.grupo .nova { font-family: var(--mono); font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 4px; }
+.grupo > p { color: var(--muted); font-size: 13px; }
+.itens { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.itens li { font-size: 14px; display: grid; gap: 1px; padding-left: 12px; border-left: 2px solid var(--line); }
+.itens li.parte { border-left-color: var(--mid); }
+.itens .de { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.itens li.parte .de::before { content: "em parte · "; color: var(--mid); }
 section { display: grid; gap: 16px; }
 .sub { color: var(--muted); font-size: 14px; max-width: 70ch; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -136,7 +149,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <p class="lead"><strong>A base está pronta; o que faz o Solis valer a pena, ainda não.</strong>
       Quase tudo o que o Claude Code faz já funciona dentro do Solis, com qualquer cérebro. Mas é exatamente
       o que o Claude Code já faz. A voz, as personalidades, o assessor e os agentes, que são o motivo de o Solis
-      existir, estão medianos ou nem começaram.</p>
+      existir, estão medianos ou nem começaram. E havia 72 coisas pedidas por você ou escritas nos documentos que
+      não estavam aqui: agora estão em "Tudo o que falta construir", com 7 frentes novas.</p>
   </header>
 
   <section aria-labelledby="t-mapa">
@@ -173,6 +187,34 @@ code { font-family: var(--mono); font-size: 13px; }
       <div class="frente">
         <div class="nome">Visual</div><div><span class="pill ok">Pronto</span></div>
         <div class="det">As 8 telas estão no visual novo, todas aprovadas por você pelos prints (27 a 29/11): a Conversa "B com o melhor da C" e as outras 7 na mesma coluna, com o Claude como base. A 9ª, Finanças (02/12), já nasceu nele.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Olhos e mãos</div><div><span class="pill no">Não começou</span></div>
+        <div class="det">Legenda e tradução de reunião, legenda do que está na tela, webcam, memória da tela, ligar o PC pela rede. 10 itens em "Tudo o que falta".</div>
+      </div>
+      <div class="frente">
+        <div class="nome">O app instalado</div><div><span class="pill no">Não começou</span></div>
+        <div class="det">Instalador com o servidor dentro, iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis. 6 itens.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Orquestrador de IAs no código</div><div><span class="pill no">Não começou</span></div>
+        <div class="det">O caderno do projeto, a passagem de bastão Claude → Codex, as IAs trabalhando juntas, e o portão de nunca sair pior que o Claude Code. 4 itens.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Gerente de IAs e custos</div><div><span class="pill mid">Começou</span></div>
+        <div class="det">Existem a cota do Claude, a taxa de acerto e a queda pro próximo cérebro. Falta o consumo de todos, a escolha por dados e o custo por função. 5 itens.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Pra quem cria com IA</div><div><span class="pill no">Não começou</span></div>
+        <div class="det">Conselho, Arena, entrevista antes de construir, Raio-X do projeto, linha do tempo com desfazer, modo didático. 6 itens.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Memória e Conhecimento</div><div><span class="pill mid">Começou</span></div>
+        <div class="det">A memória e a busca funcionam. Falta o segundo cérebro visual, o bibliotecário, aprender com as correções e um defeito aberto desde 11/11. 7 itens.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">O produto</div><div><span class="pill no">Depois</span></div>
+        <div class="det">Contas e chaves de cada pessoa, crédito por plano, LGPD, instalação em 30 min. Vem depois do seu uso. 5 itens.</div>
       </div>
     </div>
   </section>
@@ -304,10 +346,177 @@ code { font-family: var(--mono); font-size: 13px; }
     </div>
   </section>
 
+  <section aria-labelledby="t-falta">
+    <h2 id="t-falta">Tudo o que falta construir</h2>
+    <p class="sub">Conferido em 02/12 contra os seus documentos (VISAO, IDEIAS, AGENTES, PLANO, PARIDADE, ESCOPO), as suas
+      mensagens desde 01/11 e o código. São 72 coisas que não estavam neste painel. Cada uma diz de onde veio; borda âmbar é
+      o que já existe em parte. A ordem entre as frentes novas é sua: até você decidir, a voz continua primeiro.</p>
+    <div class="grupos">
+
+      <div class="grupo">
+        <div class="cab"><h3>Voz</h3><span class="qtd">6</span></div>
+        <p>Já é a frente de agora; isto não estava na lista dela.</p>
+        <ul class="itens">
+          <li><span>Uma voz boa em inglês, pra você usar também.</span><span class="de">você, 09/11</span></li>
+          <li><span>Interromper o Solis enquanto ele fala (hoje a escuta pausa até ele terminar).</span><span class="de">você, 18/11</span></li>
+          <li class="parte"><span>Modo sem placa: chamar e receber a resposta num aviso do Windows, sem voz. A chave "Responder falando" existe; a resposta no aviso, não.</span><span class="de">você, 11/11</span></li>
+          <li class="parte"><span>Narrar o que está fazendo ("escolhi o Claude, mandando…") com frases gravadas uma vez. Só o "Deixa eu ver." existe.</span><span class="de">IDEIAS</span></li>
+          <li><span>A reserva do modo Conversa quando o Gemini grátis acabar.</span><span class="de">você, 18/11</span></li>
+          <li><span>A palavra "Solis" funcionar com a voz e o jeito de falar de outras pessoas.</span><span class="de">você, 21/11</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Olhos e mãos</h3><span class="nova">frente nova</span><span class="qtd">10</span></div>
+        <p>O que o Solis vê e faz no PC além do que já existe (tela, navegador, terminal).</p>
+        <ul class="itens">
+          <li><span>Legenda e tradução ao vivo de reunião (a da equipe de fora do Brasil), anotando pra você.</span><span class="de">você, 11/11 · IDEIAS</span></li>
+          <li><span>Modo reunião: o resumo e as tarefas da reunião caem direto no Assessor.</span><span class="de">IDEIAS</span></li>
+          <li><span>Legenda do que você está vendo ou usando na tela.</span><span class="de">você, 10/11</span></li>
+          <li><span>Webcam sob demanda ("Solis, olha isso na minha mão"), com o aviso sempre visível de câmera ligada.</span><span class="de">IDEIAS</span></li>
+          <li><span>Memória da tela: os últimos segundos guardados só na memória do PC, lidos só quando você pergunta.</span><span class="de">ESCOPO</span></li>
+          <li><span>"Cheguei, reunião em 20 minutos, resume a ata": entender sem palavra-chave, com o Drive e o Outlook.</span><span class="de">IDEIAS</span></li>
+          <li><span>Ligar o PC pela rede (Wake-on-LAN).</span><span class="de">ESCOPO · IDEIAS</span></li>
+          <li><span>Mover, renomear e copiar arquivos, com a lixeira do Solis.</span><span class="de">PLANO</span></li>
+          <li><span>O Firefox no navegador e o LibreOffice (recalcular planilha, converter pra PDF).</span><span class="de">PARIDADE</span></li>
+          <li class="parte"><span>Uma lista "proibido" que você configura (senhas, banco). Hoje é uma regra fixa no Claude.</span><span class="de">IDEIAS</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">6</span></div>
+        <p>Hoje o Solis abre como projeto de desenvolvimento, não como programa instalado.</p>
+        <ul class="itens">
+          <li><span>Instalador (.msi) com o servidor dentro: abrir o Solis sem ligar nada à mão.</span><span class="de">PLANO · ESCOPO</span></li>
+          <li><span>Iniciar com o Windows, ícone na bandeja e atalho de teclado global.</span><span class="de">PLANO</span></li>
+          <li><span>Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell").</span><span class="de">ESCOPO</span></li>
+          <li><span>Clicar na ilha da chamada abre o app.</span><span class="de">PLANO</span></li>
+          <li><span>Na instalação, baixar sozinho o melhor modelo local já escolhido.</span><span class="de">você, 11/11</span></li>
+          <li class="parte"><span>Não disputar a placa de vídeo enquanto você joga. O online primeiro já tira quase tudo da placa; falta conferir as tarefas de fundo.</span><span class="de">você, 08/11</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Assessor</h3><span class="qtd">5</span></div>
+        <p>Além do WhatsApp, que já está na ordem.</p>
+        <ul class="itens">
+          <li><span>Pelo WhatsApp: "vê no meu PC", "busca tal informação", "o que eu tenho amanhã?".</span><span class="de">você, 11/11</span></li>
+          <li><span>Caixa de ideias: um áudio no WhatsApp vira tarefa, e o Solis já começa.</span><span class="de">IDEIAS</span></li>
+          <li><span>O Telegram como canal enquanto a conta da Meta não sai (bot oficial, grátis).</span><span class="de">ESCOPO · PLANO</span></li>
+          <li><span>Cobranças, links de pagamento, notas fiscais e a foto do comprovante.</span><span class="de">PLANO</span></li>
+          <li><span>Compromisso que se repete ("toda terça às 19h"); hoje vira só a próxima vez.</span><span class="de">ESCOPO</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Personalidades</h3><span class="qtd">6</span></div>
+        <p>Hoje elas têm nome, voz e jeito; falta o trabalho de cada uma.</p>
+        <ul class="itens">
+          <li><span>O Ed monta treino, marca horário e acompanha peso, alimentação e evolução.</span><span class="de">IDEIAS</span></li>
+          <li><span>A Eva cuida da carreira: desabafo do trabalho, planos e ideias de renda. E decidir se ela faz também a análise de soluções.</span><span class="de">IDEIAS</span></li>
+          <li><span>O Jarvis comanda o Claude Code e o Codex e explica o que eles estão fazendo.</span><span class="de">IDEIAS</span></li>
+          <li><span>Notas laterais: quem não foi chamado deixa "o Jarvis tem uma observação", sem interromper.</span><span class="de">IDEIAS</span></li>
+          <li><span>Três níveis de interrupção: urgente fala, importante avisa na tela, informativo vira nota. Quem detecta é um checador sem IA.</span><span class="de">IDEIAS</span></li>
+          <li><span>Você ajustar o tom de cada uma sem descaracterizar.</span><span class="de">IDEIAS</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Agentes</h3><span class="qtd">9</span></div>
+        <p>Além do Vigia e do Atlas, que já funcionam.</p>
+        <ul class="itens">
+          <li><span>O Gerente: recebe a missão, divide, escolhe os agentes, junta o resultado e pede o seu sim.</span><span class="de">AGENTES</span></li>
+          <li><span>Nexus · Desenvolvedor e Athena · Documentadora.</span><span class="de">AGENTES</span></li>
+          <li><span>Sentinel · Revisor e Segurança: confere a entrega dos outros e checa todo projeto antes de publicar (chaves expostas, tabela sem RLS, porta aberta).</span><span class="de">AGENTES · IDEIAS</span></li>
+          <li><span>Criar agente conversando ou pela voz, sem montar nós; ele vira uma receita salva e compartilhável.</span><span class="de">você, 18/11 · IDEIAS</span></li>
+          <li><span>O escritório dos agentes, a "fábrica do Solis": em 3D, cada um com o estado real e o perfil (modelo, custo, histórico).</span><span class="de">você, 11/11 · AGENTES</span></li>
+          <li class="parte"><span>Um "mini n8n" dentro do Solis: automações montadas pelo pedido. As tarefas agendadas existem.</span><span class="de">você, 11/11</span></li>
+          <li><span>Autoexpansão: faltou uma peça, o Solis pede ao Claude Code pra criar, testa, pede o seu sim e adiciona.</span><span class="de">IDEIAS</span></li>
+          <li><span>Do Atlas ao código: com o seu "sim" numa novidade, ele escreve o pedido completo e manda construir num protótipo à parte.</span><span class="de">IDEIAS · AGENTES</span></li>
+          <li><span>Pesquisar em paralelo enquanto você pesquisa de outro jeito, e trazer o resultado.</span><span class="de">você, 11/11</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Orquestrador de IAs no código</h3><span class="nova">frente nova</span><span class="qtd">4</span></div>
+        <p>A sua ideia de 21/11: só estava "registrada".</p>
+        <ul class="itens">
+          <li><span>O caderno do projeto: o plano, o que foi feito, por quê e quem pode mexer em quê, lido por qualquer IA antes de mexer.</span><span class="de">você, 21/11</span></li>
+          <li><span>Passagem de bastão: a cota do Claude acabou no meio, o Codex continua de onde parou sem desfazer nada.</span><span class="de">você, 18/11 e 21/11</span></li>
+          <li><span>Trabalhar juntos: um pedido grande dividido (o Claude no back, o Codex no front, um barato pesquisando), com aviso quando um mexe fora da parte dele.</span><span class="de">você, 21/11</span></li>
+          <li><span>O portão: nunca sair pior que só o Claude Code, medido com a mesma tarefa (funciona, tempo, tokens, retrabalho).</span><span class="de">você, 21/11</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Gerente de IAs e custos</h3><span class="nova">frente nova</span><span class="qtd">5</span></div>
+        <p>Quem decide qual IA faz o quê, e quanto custa.</p>
+        <ul class="itens">
+          <li class="parte"><span>O painel de consumo inteiro: a cota do GPT/Codex, os saldos da OpenRouter e da Groq, o gasto do dia e o teto. Só a cota do Claude aparece.</span><span class="de">IDEIAS</span></li>
+          <li class="parte"><span>Escolher a IA de cada tarefa por custo, qualidade e limite, com os dados do seu uso. Hoje é uma ordem fixa, com queda pro próximo.</span><span class="de">IDEIAS · AGENTES</span></li>
+          <li class="parte"><span>O "e avisa" do plano B claro na tela quando um cérebro cai.</span><span class="de">IDEIAS</span></li>
+          <li><span>A ficha de custo por função e a previsão antes de rodar ("uns R$ X no Claude, R$ Y no Gemini").</span><span class="de">IDEIAS</span></li>
+          <li class="parte"><span>Um teste com meta pra cada função ("só existe o que funciona"). A taxa de acerto existe.</span><span class="de">IDEIAS</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Pra quem cria com IA</h3><span class="nova">frente nova</span><span class="qtd">6</span></div>
+        <p>O que o Claude ou o ChatGPT sozinhos não fazem.</p>
+        <ul class="itens">
+          <li><span>O Conselho: as IAs propõem separadas, criticam umas às outras em rodadas, e o Solis mostra o resumo lado a lado.</span><span class="de">IDEIAS · AGENTES</span></li>
+          <li><span>A Arena (o laboratório de modelos): a mesma tarefa em 2 ou 3 IAs, com custo e tempo; os seus votos alimentam o gerente.</span><span class="de">você, 08/11 · IDEIAS</span></li>
+          <li><span>Entrevista antes de construir: algumas perguntas viram a especificação.</span><span class="de">IDEIAS</span></li>
+          <li><span>Raio-X do projeto: abre uma pasta e explica cada parte, visual e simples.</span><span class="de">IDEIAS</span></li>
+          <li class="parte"><span>A linha do tempo com desfazer de tudo o que os agentes fizeram. O voltar atrás da conversa existe.</span><span class="de">IDEIAS</span></li>
+          <li><span>O modo didático e os selos de requisito ("roda no seu PC", "precisa de X GB de vídeo").</span><span class="de">IDEIAS</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Memória e Conhecimento</h3><span class="nova">frente nova</span><span class="qtd">7</span></div>
+        <p>A memória funciona; isto é o que ela ainda não é.</p>
+        <ul class="itens">
+          <li><span>O Conhecimento como um segundo cérebro visual, em rede (no estilo do Obsidian).</span><span class="de">VISAO</span></li>
+          <li class="parte"><span>O bibliotecário: tudo organizado em fatos, pessoas, projetos, diário e documentos, ligado entre si.</span><span class="de">IDEIAS</span></li>
+          <li><span>Aprender com as suas correções (mais objetivo, com evidência…) e isso mudar as respostas seguintes.</span><span class="de">AGENTES</span></li>
+          <li><span>Defeito aberto desde 11/11: o aprendizado transforma pedido em tarefa ("escreva um texto" virou tarefa).</span><span class="de">ESCOPO</span></li>
+          <li><span>Calibrar a busca com os seus arquivos e conferir a importação do Claude com uma exportação real.</span><span class="de">ESCOPO</span></li>
+          <li><span>O índice de busca ainda guarda o texto do privado legível.</span><span class="de">IDEIAS</span></li>
+          <li><span>Um modelo seu, ajustado (o "Qwen do Matheus"), só depois da memória.</span><span class="de">você, 11/11 · AGENTES</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>Base</h3><span class="qtd">3</span></div>
+        <p>Além dos conectores com login e do PR do Git, que já estão no painel.</p>
+        <ul class="itens">
+          <li><span>Os conectores (Gmail, Drive, Agenda…) nos outros cérebros; hoje só o Claude usa.</span><span class="de">PARIDADE</span></li>
+          <li><span>As etapas do GPT mostrarem as ferramentas; desligar skill no Codex; escrever skill conversando.</span><span class="de">PARIDADE</span></li>
+          <li><span>Escolher o modelo na tela vazia da Conversa.</span><span class="de">PARIDADE</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
+        <div class="cab"><h3>O produto, pra vender depois</h3><span class="nova">frente nova</span><span class="qtd">5</span></div>
+        <p>Vem depois do seu uso; fica anotado pra nada nascer dando prejuízo.</p>
+        <ul class="itens">
+          <li class="parte"><span>Cada pessoa conectar as próprias contas e chaves. As chaves pela tela existem.</span><span class="de">você, 11/11</span></li>
+          <li><span>Crédito de IA por plano, corte por usuário e teste grátis com crédito.</span><span class="de">IDEIAS</span></li>
+          <li><span>LGPD, código protegido (o valioso fica no servidor) e licença.</span><span class="de">IDEIAS</span></li>
+          <li><span>Instalação em até 30 minutos, a frase de resultado e os vídeos de uso real.</span><span class="de">IDEIAS</span></li>
+          <li><span>Conferir se a OpenAI deixa usar a cota do ChatGPT/Codex dentro do Solis.</span><span class="de">IDEIAS</span></li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
   <div class="fim">
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">02/12</span><span>O inventário completo: os seus documentos, as suas mensagens desde 01/11 e o código, cruzados com este painel. 72 coisas que faltavam aqui, agora em "Tudo o que falta construir".</span></li>
         <li><span class="d">02/12</span><span>Achado e corrigido: um teste subia o Solis inteiro e escrevia no seu solis.log de verdade (as "escuta: conectada" dos testes), e outro lia o cofre dos servidores MCP no seu banco. Agora nenhum teste toca nos seus arquivos: conferido com a suíte inteira (1144 testes).</span></li>
         <li><span class="d">02/12</span><span>A tela das Finanças: o mês (gastos, entradas, saldo e a comparação com o anterior), as categorias em barras e os lançamentos por dia, com lançar pela frase, corrigir e apagar com Desfazer.</span></li>
         <li><span class="d">02/12</span><span>A voz sem o limite de 10 por dia: as respostas prontas são lidas pelo Gemini ao vivo, na mesma Aoede, com o primeiro som em ~1 s; e a voz ao vivo não picota mais (começa com 0,15 s de folga).</span></li>
@@ -350,6 +559,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-voce">
       <h2 id="t-voce">Esperando você</h2>
       <ul class="lista voce">
+        <li><div><strong>A ordem das frentes novas</strong><br><span>São 7 frentes novas em "Tudo o que falta construir". Diga quais vêm logo depois da voz e o que ficou faltando na lista.</span></div></li>
+        <li><div><strong>As 4 fases e os 3 portões do seu documento de 15/11</strong><br><span>O desenho "ordem de construção · 4 fases, 3 portões" não veio no arquivo. Se você ainda tiver, ele resolve a ordem.</span></div></li>
         <li><div><strong>Escolher o servidor do cérebro na nuvem</strong><br><span>Oracle grátis (no Brasil, mas pode recolher a máquina parada), Google grátis (nos EUA, 1 GB), Hostinger por R$ 29,99/mês (no Brasil, 4 GB, contrato de 24 meses) ou AWS por ~R$ 43/mês (São Paulo, 1 GB, sem contrato). Os detalhes estão no docs/IDEIAS.md.</span></div></li>
         <li><div><strong>Dizer quais sites vigiar</strong><br><span>"Solis, vigia o site meusite.com.br" (pode pôr uma palavra que tem que aparecer na página, pra pegar página quebrada). "Como estão os sites?" mostra tudo.</span></div></li>
         <li><div><strong>Votar nas novidades do Atlas</strong><br><span>A primeira chega quando você abrir o Solis (nos Recentes: "Novidades da semana · Atlas"); depois, toda segunda. O 👍/👎 diz se serviu.</span></div></li>
