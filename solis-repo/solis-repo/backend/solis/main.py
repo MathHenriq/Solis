@@ -3123,12 +3123,13 @@ async def conversa_por_voz(ws: WebSocket):
         await ws.close()
 
 
-# — A legenda ao vivo de uma reunião (legenda.py, som_do_pc.py) ————————————————————
+# — A legenda ao vivo do que toca no PC (legenda.py, som_do_pc.py) ————————————————————
 
 @app.websocket('/legenda')
 async def legenda_ao_vivo(ws: WebSocket):
-    """O som que sai do PC (a reunião do Teams, do Meet, um vídeo), traduzido pro
-    português enquanto os outros falam. `?privado=1`: o cadeado, nada sai do PC.
+    """O som que sai do PC (a reunião do Teams, do Meet, um vídeo, um jogo), em
+    português enquanto a pessoa fala, de qualquer língua. `?privado=1`: o
+    cadeado, nada sai do PC.
     A tela recebe {"tipo": "pronta"|"legenda"|"aviso", ...} e, depois de mandar
     {"fim": true} (ou fechar), {"tipo": "fim", "ata", "minutos", ...}: a ata fica
     no servidor até ele guardar (POST /legenda/ata/{ata}) ou descartar."""
@@ -3179,7 +3180,7 @@ async def legenda_ao_vivo(ws: WebSocket):
         ata = legenda.guardar_na_memoria(motor, inicio)
         log.info('legenda: fim (%s)', uso)
         with contextlib.suppress(Exception):
-            await ws.send_json({'tipo': 'fim', 'ata': ata, 'falas': len(motor.en.frases), **uso})
+            await ws.send_json({'tipo': 'fim', 'ata': ata, 'falas': len(motor.original.frases), **uso})
             await ws.close()
 
 

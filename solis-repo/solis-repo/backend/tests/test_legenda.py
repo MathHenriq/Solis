@@ -1,7 +1,8 @@
 """A legenda ao vivo (solis/legenda.py) e o som do PC (solis/som_do_pc.py): as
 partes que não precisam de rede nem do som de verdade. O caminho inteiro (o
 Gemini, a reserva da Groq, a ata) foi medido com a reunião de mentira de
-design/medir-legenda.py."""
+design/medir-legenda.py e o vídeo com música, em 4 línguas, de
+design/medir-legenda-video.py."""
 import asyncio
 import datetime as dt
 import math
@@ -53,6 +54,68 @@ def test_separador_corta_fala_longa_num_respiro():
     assert abs(falas[0].fim / TAXA - 9.2) < 0.05
 
 
+class _DetectorDeMentira:
+    """Diz 'fala' nos quadros que começam dentro de `trechos` (em s)."""
+
+    def __init__(self, trechos):
+        self.trechos, self.pos = trechos, 0
+
+    def __call__(self, quadros):
+        chances = []
+        for _ in range(len(quadros)):
+            t = self.pos / TAXA
+            chances.append(0.9 if any(a <= t < b for a, b in self.trechos) else 0.05)
+            self.pos += legenda.Separador.QUADRO
+        return np.array(chances)
+
+
+def test_separador_com_detector_ignora_musica_alta():
+    # 6 s de "música" alta o tempo todo; o detector só ouve fala de 2 a 3,5 s
+    pcm = _som(6.0, 9000)
+    s = legenda.Separador(_DetectorDeMentira([(2.0, 3.5)]))
+    falas = []
+    for i in range(0, len(pcm), 3200):
+        falas += s(pcm[i:i + 3200])
+    falas += s.fechar()
+    assert len(falas) == 1
+    assert abs(falas[0].ini / TAXA - 2.0) < 0.05 and abs(falas[0].fim / TAXA - 3.5) < 0.05
+
+
+def test_detector_de_voz_aos_pedacos_e_som_que_nao_e_fala():
+    d = legenda._detector()
+    if d is None:
+        return  # sem o faster-whisper: a legenda separa pela energia
+    from faster_whisper.vad import get_vad_model
+    rnd = np.random.default_rng(1)
+    t = np.arange(4 * TAXA) / TAXA
+    x = (0.3 * np.sin(2 * math.pi * 440 * t) + 0.05 * rnd.standard_normal(len(t))).astype(np.float32)
+    x = x[:len(x) // 512 * 512]
+    inteiro = get_vad_model()(x).reshape(-1)
+    q = x.reshape(-1, 512)
+    aos_pedacos = np.concatenate([d(q[i:i + 6]) for i in range(0, len(q), 6)])
+    assert np.abs(aos_pedacos - inteiro).max() < 0.01  # o estado passa de um pedaço pro outro
+    assert (aos_pedacos < legenda.Separador.COMECA).mean() > 0.95  # um tom com chiado não é fala
+
+
+def test_parece_portugues():
+    assert legenda._parece_portugues('Se você gostou, deixa o like e se inscreve no canal.')
+    assert legenda._parece_portugues('Pessoal, o relatório de vendas já está na pasta compartilhada.')
+    assert not legenda._parece_portugues('Lo más importante es la memoria: con ocho gigas ya funciona bien.')
+    assert not legenda._parece_portugues('What do you think about it?')
+    assert not legenda._parece_portugues('次の動画では、ネットワークの設定を説明します。')
+    assert legenda._portugues('portuguese') and legenda._portugues('pt') and not legenda._portugues('spanish')
+
+
+def test_falta_portugues():
+    fala = 'Se você gostou, deixa o like e se inscreve no canal.'
+    assert legenda._falta_portugues(fala, '') == 'portugues'  # o Gemini ouviu e não repetiu
+    assert legenda._falta_portugues(fala, fala) == 'ok'  # repetiu (o eco)
+    en = 'Thanks for watching, and see you next time.'
+    assert legenda._falta_portugues(en, 'Obrigado por assistir e até a próxima.') == 'ok'
+    assert legenda._falta_portugues(en, '') == 'traduzir'
+    assert legenda._falta_portugues('Okay.', '') == 'ok'  # curto demais pra valer
+
+
 def test_fio_junta_os_pedacos_e_solta_as_frases():
     f = legenda.Fio()
     for pedaco in ['Good morning, everyone. Thanks for', ' joining.', " Let's start with", ' the results.']:
@@ -60,6 +123,15 @@ def test_fio_junta_os_pedacos_e_solta_as_frases():
     assert [x for _, x in f.frases] == ['Good morning, everyone.', 'Thanks for joining.']
     f.fechar(2.0)
     assert f.frases[-1] == (2.0, "Let's start with the results.")
+
+
+def test_fio_separa_as_frases_em_japones():
+    f = legenda.Fio()
+    f.somar('Se inscreve no canal.次の動画では説明します。ありがとう', 1.0)
+    f.somar('。 Thanks for watching.', 2.0)
+    f.fechar(3.0)
+    assert [x for _, x in f.frases] == ['Se inscreve no canal.', '次の動画では説明します。', 'ありがとう。',
+                                        'Thanks for watching.']
 
 
 def test_fio_fala_inteira_da_reserva_ganha_espaco():

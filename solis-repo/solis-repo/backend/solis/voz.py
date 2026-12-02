@@ -218,7 +218,7 @@ def _transcrever(som, vocab: str | None, vad: bool = True, lingua: str | None = 
         extra = dict(temperature=0.0, condition_on_previous_text=False, without_timestamps=True,
                      max_new_tokens=_limite_de_tokens(som))
     segmentos, info = _modelo.transcribe(
-        som, language=lingua or LINGUA or None, beam_size=5, vad_filter=vad, initial_prompt=vocab or None, **extra,
+        som, language=None if lingua == 'auto' else (lingua or LINGUA or None), beam_size=5, vad_filter=vad, initial_prompt=vocab or None, **extra,
     )
     # Os segmentos são preguiçosos: é aqui, lendo, que a GPU trabalha (e falha).
     return ' '.join(s.text.strip() for s in segmentos).strip(), info
@@ -226,8 +226,9 @@ def _transcrever(som, vocab: str | None, vad: bool = True, lingua: str | None = 
 
 def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True, lingua: str | None = None) -> dict:
     """Bloqueia (roda numa thread). {texto, segundos (do áudio), duracao (da
-    transcrição), modelo}. `lingua`: a da fala, quando não é a de sempre (a
-    legenda de uma reunião em inglês). Uma transcrição por vez: o modelo não é reentrante, e
+    transcrição), modelo, lingua (a que ele ouviu)}. `lingua`: a da fala, quando
+    não é a de sempre; 'auto', ele acha (a legenda do que toca no PC, em qualquer
+    língua). Uma transcrição por vez: o modelo não é reentrante, e
     duas falas ao mesmo tempo não acontecem num apertar pra falar."""
     global _ultimo_uso
     if not audio:
@@ -260,7 +261,7 @@ def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True, 
             log.info('whisper devolveu o vocabulário (som que não é fala); ignorado')
             texto = ''
         return {'texto': texto, 'segundos': round(info.duration, 1), 'duracao': round(time.perf_counter() - t0, 2),
-                'modelo': modelo_em_uso(), 'onde': _dispositivo}
+                'modelo': modelo_em_uso(), 'onde': _dispositivo, 'lingua': getattr(info, 'language', None)}
 
 
 async def transcrever(audio: bytes, vad: bool = True) -> dict:
