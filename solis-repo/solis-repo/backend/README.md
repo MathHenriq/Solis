@@ -630,7 +630,8 @@ numa janela por cima de tudo (a `legenda` do Tauri). Liga pelo botão da caixa d
   do Gemini recomeça no próximo silêncio. Testado simulando o Gemini calado por 20 s: a legenda seguiu.
   A sessão do Gemini é renovada num silêncio antes dos ~10 min que ela vive.
 - **A ata:** no fim, a tela pergunta "Guardar no Solis?". Reunião de trabalho é dado da empresa
-  (docs/AGENTES.md §13): nada entra sem ele pedir; até lá a ata fica só na memória do servidor, 30 min.
+  (docs/AGENTES.md §13): passar pela nuvem pra traduzir ele autorizou (02/12/2026), mas nada entra no
+  Solis sem ele pedir; até lá a ata fica só na memória do servidor, 30 min.
   Guardando, o resumo, as decisões e as tarefas saem pela Groq (`gpt-oss-120b`, depois o Gemini; no
   cadeado, o Ollama), a reunião vira uma conversa ("Reunião · <assunto>") com a transcrição, e as
   tarefas dele entram na lista. O dia de "segunda às 15h" é contado no código (`_dia_dito`): o modelo

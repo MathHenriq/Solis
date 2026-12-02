@@ -501,6 +501,11 @@ método e de nomenclatura.
 > ambiente aprovado e controles de privacidade, segurança, confidencialidade e governança de dados.
 > **O Solis pessoal e um eventual ambiente corporativo ficam separados.**
 
+**A legenda de reunião (decisão do Matheus, 02/12/2026):** reunião de trabalho pode passar pela
+nuvem pra ser transcrita e traduzida ao vivo (o Gemini; a Groq na reserva), como as outras. O cadeado
+continua valendo quando ele quiser tudo no PC. A ata só entra no Solis pessoal quando ele clica em
+Guardar, reunião por reunião; sem o clique, ela some da memória do servidor em 30 min.
+
 ## 14. Ordem de evolução (a discutida)
 
 1. Consolidar a memória e a identidade atual do Solis.
