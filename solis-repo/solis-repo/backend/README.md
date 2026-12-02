@@ -196,6 +196,9 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PUT /ativacao/palavra` | (Porcupine) o `.ppn` do console do Picovoice, cru no corpo → guarda depois de conferir com a chave. `400` com `chave_recusada` ou `modelo_recusado` |
 | `DELETE /ativacao` | apaga a chave e o modelo da palavra |
 | `WS /conversa-voz` | o modo Conversa: o microfone (PCM 16 bits, 16 kHz) em pedaços binários e `{"fim": true}` pra sair; volta `{"tipo": "pronta", "conversa"}`, a voz (PCM 16 bits, 24 kHz, binário), `{"tipo": "ouviu"\|"disse", "texto"}`, `{"tipo": "interrompido"}`, `{"tipo": "turno"}` e `{"tipo": "fim", "motivo"}`. Pelo Gemini Live; sem ele (sem chave, não abriu, caiu), segue pela reserva da Groq e avisa com `{"tipo": "reserva"}` |
+| `WS /legenda` | a legenda ao vivo de uma reunião: o som que sai do PC, traduzido pro português (`?privado=1`: o cadeado, nada sai do PC). Volta `{"tipo": "pronta", "caminho"}`, `{"tipo": "legenda", "pt", "en", "caminho"}` (o fim do texto, ~2 linhas), `{"tipo": "aviso", "texto"}`; a tela manda `{"fim": true}` e recebe `{"tipo": "fim", "ata", "minutos", ...}`. Ver Legenda ao vivo |
+| `POST /legenda/ata/{ata}` | ele pediu pra guardar a reunião que acabou: vira uma conversa (resumo, decisões, tarefas, transcrição) e as tarefas dele entram na lista. 404 depois de 30 min |
+| `DELETE /legenda/ata/{ata}` | descarta a reunião (sem isso, some sozinha em 30 min) |
 | `WS /escuta` | o navegador manda quadros de 512 amostras PCM 16 bits a 16 kHz; volta `{"tipo": "ativou"}` ao ouvir a palavra e, quando a pessoa para de falar, `{"tipo": "texto", "texto"}` ou `{"tipo": "nada"}`. `{"pausa": true}` suspende (o Solis está falando); `{"pausa": false, "seguir": true}` volta já ouvindo o pedido, sem a palavra (a fala dele acabou numa pergunta). `{"tipo": "erro"}` se falta configuração |
 | `GET /cerebros` | os cérebros na ordem em que são tentados: `nome`, `rotulo`, `tipo` (`local`, `cli` ou `api`), `ligado`, `instalado` (o CLI existe; na API, há chave), `modelo`, `nota` e `site` (só API) e `pausa` (`{"ate", "motivo"}` enquanto está de lado depois de falhar, senão `null`) |
 | `PUT /cerebros` | `{"ordem": [{"nome", "ligado"}, ...]}` → guarda a ordem e o liga/desliga (Configurações → Cérebros). Nome repetido ou desconhecido dá `400`; quem ficar de fora vai pro fim. O local fica sempre ligado |
@@ -596,6 +599,44 @@ vive no pedido.
 - O modelo sobe na primeira fala (~2,5 s) e sai da memória depois de 10 min sem fala.
 - O `decode_audio` do faster-whisper 1.2.1 não funciona com o `av` 19 (passa um parâmetro que saiu):
   a decodificação é feita direto pelo PyAV (`voz.decodificar`).
+
+## Legenda ao vivo
+
+`solis/legenda.py` e `solis/som_do_pc.py` (02/12/2026): numa reunião em inglês (Teams, Meet,
+Discord, um vídeo), o que os outros dizem aparece traduzido pro português enquanto eles ainda falam,
+numa janela por cima de tudo (a `legenda` do Tauri). Liga pelo botão da caixa de escrever ou falando
+("Solis, liga a legenda").
+
+- **O som:** `som_do_pc.Gravador` pega uma cópia do que vai pro aparelho de som padrão (WASAPI em modo
+  loopback, pelo ctypes, sem instalar nada; o Discord e o resto seguem como estão) e entrega 16 kHz
+  mono em pedaços de 100 ms. Quando nada toca o Windows não entrega nada, e o silêncio é completado
+  pelo relógio; trocou o aparelho padrão (ligou o fone), reabre no novo. Testado tocando um trecho:
+  o captado bateu 95% com o tocado, sem atraso. `SOLIS_LEGENDA_TESTE=<wav>` põe um arquivo no lugar
+  (pra testar a tela sem pegar o que ele está ouvindo).
+- **Os caminhos** (medidos com uma reunião de mentira de 70 s, 4 vozes, `design/medir-legenda.py`):
+
+  | | caminho | português na tela | erro no inglês | custo |
+  |---|---|---|---|---|
+  | principal | Gemini, tradutor ao vivo (`gemini-3.5-live-translate-preview`) | ~2 s depois do fim da fala, aos pedaços enquanto ela corre | 1,2% | grátis hoje; pago ~US$ 0,04/min (~US$ 2,20/h) |
+  | reserva | Groq: Whisper turbo + `gpt-oss-20b` | 1,4 s (a fala inteira de uma vez) | 1,2% | grátis, mas a faixa grátis não aguenta uma reunião inteira (20 pedidos/min, ~2 h de áudio/dia) |
+  | cadeado | o PC: Whisper turbo na GPU + o modelo do Ollama | o inglês 0,95 s depois do fim da fala, + a tradução local (o Whisper carrega quando a legenda liga: ~5,5 s) | 0,6% | zero |
+  | (medido, não usado) | Gemini transcribe-live + tradução pela Groq | 1,7 s | 1,2–2,3% | |
+
+  Pagos com conta própria, se um dia precisar: Soniox ~US$ 0,12/h (já traduz), AssemblyAI US$ 0,15/h,
+  Deepgram ~US$ 0,46/h (preços de terceiros, não conferidos).
+- **O vigia:** as falas são separadas aqui pela energia do som (0,5 s calado fecha; fala longa é
+  cortada num respiro de 0,2 s depois de 8 s). Se uma fala acabou há 5 s e o Gemini não disse nada
+  dela, ele travou: a fala (e a de antes, se o português dela parou no meio) vai pela Groq, e a sessão
+  do Gemini recomeça no próximo silêncio. Testado simulando o Gemini calado por 20 s: a legenda seguiu.
+  A sessão do Gemini é renovada num silêncio antes dos ~10 min que ela vive.
+- **A ata:** no fim, a tela pergunta "Guardar no Solis?". Reunião de trabalho é dado da empresa
+  (docs/AGENTES.md §13): nada entra sem ele pedir; até lá a ata fica só na memória do servidor, 30 min.
+  Guardando, o resumo, as decisões e as tarefas saem pela Groq (`gpt-oss-120b`, depois o Gemini; no
+  cadeado, o Ollama), a reunião vira uma conversa ("Reunião · <assunto>") com a transcrição, e as
+  tarefas dele entram na lista. O dia de "segunda às 15h" é contado no código (`_dia_dito`): o modelo
+  errava o dia da semana mesmo com o calendário na frente.
+- **Ainda não:** a voz dele (o microfone) na ata; a tradução falada no fone (o loopback pegaria a
+  própria voz do Solis: precisa da captura que exclui o processo).
 
 ## Palavra de ativação
 
