@@ -236,6 +236,11 @@ w('  /* Controle da tela - desenho proprio, APROVADO em 16/11/2026. Ver layout.c
 w('  --tel-print-l: %s;' % T['layout']['configuracoes']['tela']['printWidth'])
 w('  /* Estilo de resposta (campo de digitar) - desenho proprio, APROVADO em 15/11/2026. Ver layout.thread.estilo. */')
 w('  --est-pilula-max: %s;' % T['layout']['thread']['estilo']['pillMaxWidth'])
+w('  /* Legenda ao vivo de uma reuniao: a caixa no pe da tela - desenho proprio (02/12/2026). Ver layout.legenda. */')
+lg = T['layout']['legenda']
+for chave, var in [('fill', '--lg-fundo'), ('width', '--lg-largura'), ('radius', '--lg-raio'), ('pt', '--lg-pt'),
+                   ('en', '--lg-en'), ('lineHeight', '--lg-linha'), ('bottom', '--lg-pe')]:
+    w('  %s: %s;' % (var, lg[chave]))
 w('  /* Chamada: a ilha preta no topo - desenho proprio, PROVISORIO. Ver layout.chamada. */')
 ch = T['layout']['chamada']
 for chave, var in [('top', '--ch-topo'), ('fill', '--ch-fundo'), ('text', '--ch-texto'), ('textMuted', '--ch-texto-2'),

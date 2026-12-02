@@ -638,6 +638,26 @@
       "activeTintClaro": "rgb(0 0 0 / 0.05)",
       "_tints": "Hover: o --mem-hover-forte que ja existe. Aberta: 10%, o mesmo veu medido pra conversa aberta na 19."
     },
+    "legenda": {
+      "_status": "Desenho proprio (02/12/2026), na logica das legendas de video e do Teams: a legenda ao vivo de uma reuniao (backend/solis/legenda.py), numa janela transparente por cima de tudo, no pe da tela. Sem prints pra aprovacao (decisao do Matheus, 29/11).",
+      "fill": "rgba(0, 0, 0, .78)",
+      "_fill": "O preto da ilha (layout.chamada.fill), translucido: a legenda fica por cima do video da reuniao, e ~75% de preto e o que as legendas de video usam pra ler em cima de qualquer imagem sem esconder o que esta atras.",
+      "text": "#F5F1EA",
+      "textMuted": "#A39C92",
+      "_text": "Os da ilha: o portugues no claro, o ingles e os controles no apagado.",
+      "width": "820px",
+      "_width": "Duas linhas de ~75 caracteres a 22px: o servidor manda os ultimos ~170 (legenda.MOSTRAR), e o que passar de duas linhas sai por cima.",
+      "radius": "16px",
+      "_radius": "O raio da ilha pequena (layout.chamada.radiusTiny).",
+      "pt": "22px",
+      "en": "14px",
+      "lineHeight": 1.4,
+      "_pt": "A traducao e o que se le: grande. O ingles original vai embaixo, menor e numa linha so (da pra esconder).",
+      "bottom": "24px",
+      "_bottom": "Acima da area de trabalho do monitor (sem a barra de tarefas): perto do pe, onde a legenda costuma estar, sem cobrir os controles do Teams/Meet, que ficam no alto ou no proprio pe da janela deles.",
+      "quietMs": 6000,
+      "_quiet": "Sem texto novo por 6 s (ninguem falando), a legenda esmaece pra 45%: nao fica uma frase velha gritando na tela."
+    },
     "chamada": {
       "_status": "PROVISORIO - desenho proprio (10/11/2026), refeito a pedido do Matheus: a logica de uma ilha preta no topo da tela, como a do iPhone (uma capsula que desce, abre com mola enquanto ouve, encolhe em pilula enquanto pensa, abre de novo com a resposta e recolhe). So a logica do movimento; o desenho e do Solis (simbolo, brilho reativo aprovado, textos).",
       "top": "10px",
