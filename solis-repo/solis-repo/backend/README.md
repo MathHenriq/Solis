@@ -602,10 +602,11 @@ vive no pedido.
 
 ## Legenda ao vivo
 
-`solis/legenda.py` e `solis/som_do_pc.py` (02/12/2026): numa reunião em inglês (Teams, Meet,
-Discord, um vídeo), o que os outros dizem aparece traduzido pro português enquanto eles ainda falam,
-numa janela por cima de tudo (a `legenda` do Tauri). Liga pelo botão da caixa de escrever ou falando
-("Solis, liga a legenda").
+`solis/legenda.py` e `solis/som_do_pc.py` (02/12/2026): o que toca no PC (uma reunião no Teams, no
+Meet, no Discord, um vídeo, uma aula, um jogo) aparece em português enquanto a pessoa ainda fala,
+traduzido de qualquer língua (o que já é português vira legenda como foi dito), numa janela por cima
+de tudo (a `legenda` do Tauri). Liga pelo botão da caixa de escrever ou falando ("Solis, liga a
+legenda").
 
 - **O som:** `som_do_pc.Gravador` pega uma cópia do que vai pro aparelho de som padrão (WASAPI em modo
   loopback, pelo ctypes, sem instalar nada; o Discord e o resto seguem como estão) e entrega 16 kHz
@@ -624,17 +625,29 @@ numa janela por cima de tudo (a `legenda` do Tauri). Liga pelo botão da caixa d
 
   Pagos com conta própria, se um dia precisar: Soniox ~US$ 0,12/h (já traduz), AssemblyAI US$ 0,15/h,
   Deepgram ~US$ 0,46/h (preços de terceiros, não conferidos).
-- **O vigia:** as falas são separadas aqui pela energia do som (0,5 s calado fecha; fala longa é
-  cortada num respiro de 0,2 s depois de 8 s). Se uma fala acabou há 5 s e o Gemini não disse nada
-  dela, ele travou: a fala (e a de antes, se o português dela parou no meio) vai pela Groq, e a sessão
-  do Gemini recomeça no próximo silêncio. Testado simulando o Gemini calado por 20 s: a legenda seguiu.
-  A sessão do Gemini é renovada num silêncio antes dos ~10 min que ela vive.
+- **Qualquer língua** (medido com um "vídeo" de mentira de 43 s: música de fundo o tempo todo e 6
+  falas em inglês, espanhol, português e japonês, `design/medir-legenda-video.py`):
+  o Gemini acha a língua sozinho e traduziu as 6 de 0,8 s antes a 1,0 s depois do fim de cada fala; a
+  Groq, sem a língua no pedido, também (1,2 a 1,6 s), e o que ela ouve em português vai sem tradutor;
+  o Whisper do PC (`lingua='auto'`) acha a língua de cada fala. O português o Gemini só repete com o
+  eco (`echo_target_language`), e com música nem assim: ouviu a fala certinha e não disse. Por isso,
+  2 s depois do fim de cada fala que ele ouviu, `_conferir` olha se o português dela saiu; se não, o
+  que ele ouviu vai como foi dito (quando parece português, `_parece_portugues`) ou pro tradutor da
+  reserva (que devolve como está se já era português). A fala em português aparece 2,3 s depois do fim.
+- **O vigia:** as falas são separadas aqui pelo detector de voz (o Silero que vem com o faster-whisper,
+  na CPU, aos pedaços, ~0,4 ms a cada 100 ms; sem ele, pela energia do som). 0,5 s sem voz fecha; fala
+  longa é cortada num respiro de 0,2 s depois de 8 s. No vídeo com música, a energia achou uma fala
+  falsa e grudou 6 s de música numa fala; o detector, nenhuma. Se uma fala acabou há 5 s e o Gemini não
+  disse nada dela, ele travou: a fala (e a de antes, se o português dela parou no meio) vai pela Groq,
+  e a sessão do Gemini recomeça no próximo silêncio. Testado simulando o Gemini calado por 20 s: a
+  legenda seguiu. A sessão do Gemini é renovada num silêncio antes dos ~10 min que ela vive.
 - **A ata:** no fim, a tela pergunta "Guardar no Solis?". Reunião de trabalho é dado da empresa
   (docs/AGENTES.md §13): passar pela nuvem pra traduzir ele autorizou (02/12/2026), mas nada entra no
   Solis sem ele pedir; até lá a ata fica só na memória do servidor, 30 min.
   Guardando, o resumo, as decisões e as tarefas saem pela Groq (`gpt-oss-120b`, depois o Gemini; no
-  cadeado, o Ollama), a reunião vira uma conversa ("Reunião · <assunto>") com a transcrição, e as
-  tarefas dele entram na lista. O dia de "segunda às 15h" é contado no código (`_dia_dito`): o modelo
+  cadeado, o Ollama), o que foi legendado vira uma conversa ("Reunião · <assunto>", ou "Aula",
+  "Vídeo", "Legenda", pelo que o modelo achou que era) com a transcrição, e as tarefas dele entram na
+  lista (o "se inscreva no canal" de um vídeo não vira tarefa: conferido). O dia de "segunda às 15h" é contado no código (`_dia_dito`): o modelo
   errava o dia da semana mesmo com o calendário na frente.
 - **Ainda não:** a voz dele (o microfone) na ata; a tradução falada no fone (o loopback pegaria a
   própria voz do Solis: precisa da captura que exclui o processo).
