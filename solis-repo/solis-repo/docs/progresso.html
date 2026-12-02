@@ -131,7 +131,7 @@ code { font-family: var(--mono); font-size: 13px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Atualizado em 01/12/2026</div>
+    <div class="eyebrow">Atualizado em 02/12/2026</div>
     <h1>Progresso do Solis</h1>
     <p class="lead"><strong>A base está pronta; o que faz o Solis valer a pena, ainda não.</strong>
       Quase tudo o que o Claude Code faz já funciona dentro do Solis, com qualquer cérebro. Mas é exatamente
@@ -144,7 +144,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <div class="mapa">
       <div class="frente foco">
         <div class="nome">Voz</div><div><span class="pill mid">Mediano</span></div>
-        <div class="det">Chama, ouve, responde e fala, mas falha em casa com barulho, a voz e as respostas são medianas e leva 2,5 a 3 s pra começar a falar. Detalhe abaixo.</div>
+        <div class="det">Chama, ouve, responde e fala, mas falha em casa com barulho e as respostas são medianas. Leva ~1,9 s pra começar a falar (2,7 a 2,9 s quando busca um dado, como o jogo ou o clima). Detalhe abaixo.</div>
       </div>
       <div class="frente">
         <div class="nome">Base (paridade com o Claude Code)</div><div><span class="pill ok">Pronto</span></div>
@@ -202,21 +202,20 @@ code { font-family: var(--mono); font-size: 13px; }
         <p class="falta">Na Groq grátis (sua decisão de 21/11): 3 modelos com limite próprio e pedidos 36% menores. A pesquisa já vem com o que as páginas dizem: de 18–24 s pra 3–5 s. Medido com o modelo principal sem cota: 14 de 15 certas. Falta: o modelo menor ainda erra conta de datas ("44 dias pro Natal"), e testar com o app aberto. Pelo Gemini ao vivo (01/12, 10 pedidos medidos): sem ferramenta, ~0,8 s até o primeiro som; com ferramenta rápida, ~1,3 a 1,7 s; o jogo do Flamengo, ~3 s; uma pesquisa na internet, 3,6 a 4,2 s. Agora a sessão do Gemini fica aberta e pronta enquanto a escuta está ligada (abrir custava ~0,5 s, e 2 a 3 s no primeiro pedido depois de ligar), e o dólar e o euro vão junto com o pedido: o dólar caiu de 1,5 s pra 0,8 s, sem chamar a ferramenta. A pesquisa na internet (01/12, 5 perguntas medidas com o Gemini): o que pesava era tirar o texto das páginas (até 8,5 s numa); agora sai por um extrator leve, 20 vezes mais rápido, e a conexão com a busca abre enquanto o Gemini decide. A resposta caiu de 3,6–5,0 s pra 2,4–3,3 s (a dos filmes estourava o prazo e agora responde), e o "Deixa eu ver." sai em 0,6 s. A busca do Google dentro do Gemini não abre na chave grátis. Os jogos e o clima (01/12): quase todo o tempo era abrir a conexão com a fonte (a agenda da ESPN: 0,7 s numa conexão nova, 0,03 s numa aberta) e achar o time (0,7 a 1,2 s). Agora as conexões abrem no "Solis", enquanto você fala, e o time achado fica guardado: o jogo do Flamengo caiu de ~3 s pra 1,8 s, o do Palmeiras de 2,6 s pra 1,6 s, o clima de 2,3 s pra 1,6 s. E um erro corrigido: "Seleção Brasileira" respondia com os jogos do Corinthians. Falta: o Solis saber a sua cidade (hoje ele pergunta no "como está o tempo?").</p>
       </div>
       <div class="etapa">
-        <div class="topo"><h3>Falar</h3><span class="pill ok">Escolhida</span></div>
+        <div class="topo"><h3>Falar</h3><span class="pill ok">Sem limite</span></div>
         <div class="num">~1,0<small> s</small></div>
-        <p>Até o primeiro som. No teste cego de 9 vozes você escolheu a G: o Gemini Flash TTS, voz Aoede ("direta, sem cara de IA"). Agora ela fala em pedaços e vem primeiro; a Fish (sua 2ª) é a reserva.</p>
-        <p class="falta">Grátis: só 10 respostas por dia. Pago: ~US$ 0,0135 por minuto falado (uns US$ 4 a 6 por mês no seu uso).</p>
+        <p>Até o primeiro som. No teste cego de 9 vozes você escolheu a G: a voz Aoede do Gemini ("direta, sem cara de IA"). Desde 02/12, toda resposta já pronta (a hora, o lembrete, a agenda, o que o Claude ou a Groq responderem) é lida pelo Gemini ao vivo, na mesma Aoede das respostas ao vivo. Ele leu 26 de 26 textos exatamente como escritos (perguntas inclusive: leu, não respondeu), e o primeiro som sai em 0,9 a 1,0 s, como antes. O privado continua só na voz do PC.</p>
+        <p class="falta">Antes, a voz grátis (o Flash TTS) acabava em 10 pedidos por dia, umas 3 a 5 respostas, e caía pras reservas: no log do Solis, a Fish levou 3,8 s e a do PC 17 s pra começar. O Gemini ao vivo não tem limite por dia no grátis. Ele manda o áudio no ritmo da fala, sem sobra, então a tela começa a tocar com 0,15 s de folga (com 0,02 s, picotava em 5 de 8 leituras). Falta: você ouvir se a Aoede ao vivo soa como a do teste cego. Se um dia precisar do pago: ~US$ 0,0135 por minuto falado no Flash TTS (uns US$ 4 a 6 por mês).</p>
       </div>
     </div>
     <div class="tempo" aria-label="Do fim da fala ao primeiro som">
       <h3>Do fim da sua fala até o Solis começar a falar</h3>
-      <div class="barra" role="img" aria-label="Ouvir 1,0 s, pensar cerca de 1,0 s, falar 0,75 s: cerca de 2,75 s no total; a meta é 1 s">
-        <span style="left:0;width:36.4%;background:var(--ok-bg)">ouvir 1,0 s</span>
-        <span style="left:36.4%;width:36.4%;background:var(--mid-bg)">pensar ~1,0 s</span>
-        <span style="left:72.8%;width:27.2%;background:var(--accent-soft)">falar 0,75 s</span>
+      <div class="barra" role="img" aria-label="Ouvir 0,94 s, pensar e falar pelo Gemini ao vivo cerca de 0,95 s: cerca de 1,9 s no total, sem ferramenta; eram 2,75 s; a meta é 1 s">
+        <span style="left:0;width:34.2%;background:var(--ok-bg)">ouvir 0,94 s</span>
+        <span style="left:34.2%;width:34.5%;background:var(--mid-bg)">pensar e falar ~0,95 s</span>
         <i class="meta-linha" style="left:36.4%" title="meta: 1 s"></i>
       </div>
-      <div class="legenda"><span>0 s</span><span>meta: ~1 s (a linha verde)</span><span>hoje: ~2,75 s</span></div>
+      <div class="legenda"><span>0 s</span><span>meta: ~1 s (a linha verde)</span><span>hoje: ~1,9 s (eram 2,75 s)</span></div>
     </div>
     <p class="sub">O modo Conversa (bate-papo em tempo real pelo Gemini Live) já está construído: 8 de 8 respostas certas e 1,4 s até o primeiro som na medição. Nunca foi testado com você falando no microfone de verdade.</p>
   </section>
@@ -309,6 +308,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">02/12</span><span>A voz sem o limite de 10 por dia: as respostas prontas são lidas pelo Gemini ao vivo, na mesma Aoede, com o primeiro som em ~1 s; e a voz ao vivo não picota mais (começa com 0,15 s de folga).</span></li>
+        <li><span class="d">01/12</span><span>Pela voz, a pesquisa na internet de 3,6–5,0 s pra 2,4–3,3 s (com o "Deixa eu ver." em 0,6 s), e os jogos e o clima de ~3 s pra 1,6–1,8 s.</span></li>
         <li><span class="d">29/11</span><span>O visual novo aprovado inteiro: as 8 telas, uma por vez, pelos prints nos 3 temas e nas 2 navegações.</span></li>
         <li><span class="d">27/11</span><span>Configurações no visual novo: seis abas no topo, como no Claude, no lugar dos 16 cartões numa coluna só; os cartões viram seções sem caixa. Com ela, as 8 telas estão no visual novo.</span></li>
         <li><span class="d">27/11</span><span>O Conhecimento no visual novo: a mesma coluna, a grade de fontes em 2 colunas (1 no celular), a busca da Memória e os cartões e menus no estilo da caixa de escrever.</span></li>
