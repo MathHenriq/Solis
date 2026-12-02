@@ -174,6 +174,10 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `POST /agenda` | `{"titulo", "dia", "hora", "duracao", "onde", "privado"}` → cria. `400` com `titulo_vazio`, `dia_invalido`, `hora_invalida` ou `duracao_invalida` |
 | `PATCH /agenda/{id}` | só o que vier muda; `{"onde": ""}` tira o lugar. `404` se não existe |
 | `DELETE /agenda/{id}` | apaga |
+| `GET /financas?mes=AAAA-MM` | os lançamentos do mês (sem `mes`, o de hoje), do dia 1 ao último: `dia`, `centavos`, `tipo` (`gasto`/`entrada`), `categoria`, `descricao`, `forma`, `conversa` e `origem`; e `anterior` (`de`, `ate`, `gastos`, `entradas`, `lancamentos`): o mês anterior no mesmo período (no mês de hoje, só até o mesmo dia), e as `categorias` fixas. `400` com `mes_invalido` |
+| `POST /financas/lancamentos` | `{"frase"}` como ele falaria ("paguei 120 de luz no pix") → lança, lida em código (`financas.interpretar`, o mesmo da voz). `400` com `sem_valor` |
+| `PATCH /financas/lancamentos/{id}` | só o que vier muda: `valor` como ele escreve ("12,90", "2 mil"), `descricao`, `categoria` (uma das fixas; a de entrada vira entrada), `dia`, `forma`. `400` com `valor_invalido`, `descricao_vazia`, `categoria_invalida` ou `dia_invalido`; `404` se não existe |
+| `DELETE /financas/lancamentos/{id}` | marca como apagado (o banco guarda) |
 | `GET /fala/ajustes` | a voz e o modelo do Gemini escolhidos, e as opções (`vozes`, `modelos`) |
 | `PUT /fala/ajustes` | `{"voz", "modelo"}` → guarda; trocar o modelo tira o Gemini do descanso (o limite é por modelo). `400` se a voz ou o modelo não existe |
 | `POST /fala/partes` | `{"texto"}` → `{"partes", "lingua"}`: a resposta em pedaços pra falar um de cada vez (o primeiro curto) |

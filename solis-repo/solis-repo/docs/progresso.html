@@ -156,7 +156,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">Assessor de rotina e finanças</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">Os gastos e o resumo do mês prontos (22/11): 20 de 20 frases viram o lançamento certo, na hora, lidas em código. Online primeiro (sua decisão de 25/11). Falta o WhatsApp (precisa da sua conta na Meta) e uma tela.</div>
+        <div class="det">Os gastos e o resumo do mês prontos (22/11): 20 de 20 frases viram o lançamento certo, na hora, lidas em código. Online primeiro (sua decisão de 25/11). A tela das Finanças pronta (02/12): o mês, as categorias e os lançamentos, com lançar pela frase, corrigir e apagar. Falta o WhatsApp (precisa da sua conta na Meta).</div>
       </div>
       <div class="frente">
         <div class="nome">Personalidades</div><div><span class="pill mid">Começou</span></div>
@@ -172,7 +172,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">Visual</div><div><span class="pill ok">Pronto</span></div>
-        <div class="det">As 8 telas estão no visual novo, todas aprovadas por você pelos prints (27 a 29/11): a Conversa "B com o melhor da C" e as outras 7 na mesma coluna, com o Claude como base.</div>
+        <div class="det">As 8 telas estão no visual novo, todas aprovadas por você pelos prints (27 a 29/11): a Conversa "B com o melhor da C" e as outras 7 na mesma coluna, com o Claude como base. A 9ª, Finanças (02/12), já nasceu nele.</div>
       </div>
     </div>
   </section>
@@ -255,7 +255,7 @@ code { font-family: var(--mono); font-size: 13px; }
         <ul class="passos">
           <li><s>Voz e texto</s> — feito (22/11): 20 frases como você falaria ("Uber de 18 e 50", "deixei 2 mil e 500 na oficina") viram o lançamento certo 20 de 20 vezes, lidas em código, na hora (a Groq acertava 15; o Gemini, 19). "Quanto gastei esse mês?" soma e separa por categoria. Consertado em 25/11: "recebi um email do chefe" virava lançamento de R$ 1,00 (o "um" era lido como valor).</li>
           <li>WhatsApp: só pela API oficial da Meta (precisa de cadastro seu).</li>
-          <li>Uma tela das finanças, na refação do visual.</li>
+          <li><s>Uma tela das finanças</s> — feito (02/12): Finanças na barra, depois da Agenda. Gastos, entradas e saldo do mês, a comparação com o mês anterior no mesmo período, as categorias em barras (clicar numa mostra só ela) e os lançamentos por dia. Lança pela mesma frase da voz ("paguei 120 de luz no pix"), corrige a categoria, o valor e o dia, e apaga com Desfazer. Testada no app de teste com um banco separado, nos 3 temas e no celular.</li>
         </ul>
       </div></div>
       <div class="fase"><div class="n"></div><div class="corpo">
@@ -308,6 +308,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">02/12</span><span>A tela das Finanças: o mês (gastos, entradas, saldo e a comparação com o anterior), as categorias em barras e os lançamentos por dia, com lançar pela frase, corrigir e apagar com Desfazer.</span></li>
         <li><span class="d">02/12</span><span>A voz sem o limite de 10 por dia: as respostas prontas são lidas pelo Gemini ao vivo, na mesma Aoede, com o primeiro som em ~1 s; e a voz ao vivo não picota mais (começa com 0,15 s de folga).</span></li>
         <li><span class="d">01/12</span><span>Pela voz, a pesquisa na internet de 3,6–5,0 s pra 2,4–3,3 s (com o "Deixa eu ver." em 0,6 s), e os jogos e o clima de ~3 s pra 1,6–1,8 s.</span></li>
         <li><span class="d">29/11</span><span>O visual novo aprovado inteiro: as 8 telas, uma por vez, pelos prints nos 3 temas e nas 2 navegações.</span></li>
@@ -354,7 +355,7 @@ code { font-family: var(--mono); font-size: 13px; }
         <li><div><strong>Escolher as vozes das personalidades</strong><br><span>Em design/personalidades/_vozes: pra cada uma (Jarvis, Eva, Ed, Assessor), 3 vozes lendo a mesma fala, com letras (A, B, C). Diga a letra de que mais gostou em cada uma.</span></div></li>
         <li><div><strong>Testar o pedido ao vivo</strong><br><span>Com "Responder falando" ligado, chame "Solis, ..." normalmente: a resposta vem pela voz do Gemini Live. Feche e abra o Solis antes (carrega o novo e o detector treinado).</span></div></li>
         <li><div><strong>Usar o Solis em casa, até no Discord</strong><br><span>Chamando normalmente: cada "Solis" fica guardado no PC pra treinar o detector com a sua voz ao vivo.</span></div></li>
-        <li><div><strong>Pagar ou não a voz G</strong><br><span>De graça ela dá 10 respostas por dia e depois cai pra Fish. Paga: uns US$ 4 a 6 por mês (ligar o faturamento na chave do Google AI Studio).</span></div></li>
+        <li><div><strong>Ouvir a voz das respostas prontas</strong><br><span>Elas saem agora pelo Gemini ao vivo, sem o limite de 10 por dia (não precisa mais pagar a voz G). Confira se a Aoede soa como a do teste cego e se nada picota no começo.</span></div></li>
         <li><div><strong>Logins dos conectores</strong><br><span>Gmail e os outros. Pode ficar pra depois da voz.</span></div></li>
       </ul>
     </section>
