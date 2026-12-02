@@ -90,6 +90,24 @@ def sem_aquecer_de_verdade(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def sem_leitora_de_verdade(monkeypatch):
+    """A leitora ao vivo (leitora.py) não abre o Gemini Live nos testes: a cadeia
+    de vozes segue como antes dela. Os testes da leitora trocam `_conectar`."""
+    from solis import leitora
+
+    async def sem(voz):
+        raise RuntimeError('sem a leitora de verdade nos testes')
+    monkeypatch.setattr(leitora, '_conectar', sem)
+    leitora._prontas.clear()
+    leitora._abrindo.clear()
+    leitora._lendo.clear()
+    yield
+    leitora._prontas.clear()
+    leitora._abrindo.clear()
+    leitora._lendo.clear()
+
+
+@pytest.fixture(autouse=True)
 def sem_aviso_de_verdade(monkeypatch):
     """Nenhum teste põe notificação na tela do Matheus: o aviso "sai" numa lista."""
     from solis import avisos

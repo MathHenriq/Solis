@@ -108,6 +108,9 @@ async def _vida(_app):
     ligando.cancel()
     corpo_de_longe.cancel()
     ouvido.cancel()
+    # As sessões prontas da leitora ao vivo (leitora.py) fecham junto.
+    from . import leitora
+    await leitora.fechar_tudo()
     # O navegador do Claude (e a janela dele) fecha junto com o servidor.
     from . import navegador
     await asyncio.to_thread(navegador.parar)
@@ -2003,6 +2006,10 @@ async def transcrever_voz(request: Request):
     """O áudio cru no corpo (o que o MediaRecorder do navegador grava: webm com
     opus; mp4 no iPhone), e o texto de volta, online primeiro
     (transcricao.apertar_pra_falar). Nada é guardado: o áudio só vive neste pedido."""
+    # A resposta vai ser falada: a leitora abre enquanto o texto sai (com o
+    # cadeado, a fala é só a local, e não precisa dela).
+    if request.query_params.get('privado') != '1':
+        _aquecer_leitora()
     try:
         # ?privado=1: o cadeado da tela ligado — a fala não sai daqui.
         return await transcricao.apertar_pra_falar(await request.body(),
@@ -2054,6 +2061,8 @@ async def ditado(ws: WebSocket):
     pedido = None
     try:
         await ws.send_json({'tipo': 'ouvindo'})
+        # A resposta do ditado é falada: a leitora abre enquanto ele fala.
+        _aquecer_leitora()
         laco = asyncio.get_running_loop()
         ate = laco.time() + DITADO_MAX_S
         receber = asyncio.ensure_future(ws.receive_json())
@@ -2329,9 +2338,12 @@ async def apagar_ativacao():
 ESCUTA_LOG = os.environ.get('SOLIS_ESCUTA_LOG') == '1'
 
 
-def _aquecer() -> None:
+def _aquecer(quem: str | None = None) -> None:
     """Ouviu "Solis": carrega o modelo local enquanto a pessoa ainda fala o
-    pedido — a resposta não espera o modelo subir na GPU."""
+    pedido — a resposta não espera o modelo subir na GPU. `quem`: a resposta vai
+    ser falada, na voz dessa personalidade (a leitora abre a sessão dela)."""
+    if quem is not None:
+        _aquecer_leitora(quem)
     # A conexão com a Groq e com a Fish abre agora, enquanto a pessoa fala:
     # a resposta não paga o TLS (conexoes.py). E as fontes do corpo (a busca, a
     # ESPN, o clima, 01/12/2026): o pedido de pesquisa, de jogo ou de clima não
@@ -2345,6 +2357,16 @@ def _aquecer() -> None:
         tarefa = asyncio.create_task(ollama.aquecer(modelo))
         _tarefas.add(tarefa)
         tarefa.add_done_callback(_tarefas.discard)
+
+
+def _aquecer_leitora(quem: str | None = None) -> None:
+    """A leitora ao vivo (leitora.py) abre a sessão da voz de `quem` agora, e a
+    resposta falada não paga a abertura (0,45 a 1,66 s). Nada do pedido vai nela."""
+    from . import leitora
+    try:
+        leitora.aquecer(personalidades.voz_gemini(quem))
+    except Exception:  # noqa: BLE001 — sem a pronta, ela abre na hora
+        log.debug('a leitora não aqueceu', exc_info=True)
 
 
 def _palavra_sombra():
@@ -2781,7 +2803,7 @@ async def escuta(ws: WebSocket):
                 if pedido.get('seguir') and not pausada and escutando.seguir():
                     registro_voz.anotar('acordou', por='seguir')
                     await ws.send_json({'tipo': 'ativou'})
-                    _aquecer()
+                    _aquecer(personalidades.da_conversa(ao_vivo['conversa']) if ao_vivo['falar'] else None)
                     preparar_ao_vivo()
                 continue
             if pausada or cedida or not msg.get('bytes'):
@@ -2809,7 +2831,7 @@ async def escuta(ws: WebSocket):
                 if tipo == 'ativou':
                     registro_voz.anotar('acordou', por='motor')
                     await ws.send_json({'tipo': 'ativou'})
-                    _aquecer()
+                    _aquecer(personalidades.da_conversa(ao_vivo['conversa']) if ao_vivo['falar'] else None)
                     preparar_ao_vivo()
                 elif tipo in ('previa', 'frase'):
                     # Whisper: o começo de um trecho de fala tem "Solis"?
@@ -2842,7 +2864,7 @@ async def escuta(ws: WebSocket):
                     # "Solis, ." (o ruído virou ponto): vale como só "Solis".
                     resto = resto if ativacao.tem_fala(resto) else ''
                     await ws.send_json({'tipo': 'ativou'})
-                    _aquecer()
+                    _aquecer(personalidades.da_conversa(ao_vivo['conversa']) if ao_vivo['falar'] else None)
                     preparar_ao_vivo()
                     pronto = escutando.confirmar(atraso=demora, resto=resto if tipo == 'frase' else '')
                     if pronto:

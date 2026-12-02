@@ -6,7 +6,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from solis import ativacao, banco, corpo, main, memoria, pedido_ao_vivo, transcricao, voz
+from solis import ativacao, banco, corpo, main, memoria, pedido_ao_vivo, personalidades, transcricao, voz
 from test_ativacao import MotorFalso, palavra, quadros
 
 VOZ_DELE = b'\x01\x00' * 240
@@ -64,7 +64,10 @@ def _chamar(ws):
 
 
 def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkeypatch, sem_aquecer_de_verdade):
+    from solis import leitora
     _escuta(monkeypatch)
+    lidas = []
+    monkeypatch.setattr(leitora, 'aquecer', lidas.append)
     conversa = banco.nova_conversa()
     with TestClient(main.app).websocket_connect('/escuta') as ws:
         assert ws.receive_json() == {'tipo': 'pronta'}
@@ -86,6 +89,9 @@ def test_o_pedido_vai_ao_vivo_a_voz_dele_chega_e_a_troca_fica_na_conversa(monkey
     # No "Solis", as fontes do corpo (a busca, a ESPN, o clima) já abriram a conexão
     # enquanto ele falava o pedido (conexoes.py, 01/12/2026).
     assert {'busca', 'dados'} <= set(sem_aquecer_de_verdade)
+    # E a leitora ao vivo (leitora.py) abriu a sessão na voz de quem responde: se o
+    # pedido for dos rápidos ou passar pro Solis, a resposta falada não espera ela.
+    assert lidas == [personalidades.voz_gemini('solis')]
 
 
 def test_o_privado_nao_vai_pro_google(monkeypatch):

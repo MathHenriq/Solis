@@ -28,6 +28,12 @@ pra melhorar o modelo deles (por isso, como as outras da nuvem, nunca o
 privado). Pago: US$ 15 por milhão de bytes de texto (SOLIS_FALA_FISH=s2.1-pro).
 Sem chave, a cadeia é a de sempre.
 
+Na fala aos pedaços (falar_aos_pedacos, o que a tela toca), desde 01/12/2026 a
+primeira é a leitora ao vivo (leitora.py): o Gemini Live lendo o texto pronto, na
+voz das respostas ao vivo, sem o limite de 10 pedidos por dia do Flash TTS
+grátis (que acabava em poucas respostas). Depois dela, o Flash TTS, a Fish e a
+cadeia acima.
+
 Privado nunca vai pra nuvem: conversa com algo privado, ou texto de saúde,
 dinheiro ou documento (memoria.SENSIVEL), é falado só pela local.
 """
@@ -475,7 +481,19 @@ async def falar_aos_pedacos(texto: str, conversa: int | None = None, quem: str |
     chave_cache = (limpo, voz_g, voz_fish(), tuple(n for n, _, _ in NUVEM + LOCAL), p.id)
     nuvem = not privado(limpo, conversa)
     t0 = time.monotonic()
-    # A voz G primeiro (o teste cego de 21/11/2026), depois a Fish (a segunda).
+    # A leitora ao vivo na frente (leitora.py, 01/12/2026): a voz das respostas ao
+    # vivo, sem o limite de 10 pedidos por dia do Flash TTS grátis, que no uso real
+    # acabava em poucas respostas e deixava a fala pras reservas lentas.
+    if nuvem and chave_cache not in _cache and _fora_ate.get('leitora', 0) <= time.time():
+        try:
+            pedacos = await _leitora_aos_pedacos(limpo, chave_cache, voz_g)
+            _anotar_demora(t0, 'gemini-live', limpo)
+            return pedacos, 'audio/mpeg', 'gemini-live'
+        except SemVoz as e:
+            log.info('a leitora não leu (%s): segue pro Flash TTS', str(e)[:200])
+            if re.search(r'\b(401|403|429|1011)\b|quota|exhausted', str(e), re.I):
+                _fora_ate['leitora'] = time.time() + 600
+    # A voz G (o teste cego de 21/11/2026), depois a Fish (a segunda).
     if nuvem and chave_cache not in _cache and _fora_ate.get('gemini-flash', 0) <= time.time():
         try:
             pedacos = await _gemini_aos_pedacos(limpo, chave_cache, voz_g)
@@ -585,9 +603,12 @@ class _PcmEmMp3:
         self.taxa = taxa
         self.fila = av.AudioFifo()
         self.pts = 0
+        self.saiu_s = 0.0  # quanto áudio já saiu em mp3 (o codificador segura ~0,1 s)
 
     def _sair(self, frame) -> bytes:
-        return b''.join(bytes(p) for p in self.cc.encode(frame))
+        pacotes = self.cc.encode(frame)
+        self.saiu_s += len(pacotes) * (self.cc.frame_size or 1152) / self.taxa
+        return b''.join(bytes(p) for p in pacotes)
 
     def __call__(self, pcm: bytes) -> bytes:
         import numpy as np
@@ -682,6 +703,50 @@ async def _gemini_aos_pedacos(texto: str, chave_cache, voz: str | None = None) -
             await cliente.aclose()
             if completo:
                 _cache[chave_cache] = (b''.join(recebido), 'audio/mpeg', 'gemini-flash')
+                while len(_cache) > CACHE_MAX:
+                    _cache.popitem(last=False)
+    return resto()
+
+
+async def _leitora_aos_pedacos(texto: str, chave_cache, voz: str,
+                               margem_s: float | None = None) -> 'AsyncIterator[bytes]':
+    """A leitora ao vivo (leitora.py) em mp3, aos pedaços. O primeiro pedaço de
+    áudio já chegou quando isto volta (a falha aparece aqui, e o Flash TTS ainda
+    fala). O primeiro pedaço de mp3 só sai com a margem junta (leitora.MARGEM_S),
+    contada no mp3 que sai (o codificador segura ~0,1 s do que entra): o áudio
+    chega no ritmo da fala, e sem sobra a tela toca no limite e picota."""
+    from . import leitora
+    try:
+        fonte = await leitora.ler(texto, voz)
+    except leitora.Falhou as e:
+        raise SemVoz(f'leitora: {e}') from e
+    mp3 = _PcmEmMp3()
+    margem = leitora.MARGEM_S if margem_s is None else margem_s
+
+    async def resto():
+        recebido: list[bytes] = []
+        guardado: list[bytes] | None = []  # até juntar a margem
+        completo = False
+        try:
+            async for bruto in fonte:
+                p = mp3(bruto)
+                if guardado is not None:
+                    guardado.append(p)
+                    if mp3.saiu_s < margem:
+                        continue
+                    p, guardado = b''.join(guardado), None
+                if p:
+                    recebido.append(p)
+                    yield p
+            ultimo = b''.join(guardado or []) + mp3.fim()
+            if ultimo:
+                recebido.append(ultimo)
+                yield ultimo
+            completo = True
+        finally:
+            await fonte.aclose()
+            if completo:
+                _cache[chave_cache] = (b''.join(recebido), 'audio/mpeg', 'gemini-live')
                 while len(_cache) > CACHE_MAX:
                     _cache.popitem(last=False)
     return resto()

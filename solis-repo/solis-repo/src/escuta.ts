@@ -17,6 +17,10 @@ const PAUSA_MAX_MS = 90_000;
 /** Depois de um aparelho de som entrar ou sair, quanto a escuta espera, com o
  *  microfone solto, antes de abrir de novo no aparelho padrão. */
 const TROCA_DE_APARELHO_MS = 2_000;
+/** A margem antes de tocar a voz ao vivo (a mesma da leitora: backend/solis/leitora.py,
+ *  MARGEM_S): em 30 leituras, o pedaço mais atrasado chegou 0,147 s depois da hora de
+ *  tocar (mediana 0,02 s). PROVISÓRIO: conferir com o uso real. */
+const MARGEM_AO_VIVO_S = 0.15;
 
 export function escutaLigada(): boolean {
   try {
@@ -287,7 +291,12 @@ export function useEscuta(aoTexto: (texto: string) => void, suspensa = false, vi
       const fonte = saida.createBufferSource();
       fonte.buffer = buffer;
       fonte.connect(saida.destination);
-      const quando = Math.max(saida.currentTime + 0.02, proximo);
+      // O Gemini Live manda a voz no ritmo da própria fala, sem sobra (medido em
+      // 01/12/2026: em metade das leituras, algum pedaço chegou 0,02 s ou mais
+      // depois da hora de tocar). Com 0,02 s de margem, o som picotava; começa com
+      // a margem, e se a fila esvaziar no meio (um atraso maior), recomeça com ela.
+      const vazia = proximo <= saida.currentTime + 0.01;
+      const quando = vazia ? saida.currentTime + MARGEM_AO_VIVO_S : proximo;
       fonte.start(quando);
       proximo = quando + buffer.duration;
       tocando.add(fonte);
