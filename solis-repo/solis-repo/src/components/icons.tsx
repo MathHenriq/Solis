@@ -32,6 +32,10 @@ const CAMINHOS = {
     'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M7.8 12.2l2.9 2.9 5.5-5.9',
   'agenda':
     'M4.5 5.6h15a1.5 1.5 0 0 1 1.5 1.5v12.4a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5V7.1a1.5 1.5 0 0 1 1.5-1.5z M8.2 2.7v5 M15.8 2.7v5 M3 10.6h18',
+  // Desenho próprio (02/12/2026), PROVISÓRIO: a carteira das Finanças, no traço 2
+  // da grade 24 das outras (o corpo de 18 x 16 do 'tarefas', a aba do cartão à direita).
+  'financas':
+    'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
   'conhecimento':
     'M11.3 6.6a3.4 3.4 0 0 0-3.4-2.4H4.4a1.4 1.4 0 0 0-1.4 1.4v12.1a1.4 1.4 0 0 0 1.4 1.4h6.9z M12.7 6.6a3.4 3.4 0 0 1 3.4-2.4h3.5A1.4 1.4 0 0 1 21 5.6v12.1a1.4 1.4 0 0 1-1.4 1.4h-6.9z',
   'configuracoes':

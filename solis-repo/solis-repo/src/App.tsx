@@ -16,6 +16,7 @@ import { falaAutomatica, marcarRespostaFalada } from './fala';
 import { aplicarNav } from './theme/theme';
 import { useTheme } from './theme/useTheme';
 import { Agenda } from './views/Agenda';
+import { Financas } from './views/Financas';
 import { Conhecimento } from './views/Conhecimento';
 import { abrirAbaConfiguracoes, Configuracoes } from './views/Configuracoes';
 import { Conversa } from './views/Conversa';
@@ -189,6 +190,7 @@ export default function App() {
     ferramentas: () => <Ferramentas />,
     tarefas: () => <Tarefas />,
     agenda: () => <Agenda />,
+    financas: () => <Financas />,
     conhecimento: () => <Conhecimento />,
     configuracoes: () => (
       <Configuracoes

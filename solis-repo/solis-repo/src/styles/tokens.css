@@ -141,6 +141,20 @@
   /* Tarefas - desenho proprio, PROVISORIO. Ver layout.tarefas. */
   --tf-data-l: 148px;
   --tf-hora-l: 104px;
+  /* Financas - desenho proprio, PROVISORIO. Ver layout.financas. */
+  --fin-total-rotulo: 14px;
+  --fin-total-valor: 26px;
+  --fin-total-gap: 6px;
+  --fin-total-min: 150px;
+  --fin-bloco-gap: 32px;
+  --fin-barra-h: 8px;
+  --fin-barra-raio: 4px;
+  --fin-cat-h: 36px;
+  --fin-cat-nome-l: 132px;
+  --fin-cat-valor-l: 112px;
+  --fin-cat-fatia-l: 44px;
+  --fin-valor-l: 120px;
+  --fin-categoria-l: 180px;
   /* Tarefas agendadas (Configuracoes) - desenho proprio, PROVISORIO. Ver layout.configuracoes.agendadas. */
   --agd-freq-l: 160px;
   --agd-min-l: 128px;

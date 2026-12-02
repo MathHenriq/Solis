@@ -471,6 +471,27 @@
       "durationWidth": "112px",
       "placeWidth": "190px"
     },
+    "financas": {
+      "_status": "PROVISORIO - desenho proprio (02/12/2026), na moldura do visual novo (TelaColuna), sem prints pra aprovacao (decisao do Matheus, 29/11). Tres totais (gastos, entradas, saldo) no lugar de grafico (o guia de dados: poucos numeros de destaque sao uma fileira de numeros, nao barras); as categorias em barras horizontais ordenadas, um matiz so (--accent, que ja passa 4,5:1 sobre o canvas nos 3 temas), escolher uma acende so ela e filtra a lista; a lista de lancamentos por dia, no padrao das Tarefas (editar e apagar no hover, apagar com Desfazer).",
+      "figureLabel": "14px",
+      "figureValue": "26px",
+      "figureGap": "6px",
+      "_figuras": "Rotulo no tamanho da origem das linhas (--mem-origem, 14) e o valor a 26: entre a secao (20) e o titulo (34), em sans semibold, algarismos proporcionais (numero grande sozinho). Cada total com no minimo 150px: no celular os 3 nao cabem lado a lado (R$ 12.345,67 a 26 passa de 150) e o saldo desce.",
+      "figureMinWidth": "150px",
+      "blockGap": "32px",
+      "_blockGap": "Da comparacao ao rotulo POR CATEGORIA e do fim das barras ao primeiro dia: o dobro do respiro das linhas (--mem-item-pad-y, 15), arredondado pra 32 da grade de 8, pra os blocos lerem separados sem caixa nem borda.",
+      "barThickness": "8px",
+      "barRadius": "4px",
+      "_barras": "O guia de dados: barra fina (ate 24; aqui 8, a lista e de leitura), ponta de dados arredondada 4 e reta na base, todas da mesma base a esquerda, largura pela maior categoria.",
+      "categoryRowHeight": "36px",
+      "categoryNameWidth": "132px",
+      "categoryAmountWidth": "112px",
+      "categoryShareWidth": "44px",
+      "_categorias": "Linha de 36 (o alvo do clique; a barra de 8 no meio). Nome com 132 (Contas da casa a 15 cabe com folga), valor com 112 (R$ 12.345,67 a 15 em algarismos tabulares, alinhados em coluna) e a fatia com 44 (100%). No celular o nome encolhe pra 112 (Contas da casa ainda cabe) e a fatia some (o valor fica).",
+      "valueWidth": "120px",
+      "categorySelectWidth": "180px",
+      "_edicao": "Na edicao, o valor (R$ 12.345,67 a 14 com o padding de 10) e a categoria (Contas da casa e Outras entradas no seletor do sistema, com a seta) na altura dos botoes (--mac-botao-h); a data usa a mesma largura das Tarefas (--tf-data-l)."
+    },
     "iconBar": {
       "_fonte": "Medido em referencias/telas/12-conversa-barra-icones.png.",
       "width": "620px",
@@ -1002,6 +1023,7 @@
       "Ferramentas",
       "Tarefas",
       "Agenda",
+      "Finanças",
       "Conhecimento",
       "Configurações"
     ],

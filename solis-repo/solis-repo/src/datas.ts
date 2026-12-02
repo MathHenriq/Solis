@@ -83,3 +83,23 @@ export function somarDias(dia: string, n: number): string {
   const [y, m, d] = dia.split('-').map(Number);
   return diaLocal(new Date(y, m - 1, d + n));
 }
+
+// — Meses (as Finanças) ————————————————————————————————————————————————————————————
+
+/** "dezembro de 2026", de "2026-12". */
+export function mesPorExtenso(mes: string): string {
+  const [y, m] = mes.split('-').map(Number);
+  return `${MESES_LONGOS[m - 1]} de ${y}`;
+}
+
+/** "novembro", de "2026-11" ou "2026-11-30". */
+export function nomeDoMes(dia: string): string {
+  return MESES_LONGOS[Number(dia.split('-')[1]) - 1];
+}
+
+/** O mês `n` meses depois (ou antes) de `mes`, AAAA-MM. */
+export function somarMeses(mes: string, n: number): string {
+  const [y, m] = mes.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}

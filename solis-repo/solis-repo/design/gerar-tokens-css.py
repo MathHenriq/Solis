@@ -205,6 +205,16 @@ w('  /* Tarefas - desenho proprio, PROVISORIO. Ver layout.tarefas. */')
 tf = T['layout']['tarefas']
 for chave, var in [('dateWidth', '--tf-data-l'), ('timeWidth', '--tf-hora-l')]:
     w('  %s: %s;' % (var, tf[chave]))
+w('  /* Financas - desenho proprio, PROVISORIO. Ver layout.financas. */')
+fin = T['layout']['financas']
+for chave, var in [('figureLabel', '--fin-total-rotulo'), ('figureValue', '--fin-total-valor'),
+                   ('figureGap', '--fin-total-gap'), ('figureMinWidth', '--fin-total-min'),
+                   ('blockGap', '--fin-bloco-gap'), ('barThickness', '--fin-barra-h'),
+                   ('barRadius', '--fin-barra-raio'), ('categoryRowHeight', '--fin-cat-h'),
+                   ('categoryNameWidth', '--fin-cat-nome-l'), ('categoryAmountWidth', '--fin-cat-valor-l'),
+                   ('categoryShareWidth', '--fin-cat-fatia-l'), ('valueWidth', '--fin-valor-l'),
+                   ('categorySelectWidth', '--fin-categoria-l')]:
+    w('  %s: %s;' % (var, fin[chave]))
 w('  /* Tarefas agendadas (Configuracoes) - desenho proprio, PROVISORIO. Ver layout.configuracoes.agendadas. */')
 agd = T['layout']['configuracoes']['agendadas']
 for chave, var in [('frequencyWidth', '--agd-freq-l'), ('minuteWidth', '--agd-min-l'), ('fieldGap', '--agd-campo-gap'),

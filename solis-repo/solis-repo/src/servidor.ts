@@ -1030,6 +1030,90 @@ export async function apagarTarefa(id: number): Promise<boolean> {
   }
 }
 
+// — Finanças ——————————————————————————————————————————————————————————————————————
+
+export type Lancamento = {
+  id: number;
+  /** Data local, AAAA-MM-DD. */
+  dia: string;
+  centavos: number;
+  tipo: 'gasto' | 'entrada';
+  /** Uma das fixas (MesFinancas.categorias). */
+  categoria: string;
+  descricao: string;
+  /** "pix", "cartão de crédito"… Null: ele não disse. */
+  forma: string | null;
+  /** A conversa de onde veio, e o título dela. Null: lançado pela tela. */
+  conversa: number | null;
+  origem: string | null;
+  criado: string;
+};
+
+export type MesFinancas = {
+  /** AAAA-MM. */
+  mes: string;
+  de: string;
+  ate: string;
+  /** O dia de hoje no servidor, AAAA-MM-DD. */
+  hoje: string;
+  lancamentos: Lancamento[];
+  /** O mês anterior, pra comparar: no mês de hoje, só até o mesmo dia. */
+  anterior: { de: string; ate: string; gastos: number; entradas: number; lancamentos: number };
+  categorias: { gasto: string[]; entrada: string[] };
+};
+
+/** O que a tela corrige. O valor vai como ele escreve ("12,90"); a categoria diz o tipo. */
+export type CamposLancamento = { valor?: string; descricao?: string; categoria?: string; dia?: string };
+
+export async function lerFinancas(mes?: string): Promise<Resultado<MesFinancas>> {
+  try {
+    const r = await fetch(`${BASE}/financas${mes ? `?mes=${mes}` : ''}`);
+    if (!r.ok) return { estado: 'sem-servidor' };
+    return { estado: 'ok', dados: (await r.json()) as MesFinancas };
+  } catch {
+    return { estado: 'sem-servidor' };
+  }
+}
+
+/** A frase como ele falaria ("gastei 50 no mercado"). 'sem-valor': a frase não
+ *  tem um valor que dê pra ler; null: o servidor não respondeu. */
+export async function lancar(frase: string): Promise<Lancamento | 'sem-valor' | null> {
+  try {
+    const r = await fetch(`${BASE}/financas/lancamentos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frase }),
+    });
+    if (r.status === 400) return 'sem-valor';
+    return r.ok ? ((await r.json()) as { lancamento: Lancamento }).lancamento : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O lançamento como ficou, ou o erro do servidor ('valor_invalido'…); null: sem servidor. */
+export async function mudarLancamento(id: number, campos: CamposLancamento): Promise<Lancamento | { erro: string } | null> {
+  try {
+    const r = await fetch(`${BASE}/financas/lancamentos/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(campos),
+    });
+    const corpo = (await r.json()) as { lancamento?: Lancamento; erro?: string };
+    return corpo.lancamento ?? { erro: corpo.erro ?? 'falhou' };
+  } catch {
+    return null;
+  }
+}
+
+export async function apagarLancamento(id: number): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/financas/lancamentos/${id}`, { method: 'DELETE' })).ok;
+  } catch {
+    return false;
+  }
+}
+
 // — Agenda ————————————————————————————————————————————————————————————————————————
 
 export type Compromisso = {

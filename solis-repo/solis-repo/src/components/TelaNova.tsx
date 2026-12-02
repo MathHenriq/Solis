@@ -228,6 +228,7 @@ export function BotaoBorda({
   onClick,
   rotulo,
   quadrado = false,
+  desligado = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
@@ -235,6 +236,8 @@ export function BotaoBorda({
   rotulo?: string;
   /** Só um ícone (as setas da Agenda): 38 x 38. */
   quadrado?: boolean;
+  /** Sem efeito agora (a seta das Finanças no mês de hoje): fica no lugar, apagado. */
+  desligado?: boolean;
 }) {
   return (
     <button
@@ -246,7 +249,8 @@ export function BotaoBorda({
       }}
       aria-label={rotulo}
       title={rotulo}
-      className="flex items-center justify-center shrink-0 text-text-primary hover:bg-[var(--mem-hover-forte)]"
+      disabled={desligado}
+      className="flex items-center justify-center shrink-0 text-text-primary enabled:hover:bg-[var(--mem-hover-forte)] disabled:opacity-40"
       style={{
         height: 'var(--vn-sb-nova-h)',
         width: quadrado ? 'var(--vn-sb-nova-h)' : undefined,
