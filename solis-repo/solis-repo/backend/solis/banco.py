@@ -1262,23 +1262,55 @@ def adicionar_lancamento(dia: str, centavos: int, tipo: str, categoria: str, des
         ).lastrowid
 
 
+# A origem: o título da conversa de onde o lançamento veio (a tela mostra "de:").
+_LANCAMENTO = 'SELECT l.*, c.titulo AS origem FROM lancamentos l LEFT JOIN conversas c ON c.id = l.conversa '
+
+
 def _lancamento(l) -> dict:
     descricao = cofre.abrir(l['descricao'])
-    return {'id': l['id'], 'dia': l['dia'], 'centavos': l['centavos'], 'tipo': l['tipo'], 'categoria': l['categoria'],
-            'descricao': '' if descricao == cofre.ILEGIVEL else descricao, 'forma': l['forma'],
-            'conversa': l['conversa'], 'criado': l['criado']}
+    d = {'id': l['id'], 'dia': l['dia'], 'centavos': l['centavos'], 'tipo': l['tipo'], 'categoria': l['categoria'],
+         'descricao': '' if descricao == cofre.ILEGIVEL else descricao, 'forma': l['forma'],
+         'conversa': l['conversa'], 'criado': l['criado']}
+    if 'origem' in l.keys():
+        d['origem'] = cofre.abrir(l['origem']) if l['origem'] else None
+    return d
 
 
 def lancamentos(de: str, ate: str) -> list[dict]:
     """Os lançamentos de `de` a `ate` (AAAA-MM-DD, os dois inclusos), sem os apagados."""
     linhas = _con().execute(
-        'SELECT * FROM lancamentos WHERE apagado IS NULL AND dia >= ? AND dia <= ? ORDER BY dia, id', (de, ate))
+        _LANCAMENTO + 'WHERE l.apagado IS NULL AND l.dia >= ? AND l.dia <= ? ORDER BY l.dia, l.id', (de, ate))
     return [_lancamento(l) for l in linhas]
+
+
+def lancamento(id_: int) -> dict | None:
+    l = _con().execute(_LANCAMENTO + 'WHERE l.id = ? AND l.apagado IS NULL', (id_,)).fetchone()
+    return _lancamento(l) if l else None
 
 
 def ultimo_lancamento() -> dict | None:
     l = _con().execute('SELECT * FROM lancamentos WHERE apagado IS NULL ORDER BY id DESC LIMIT 1').fetchone()
     return _lancamento(l) if l else None
+
+
+_CAMPOS_LANCAMENTO = ('dia', 'centavos', 'tipo', 'categoria', 'descricao', 'forma')
+
+
+def mudar_lancamento(id_: int, **campos) -> dict | None:
+    """Muda dia, centavos, tipo, categoria, descrição (selada) ou forma. None se
+    não existe ou foi apagado. Quem chama valida (main.py, a tela das finanças)."""
+    novos = {k: v for k, v in campos.items() if k in _CAMPOS_LANCAMENTO}
+    if 'descricao' in novos:
+        novos['descricao'] = cofre.selar(novos['descricao'])
+    if novos:
+        with _con() as c:
+            mudou = c.execute(
+                f'UPDATE lancamentos SET {", ".join(f"{k} = ?" for k in novos)} WHERE id = ? AND apagado IS NULL',
+                (*novos.values(), id_),
+            ).rowcount
+        if not mudou:
+            return None
+    return lancamento(id_)
 
 
 def apagar_lancamento(id_: int) -> bool:

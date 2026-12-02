@@ -195,3 +195,66 @@ def test_pergunta_de_gasto_que_o_codigo_nao_sabe_vai_pro_cerebro():
     assert rapidas.responder('quanto gastei com uber?', dt.datetime(2026, 11, 25)) is None
     assert rapidas.responder('quanto custa um ps5?', dt.datetime(2026, 11, 25)) is None
     assert 'Nenhum lançamento hoje.' == f.resumo_em_texto(f.resumo(HOJE, HOJE), 'hoje')
+
+
+# — a tela das finanças (02/12/2026) ————————————————————————————————————————————
+
+class _Hoje(date):
+    @classmethod
+    def today(cls):
+        return HOJE
+
+
+def test_a_tela_mostra_o_mes_e_compara_com_o_mesmo_periodo_do_anterior(monkeypatch):
+    from fastapi.testclient import TestClient
+    from solis import main
+    monkeypatch.setattr(main, 'date', _Hoje)
+    conversa = banco.nova_conversa(titulo='Contas de novembro')
+    banco.adicionar_lancamento('2026-11-03', 5000, 'gasto', 'mercado', 'mercado', 'pix', conversa)
+    banco.adicionar_lancamento('2026-11-05', 200000, 'entrada', 'salário', 'salário')
+    banco.adicionar_lancamento('2026-10-10', 3000, 'gasto', 'lazer', 'cinema')
+    banco.adicionar_lancamento('2026-10-28', 9999, 'gasto', 'compras', 'tênis')  # depois do dia 25
+    c = TestClient(main.app)
+    r = c.get('/financas').json()
+    assert (r['mes'], r['de'], r['ate'], r['hoje']) == ('2026-11', '2026-11-01', '2026-11-30', '2026-11-25')
+    assert [(l['descricao'], l['centavos'], l['origem']) for l in r['lancamentos']] == [
+        ('mercado', 5000, 'Contas de novembro'), ('salário', 200000, None)]
+    # No mês de hoje, o anterior vai só até o mesmo dia: o tênis do dia 28 fica de fora.
+    assert r['anterior'] == {'de': '2026-10-01', 'ate': '2026-10-25', 'gastos': 3000, 'entradas': 0, 'lancamentos': 1}
+    assert r['categorias']['gasto'][0] == 'mercado' and r['categorias']['entrada'][-1] == 'outras entradas'
+    # Num mês passado, o anterior é o mês inteiro.
+    r = c.get('/financas?mes=2026-10').json()
+    assert (r['de'], r['ate'], len(r['lancamentos'])) == ('2026-10-01', '2026-10-31', 2)
+    assert (r['anterior']['de'], r['anterior']['ate']) == ('2026-09-01', '2026-09-30')
+    assert c.get('/financas?mes=2026-02').json()['ate'] == '2026-02-28'
+    assert c.get('/financas?mes=novembro').status_code == 400
+
+
+def test_lancar_corrigir_e_apagar_pela_tela():
+    from fastapi.testclient import TestClient
+    from solis import main
+    c = TestClient(main.app)
+    # A mesma frase da voz, sem IA.
+    l = c.post('/financas/lancamentos', json={'frase': 'Paguei 120 de luz no pix'}).json()['lancamento']
+    assert (l['tipo'], l['centavos'], l['categoria'], l['descricao'], l['forma'], l['dia']) == (
+        'gasto', 12000, 'contas da casa', 'luz', 'pix', date.today().isoformat())
+    assert c.post('/financas/lancamentos', json={'frase': 'oi, tudo bem?'}).json() == {'erro': 'sem_valor'}
+    # Corrigir: o valor como ele escreve; a categoria de entrada vira entrada.
+    url = f'/financas/lancamentos/{l["id"]}'
+    l = c.patch(url, json={'valor': '89,90', 'descricao': ' conta  de luz ', 'dia': '2026-11-10'}).json()['lancamento']
+    assert (l['centavos'], l['descricao'], l['dia'], l['categoria']) == (8990, 'conta de luz', '2026-11-10',
+                                                                        'contas da casa')
+    bruto = banco._con().execute('SELECT descricao FROM lancamentos').fetchone()[0]
+    assert 'luz' not in bruto  # segue selada
+    l = c.patch(url, json={'categoria': 'reembolso'}).json()['lancamento']
+    assert (l['tipo'], l['categoria'], l['centavos']) == ('entrada', 'reembolso', 8990)
+    for corpo_, erro in [({'categoria': 'bebidas'}, 'categoria_invalida'), ({'valor': 'uns trocados'}, 'valor_invalido'),
+                         ({'valor': '0'}, 'valor_invalido'), ({'descricao': '  '}, 'descricao_vazia'),
+                         ({'dia': '2026-11-31'}, 'dia_invalido')]:
+        r = c.patch(url, json=corpo_)
+        assert (r.status_code, r.json()) == (400, {'erro': erro}), corpo_
+    assert c.patch('/financas/lancamentos/999', json={'valor': '10'}).status_code == 404
+    # Apagar marca (o banco guarda) e some da tela; de novo, não existe.
+    assert c.delete(url).json() == {'ok': True}
+    assert c.delete(url).status_code == 404 and c.patch(url, json={'valor': '10'}).status_code == 404
+    assert banco.lancamentos('2026-11-01', '2026-11-30') == []

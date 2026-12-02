@@ -1993,6 +1993,105 @@ async def apagar_tarefa(id_: int):
     return {'ok': True}
 
 
+# — Finanças (a tela) ————————————————————————————————————————————————————————————
+# Os lançamentos chegam pela voz e pela conversa (rapidas, corpo.lancar); a tela
+# mostra o mês, lança pela mesma frase ("gastei 50 no mercado", financas.interpretar,
+# sem IA), corrige e apaga.
+
+class NovoLancamento(BaseModel):
+    frase: str
+
+
+class MudancaLancamento(BaseModel):
+    valor: str | None = None
+    descricao: str | None = None
+    # A categoria diz o tipo: uma das de gasto (financas.CATEGORIAS) ou das de entrada.
+    categoria: str | None = None
+    dia: str | None = None
+    forma: str | None = None
+
+
+@app.get('/financas')
+async def financas_do_mes(mes: str | None = None):
+    """Os lançamentos de um mês (AAAA-MM; sem ele, o de hoje) e, pra comparar, o
+    mês anterior: no mês de hoje, só do dia 1 até o mesmo dia (o mês corrente
+    contra o anterior inteiro diria que ele gastou menos só porque o mês não acabou)."""
+    from . import financas
+    hoje = date.today()
+    try:
+        inicio = date.fromisoformat(f'{mes}-01') if mes else hoje.replace(day=1)
+    except ValueError:
+        return JSONResponse({'erro': 'mes_invalido'}, status_code=400)
+    fim = inicio.replace(day=28) + timedelta(days=4)
+    fim -= timedelta(days=fim.day)
+    fim_anterior = inicio - timedelta(days=1)
+    inicio_anterior = fim_anterior.replace(day=1)
+    ate_anterior = (fim_anterior.replace(day=min(hoje.day, fim_anterior.day)) if inicio <= hoje <= fim
+                    else fim_anterior)
+    anterior = financas.resumo(inicio_anterior, ate_anterior)
+    return {
+        'mes': inicio.isoformat()[:7], 'de': inicio.isoformat(), 'ate': fim.isoformat(), 'hoje': hoje.isoformat(),
+        'lancamentos': banco.lancamentos(inicio.isoformat(), fim.isoformat()),
+        'anterior': {k: anterior[k] for k in ('de', 'ate', 'gastos', 'entradas', 'lancamentos')},
+        'categorias': {'gasto': financas.CATEGORIAS, 'entrada': financas.CATEGORIAS_ENTRADA},
+    }
+
+
+@app.post('/financas/lancamentos')
+async def lancar_pela_tela(corpo: NovoLancamento):
+    """A frase como ele falaria ("paguei 120 de luz no pix"): o mesmo leitor da voz."""
+    from . import financas
+    l = financas.interpretar(corpo.frase)
+    if l is None:
+        return JSONResponse({'erro': 'sem_valor'}, status_code=400)
+    id_ = banco.adicionar_lancamento(l['dia'], l['centavos'], l['tipo'], l['categoria'], l['descricao'], l['forma'])
+    return {'lancamento': banco.lancamento(id_)}
+
+
+@app.patch('/financas/lancamentos/{id_}')
+async def mudar_lancamento(id_: int, corpo: MudancaLancamento):
+    """Só o que veio no corpo muda. O valor vem como ele escreve ("12,90", "2 mil")."""
+    from . import financas
+    campos = {k: getattr(corpo, k) for k in corpo.model_fields_set}
+    novos: dict = {}
+    if 'valor' in campos:
+        centavos = financas.valor_de(campos['valor'] or '')
+        if not centavos:
+            return JSONResponse({'erro': 'valor_invalido'}, status_code=400)
+        novos['centavos'] = centavos
+    if 'descricao' in campos:
+        novos['descricao'] = ' '.join((campos['descricao'] or '').split())
+        if not novos['descricao']:
+            return JSONResponse({'erro': 'descricao_vazia'}, status_code=400)
+    if 'categoria' in campos:
+        categoria = campos['categoria'] or ''
+        if categoria in financas.CATEGORIAS:
+            novos.update(categoria=categoria, tipo='gasto')
+        elif categoria in financas.CATEGORIAS_ENTRADA:
+            novos.update(categoria=categoria, tipo='entrada')
+        else:
+            return JSONResponse({'erro': 'categoria_invalida'}, status_code=400)
+    if 'dia' in campos:
+        try:
+            novos['dia'] = date.fromisoformat(campos['dia'] or '').isoformat()
+        except ValueError:
+            return JSONResponse({'erro': 'dia_invalido'}, status_code=400)
+    if 'forma' in campos:
+        novos['forma'] = ' '.join((campos['forma'] or '').split()) or None
+    lancamento = banco.mudar_lancamento(id_, **novos)
+    if lancamento is None:
+        return JSONResponse({'erro': 'lancamento_inexistente'}, status_code=404)
+    return {'lancamento': lancamento}
+
+
+@app.delete('/financas/lancamentos/{id_}')
+async def apagar_lancamento(id_: int):
+    """Marca como apagado (o banco guarda): a tela só chama quando o Desfazer sai."""
+    if not banco.apagar_lancamento(id_):
+        return JSONResponse({'erro': 'lancamento_inexistente'}, status_code=404)
+    return {'ok': True}
+
+
 # — Voz ————————————————————————————————————————————————————————————————————————————
 
 @app.get('/voz')
