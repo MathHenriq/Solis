@@ -1,13 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "O que as janelas do Solis podem pedir ao app: a principal mostra, posiciona e esconde a ilha (a janela da chamada) e conversa com ela por evento.",
-  "windows": ["main", "chamada"],
+  "description": "O que as janelas do Solis podem pedir ao app: a principal mostra, posiciona e esconde a ilha (a janela da chamada) e a legenda, e conversa com elas por evento; a da legenda acompanha o tamanho da caixa e é arrastada pelo topo.",
+  "windows": ["main", "chamada", "legenda"],
   "permissions": [
     "core:default",
     "core:window:allow-show",
     "core:window:allow-hide",
     "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-start-dragging",
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",

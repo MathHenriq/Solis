@@ -2,8 +2,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { JanelaChamada } from './JanelaChamada';
+import { JanelaLegenda } from './JanelaLegenda';
 import { abrirLink } from './servidor';
-import { ehJanelaChamada, noApp } from './tauri';
+import { ehJanelaChamada, ehJanelaLegenda, noApp } from './tauri';
 import './styles/index.css';
 
 const raiz = document.getElementById('root');
@@ -27,6 +28,6 @@ if (noApp) {
 
 createRoot(raiz).render(
   <React.StrictMode>
-    {ehJanelaChamada ? <JanelaChamada /> : <App />}
+    {ehJanelaChamada ? <JanelaChamada /> : ehJanelaLegenda ? <JanelaLegenda /> : <App />}
   </React.StrictMode>,
 );

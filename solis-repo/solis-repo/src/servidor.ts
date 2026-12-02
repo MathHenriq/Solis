@@ -1386,6 +1386,31 @@ export const urlConversaVoz = (conversa: number | null) =>
   `${BASE.replace(/^http/, 'ws')}/conversa-voz${conversa !== null ? `?conversa=${conversa}` : ''}`;
 
 export const urlEscuta = (rapida = true) => `${BASE.replace(/^http/, 'ws')}/escuta?segurar=${rapida ? 1 : 0}`;
+
+/** A legenda ao vivo de uma reunião (backend/solis/legenda.py): o som do PC,
+ *  traduzido. `privado`: o cadeado, nada sai do PC. */
+export const urlLegenda = (privado = false) => `${BASE.replace(/^http/, 'ws')}/legenda${privado ? '?privado=1' : ''}`;
+
+export type AtaGuardada = { conversa: number; titulo: string; tarefas: { texto: string; prazo: string | null }[] };
+
+/** A reunião que acabou vira uma conversa do Solis, e as tarefas dele entram na lista. */
+export async function guardarAta(senha: string): Promise<AtaGuardada | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/legenda/ata/${encodeURIComponent(senha)}`, { method: 'POST' });
+    const corpo = await r.json();
+    return r.ok ? (corpo as AtaGuardada) : { erro: corpo?.erro ?? 'não deu pra guardar' };
+  } catch {
+    return { erro: 'o servidor do Solis não respondeu' };
+  }
+}
+
+export async function descartarAta(senha: string): Promise<void> {
+  try {
+    await fetch(`${BASE}/legenda/ata/${encodeURIComponent(senha)}`, { method: 'DELETE' });
+  } catch {
+    /* some sozinha em 30 min */
+  }
+}
 /** O ditado pelo microfone direto do Windows (backend: main.ditado). */
 export const urlDitado = (privado = false) => `${BASE.replace(/^http/, 'ws')}/voz/ditado${privado ? '?privado=1' : ''}`;
 

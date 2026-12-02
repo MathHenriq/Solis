@@ -1,4 +1,5 @@
 import { BotaoCadeado } from '../components/BotaoCadeado';
+import { BotaoLegenda } from '../components/BotaoLegenda';
 import { useRef, useState } from 'react';
 import { BotaoMicrofone } from '../components/BotaoMicrofone';
 import { BotaoEnviar, CaixaEscrever } from '../components/CaixaEscrever';
@@ -94,7 +95,12 @@ export function Conversa({
                 aria-label="Fale com o Solis"
               />
             }
-            esquerda={<BotaoCadeado ligado={privado} aoTrocar={definirPrivado} tamanho={18} />}
+            esquerda={
+              <>
+                <BotaoCadeado ligado={privado} aoTrocar={definirPrivado} tamanho={18} />
+                <BotaoLegenda privado={privado} />
+              </>
+            }
             direita={
               <>
                 <BotaoMicrofone estado={ouvindo ? 'ouvindo' : voz.estado} aoClicar={voz.alternar} tamanho={18} />

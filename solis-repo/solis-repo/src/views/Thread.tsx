@@ -1,4 +1,5 @@
 import { BotaoCadeado } from '../components/BotaoCadeado';
+import { BotaoLegenda } from '../components/BotaoLegenda';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArquivosCriados,
@@ -887,6 +888,7 @@ export function Thread({
                 {pesquisa && 'Pesquisa'}
               </button>
               <BotaoCadeado ligado={privado} aoTrocar={definirPrivado} tamanho={18} />
+              <BotaoLegenda privado={privado} />
               <EscolhaEstilo aoCriar={aoCriarEstilo} />
             </>
           }

@@ -502,6 +502,63 @@ main {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 @keyframes solis-ilha-entra { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+/* A legenda ao vivo de uma reunião (src/components/Legenda.tsx): a caixa preta
+   translúcida no pé da tela, por cima do Teams/Meet. Desenho próprio
+   (02/12/2026); números e porquês em layout.legenda. */
+/* Na página (o Solis aberto no navegador), no alto: no pé ela cobriria a caixa
+   de escrever. No app ela é outra janela, no pé do monitor (data-janela). */
+.solis-legenda-faixa {
+  position: fixed; inset: calc(var(--topo-h, 56px) + 8px) 0 auto 0; z-index: 60;
+  display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+}
+.solis-legenda-faixa[data-janela] { position: static; inset: auto; padding: 0; }
+.solis-legenda {
+  pointer-events: auto; width: min(var(--lg-largura), 100%);
+  background: var(--lg-fundo); color: var(--ch-texto); border-radius: var(--lg-raio);
+  padding: 10px 20px 14px; display: grid; gap: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+  animation: solis-legenda-entra 220ms ease-out both;
+}
+.solis-legenda-topo {
+  display: flex; align-items: center; gap: 8px; min-height: 24px;
+  font-size: 12px; color: var(--ch-texto-2); user-select: none; cursor: default;
+}
+.solis-legenda-ponto { width: 7px; height: 7px; border-radius: 999px; background: var(--ch-texto-2); }
+.solis-legenda-ponto[data-vivo] { background: #E5484D; }
+.solis-legenda-selo {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.solis-legenda-botao {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px;
+  padding: 0 6px; border-radius: 6px; color: var(--ch-texto-2);
+}
+.solis-legenda-botao:hover { color: var(--ch-texto); background: rgba(255, 255, 255, .08); }
+.solis-legenda-botao[aria-pressed="true"] { color: var(--ch-texto); }
+/* As duas últimas linhas: o texto cresce pra baixo, e o que passa sai por cima. */
+.solis-legenda-pt, .solis-legenda-en {
+  margin: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  line-height: var(--lg-linha); transition: opacity 400ms ease-out;
+}
+.solis-legenda-pt { font-size: var(--lg-pt); height: calc(2em * var(--lg-linha)); color: var(--ch-texto); }
+.solis-legenda-en { font-size: var(--lg-en); height: calc(1em * var(--lg-linha)); color: var(--ch-texto-2); }
+.solis-legenda-pt[data-espera] { color: var(--ch-texto-2); }
+.solis-legenda[data-calado] .solis-legenda-pt, .solis-legenda[data-calado] .solis-legenda-en { opacity: .45; }
+.solis-legenda-aviso { margin: 0; font-size: 13px; color: #F5C46B; }
+.solis-legenda-fim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; padding: 4px 0 2px; }
+.solis-legenda-fim p { margin: 0; flex: 1 1 260px; line-height: 1.45; }
+.solis-legenda-fim small { display: block; color: var(--ch-texto-2); font-size: 13px; }
+.solis-legenda-acao {
+  height: 32px; padding: 0 14px; border-radius: 999px; font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, .18); color: var(--ch-texto);
+}
+.solis-legenda-acao:hover { background: rgba(255, 255, 255, .08); }
+.solis-legenda-acao[data-principal] { background: var(--ch-texto); color: #000; border-color: transparent; }
+.solis-legenda-acao[data-principal]:hover { background: #fff; }
+.solis-legenda-acao:disabled { opacity: .5; }
+@keyframes solis-legenda-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .solis-legenda { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   /* Sem mola: a forma troca direto, e o conteúdo só aparece. */
   .solis-ilha, .solis-ilha[data-fase="saindo"] { transition: opacity 120ms linear; }

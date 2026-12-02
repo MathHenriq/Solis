@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { BarraIcones } from './components/BarraIcones';
 import { Chamada, type FaseChamada } from './components/Chamada';
+import { Legenda, type AcaoLegenda } from './components/Legenda';
 import { pedeConversa, useConversaVoz } from './conversaVoz';
 import { EsferaVoz } from './components/EsferaVoz';
 import { useJanelaEmFrente } from './janelaEmFrente';
@@ -9,7 +10,17 @@ import { GavetaConversas, type PropsLista } from './components/ListaConversas';
 import { Sidebar } from './components/Sidebar';
 import { TopoIcones } from './components/TopoIcones';
 import { useChamada } from './chamada';
-import { noApp, useIlhaNoApp } from './tauri';
+import { noApp, useIlhaNoApp, useLegendaNoApp } from './tauri';
+import {
+  abrirReuniao,
+  descartarReuniao,
+  desligarLegenda,
+  fecharLegenda,
+  guardarReuniao,
+  ligarLegenda,
+  pedeLegenda,
+  useLegenda,
+} from './legenda';
 import { useConversa } from './conversa';
 import { useEscuta } from './escuta';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
@@ -63,6 +74,13 @@ export default function App() {
   const escuta = useEscuta(
     (texto) => {
       definirRespostaAoVivo(null);
+      // "Solis, liga a legenda": a legenda da reunião (legenda.ts), sem conversa.
+      const legendaPedida = pedeLegenda(texto);
+      if (legendaPedida) {
+        if (legendaPedida === 'ligar') ligarLegenda();
+        else desligarLegenda();
+        return;
+      }
       definirTela('conversa');
       if (pedeConversa(texto)) {
         voz.iniciar(conversa.conversa);
@@ -128,6 +146,27 @@ export default function App() {
   const legendaVoz = emConversa ? voz.ouviu : chamada.legenda;
   const respostaVoz = emConversa ? voz.disse : resposta;
   useIlhaNoApp({ fase: emFrente ? null : faseVoz, legenda: legendaVoz, resposta: respostaVoz });
+
+  // A legenda ao vivo de uma reunião (legenda.ts): no app, uma janela por cima de
+  // tudo (tauri.ts); no navegador, no pé da página.
+  const legenda = useLegenda();
+  const agirLegenda = useCallback((acao: AcaoLegenda) => {
+    if (acao === 'desligar') desligarLegenda();
+    else if (acao === 'guardar') void guardarReuniao();
+    else if (acao === 'descartar') descartarReuniao();
+    else if (acao === 'abrir') abrirReuniao();
+    else fecharLegenda();
+  }, []);
+  useLegendaNoApp(legenda, agirLegenda);
+  // A reunião guardada abre na Conversa (o botão Abrir da legenda).
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      definirTela('conversa');
+      void conversa.abrir((e as CustomEvent<number>).detail);
+    };
+    window.addEventListener('solis-abrir-conversa', abrir);
+    return () => window.removeEventListener('solis-abrir-conversa', abrir);
+  }, [conversa]);
 
   // 'icones' SUBSTITUI a sidebar — não convive com ela. Neste modo o conteúdo
   // ocupa a janela inteira e a cápsula flutua por cima, no rodapé.
@@ -220,6 +259,7 @@ export default function App() {
       {faseVoz && !emFrente && !noApp && (
         <Chamada fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} comSidebar={comSidebar} />
       )}
+      {!noApp && <Legenda estado={legenda} aoAgir={agirLegenda} />}
     </div>
   );
 }

@@ -36,6 +36,21 @@
         "resizable": false,
         "visible": false,
         "focus": false
+      },
+      {
+        "label": "legenda",
+        "title": "Solis — legenda",
+        "url": "index.html?janela=legenda",
+        "width": 840,
+        "height": 150,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "focus": false
       }
     ],
     "security": {
