@@ -206,7 +206,7 @@ def _carregar():
     return _modelo
 
 
-def _transcrever(som, vocab: str | None, vad: bool = True):
+def _transcrever(som, vocab: str | None, vad: bool = True, lingua: str | None = None):
     # Na escuta (vad=False: um trecho curto, o privado e o offline), uma passada
     # só e o texto com limite, como o pequeno (transcricao.TOKENS_POR_S): medido
     # em 18/11/2026 em 42 trechos da gravação do teste da escuta, o pior caiu de
@@ -218,15 +218,16 @@ def _transcrever(som, vocab: str | None, vad: bool = True):
         extra = dict(temperature=0.0, condition_on_previous_text=False, without_timestamps=True,
                      max_new_tokens=_limite_de_tokens(som))
     segmentos, info = _modelo.transcribe(
-        som, language=LINGUA or None, beam_size=5, vad_filter=vad, initial_prompt=vocab or None, **extra,
+        som, language=lingua or LINGUA or None, beam_size=5, vad_filter=vad, initial_prompt=vocab or None, **extra,
     )
     # Os segmentos são preguiçosos: é aqui, lendo, que a GPU trabalha (e falha).
     return ' '.join(s.text.strip() for s in segmentos).strip(), info
 
 
-def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True) -> dict:
+def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True, lingua: str | None = None) -> dict:
     """Bloqueia (roda numa thread). {texto, segundos (do áudio), duracao (da
-    transcrição), modelo}. Uma transcrição por vez: o modelo não é reentrante, e
+    transcrição), modelo}. `lingua`: a da fala, quando não é a de sempre (a
+    legenda de uma reunião em inglês). Uma transcrição por vez: o modelo não é reentrante, e
     duas falas ao mesmo tempo não acontecem num apertar pra falar."""
     global _ultimo_uso
     if not audio:
@@ -243,7 +244,7 @@ def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True) 
         if not len(som):
             raise AudioRuim('áudio vazio')
         try:
-            texto, info = _transcrever(som, vocab, vad)
+            texto, info = _transcrever(som, vocab, vad, lingua)
         except RuntimeError as e:
             # A cuBLAS só é carregada na primeira transcrição: sem ela (Ollama
             # desinstalado, versão nova), a GPU falha só aqui. Vai pra CPU.
@@ -253,7 +254,7 @@ def transcrever_agora(audio: bytes, vocab: str | None = None, vad: bool = True) 
             log.warning('whisper falhou na GPU (%s); indo pra CPU', e)
             _modelo, _sem_gpu = None, True
             _carregar()
-            texto, info = _transcrever(som, vocab, vad)
+            texto, info = _transcrever(som, vocab, vad, lingua)
         _ultimo_uso = time.monotonic()
         if eco_do_vocabulario(texto, vocab):
             log.info('whisper devolveu o vocabulário (som que não é fala); ignorado')

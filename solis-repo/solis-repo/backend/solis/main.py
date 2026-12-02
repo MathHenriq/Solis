@@ -3123,6 +3123,83 @@ async def conversa_por_voz(ws: WebSocket):
         await ws.close()
 
 
+# — A legenda ao vivo de uma reunião (legenda.py, som_do_pc.py) ————————————————————
+
+@app.websocket('/legenda')
+async def legenda_ao_vivo(ws: WebSocket):
+    """O som que sai do PC (a reunião do Teams, do Meet, um vídeo), traduzido pro
+    português enquanto os outros falam. `?privado=1`: o cadeado, nada sai do PC.
+    A tela recebe {"tipo": "pronta"|"legenda"|"aviso", ...} e, depois de mandar
+    {"fim": true} (ou fechar), {"tipo": "fim", "ata", "minutos", ...}: a ata fica
+    no servidor até ele guardar (POST /legenda/ata/{ata}) ou descartar."""
+    from . import legenda, som_do_pc
+    await ws.accept()
+    privado = ws.query_params.get('privado') == '1'
+    fila: asyncio.Queue = asyncio.Queue()
+    # Pra testar a tela sem pegar o que ele está ouvindo de verdade: um WAV no lugar.
+    teste = os.environ.get('SOLIS_LEGENDA_TESTE')
+    gravador = som_do_pc.Arquivo(teste) if teste else som_do_pc.Gravador()
+    try:
+        await asyncio.to_thread(gravador.abrir, asyncio.get_running_loop(), fila)
+    except som_do_pc.SemSom as e:
+        with contextlib.suppress(Exception):
+            await ws.send_json({'tipo': 'erro', 'motivo': f'não consegui ouvir o som do PC ({e})'})
+            await ws.close()
+        return
+    inicio = datetime.now()
+    motor = legenda.Legenda(ws.send_json, privado=privado)
+
+    async def fonte():
+        while (pcm := await fila.get()) is not None:
+            yield pcm
+
+    rodando = asyncio.create_task(motor.rodar(fonte()))
+
+    async def esperar_fim() -> None:
+        while True:
+            msg = await ws.receive()
+            if msg.get('type') == 'websocket.disconnect':
+                return
+            with contextlib.suppress(ValueError):
+                if msg.get('text') and json.loads(msg['text']).get('fim'):
+                    return
+
+    ouvindo = asyncio.create_task(esperar_fim())
+    try:
+        await asyncio.wait([rodando, ouvindo], return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        ouvindo.cancel()
+        gravador.fechar()
+        fila.put_nowait(None)
+        try:
+            uso = await asyncio.wait_for(rodando, legenda.ATRASO_S + 15)
+        except Exception as e:  # noqa: BLE001 — o motor caiu: o que ele ouviu ainda vale
+            log.warning('legenda: o motor terminou com erro: %r', e)
+            uso = motor.resumo_do_uso()
+        ata = legenda.guardar_na_memoria(motor, inicio)
+        log.info('legenda: fim (%s)', uso)
+        with contextlib.suppress(Exception):
+            await ws.send_json({'tipo': 'fim', 'ata': ata, 'falas': len(motor.en.frases), **uso})
+            await ws.close()
+
+
+@app.post('/legenda/ata/{senha}')
+async def guardar_ata_da_legenda(senha: str):
+    """Ele pediu: a reunião vira uma conversa (resumo, decisões, transcrição) e
+    as tarefas dele entram na lista."""
+    from . import legenda
+    try:
+        return await legenda.guardar(senha)
+    except KeyError:
+        return JSONResponse({'erro': 'essa reunião não está mais guardada (passou de 30 min)'}, status_code=404)
+
+
+@app.delete('/legenda/ata/{senha}')
+async def descartar_ata_da_legenda(senha: str):
+    from . import legenda
+    return {'descartada': legenda.descartar(senha)}
+
+
 # — Aprovações do agente (agente.py) ——————————————————————————————————————————————
 
 class Aprovacao(BaseModel):
