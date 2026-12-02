@@ -189,8 +189,8 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="det">As 8 telas estão no visual novo, todas aprovadas por você pelos prints (27 a 29/11): a Conversa "B com o melhor da C" e as outras 7 na mesma coluna, com o Claude como base. A 9ª, Finanças (02/12), já nasceu nele.</div>
       </div>
       <div class="frente">
-        <div class="nome">Olhos e mãos</div><div><span class="pill mid">Começando</span></div>
-        <div class="det">A próxima, sua escolha de 02/12. Legenda e tradução de reunião, legenda do que está na tela, webcam, memória da tela, ligar o PC pela rede. 10 itens em "Tudo o que falta".</div>
+        <div class="nome">Olhos e mãos</div><div><span class="pill mid">Começou</span></div>
+        <div class="det">Sua escolha de 02/12. A legenda de reunião pronta (02/12): o que os outros falam em inglês aparece em português numa janela por cima de tudo, ~2 s depois da fala, com 1,2% de erro no inglês; no fim, o resumo e as suas tarefas vão pro Solis com um clique seu. Falta: a sua voz na ata, a legenda do que está na tela, a webcam, a memória da tela e ligar o PC pela rede.</div>
       </div>
       <div class="frente">
         <div class="nome">O app instalado</div><div><span class="pill no">Não começou</span></div>
@@ -292,12 +292,12 @@ code { font-family: var(--mono); font-size: 13px; }
         </ul>
       </div></div>
       <div class="fase agora"><div class="n"></div><div class="corpo">
-        <div class="cab"><h3>Olhos e mãos</h3><span class="pill mid">Começando</span></div>
-        <p>Sua escolha (02/12): logo depois da voz. Começa já, enquanto a voz espera os seus testes.</p>
+        <div class="cab"><h3>Olhos e mãos</h3><span class="pill mid">Começou</span></div>
+        <p>Sua escolha (02/12): logo depois da voz. Começou já, enquanto a voz espera os seus testes.</p>
         <p class="pronto"><b>Pronto quando</b>numa reunião em inglês, a legenda em português aparece enquanto a pessoa ainda fala, entendendo 9 de 10 frases; no fim, o resumo e as tarefas caem no Assessor; e a webcam e a tela respondem "olha isso" quando você pede.</p>
         <ul class="passos">
-          <li>Legenda e tradução ao vivo de reunião: o som do PC (quem fala na chamada) e o seu microfone, com online primeiro e o cadeado pro que não pode sair do PC.</li>
-          <li>Modo reunião: guardar a reunião, o resumo e as tarefas, que caem no Assessor.</li>
+          <li><s>Legenda e tradução ao vivo de reunião</s> — feito (02/12): o Solis pega uma cópia do som do PC (quem fala no Teams, no Meet, no Discord, num vídeo), sem mexer no seu fone, e mostra o português numa janela por cima de tudo, embaixo, no meio da tela. Liga pelo botão "Legenda" da caixa de escrever ou falando ("Solis, liga a legenda"). Medido com uma reunião de mentira de 70 s em inglês, com 4 vozes: pelo Gemini (o tradutor ao vivo, grátis hoje), o português aparece aos pedaços enquanto a pessoa fala e completa ~2 s depois do fim da frase, com 1,2% de erro no inglês. Se o Gemini travar (testado calado por 20 s), a reserva da Groq assume em 1,4 s e o Gemini volta sozinho. No cadeado, tudo no PC: o inglês em 0,95 s, 0,6% de erro, e a tradução pelo modelo local (o Ollama precisa estar ligado). Falta: o seu microfone (hoje é só o que os outros falam).</li>
+          <li><s>Modo reunião: o resumo e as tarefas</s> — feito (02/12): ao desligar, "Reunião de 1,3 min. Guardar no Solis?". Nada de reunião de trabalho entra sem o seu clique (até lá fica só na memória, 30 min). Guardando, vira uma conversa "Reunião · assunto" com o resumo, as decisões, as tarefas e a transcrição, e as tarefas que são suas entram na lista, com o dia certo ("antes de quinta" virou 03/12, contado no código: o modelo errava o dia da semana). Testado de ponta a ponta no app de teste, com um banco separado.</li>
           <li>Legenda do que está na tela (um vídeo, um jogo, um programa em inglês).</li>
           <li>Webcam sob demanda ("Solis, olha isso na minha mão") e a memória da tela.</li>
           <li>"Cheguei, reunião em 20 minutos, resume a ata"; ligar o PC pela rede; mover, renomear e copiar arquivos; a lista "proibido".</li>
@@ -528,6 +528,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">02/12</span><span>A legenda de reunião: o inglês dos outros vira português numa janela por cima de tudo (~2 s depois da fala, 1,2% de erro), com a reserva da Groq se o Gemini travar e o cadeado tudo no PC; no fim, o resumo, as decisões e as suas tarefas vão pro Solis com um clique seu.</span></li>
         <li><span class="d">02/12</span><span>O inventário completo: os seus documentos, as suas mensagens desde 01/11 e o código, cruzados com este painel. 72 coisas que faltavam aqui, agora em "Tudo o que falta construir".</span></li>
         <li><span class="d">02/12</span><span>Achado e corrigido: um teste subia o Solis inteiro e escrevia no seu solis.log de verdade (as "escuta: conectada" dos testes), e outro lia o cofre dos servidores MCP no seu banco. Agora nenhum teste toca nos seus arquivos: conferido com a suíte inteira (1144 testes).</span></li>
         <li><span class="d">02/12</span><span>A tela das Finanças: o mês (gastos, entradas, saldo e a comparação com o anterior), as categorias em barras e os lançamentos por dia, com lançar pela frase, corrigir e apagar com Desfazer.</span></li>
@@ -571,6 +572,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-voce">
       <h2 id="t-voce">Esperando você</h2>
       <ul class="lista voce">
+        <li><div><strong>Testar a legenda numa chamada ou num vídeo em inglês</strong><br><span>Ela é uma janela nova do app: feche e abra o Solis (scripts/app-dev.ps1), ligue pelo botão "Legenda" da caixa de escrever ou falando "Solis, liga a legenda". Testei no navegador de teste, com a reunião de mentira; a janela por cima de tudo, no app, ainda não.</span></div></li>
+        <li><div><strong>Reunião de trabalho pode passar pela nuvem?</strong><br><span>Fora do cadeado, o som vai pro Gemini (ou pra Groq, na reserva) pra traduzir. Reunião da Syngenta é dado da empresa: pode ir pela nuvem, ou só no cadeado (tudo no PC, com o Ollama ligado)? Guardar a ata no Solis já depende do seu clique.</span></div></li>
         <li><div><strong>A ordem das outras frentes novas</strong><br><span>Olhos e mãos vem logo depois da voz (sua escolha de 02/12). As outras 6 frentes novas de "Tudo o que falta construir" esperam a sua ordem; diga também o que ficou faltando na lista.</span></div></li>
         <li><div><strong>As 4 fases e os 3 portões do seu documento de 15/11</strong><br><span>O desenho "ordem de construção · 4 fases, 3 portões" não veio no arquivo. Se você ainda tiver, ele resolve a ordem.</span></div></li>
         <li><div><strong>Escolher o servidor do cérebro na nuvem</strong><br><span>Oracle grátis (no Brasil, mas pode recolher a máquina parada), Google grátis (nos EUA, 1 GB), Hostinger por R$ 29,99/mês (no Brasil, 4 GB, contrato de 24 meses) ou AWS por ~R$ 43/mês (São Paulo, 1 GB, sem contrato). Os detalhes estão no docs/IDEIAS.md.</span></div></li>
