@@ -537,14 +537,14 @@ main {
 .solis-legenda-botao:hover { color: var(--ch-texto); background: rgba(255, 255, 255, .08); }
 .solis-legenda-botao[aria-pressed="true"] { color: var(--ch-texto); }
 /* As duas últimas linhas: o texto cresce pra baixo, e o que passa sai por cima. */
-.solis-legenda-pt, .solis-legenda-en {
+.solis-legenda-pt, .solis-legenda-original {
   margin: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
   line-height: var(--lg-linha); transition: opacity 400ms ease-out;
 }
 .solis-legenda-pt { font-size: var(--lg-pt); height: calc(2em * var(--lg-linha)); color: var(--ch-texto); }
-.solis-legenda-en { font-size: var(--lg-en); height: calc(1em * var(--lg-linha)); color: var(--ch-texto-2); }
+.solis-legenda-original { font-size: var(--lg-en); height: calc(1em * var(--lg-linha)); color: var(--ch-texto-2); }
 .solis-legenda-pt[data-espera] { color: var(--ch-texto-2); }
-.solis-legenda[data-calado] .solis-legenda-pt, .solis-legenda[data-calado] .solis-legenda-en { opacity: .45; }
+.solis-legenda[data-calado] .solis-legenda-pt, .solis-legenda[data-calado] .solis-legenda-original { opacity: .45; }
 .solis-legenda-aviso { margin: 0; font-size: 13px; color: #F5C46B; }
 .solis-legenda-fim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; padding: 4px 0 2px; }
 .solis-legenda-fim p { margin: 0; flex: 1 1 260px; line-height: 1.45; }

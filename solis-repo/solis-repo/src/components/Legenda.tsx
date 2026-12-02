@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { EstadoLegenda } from '../legenda';
 import { Icone } from './icons';
 
-/** A legenda ao vivo de uma reunião (src/legenda.ts): a caixa preta
- *  translúcida no pé da tela, com o português grande e o inglês original
- *  embaixo, menor. No fim, a pergunta: guardar a reunião no Solis ou descartar.
+/** A legenda ao vivo do que toca no PC (src/legenda.ts): a caixa preta
+ *  translúcida no pé da tela, com o português grande e o original (na língua
+ *  que foi dita) embaixo, menor. No fim, a pergunta: guardar no Solis ou
+ *  descartar.
  *
  *  Só mostra: quem age é a janela principal (`aoAgir`). No app, isto é o
  *  conteúdo da janela `legenda` (por cima de tudo; arrasta pelo topo); no
@@ -13,11 +14,11 @@ import { Icone } from './icons';
 
 export type AcaoLegenda = 'desligar' | 'guardar' | 'descartar' | 'abrir' | 'fechar';
 
-const CHAVE_INGLES = 'solis-legenda-ingles';
+const CHAVE_ORIGINAL = 'solis-legenda-original';
 
-function lerIngles(): boolean {
+function lerOriginal(): boolean {
   try {
-    return localStorage.getItem(CHAVE_INGLES) !== '0';
+    return localStorage.getItem(CHAVE_ORIGINAL) !== '0';
   } catch {
     return true;
   }
@@ -38,7 +39,7 @@ export function Legenda({
   /** O tamanho da caixa (a janela do app acompanha). */
   aoMedir?: (largura: number, altura: number) => void;
 }) {
-  const [ingles, definirIngles] = useState(lerIngles);
+  const [original, definirOriginal] = useState(lerOriginal);
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,10 +54,10 @@ export function Legenda({
 
   if (!estado.fase) return null;
   const aoVivo = estado.fase !== 'fim';
-  const trocarIngles = () => {
-    definirIngles((i) => {
+  const trocarOriginal = () => {
+    definirOriginal((i) => {
       try {
-        localStorage.setItem(CHAVE_INGLES, i ? '0' : '1');
+        localStorage.setItem(CHAVE_ORIGINAL, i ? '0' : '1');
       } catch {
         /* sem guardar: vale até fechar */
       }
@@ -89,11 +90,11 @@ export function Legenda({
             <button
               type="button"
               className="solis-legenda-botao"
-              onClick={trocarIngles}
-              aria-pressed={ingles}
-              title={ingles ? 'Esconder o inglês' : 'Mostrar o inglês original'}
+              onClick={trocarOriginal}
+              aria-pressed={original}
+              title={original ? 'Esconder o original' : 'Mostrar o que foi dito, na língua original'}
             >
-              EN
+              Original
             </button>
           )}
           <button
@@ -113,9 +114,9 @@ export function Legenda({
             <p className="solis-legenda-pt" aria-live="polite" data-espera={!estado.pt || undefined}>
               <span>{estado.pt || espera}</span>
             </p>
-            {ingles && estado.en && (
-              <p className="solis-legenda-en" lang="en">
-                <span>{estado.en}</span>
+            {original && estado.original && (
+              <p className="solis-legenda-original">
+                <span>{estado.original}</span>
               </p>
             )}
           </>
@@ -135,7 +136,7 @@ function Fim({ estado, aoAgir }: { estado: EstadoLegenda; aoAgir: (acao: AcaoLeg
       <div className="solis-legenda-fim">
         <p>
           Guardada: {estado.guardada.titulo}
-          <small>{n ? `${n} ${n === 1 ? 'tarefa sua foi' : 'tarefas suas foram'} pra lista.` : 'Nenhuma tarefa sua na reunião.'}</small>
+          <small>{n ? `${n} ${n === 1 ? 'tarefa sua foi' : 'tarefas suas foram'} pra lista.` : 'Nenhuma tarefa sua.'}</small>
         </p>
         <button type="button" className="solis-legenda-acao" data-principal onClick={() => aoAgir('abrir')}>
           Abrir
@@ -147,7 +148,7 @@ function Fim({ estado, aoAgir }: { estado: EstadoLegenda; aoAgir: (acao: AcaoLeg
     return (
       <div className="solis-legenda-fim">
         <p>
-          Reunião de {estado.ata.minutos.toLocaleString('pt-BR')} min. Guardar no Solis?
+          {estado.ata.minutos.toLocaleString('pt-BR')} min de legenda. Guardar no Solis?
           <small>
             {estado.erro ??
               (estado.privado

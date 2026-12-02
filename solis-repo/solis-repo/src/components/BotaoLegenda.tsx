@@ -1,7 +1,7 @@
 import { alternarLegenda, legendaLigada, useLegenda } from '../legenda';
 import { Icone } from './icons';
 
-/** A legenda ao vivo de uma reunião (src/legenda.ts), na caixa de escrever: liga
+/** A legenda ao vivo do que toca no PC (src/legenda.ts), na caixa de escrever: liga
  *  e desliga. Com o cadeado da caixa ligado, a legenda nasce no cadeado (nada
  *  sai do PC). O desenho é o do cadeado e da Pesquisa: ligado, o chip em accent
  *  com o nome. */
@@ -13,11 +13,11 @@ export function BotaoLegenda({ privado = false, tamanho = 18 }: { privado?: bool
       type="button"
       onClick={() => alternarLegenda(privado)}
       aria-pressed={ligada}
-      aria-label="Legenda da reunião"
+      aria-label="Legenda ao vivo"
       title={
         ligada
           ? 'Desligar a legenda'
-          : `Legenda ao vivo: o que toca no PC (Teams, Meet, um vídeo) em inglês aparece traduzido por cima da tela${
+          : `Legenda ao vivo: o que toca no PC (uma reunião, um vídeo, um jogo), de qualquer língua, aparece em português por cima da tela${
               privado ? ', tudo aqui no PC (cadeado)' : ''
             }. Ou diga "Solis, liga a legenda".`
       }

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { descartarAta, guardarAta, urlLegenda } from './servidor';
 
-/** A legenda ao vivo de uma reunião (backend/solis/legenda.py, 02/12/2026): o
- *  som que sai do PC (o Teams, o Meet, um vídeo) traduzido pro português
- *  enquanto os outros falam. Liga pelo botão da caixa de escrever ou falando
+/** A legenda ao vivo do que toca no PC (backend/solis/legenda.py, 02/12/2026):
+ *  o som que sai do PC (o Teams, o Meet, um vídeo, um jogo) em português
+ *  enquanto a pessoa fala, de qualquer língua. Liga pelo botão da caixa de escrever ou falando
  *  ("Solis, liga a legenda"); a legenda aparece numa janela por cima de tudo
  *  (no app; no navegador, no pé da página).
  *
  *  O estado mora aqui, fora do React, como o do modo Conversa: quem liga é a
  *  janela principal (o WebSocket é dela), e a janela da legenda só mostra. No
- *  fim, a reunião fica esperando ele decidir: guardar (vira conversa, com o
- *  resumo e as tarefas dele) ou descartar. Reunião de trabalho é dado da
+ *  fim, o que foi legendado fica esperando ele decidir: guardar (vira conversa,
+ *  com o resumo e as tarefas dele) ou descartar. Reunião de trabalho é dado da
  *  empresa: nada entra no Solis sem ele pedir. */
 
 export type FaseLegenda = 'conectando' | 'ouvindo' | 'terminando' | 'fim';
@@ -20,24 +20,25 @@ export type EstadoLegenda = {
   privado: boolean;
   /** O fim do texto, o que cabe em duas linhas. */
   pt: string;
-  en: string;
+  /** O que foi dito, na língua que for. */
+  original: string;
   /** Quem está traduzindo agora: 'gemini', 'groq' (a reserva) ou 'local' (o PC). */
   caminho: string | null;
   aviso: string | null;
   erro: string | null;
   /** Quando quem fala parou por um tempo: a legenda esmaece. */
   calado: boolean;
-  /** No fim: a reunião esperando ele decidir. */
+  /** No fim: o que foi legendado, esperando ele decidir. */
   ata: { senha: string; minutos: number; falas: number } | null;
   guardando: boolean;
-  guardada: { conversa: number; titulo: string; tarefas: number } | null;
+  guardada: { conversa: number; titulo: string; tipo: string; tarefas: number } | null;
 };
 
 const VAZIO: EstadoLegenda = {
   fase: null,
   privado: false,
   pt: '',
-  en: '',
+  original: '',
   caminho: null,
   aviso: null,
   erro: null,
@@ -104,7 +105,7 @@ export function ligarLegenda(privado = false) {
         mudar({ fase: 'ouvindo', caminho: (e.caminho as string) ?? null });
         break;
       case 'legenda':
-        mudar({ pt: String(e.pt ?? ''), en: String(e.en ?? ''), caminho: (e.caminho as string) ?? estado.caminho, calado: false });
+        mudar({ pt: String(e.pt ?? ''), original: String(e.original ?? ''), caminho: (e.caminho as string) ?? estado.caminho, calado: false });
         clearTimeout(relogioCalado);
         relogioCalado = setTimeout(() => mudar({ calado: true }), CALADO_MS);
         break;
@@ -151,7 +152,7 @@ export function alternarLegenda(privado = false) {
   else ligarLegenda(privado);
 }
 
-/** Guarda a reunião que acabou: vira conversa, e as tarefas dele vão pra lista. */
+/** Guarda o que foi legendado: vira conversa, e as tarefas dele vão pra lista. */
 export async function guardarReuniao() {
   if (!estado.ata || estado.guardando) return;
   mudar({ guardando: true, erro: null });
@@ -160,7 +161,7 @@ export async function guardarReuniao() {
     mudar({ guardando: false, erro: r.erro });
     return;
   }
-  mudar({ guardando: false, guardada: { conversa: r.conversa, titulo: r.titulo, tarefas: r.tarefas.length } });
+  mudar({ guardando: false, guardada: { conversa: r.conversa, titulo: r.titulo, tipo: r.tipo ?? 'Legenda', tarefas: r.tarefas.length } });
   relogioSumir = setTimeout(fecharLegenda, GUARDADA_MS);
 }
 

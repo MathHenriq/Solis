@@ -1387,13 +1387,19 @@ export const urlConversaVoz = (conversa: number | null) =>
 
 export const urlEscuta = (rapida = true) => `${BASE.replace(/^http/, 'ws')}/escuta?segurar=${rapida ? 1 : 0}`;
 
-/** A legenda ao vivo de uma reunião (backend/solis/legenda.py): o som do PC,
- *  traduzido. `privado`: o cadeado, nada sai do PC. */
+/** A legenda ao vivo (backend/solis/legenda.py): o som do PC em português, de
+ *  qualquer língua. `privado`: o cadeado, nada sai do PC. */
 export const urlLegenda = (privado = false) => `${BASE.replace(/^http/, 'ws')}/legenda${privado ? '?privado=1' : ''}`;
 
-export type AtaGuardada = { conversa: number; titulo: string; tarefas: { texto: string; prazo: string | null }[] };
+export type AtaGuardada = {
+  conversa: number;
+  titulo: string;
+  /** 'Reunião', 'Aula', 'Vídeo' ou 'Legenda'. */
+  tipo?: string;
+  tarefas: { texto: string; prazo: string | null }[];
+};
 
-/** A reunião que acabou vira uma conversa do Solis, e as tarefas dele entram na lista. */
+/** O que foi legendado vira uma conversa do Solis, e as tarefas dele entram na lista. */
 export async function guardarAta(senha: string): Promise<AtaGuardada | { erro: string }> {
   try {
     const r = await fetch(`${BASE}/legenda/ata/${encodeURIComponent(senha)}`, { method: 'POST' });
