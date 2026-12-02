@@ -4,9 +4,32 @@ from solis import banco, cerebros, ocr, ollama
 
 
 @pytest.fixture(autouse=True)
-def banco_temporario(tmp_path):
-    """Cada teste num SQLite próprio — nunca no banco de verdade do usuário."""
+def banco_temporario(tmp_path, monkeypatch):
+    """Cada teste num SQLite próprio — nunca no banco de verdade do usuário.
+
+    O SOLIS_BANCO também, e não só o banco.usar: o que fica "ao lado do banco"
+    sai do banco.caminho_padrao() (o solis.log, a pasta dos cérebros, o perfil
+    do navegador, o token do servidor) e o lançador dos MCP abre o arquivo por
+    ele, sem o banco.usar. Visto em 02/12/2026: o teste do login dos MCP lia o
+    cofre dos MCP no banco de verdade do Matheus e deixava o solis.log dele com
+    as escutas dos testes."""
+    monkeypatch.setenv('SOLIS_BANCO', str(tmp_path / 'solis.db'))
     banco.usar(tmp_path / 'solis.db')
+
+
+@pytest.fixture(autouse=True)
+def sem_subida_de_verdade(monkeypatch):
+    """`with TestClient(main.app)` roda a subida do servidor (main._vida): liga o
+    log, o Ollama (se estiver parado), o Atlas pedindo aos cérebros, a voz gravando
+    as frases, o PC ligando no servidor, os avisos do Windows. Nos testes a subida
+    não faz nada; o teste que precisar dela chama main._vida direto."""
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def nada(_app):
+        yield
+
+    monkeypatch.setattr(main_mod().app.router, 'lifespan_context', nada)
 
 
 @pytest.fixture(autouse=True)
