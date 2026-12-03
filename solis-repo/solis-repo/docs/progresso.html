@@ -136,6 +136,9 @@ header { display: grid; gap: 12px; }
 .itens li.parte { border-left-color: var(--mid); }
 .itens .de { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .itens li.parte .de::before { content: "em parte · "; color: var(--mid); }
+.itens li.feito { border-left-color: var(--ok); }
+.itens li.feito > span:first-child { color: var(--muted); text-decoration: line-through; }
+.itens li.feito .de::before { content: "feito · "; color: var(--ok); }
 section { display: grid; gap: 16px; }
 .sub { color: var(--muted); font-size: 14px; max-width: 70ch; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -190,7 +193,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">Olhos e mãos</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">Sua escolha de 02/12. A legenda pronta (02/12): o que toca no PC (reunião, vídeo, aula, jogo), em qualquer língua, aparece em português numa janela por cima de tudo, ~1 a 2 s depois da fala, com 1,2% de erro no inglês; no fim, o resumo e as suas tarefas vão pro Solis com um clique seu. Os olhos prontos (02/12): "Solis, olha isso na minha mão" e "o que era aquele erro na tela?", com qualquer cérebro, pelo Gemini (6 de 6 imagens de teste certas, 1 a 2 s). Falta: a sua voz na ata, testar com a sua câmera e ligar o PC pela rede.</div>
+        <div class="det">Sua escolha de 02/12. A legenda pronta (02/12): o que toca no PC (reunião, vídeo, aula, jogo), em qualquer língua, aparece em português numa janela por cima de tudo, ~1 a 2 s depois da fala, com 1,2% de erro no inglês; no fim, o resumo e as suas tarefas vão pro Solis com um clique seu. Os olhos prontos (02/12): "Solis, olha isso na minha mão" e "o que era aquele erro na tela?", com qualquer cérebro, pelo Gemini (6 de 6 imagens de teste certas, 1 a 2 s). Os arquivos prontos (02/12): mover, renomear, copiar e apagar (sempre pra Lixeira), com qualquer cérebro, num cartão só, e o voltar atrás desfaz. Falta: a sua voz na ata, testar com a sua câmera e ligar o PC pela rede.</div>
       </div>
       <div class="frente">
         <div class="nome">O app instalado</div><div><span class="pill no">Não começou</span></div>
@@ -300,7 +303,8 @@ code { font-family: var(--mono); font-size: 13px; }
           <li><s>Modo reunião: o resumo e as tarefas</s> — feito (02/12): ao desligar, "Reunião de 1,3 min. Guardar no Solis?". Reunião de trabalho pode passar pela nuvem pra traduzir (sua decisão de 02/12), mas só entra no Solis com o seu clique (até lá fica só na memória, 30 min). Guardando, vira uma conversa "Reunião · assunto" com o resumo, as decisões, as tarefas e a transcrição, e as tarefas que são suas entram na lista, com o dia certo ("antes de quinta" virou 03/12, contado no código: o modelo errava o dia da semana). Testado de ponta a ponta no app de teste, com um banco separado.</li>
           <li><s>Legenda do que toca no PC, em qualquer língua</s> — feito (02/12): a mesma legenda vale pra um vídeo, uma aula, uma live ou um jogo, em qualquer língua; o que já é português aparece como foi dito. Medido com um "vídeo" de mentira, com música de fundo o tempo todo e 6 falas em inglês, espanhol, português e japonês: pelo Gemini, as 6 em português, de 0,7 s antes a 1 s depois do fim de cada fala (a em português, 2,3 s depois); pela reserva da Groq, as 6, em 1,2 a 1,6 s. A música não confunde mais: o detector de voz achou 0 falas falsas (antes, pela energia do som, 6 s de música grudavam numa fala). No fim, guardando, vira "Vídeo · assunto" (ou Reunião, Aula), e o "se inscreve no canal" não virou tarefa. Texto escrito na tela (um programa em inglês) não é som: fica pro passo da tela.</li>
           <li><s>Webcam sob demanda e a memória da tela</s> — feito (02/12): "Solis, olha isso na minha mão" (ou "o que era aquele erro na tela?") funciona com qualquer cérebro. A câmera abre só no instante da foto (~1 s: a luz acende e a conversa mostra "Câmera ligada") e fecha; a foto vai pro Gemini Flash-Lite, que devolve o que viu em texto pro cérebro da vez. Medido com 6 imagens de teste (um remédio na mão, um bilhete, um erro no terminal, um gráfico, uma foto, uma tela): o Gemini 3.5 Flash-Lite acertou 6 de 6, em 1,0 a 2,1 s; se ele falhar, o 3.1 Flash-Lite e o Qwen da Groq; no cadeado, o modelo do PC. Testado de ponta a ponta no app de teste, com uma foto no lugar da câmera: pela Groq, "dipirona 500 mg, validade agosto de 2027", 5 s do pedido à resposta, com a foto pequena embaixo. Grátis hoje; pago, ~US$ 0,0005 por olhada. Se a resposta já leu uma página ou um arquivo, a câmera pede o seu ok antes (uma página não manda olhar). A memória da tela fica desligada até você ligar (o botão da tela na caixa de escrever): o último minuto só na memória do PC, nunca no disco, sem senhas e janelas anônimas. Falta: testar com a sua câmera e a sua tela (nos testes não liguei a sua câmera nem mandei a sua tela pra nuvem).</li>
-          <li>"Cheguei, reunião em 20 minutos, resume a ata"; ligar o PC pela rede; mover, renomear e copiar arquivos; a lista "proibido".</li>
+          <li><s>Mover, renomear, copiar e apagar arquivos</s> — feito (02/12): "Solis, move as fotos de ontem pra pasta Viagem", "renomeia rascunho pra final", "apaga esses três", com qualquer cérebro (Claude, Groq, Gemini, o do PC). Vários de uma vez num cartão só, que diz o que é e lista cada um ("Mover 3 itens pra Viagem (2,4 MB)"); mover e copiar têm "Sempre nesta conversa", apagar não. Nunca escreve por cima de outro arquivo, e nunca mexe no Windows, nos Programas, na raiz do disco, na sua pasta inteira nem no próprio Solis (recusa antes do cartão, dizendo por quê). Apagar vai sempre pra Lixeira do Windows, e o voltar atrás da conversa desfaz tudo: o movido volta, a cópia sai, o apagado sai da Lixeira pro lugar. Provado na Lixeira de verdade (com arquivos de teste meus): arquivo e pasta, 3 vezes cada, sem sobrar nada. Esse teste achou um defeito: numa pasta, o Windows anota na Lixeira uns 10 a 50 ms depois, e o Solis olhava cedo demais (a pasta não voltaria); corrigido.</li>
+          <li>"Cheguei, reunião em 20 minutos, resume a ata"; ligar o PC pela rede; a lista "proibido".</li>
         </ul>
       </div></div>
       <div class="fase"><div class="n"></div><div class="corpo">
@@ -362,7 +366,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <h2 id="t-falta">Tudo o que falta construir</h2>
     <p class="sub">Conferido em 02/12 contra os seus documentos (VISAO, IDEIAS, AGENTES, PLANO, PARIDADE, ESCOPO), as suas
       mensagens desde 01/11 e o código. São 72 coisas que não estavam neste painel. Cada uma diz de onde veio; borda âmbar é
-      o que já existe em parte. Olhos e mãos vem logo depois da voz (sua escolha de 02/12); a ordem das outras frentes novas ainda é sua.</p>
+      o que já existe em parte, e riscado com borda verde é o que já ficou pronto. Olhos e mãos vem logo depois da voz (sua escolha de 02/12); a ordem das outras frentes novas ainda é sua.</p>
     <div class="grupos">
 
       <div class="grupo">
@@ -382,14 +386,14 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="cab"><h3>Olhos e mãos</h3><span class="nova">frente nova</span><span class="qtd">10</span></div>
         <p>O que o Solis vê e faz no PC além do que já existe (tela, navegador, terminal).</p>
         <ul class="itens">
-          <li><span>Legenda e tradução ao vivo de reunião (a da equipe de fora do Brasil), anotando pra você.</span><span class="de">você, 11/11 · IDEIAS</span></li>
-          <li><span>Modo reunião: o resumo e as tarefas da reunião caem direto no Assessor.</span><span class="de">IDEIAS</span></li>
+          <li class="feito"><span>Legenda e tradução ao vivo de reunião (a da equipe de fora do Brasil), anotando pra você.</span><span class="de">você, 11/11 · IDEIAS</span></li>
+          <li class="feito"><span>Modo reunião: o resumo e as tarefas da reunião caem direto no Assessor.</span><span class="de">IDEIAS</span></li>
           <li><span>Legenda do que você está vendo ou usando na tela.</span><span class="de">você, 10/11</span></li>
-          <li><span>Webcam sob demanda ("Solis, olha isso na minha mão"), com o aviso sempre visível de câmera ligada.</span><span class="de">IDEIAS</span></li>
-          <li><span>Memória da tela: os últimos segundos guardados só na memória do PC, lidos só quando você pergunta.</span><span class="de">ESCOPO</span></li>
+          <li class="feito"><span>Webcam sob demanda ("Solis, olha isso na minha mão"), com o aviso sempre visível de câmera ligada.</span><span class="de">IDEIAS</span></li>
+          <li class="feito"><span>Memória da tela: os últimos segundos guardados só na memória do PC, lidos só quando você pergunta.</span><span class="de">ESCOPO</span></li>
           <li><span>"Cheguei, reunião em 20 minutos, resume a ata": entender sem palavra-chave, com o Drive e o Outlook.</span><span class="de">IDEIAS</span></li>
           <li><span>Ligar o PC pela rede (Wake-on-LAN).</span><span class="de">ESCOPO · IDEIAS</span></li>
-          <li><span>Mover, renomear e copiar arquivos, com a lixeira do Solis.</span><span class="de">PLANO</span></li>
+          <li class="feito"><span>Mover, renomear e copiar arquivos, com a lixeira do Solis.</span><span class="de">PLANO</span></li>
           <li><span>O Firefox no navegador e o LibreOffice (recalcular planilha, converter pra PDF).</span><span class="de">PARIDADE</span></li>
           <li class="parte"><span>Uma lista "proibido" que você configura (senhas, banco). Hoje é uma regra fixa no Claude.</span><span class="de">IDEIAS</span></li>
         </ul>
@@ -528,6 +532,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">02/12</span><span>Os arquivos pelo Solis, com qualquer cérebro: mover, renomear, copiar e apagar (sempre pra Lixeira do Windows), vários num cartão só, e o voltar atrás desfaz tudo. Provado na Lixeira de verdade, onde o teste achou e corrigiu um defeito com pastas.</span></li>
         <li><span class="d">02/12</span><span>Os olhos do Solis: "olha isso na minha mão" e "o que apareceu na tela agora há pouco?", com qualquer cérebro. A foto vai pro Gemini (6 de 6 imagens de teste certas, 1 a 2 s), a conversa mostra "Câmera ligada" e o que ele viu, e a memória da tela guarda o último minuto só na memória do PC.</span></li>
         <li><span class="d">02/12</span><span>Achado e corrigido: um lembrete anotado com a data "01/12/2026" fazia as respostas pela nuvem darem "erro no servidor". Agora a data é conferida na hora de anotar, a leitura não cai mais, e as que já entraram assim são consertadas quando o Solis abrir.</span></li>
         <li><span class="d">02/12</span><span>A legenda de qualquer coisa que toque no PC, em qualquer língua: um vídeo com música e falas em inglês, espanhol, português e japonês saiu inteiro em português (o português como foi dito), e a música não confunde mais o detector de fala.</span></li>
