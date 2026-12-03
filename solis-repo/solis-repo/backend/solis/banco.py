@@ -487,6 +487,23 @@ MIGRACOES = [
     UPDATE compromissos SET dia = substr(dia, 7, 4) || '-' || substr(dia, 4, 2) || '-' || substr(dia, 1, 2)
      WHERE dia GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]';
     """,
+    # 27 — mover, copiar e apagar arquivos (organizar.py, 02/12/2026), pro voltar
+    # atrás: o que cada cérebro fez em cada fala, pra desfazer da última pra
+    # primeira. `extra`: as pastas criadas no caminho; no apagar, onde ficou na
+    # Lixeira ($R...). Sem chave pra mensagens, como copias_volta.
+    """
+    CREATE TABLE IF NOT EXISTS operacoes_volta (
+        id       INTEGER PRIMARY KEY,
+        conversa INTEGER NOT NULL REFERENCES conversas(id) ON DELETE CASCADE,
+        mensagem INTEGER NOT NULL,
+        tipo     TEXT NOT NULL,
+        origem   TEXT NOT NULL,
+        destino  TEXT,
+        extra    TEXT NOT NULL DEFAULT '{}',
+        quando   TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS operacoes_volta_conversa ON operacoes_volta (conversa, mensagem);
+    """,
 ]
 
 
@@ -1686,6 +1703,7 @@ def limpar_pontos(conversa: int, mensagem: int) -> None:
     with _con() as c:
         c.execute('UPDATE pontos_volta SET mudou = 0 WHERE conversa = ? AND mensagem >= ?', (conversa, mensagem))
         c.execute('DELETE FROM copias_volta WHERE conversa = ? AND mensagem >= ?', (conversa, mensagem))
+        c.execute('DELETE FROM operacoes_volta WHERE conversa = ? AND mensagem >= ?', (conversa, mensagem))
 
 
 def guardar_copia(conversa: int, caminho: str, existia: bool, conteudo: bytes | None) -> None:
@@ -1723,6 +1741,40 @@ def primeira_copia(conversa: int, mensagem: int) -> int | None:
 
 def ultima_copia(conversa: int) -> int | None:
     linha = _con().execute('SELECT MAX(mensagem) FROM copias_volta WHERE conversa = ?', (conversa,)).fetchone()
+    return linha[0] if linha else None
+
+
+def guardar_operacao(conversa: int, tipo: str, origem: str, destino: str | None, extra: dict) -> None:
+    """Um mover, copiar ou apagar (organizar.py) na fala de agora (a última da
+    pessoa), pro voltar atrás desfazer."""
+    with _con() as c:
+        linha = c.execute(
+            "SELECT MAX(id) FROM mensagens WHERE conversa = ? AND papel = 'pessoa'", (conversa,)
+        ).fetchone()
+        if not linha or linha[0] is None:
+            return
+        c.execute('INSERT INTO operacoes_volta (conversa, mensagem, tipo, origem, destino, extra, quando) '
+                  'VALUES (?, ?, ?, ?, ?, ?, ?)',
+                  (conversa, linha[0], tipo, origem, destino, json.dumps(extra, ensure_ascii=False), _agora()))
+
+
+def operacoes_desde(conversa: int, mensagem: int) -> list[dict]:
+    """O que foi movido, copiado ou apagado da fala `mensagem` em diante, da
+    última pra primeira (a ordem de desfazer)."""
+    linhas = _con().execute(
+        'SELECT tipo, origem, destino, extra FROM operacoes_volta WHERE conversa = ? AND mensagem >= ? '
+        'ORDER BY id DESC', (conversa, mensagem))
+    return [{'tipo': t, 'origem': o, 'destino': d, 'extra': json.loads(e or '{}')} for t, o, d, e in linhas]
+
+
+def primeira_operacao(conversa: int, mensagem: int) -> int | None:
+    linha = _con().execute('SELECT MIN(mensagem) FROM operacoes_volta WHERE conversa = ? AND mensagem >= ?',
+                           (conversa, mensagem)).fetchone()
+    return linha[0] if linha else None
+
+
+def ultima_operacao(conversa: int) -> int | None:
+    linha = _con().execute('SELECT MAX(mensagem) FROM operacoes_volta WHERE conversa = ?', (conversa,)).fetchone()
     return linha[0] if linha else None
 
 

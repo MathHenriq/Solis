@@ -1610,7 +1610,8 @@ async def ler_volta(conversa: int):
     if not banco.existe(conversa):
         return JSONResponse({'erro': 'conversa_inexistente'}, status_code=404)
     # A do Claude (o checkpoint do CLI) ou a dos outros cérebros (as cópias do corpo).
-    ultimas = [u for u in (banco.ultimo_ponto_mudado(conversa), banco.ultima_copia(conversa)) if u is not None]
+    ultimas = [u for u in (banco.ultimo_ponto_mudado(conversa), banco.ultima_copia(conversa),
+                           banco.ultima_operacao(conversa)) if u is not None]
     return {'ultima': max(ultimas) if ultimas else None}
 
 
@@ -1626,6 +1627,7 @@ async def voltar_atras(conversa: int, corpo: Volta):
         return JSONResponse({'erro': 'mensagem_inexistente'}, status_code=404)
     pontos = banco.pontos_desde(conversa, corpo.desde)
     copias = banco.copias_desde(conversa, corpo.desde)
+    operacoes = banco.operacoes_desde(conversa, corpo.desde)
     r = {'arquivos': [], 'mais': 0, 'menos': 0, 'erros': []}
 
     async def do_claude():
@@ -1637,12 +1639,21 @@ async def voltar_atras(conversa: int, corpo: Volta):
         from . import editar
         return await asyncio.to_thread(editar.voltar, copias, corpo.simular)
 
+    async def movidos():
+        # Mover, copiar e apagar (organizar.py), de qualquer cérebro.
+        from . import organizar
+        return await asyncio.to_thread(organizar.voltar, operacoes, corpo.simular)
+
     # Um arquivo que o Claude e outro cérebro mudaram tem que terminar como
-    # estava antes da PRIMEIRA mudança: volta antes quem começou depois.
-    partes = [(min(p['mensagem'] for p in pontos), do_claude)] if pontos else []
+    # estava antes da PRIMEIRA mudança: volta antes quem começou depois. Na
+    # mesma fala, o mover desfaz antes das edições (editar e depois renomear é o
+    # mais comum: o arquivo volta pro nome de antes, e aí o texto de antes).
+    partes = [(min(p['mensagem'] for p in pontos), 0, do_claude)] if pontos else []
     if copias:
-        partes.append((banco.primeira_copia(conversa, corpo.desde), dos_outros))
-    for _, parte in sorted(partes, key=lambda x: x[0], reverse=True):
+        partes.append((banco.primeira_copia(conversa, corpo.desde), 0, dos_outros))
+    if operacoes:
+        partes.append((banco.primeira_operacao(conversa, corpo.desde), 1, movidos))
+    for _, _, parte in sorted(partes, key=lambda x: (x[0], x[1]), reverse=True):
         try:
             uma = await parte()
         except Exception as e:  # noqa: BLE001 — o CLI do Claude falhou: vira 502, como antes
@@ -1653,7 +1664,7 @@ async def voltar_atras(conversa: int, corpo: Volta):
         r['erros'] += uma['erros']
     if corpo.simular:
         return r
-    if (pontos or copias) and not r['erros']:
+    if (pontos or copias or operacoes) and not r['erros']:
         banco.limpar_pontos(conversa, corpo.desde)
     if r['arquivos']:
         banco.registrar_acao(conversa, 'voltar_atras', {'desde': corpo.desde, 'arquivos': r['arquivos']},

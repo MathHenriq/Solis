@@ -26,6 +26,10 @@ class Contexto:
     privado: bool = False
     # As linhas de ordem tiradas do texto de fora (corpo.Corpo.tiradas).
     tiradas: list | None = field(default=None)
+    # A conversa e a pasta do projeto (organizar.py: o caminho relativo e o
+    # voltar atrás de mover, copiar e apagar).
+    conversa: int | None = None
+    projeto: str | None = None
 
 
 CAMERA_DESCRICAO = (

@@ -35,7 +35,7 @@ ele lê vai pra Anthropic.
 | 🟡 | Listar pasta, buscar arquivo (nome e conteúdo), ler arquivo (texto, PDF, código) — ligadas na conversa do modelo local, com a etapa na tela e o registro; falta medir com o modelo e a tela Ferramentas | Read, Glob, Grep | ler |
 | ⬜ | Ler Word, Excel, PowerPoint, imagens (visão local) | Read (multimodal), skills docx/xlsx/pptx | ler |
 | 🟡 | Criar e editar arquivo — pelo Claude, com o cartão de aprovação; falta o diff no cartão e no local | Write, Edit, MultiEdit | escrever |
-| ⬜ | Mover, renomear, copiar; apagar sempre pra Lixeira | — | escrever |
+| ✅ | Mover, renomear, copiar; apagar sempre pra Lixeira — com qualquer cérebro, num cartão só, e o voltar atrás desfaz (02/12/2026, `organizar.py`) | — | escrever |
 | ⬜ | Criar documentos: .docx, .xlsx, .pptx, PDF, a partir da conversa | skills do Cowork | escrever |
 | 🟡 | Terminal — pelo Claude, com aprovação; falta a saída ao vivo na tela e o segundo plano | Bash/PowerShell, background, Monitor | executar |
 | ⬜ | Abrir programas, arquivos e pastas; trazer janela pra frente | computer use (parte) | executar |

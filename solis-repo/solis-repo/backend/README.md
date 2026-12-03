@@ -156,7 +156,7 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PATCH /conversas/{id}` | `{"titulo"}` → outro nome pra conversa (o título automático não troca mais) |
 | `DELETE /conversas/{id}` | apaga a conversa: mensagens e vetores, anexos (do disco), sessão do Claude, projeto e pontos de volta; as memórias ficam. `409` respondendo; com comando em segundo plano, a sessão para ele |
 | `GET /conversas/{id}/voltar` | `{"ultima"}`: a última fala da pessoa depois da qual o Claude mudou arquivo (null: nada pra voltar). Dela pra trás, toda fala tem o "voltar atrás" |
-| `POST /conversas/{id}/voltar` | `{"desde", "simular"?, "conversa"?}` → os arquivos que o Claude mudou da fala `desde` em diante voltam a como estavam antes dela, pelo checkpoint do CLI (`agente.voltar`; uma sessão por vez, da mais nova pra mais antiga). Devolve `arquivos`, `mais`/`menos` (linhas que a volta põe e tira) e `erros`. `simular`: só diz o que voltaria. `conversa`: a fala e o que veio depois saem e a sessão do Claude é esquecida. `409` respondendo. Comandos que ele rodou não voltam |
+| `POST /conversas/{id}/voltar` | `{"desde", "simular"?, "conversa"?}` → os arquivos que o Claude mudou da fala `desde` em diante voltam a como estavam antes dela, pelo checkpoint do CLI (`agente.voltar`; uma sessão por vez, da mais nova pra mais antiga). Devolve `arquivos`, `mais`/`menos` (linhas que a volta põe e tira) e `erros`. `simular`: só diz o que voltaria. `conversa`: a fala e o que veio depois saem e a sessão do Claude é esquecida. `409` respondendo. Comandos que ele rodou não voltam. Também voltam, com qualquer cérebro, as cópias do `Write`/`Edit` do corpo (`copias_volta`) e o que foi movido, copiado ou mandado pra Lixeira (`operacoes_volta`, `organizar.voltar`; na mesma fala, essas desfazem antes das edições) |
 | `POST /conversas/{id}/parar` | para a resposta em andamento (o modelo, o CLI ou a sessão do Claude, interrompida); o que já chegou fica guardado e o `fim` vem com `parada`. `404` (`nada_respondendo`) se não há resposta |
 | `GET /memorias` | as memórias guardadas, da mais nova pra mais antiga. `?q=` busca no texto e no tema (índice FTS5): todas as palavras, por prefixo, sem diferença de acento, da mais ligada à busca pra menos |
 | `PATCH /memorias/{id}` | `{"texto"}` → corrige o texto de uma memória que vale (a privada continua selada; o vetor é refeito). `404` se não existe ou já foi substituída, `400` se vazio |
@@ -786,6 +786,36 @@ igual ao anterior (a miniatura cinza 32x18 quase não mudou), só estica o tempo
 quadros, só na memória do programa: nunca no disco, nunca na rede até ele perguntar. Fica de fora o
 gerenciador de senhas e a janela anônima (o print nem é tirado); a janela do Solis não conta como "o
 que apareceu". Desligar apaga tudo.
+
+## Mover, renomear, copiar e apagar arquivos
+
+`solis/organizar.py` (02/12/2026): "Solis, move as fotos de ontem pra pasta Viagem", "renomeia
+rascunho.txt pra final.txt", "apaga esses três", com qualquer cérebro. Três ferramentas do corpo,
+`mcp__solis__mover_arquivos` e `mcp__solis__copiar_arquivos` (`itens`: lista de `{de, para}`) e
+`mcp__solis__apagar_arquivos` (`caminhos`), entram no Claude (pelo servidor MCP do Solis), nos de API
+e no local; o roteador manda usá-las, nunca o terminal. Vários itens vão num cartão só. Caminho
+pode ser completo, "Documentos/x" (as pastas do PC) ou relativo à pasta do projeto da conversa.
+
+**Antes do cartão** (`organizar.recusa`, sem cartão quando não dá): a origem existe; nunca escreve
+por cima (destino que já existe só vale se for uma pasta: aí vai pra dentro dela; trocar só
+maiúscula por minúscula é renomear); pasta não vai pra dentro dela mesma; dois itens não caem no
+mesmo lugar; e nada se mexe no Windows, nos Programas, no ProgramData, na raiz de um disco, na
+pasta do usuário inteira, na Lixeira, na pasta de dados do Solis nem no código dele. Apagar só onde
+há Lixeira (discos do PC; pendrive e rede apagariam pra sempre, então recusa).
+
+**O cartão** diz o que é ("Mover 3 itens pra Viagem (2,4 MB)") e lista cada "origem → destino".
+Mover e copiar têm "Sempre nesta conversa"; apagar, nunca (cada vez se aprova).
+
+**Apagar vai sempre pra Lixeira** do Windows (`SHFileOperationW`, o mesmo do Delete no Explorer; se
+não couber, o Windows pergunta antes de apagar de vez). O Solis acha o que o Windows criou lá (o
+`$R`, lendo os `$I` da `$Recycle.Bin`, versões 1 e 2) pra o voltar atrás trazer de volta. Numa
+pasta, o `$I` aparece 10 a 50 ms depois (medido na Lixeira de verdade): procura por até 3 s.
+
+**O voltar atrás** (tabela `operacoes_volta`, migração 27, pela última fala da pessoa): mover volta
+pro lugar (se não tiver outro arquivo lá), a cópia vai pra Lixeira, o apagado sai da Lixeira pro
+lugar de antes, e as pastas que o Solis criou pro destino saem se ficaram vazias. Da mais nova pra
+mais antiga. Provado na Lixeira de verdade (02/12/2026, `design/_lixeira-teste.py`, fora do git):
+arquivo e pasta, 3 vezes cada, e apagar seguido do voltar atrás, sem sobrar nada na Lixeira.
 
 ## Uso da cota
 

@@ -174,10 +174,20 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome in ARQUIVOS:
+        from . import organizar
+        try:
+            return organizar.descrever(nome, entrada)[0]
+        except (organizar.NaoDeu, OSError, ValueError, TypeError):
+            return {'mcp__solis__mover_arquivos': 'Mover arquivos', 'mcp__solis__copiar_arquivos': 'Copiar arquivos',
+                    'mcp__solis__apagar_arquivos': 'Mandar arquivos pra Lixeira'}[nome]
     return f'Usar {nome}'
 
 
 def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
+    if nome in ARQUIVOS:
+        from . import organizar
+        return organizar.alvo(nome, entrada)[:limite]
     for chave in ('file_path', 'notebook_path', 'path', 'pattern', 'query', 'url', 'command', 'description',
                   'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao', 'pergunta'):
         if entrada.get(chave):
@@ -193,6 +203,11 @@ def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
 # As do Solis que pedem o Matheus antes (o resto das mcp__solis__ é livre).
 # As ações na tela (tela.py) pedem, uma a uma ou "sempre neste programa".
 TELA_PEDEM = {f'mcp__solis__tela_{a}' for a in ('clicar', 'digitar', 'tecla', 'rolar', 'mover')}
+# Mover, copiar e apagar arquivos (organizar.py): sempre com o cartão, com a
+# lista inteira; o "sempre nesta conversa" vale pra mover e copiar (o voltar
+# atrás desfaz), nunca pra apagar.
+ARQUIVOS = {'mcp__solis__mover_arquivos', 'mcp__solis__copiar_arquivos', 'mcp__solis__apagar_arquivos'}
+APAGAR = 'mcp__solis__apagar_arquivos'
 SOLIS_PEDEM = {'mcp__solis__agendar_tarefa'} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
@@ -213,8 +228,16 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     no registro). `pedir`: o cartão mesmo pra uma livre (a câmera, ver CAMERA)."""
     from . import agente  # a pasta de trabalho e o projeto do Claude (Read, Edit...)
 
-    if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM)):
+    if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM
+                                         and nome not in ARQUIVOS)):
         return Decisao(True)
+    if nome in ARQUIVOS:
+        # Conferido antes do cartão (o destino já existe, a pasta do Windows...):
+        # o Matheus não aprova o que não vai acontecer.
+        from . import organizar
+        problema = await asyncio.to_thread(organizar.recusa, nome, entrada, projeto)
+        if problema:
+            return Decisao(False, problema)
     # No navegador, abrir e ler página é livre (como o WebFetch); agir nela pede.
     # No navegador de sempre, abrir um site novo também pede (navegador.pede).
     if navegador.acao(nome) in navegador.LIVRES and not navegador.pede(nome, entrada, pagina):
@@ -275,6 +298,17 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
             pedido['site'] = navegador.site_da_acao(nome, entrada, pagina)
         if navegador.detalhe(nome, entrada):
             pedido['entrada'] = navegador.detalhe(nome, entrada)[:3000]
+    if nome in ARQUIVOS:
+        # A frase ("Mover 3 itens pra C:\...\Trabalho (2,1 MB)") e a lista
+        # inteira, um item por linha (de → para), legível.
+        from . import organizar
+        try:
+            pedido['alvo'], pedido['entrada'] = await asyncio.to_thread(organizar.descrever, nome, entrada, projeto)
+        except (organizar.NaoDeu, OSError) as e:
+            _pendentes.pop(id_, None)
+            return Decisao(False, str(e))
+        pedido['resumo'] = pedido['alvo']
+        pedido['entrada'] = pedido['entrada'][:3000]
     if nome in TELA_PEDEM:
         # Na tela: o que vai fazer, em qual programa, e o print — o pedaço em
         # volta do clique, marcado; pra digitar e tecla, a tela inteira pequena.
@@ -299,7 +333,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     finally:
         _pendentes.pop(id_, None)
     # Agendar se aprova uma a uma; no navegador, o sempre é do site (sem site, não há).
-    if ok == 'sempre' and nome not in SOLIS_PEDEM and nome != CAMERA and not (
+    if ok == 'sempre' and nome not in SOLIS_PEDEM and nome not in (CAMERA, APAGAR) and not (
             navegador.acao(nome) and not navegador.site_da_acao(nome, entrada, pagina)):
         _sempre.setdefault(conversa, set()).add(_regra(nome, entrada, pagina))
     if ok == 'sempre' and nome in TELA_PEDEM and programa[0]:

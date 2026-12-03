@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Awaitable, Callable
 
-from . import aprovacoes, banco, editar, injecao, navegador, olhos, pc, tela
+from . import aprovacoes, banco, editar, injecao, navegador, olhos, organizar, pc, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -139,6 +139,13 @@ async def _apagar_lancamento(args: dict) -> str:
     feito = alvo if 'centavos' in alvo else None
     return f'Apagado o lançamento #{alvo["id"]}' + (
         f' ({f.reais(feito["centavos"])}, {feito["descricao"]}).' if feito else '.')
+
+
+async def _organizar(nome: str, args: dict, ctx: 'olhos.Contexto') -> str:
+    try:
+        return await asyncio.to_thread(organizar.fazer, nome, args, ctx.conversa, ctx.projeto)
+    except organizar.NaoDeu as e:
+        return f'Não fiz: {e}'
 
 
 async def _datas(args: dict) -> str:
@@ -410,6 +417,10 @@ DO_SOLIS: list[Ferramenta] = [
                         'segundos_atras': {'type': 'integer', 'description': 'Pra algo que já passou: quantos '
                                                                               'segundos voltar (até 60).'}},
                        ['pergunta']), olhos.olhar_tela, contexto=True),
+    # Mover, renomear, copiar e apagar (organizar.py): sempre com o cartão
+    # (aprovacoes.ARQUIVOS), apagar pra Lixeira, e o voltar atrás desfaz.
+    *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: _organizar(n, args, ctx))(n), contexto=True)
+      for n, ESPEC in organizar.ESPECIFICACOES.items()],
 ]
 _POR_NOME = {f.completo: f for f in DO_SOLIS}
 # Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
@@ -505,7 +516,8 @@ LEITURAS_VOZ = 2   # leituras de página por resposta falada (a busca conta como
 MAIS = SOLIS + 'mais_ferramentas'
 # O Vigia fica fora do kit da voz (cada ferramenta pesa em todo pedido, e a Groq
 # grátis conta os tokens): chega pelo mais_ferramentas quando ele pede.
-FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana'}
+FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
+               *organizar.NOMES}
 _WEBFETCH_SPEC = ('Lê o texto principal de uma página da internet pra você, sem abrir janela (devolve o título e o '
                   'texto, até 10 mil caracteres). Use pra ler uma fonte, um artigo, uma documentação. Pra abrir um '
                   'site pro Matheus ver, use o navegador.',
@@ -800,7 +812,7 @@ class Corpo:
         """O que o MAIS traz, em palavras (vai na descrição dele)."""
         coisas = []
         if self.arquivos or self.editar:
-            coisas.append('ler, achar, criar e editar arquivos do PC')
+            coisas.append('ler, achar, criar, editar, mover, copiar e apagar arquivos do PC')
         if self.lista_skills():
             coisas.append('as skills do Matheus (' + ', '.join(s['nome'] for s in self.lista_skills()) + ')')
         if self._abre_ajudante():
@@ -1057,7 +1069,7 @@ class Corpo:
             try:
                 if f.contexto:
                     ctx = olhos.Contexto(marcar=self.etapas.marcar, privado=self.cerebro == 'local',
-                                         tiradas=self.tiradas)
+                                         tiradas=self.tiradas, conversa=self.conversa, projeto=info['pasta'])
                     saida, ok = await f.rodar(entrada, ctx), True
                 else:
                     saida, ok = await f.rodar(entrada), True

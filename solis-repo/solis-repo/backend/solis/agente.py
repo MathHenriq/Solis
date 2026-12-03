@@ -195,7 +195,8 @@ def _ferramentas_solis(viva: '_Viva | None' = None):
         @tool(f.nome, f.descricao, f.parametros)
         async def rodar(args):
             if f.contexto:
-                return texto(await f.rodar(args, olhos.Contexto(marcar=marcar)))
+                return texto(await f.rodar(args, olhos.Contexto(
+                    marcar=marcar, conversa=getattr(viva, 'conversa', None), projeto=getattr(viva, 'projeto', None))))
             return texto(await f.rodar(args))
         return rodar
 
