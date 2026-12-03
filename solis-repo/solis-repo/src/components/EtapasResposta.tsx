@@ -487,6 +487,8 @@ const QUER: Record<string, string> = {
   mcp__solis__tela_tecla: 'O Claude quer apertar uma tecla',
   mcp__solis__tela_rolar: 'O Claude quer rolar a tela',
   mcp__solis__tela_mover: 'O Claude quer mover o mouse',
+  // A câmera depois de ler algo de fora (aprovacoes.CAMERA no backend).
+  mcp__solis__olhar_camera: 'O Claude quer olhar pela câmera',
 };
 
 /** PROVISÓRIO — desenho próprio, sem referência (layout.thread.etapas._approval
@@ -539,7 +541,9 @@ export function Diff({ texto }: { texto: string }) {
  *  (backend agente._regra). O plano não tem: cada plano é aprovado olhando. */
 function rotuloSempre(ferramenta?: string, site?: string): string | null {
   // O plano e cada agendamento se aprovam um a um.
-  if (ferramenta === 'ExitPlanMode' || ferramenta === 'mcp__solis__agendar_tarefa') return null;
+  // A câmera também: cada olhada depois de ler algo de fora é uma decisão.
+  if (ferramenta === 'ExitPlanMode' || ferramenta === 'mcp__solis__agendar_tarefa' || ferramenta === 'mcp__solis__olhar_camera')
+    return null;
   // No navegador, o "sempre" é do site (como o Claude in Chrome); sem saber o site, não há.
   if (ferramenta?.startsWith('mcp__navegador__')) return site ? 'Sempre neste site' : null;
   // Na tela, o "sempre" é do programa (o Bloco de Notas, não a tela toda).

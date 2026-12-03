@@ -281,8 +281,13 @@ export type Etapa = {
   /** Etapa `aprovacao` do navegador: o site da página aberta ("loja.com.br");
    *  na tela, o programa onde a ação cai ("Bloco de Notas"). */
   site?: string;
-  /** Etapa `aprovacao` na tela: o print marcado (data URL). */
+  /** Etapa `aprovacao` na tela: o print marcado (data URL). Etapa `visto`
+   *  (backend/solis/olhos.py): o que o Solis viu, pequeno (data URL). */
   imagem?: string;
+  /** Etapa `camera`: a câmera abriu (true) ou fechou (false). */
+  ligada?: boolean;
+  /** Etapa `visto`: de onde veio a imagem. */
+  de?: 'camera' | 'tela';
   /** Etapa `arquivos`: os documentos que o Claude criou nesta resposta (caminhos). */
   lista?: string[];
   /** Etapa `ferramenta` de uma busca na web: os resultados (as fontes encontradas). */
@@ -1564,6 +1569,38 @@ export async function ligarTela(ligada: boolean): Promise<Tela | null> {
       body: JSON.stringify({ ligada }),
     });
     return r.ok ? ((await r.json()) as Tela) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Os olhos (backend/solis/camera.py e memoria_tela.py): a câmera, que só abre
+ *  quando ele pede (ligada até ele desligar), e a memória da tela, o último
+ *  minuto só na memória do PC (desligada até ele ligar). */
+export type Olhos = {
+  camera: { ligada: boolean; aberta: boolean; disponivel: boolean };
+  memoria_tela: { ligada: boolean; segundos: number; quadros: number; disponivel: boolean };
+};
+
+export async function lerOlhos(): Promise<Olhos | null> {
+  try {
+    const r = await fetch(`${BASE}/olhos`);
+    return r.ok ? ((await r.json()) as Olhos) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Muda e avisa a tela (o sinal da memória da tela no alto da conversa). */
+export async function mudarOlhos(mudar: { camera?: boolean; memoria_tela?: boolean }): Promise<Olhos | null> {
+  try {
+    const r = await fetch(`${BASE}/olhos`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mudar),
+    });
+    if (r.ok) window.dispatchEvent(new Event('solis-olhos'));
+    return r.ok ? ((await r.json()) as Olhos) : null;
   } catch {
     return null;
   }

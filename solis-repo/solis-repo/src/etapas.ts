@@ -133,7 +133,10 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
     case 'mcp__navegador__browser_network_request':
       return 'Olhei o que a página carregou';
     case 'mcp__solis__tela_ver':
+    case 'mcp__solis__olhar_tela':
       return 'Olhei a tela';
+    case 'mcp__solis__olhar_camera':
+      return 'Olhei pela câmera';
     case 'mcp__solis__tela_clicar':
       return 'Cliquei na tela';
     case 'mcp__solis__tela_digitar':
@@ -186,6 +189,10 @@ export function textoAgora(f: Pick<Etapa, 'ferramenta' | 'alvo'>): string {
       return `Pesquisando "${alvo}" na web`;
     case 'WebFetch':
       return 'Lendo uma página';
+    case 'mcp__solis__olhar_camera':
+      return 'Olhando pela câmera';
+    case 'mcp__solis__olhar_tela':
+      return 'Olhando a tela';
     default:
       return f.ferramenta?.startsWith('mcp__navegador__') ? 'Usando o navegador' : 'Trabalhando';
   }
@@ -312,7 +319,9 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
     // "Você recusou" diria a mesma coisa duas vezes.
     let recusou = false;
     for (const f of tentativa) {
-      if (f.etapa === 'ferramenta') {
+      if (f.etapa === 'camera' && f.ligada && vivo && cameraAberta(tentativa)) {
+        saida.push({ estado: 'atual', texto: 'Olhando pela câmera…' });
+      } else if (f.etapa === 'ferramenta') {
         if (recusou && f.ok === false) {
           recusou = false;
           continue;
@@ -368,6 +377,13 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
     saida.push({ estado: 'atual', texto: 'Escrevendo a resposta…' });
   else if (vivo) saida.push({ estado: 'futura', texto: 'Escrever a resposta' });
   return saida;
+}
+
+/** A câmera está aberta agora: a última etapa `camera` diz ligada
+ *  (backend/solis/olhos.py marca ao abrir e ao fechar, mesmo na falha). */
+export function cameraAberta(etapas: Etapa[]): boolean {
+  for (let i = etapas.length - 1; i >= 0; i--) if (etapas[i].etapa === 'camera') return !!etapas[i].ligada;
+  return false;
 }
 
 /** Tempo da resposta inteira, do pedido ao fim do texto. */

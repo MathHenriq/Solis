@@ -623,3 +623,8 @@ main {
 .solis-md .hljs-number, .solis-md .hljs-symbol, .solis-md .hljs-variable.constant_ { color: var(--code-number); }
 .solis-md .hljs-comment, .solis-md .hljs-quote, .solis-md .hljs-meta { color: var(--code-comment); font-style: italic; }
 .solis-md .hljs-title { font-weight: 600; }
+
+/* O ponto da câmera ligada (components/Olhos.tsx): pisca como a luz da câmera, só opacidade. */
+.solis-ponto-camera { width: 8px; height: 8px; border-radius: 999px; background: var(--erro); animation: solis-ponto-camera 1.2s ease-in-out infinite; }
+@keyframes solis-ponto-camera { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .solis-ponto-camera { animation: none; } }

@@ -1,5 +1,6 @@
 import { BotaoCadeado } from '../components/BotaoCadeado';
 import { BotaoLegenda } from '../components/BotaoLegenda';
+import { BotaoMemoriaTela } from '../components/Olhos';
 import { useRef, useState } from 'react';
 import { BotaoMicrofone } from '../components/BotaoMicrofone';
 import { BotaoEnviar, CaixaEscrever } from '../components/CaixaEscrever';
@@ -99,6 +100,7 @@ export function Conversa({
               <>
                 <BotaoCadeado ligado={privado} aoTrocar={definirPrivado} tamanho={18} />
                 <BotaoLegenda privado={privado} />
+                <BotaoMemoriaTela />
               </>
             }
             direita={

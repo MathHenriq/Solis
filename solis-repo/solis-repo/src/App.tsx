@@ -10,6 +10,7 @@ import { GavetaConversas, type PropsLista } from './components/ListaConversas';
 import { Sidebar } from './components/Sidebar';
 import { TopoIcones } from './components/TopoIcones';
 import { useChamada } from './chamada';
+import { cameraAberta } from './etapas';
 import { noApp, useIlhaNoApp, useLegendaNoApp } from './tauri';
 import {
   abrirReuniao,
@@ -145,7 +146,9 @@ export default function App() {
   const faseVoz: FaseChamada | null = emConversa ? (voz.fase === 'falando' ? 'respondendo' : 'ouvindo') : chamada.fase;
   const legendaVoz = emConversa ? voz.ouviu : chamada.legenda;
   const respostaVoz = emConversa ? voz.disse : resposta;
-  useIlhaNoApp({ fase: emFrente ? null : faseVoz, legenda: legendaVoz, resposta: respostaVoz });
+  // A câmera aberta agora (o instante da foto de "olha isso"): a ilha mostra.
+  const camera = !!ultimo?.digitando && cameraAberta(ultimo.etapas ?? []);
+  useIlhaNoApp({ fase: emFrente ? null : faseVoz, legenda: legendaVoz, resposta: respostaVoz, camera });
 
   // A legenda ao vivo de uma reunião (legenda.ts): no app, uma janela por cima de
   // tudo (tauri.ts); no navegador, no pé da página.
@@ -257,7 +260,7 @@ export default function App() {
         <EsferaVoz fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} comSidebar={comSidebar} />
       )}
       {faseVoz && !emFrente && !noApp && (
-        <Chamada fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} comSidebar={comSidebar} />
+        <Chamada fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} camera={camera} comSidebar={comSidebar} />
       )}
       {!noApp && <Legenda estado={legenda} aoAgir={agirLegenda} />}
     </div>

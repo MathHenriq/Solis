@@ -11,6 +11,7 @@ import { CartaoServidoresMcp } from './CartaoServidoresMcp';
 import { CartaoHooks } from './CartaoHooks';
 import { CartaoSkills } from './CartaoSkills';
 import { CartaoTela } from './CartaoTela';
+import { CartaoOlhos } from './CartaoOlhos';
 import { CartaoAvisosCelular } from './CartaoAvisosCelular';
 import { CartaoServidor } from './CartaoServidor';
 import { CartaoUso } from './CartaoUso';
@@ -285,6 +286,7 @@ export function Configuracoes({
             <CartaoHooks />
             <CartaoNavegador />
             <CartaoTela />
+            <CartaoOlhos />
             <CartaoDocumentos />
           </>
         )}

@@ -34,11 +34,14 @@ export function Chamada({
   fase,
   legenda,
   resposta,
+  camera = false,
   comSidebar = false,
 }: {
   fase: FaseChamada;
   legenda?: string;
   resposta?: string;
+  /** A câmera está aberta (o instante da foto): no lugar da frase, o aviso. */
+  camera?: boolean;
   comSidebar?: boolean;
 }) {
   // Nasce pequena e escondida acima da borda; no quadro seguinte toma a forma
@@ -70,7 +73,14 @@ export function Chamada({
         {fase === 'pensando' && (
           <div key="pensando" className="solis-ilha-conteudo solis-ilha-linha">
             <SolisEstado estado={ESTADO.pensando} halo="avatar" className="shrink-0" style={{ width: 'var(--ch-simbolo-p)' }} />
-            <span className="solis-ilha-frase">{legenda ?? 'Pensando…'}</span>
+            {camera ? (
+              <span className="solis-ilha-frase flex items-center" style={{ gap: 8 }}>
+                <span aria-hidden className="solis-ponto-camera shrink-0" />
+                Câmera ligada, olhando…
+              </span>
+            ) : (
+              <span className="solis-ilha-frase">{legenda ?? 'Pensando…'}</span>
+            )}
           </div>
         )}
         {fase === 'respondendo' && (

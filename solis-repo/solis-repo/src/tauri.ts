@@ -18,14 +18,15 @@ export const noApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in w
 /** Esta página é a janela da ilha? (index.html?janela=chamada) */
 export const ehJanelaChamada = new URLSearchParams(window.location.search).get('janela') === 'chamada';
 
-export type EstadoIlha = { fase: FaseChamada | null; legenda?: string; resposta?: string };
+/** `camera`: a câmera está aberta agora (backend/solis/olhos.py): a ilha mostra. */
+export type EstadoIlha = { fase: FaseChamada | null; legenda?: string; resposta?: string; camera?: boolean };
 
 const EVENTO = 'solis://chamada';
 const EVENTO_NIVEL = 'solis://nivel';
 
 /** Janela principal: a ilha segue o estado da chamada. */
 export function useIlhaNoApp(estado: EstadoIlha) {
-  const { fase, legenda, resposta } = estado;
+  const { fase, legenda, resposta, camera } = estado;
   useEffect(() => {
     if (!noApp) return;
     let vivo = true;
@@ -38,14 +39,14 @@ export function useIlhaNoApp(estado: EstadoIlha) {
         await posicionar(ilha);
         await ilha.show();
       }
-      await emitTo('chamada', EVENTO, { fase, legenda, resposta } satisfies EstadoIlha);
+      await emitTo('chamada', EVENTO, { fase, legenda, resposta, camera } satisfies EstadoIlha);
       // A saída é animada na própria ilha; ela some depois (fase null).
       if (!fase) await ilha.hide();
     })();
     return () => {
       vivo = false;
     };
-  }, [fase, legenda, resposta]);
+  }, [fase, legenda, resposta, camera]);
 
   // O nível da voz vai junto enquanto ouve.
   useEffect(() => {

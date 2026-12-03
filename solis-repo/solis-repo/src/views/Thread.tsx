@@ -1,5 +1,6 @@
 import { BotaoCadeado } from '../components/BotaoCadeado';
 import { BotaoLegenda } from '../components/BotaoLegenda';
+import { BotaoMemoriaTela, CameraLigada, OQueViu } from '../components/Olhos';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArquivosCriados,
@@ -476,6 +477,8 @@ function RespostaSolis({
             </div>
           )}
           <PlanoResposta etapas={etapas} vivo={vivo} />
+          {vivo && <CameraLigada etapas={etapas} />}
+          <OQueViu etapas={etapas} />
           {vivo && <TerminaisAoVivo etapas={etapas} />}
           {vivo && <CartoesAprovacao etapas={etapas} />}
           {!vivo && <FontesResposta etapas={etapas} />}
@@ -889,6 +892,7 @@ export function Thread({
               </button>
               <BotaoCadeado ligado={privado} aoTrocar={definirPrivado} tamanho={18} />
               <BotaoLegenda privado={privado} />
+              <BotaoMemoriaTela />
               <EscolhaEstilo aoCriar={aoCriarEstilo} />
             </>
           }
