@@ -489,7 +489,12 @@ const QUER: Record<string, string> = {
   mcp__solis__tela_mover: 'O Claude quer mover o mouse',
   // A câmera depois de ler algo de fora (aprovacoes.CAMERA no backend).
   mcp__solis__olhar_camera: 'O Claude quer olhar pela câmera',
+  // Mover, copiar e apagar (backend/solis/organizar.py): a frase e a lista no cartão.
+  mcp__solis__mover_arquivos: 'O Claude quer mover arquivos',
+  mcp__solis__copiar_arquivos: 'O Claude quer copiar arquivos',
+  mcp__solis__apagar_arquivos: 'O Claude quer mandar arquivos pra Lixeira',
 };
+const ARQUIVOS = new Set(['mcp__solis__mover_arquivos', 'mcp__solis__copiar_arquivos', 'mcp__solis__apagar_arquivos']);
 
 /** PROVISÓRIO — desenho próprio, sem referência (layout.thread.etapas._approval
  *  no solis-tokens.json): precisa do aval do Matheus nos 3 temas e 2 navs.
@@ -541,8 +546,14 @@ export function Diff({ texto }: { texto: string }) {
  *  (backend agente._regra). O plano não tem: cada plano é aprovado olhando. */
 function rotuloSempre(ferramenta?: string, site?: string): string | null {
   // O plano e cada agendamento se aprovam um a um.
-  // A câmera também: cada olhada depois de ler algo de fora é uma decisão.
-  if (ferramenta === 'ExitPlanMode' || ferramenta === 'mcp__solis__agendar_tarefa' || ferramenta === 'mcp__solis__olhar_camera')
+  // A câmera também: cada olhada depois de ler algo de fora é uma decisão. E
+  // apagar: cada ida pra Lixeira se aprova olhando a lista.
+  if (
+    ferramenta === 'ExitPlanMode' ||
+    ferramenta === 'mcp__solis__agendar_tarefa' ||
+    ferramenta === 'mcp__solis__olhar_camera' ||
+    ferramenta === 'mcp__solis__apagar_arquivos'
+  )
     return null;
   // No navegador, o "sempre" é do site (como o Claude in Chrome); sem saber o site, não há.
   if (ferramenta?.startsWith('mcp__navegador__')) return site ? 'Sempre neste site' : null;
@@ -697,10 +708,14 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
           style={{ marginTop: 10, maxWidth: 'var(--tel-print-l)', width: '100%', borderRadius: 'var(--cod-raio)' }}
         />
       )}
-      {/* Num conector: o que vai ser mandado (o evento, o arquivo, a mensagem). */}
+      {/* Num conector: o que vai ser mandado (o evento, o arquivo, a mensagem).
+          Em mover, copiar e apagar: a lista inteira, um item por linha (de → para). */}
       {pedido.entrada && !agendar && !navegar && (
         <div style={{ marginTop: 10 }}>
-          <SaidaTerminal texto={pedido.entrada} rotulo="O que vai ser mandado" />
+          <SaidaTerminal
+            texto={pedido.entrada}
+            rotulo={ARQUIVOS.has(pedido.ferramenta ?? '') ? 'O que muda' : 'O que vai ser mandado'}
+          />
         </div>
       )}
     </div>

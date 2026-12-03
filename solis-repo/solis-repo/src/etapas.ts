@@ -137,6 +137,12 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return 'Olhei a tela';
     case 'mcp__solis__olhar_camera':
       return 'Olhei pela câmera';
+    case 'mcp__solis__mover_arquivos':
+      return alvo ? `Movi ${alvo}` : 'Movi arquivos';
+    case 'mcp__solis__copiar_arquivos':
+      return alvo ? `Copiei ${alvo}` : 'Copiei arquivos';
+    case 'mcp__solis__apagar_arquivos':
+      return alvo ? `Mandei pra Lixeira: ${alvo}` : 'Mandei arquivos pra Lixeira';
     case 'mcp__solis__tela_clicar':
       return 'Cliquei na tela';
     case 'mcp__solis__tela_digitar':
@@ -193,6 +199,12 @@ export function textoAgora(f: Pick<Etapa, 'ferramenta' | 'alvo'>): string {
       return 'Olhando pela câmera';
     case 'mcp__solis__olhar_tela':
       return 'Olhando a tela';
+    case 'mcp__solis__mover_arquivos':
+      return 'Movendo arquivos';
+    case 'mcp__solis__copiar_arquivos':
+      return 'Copiando arquivos';
+    case 'mcp__solis__apagar_arquivos':
+      return 'Mandando arquivos pra Lixeira';
     default:
       return f.ferramenta?.startsWith('mcp__navegador__') ? 'Usando o navegador' : 'Trabalhando';
   }
