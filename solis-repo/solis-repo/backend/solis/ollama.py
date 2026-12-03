@@ -288,7 +288,12 @@ DIAS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-
 def _quando(tarefa: dict) -> str:
     if not tarefa.get('prazo'):
         return 'sem prazo'
-    d = date.fromisoformat(tarefa['prazo'])
+    try:
+        d = date.fromisoformat(tarefa['prazo'])
+    except ValueError:
+        # Uma data fora do formato não derruba a resposta (02/12/2026: uma
+        # tarefa com "01/12/2026" derrubava toda resposta da nuvem).
+        return str(tarefa['prazo']) + (f' às {tarefa["hora"]}' if tarefa.get('hora') else '')
     return f'{DIAS[d.weekday()]} {d:%d/%m}' + (f' às {tarefa["hora"]}' if tarefa.get('hora') else '')
 
 

@@ -476,6 +476,17 @@ MIGRACOES = [
         PRIMARY KEY (tabela, local)
     );
     """,
+    # 26 — a data como o resto do Solis lê (AAAA-MM-DD). Visto em 02/12/2026: o
+    # criar_lembrete de um cérebro de API gravou "01/12/2026" (a ferramenta não
+    # conferia), e toda resposta da nuvem caía em "erro no servidor" ao montar o
+    # contexto das tarefas. A ferramenta agora confere (corpo._dia_iso); aqui, as
+    # que já entraram assim.
+    """
+    UPDATE tarefas SET prazo = substr(prazo, 7, 4) || '-' || substr(prazo, 4, 2) || '-' || substr(prazo, 1, 2)
+     WHERE prazo GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]';
+    UPDATE compromissos SET dia = substr(dia, 7, 4) || '-' || substr(dia, 4, 2) || '-' || substr(dia, 1, 2)
+     WHERE dia GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]';
+    """,
 ]
 
 

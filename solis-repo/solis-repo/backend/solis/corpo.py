@@ -162,14 +162,55 @@ async def _datas(args: dict) -> str:
     return ' '.join(partes)
 
 
+def _dia_iso(texto: str | None) -> str | None:
+    """O dia que o modelo mandou, em AAAA-MM-DD (o formato que o resto do Solis
+    lê): "2026-12-25", "25/12", "25 de dezembro", "amanhã", "sexta". ValueError
+    se não é um dia. Visto em 02/12/2026: um "01/12/2026" gravado como veio
+    derrubava toda resposta da nuvem."""
+    t = (texto or '').strip()
+    if not t:
+        return None
+    try:
+        return _ler_data(t, _hoje())[0].isoformat()
+    except ValueError:
+        pass
+    from . import legenda
+    dito = legenda._dia_dito(t, datetime.now())
+    if dito:
+        return dito
+    raise ValueError(texto)
+
+
+def _hora_valida(texto: str | None) -> str | None:
+    h = (texto or '').strip().lower().replace('h', ':')
+    if not h:
+        return None
+    if m := re.fullmatch(r'(\d{1,2})(?::(\d{2}))?:?', h):
+        hh, mm = int(m[1]), int(m[2] or 0)
+        if hh < 24 and mm < 60:
+            return f'{hh:02d}:{mm:02d}'
+    raise ValueError(texto)
+
+
 async def _criar_lembrete(args: dict) -> str:
-    dia = (args.get('dia') or '').strip() or None
-    h = (args.get('hora') or '').strip() or None
+    try:
+        dia = _dia_iso(args.get('dia'))
+        h = _hora_valida(args.get('hora'))
+    except ValueError as e:
+        return f'Não anotei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
     banco.adicionar_tarefa(args['texto'].strip(), dia, h)
     return f'Anotado: {args["texto"]}' + (f', {dia}' if dia else '') + (f' às {h}' if h else '') + '.'
 
 
 async def _marcar_compromisso(args: dict) -> str:
+    try:
+        dia = _dia_iso(args.get('dia'))
+        hora = _hora_valida(args.get('hora'))
+    except ValueError as e:
+        return f'Não marquei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
+    if not dia:
+        return 'Não marquei: faltou o dia (AAAA-MM-DD).'
+    args = {**args, 'dia': dia, 'hora': hora}
     banco.adicionar_compromisso(args['titulo'].strip(), args['dia'], (args.get('hora') or None),
                                 None, (args.get('onde') or None))
     return f'Na agenda: {args["titulo"]}, {args["dia"]}' + (f' às {args["hora"]}' if args.get('hora') else '') + '.'
@@ -307,7 +348,8 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('criar_lembrete', 'Anota uma tarefa (com dia e hora opcionais) na tela Tarefas; com hora, o '
                'Solis avisa no Windows na hora. Use quando o Matheus pedir pra lembrar, anotar ou avisar (dinheiro '
                'gasto ou recebido vai em lancar).',
-               _objeto({'texto': _TEXTO, 'dia': _TEXTO, 'hora': _TEXTO}), _criar_lembrete),
+               _objeto({'texto': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = sem dia).'},
+                        'hora': {'type': 'string', 'description': 'HH:MM (vazio = sem hora).'}}), _criar_lembrete),
     Ferramenta('marcar_compromisso', 'Põe um compromisso na Agenda do Matheus. dia em AAAA-MM-DD, hora em HH:MM.',
                _objeto({'titulo': _TEXTO, 'dia': _TEXTO, 'hora': _TEXTO, 'onde': _TEXTO}), _marcar_compromisso),
     Ferramenta('ver_agenda', 'Os compromissos do Matheus entre duas datas (AAAA-MM-DD, as duas inclusas).',

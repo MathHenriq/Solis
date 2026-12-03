@@ -229,3 +229,29 @@ def test_uma_tarefa_so_tem_a_data_corrigida(monkeypatch):
     ]})
     _, criadas, _ = aprender('quinta às 15h tenho consulta com o psiquiatra')
     assert criadas[0]['prazo'] == '2026-11-12'
+
+
+# — a data que o cérebro manda (achado em 02/12/2026: "01/12/2026" derrubava a resposta) ————
+def test_lembrete_grava_o_dia_no_formato_que_o_solis_le():
+    from solis import corpo as _corpo
+    assert 'Anotado' in asyncio.run(_corpo._criar_lembrete({'texto': 'pagar a luz', 'dia': '01/12/2026', 'hora': '15h'}))
+    assert 'Não anotei' in asyncio.run(_corpo._criar_lembrete({'texto': 'x', 'dia': 'qualquer dia'}))
+    t = banco.tarefas_abertas(10)
+    assert [(x['texto'], x['prazo'], x['hora']) for x in t] == [('pagar a luz', '2026-12-01', '15:00')]
+
+
+def test_tarefa_com_data_fora_do_formato_nao_derruba_a_resposta():
+    assert ollama._quando({'prazo': '01/12/2026', 'hora': '15:00'}) == '01/12/2026 às 15:00'
+    assert ollama._quando({'prazo': '2026-12-04'}).startswith('sexta-feira 04/12')
+
+
+def test_migracao_conserta_as_datas_que_ja_entraram_assim(tmp_path):
+    import sqlite3
+    caminho = tmp_path / 'velho.db'
+    banco.usar(caminho)
+    banco.adicionar_tarefa('pagar a luz', '2026-12-01')
+    with sqlite3.connect(caminho) as c:
+        c.execute("UPDATE tarefas SET prazo = '01/12/2026'")
+        c.execute('PRAGMA user_version = 25')  # antes da 26
+    banco.usar(caminho)  # abre de novo: roda a 26
+    assert banco.tarefas_abertas(5)[0]['prazo'] == '2026-12-01'
