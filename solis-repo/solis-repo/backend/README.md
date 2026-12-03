@@ -817,6 +817,46 @@ lugar de antes, e as pastas que o Solis criou pro destino saem se ficaram vazias
 mais antiga. Provado na Lixeira de verdade (02/12/2026, `design/_lixeira-teste.py`, fora do git):
 arquivo e pasta, 3 vezes cada, e apagar seguido do voltar atrás, sem sobrar nada na Lixeira.
 
+## A lista "proibido"
+
+`solis/proibido.py` (03/12/2026): o terceiro nível de permissão (docs/IDEIAS.md: livre, pergunta
+antes, proibido). O que está na lista nenhum cérebro faz, nem com o ok do Matheus: não há cartão, a
+recusa volta pro cérebro dizendo que não há outro caminho ("não tente pelo terminal, pelo navegador
+nem pela tela"), a conversa mostra a etapa `proibido` ("Proibido pela sua lista: Banco e pagamentos
+(o site itau.com.br)") e o registro guarda o quê, nunca o número digitado.
+
+**Onde confere:** no começo de `aprovacoes.decidir`, antes até do que é livre (o portão do corpo:
+Groq, Gemini, o local, a voz pelo Gemini ao vivo) e num hook antes de cada ferramenta do Claude
+(`agente._proibido_antes`), porque as livres dele (`allowed_tools`) não passam pelo `can_use_tool`.
+Também a memória da tela não tira o print de uma janela da lista, o `olhar_tela` responde que é
+privado, e a busca de arquivos do PC (`pc.buscar_arquivos`) pula os arquivos da lista, no nome e no
+texto.
+
+**Os grupos** (Configurações → Proibido; `GET`/`PUT /proibido`, no ajuste `proibido`), cada um
+ligado por padrão, com a lista que vem com o Solis (ele muda, ou volta ao padrão):
+- *Senhas*: os gerenciadores (KeePass, 1Password, Bitwarden...), os arquivos de senha e de chave
+  (`*.kdbx`, as senhas salvas do Chrome e do Firefox, as chaves SSH, as credenciais do Windows) e
+  digitar num campo de senha: o campo com o foco, na janela da frente, marcado
+  `STATE_SYSTEM_PROTECTED` pela acessibilidade do Windows (MSAA, pelo ctypes, sem pacote novo;
+  `protegido_na_janela`). No navegador do Solis, o campo cujo nome diz senha/password.
+- *Banco e pagamentos*: 23 sites (o domínio e os subdomínios: `bb.com.br` não é `bbc.com`) e 15
+  nomes de janela ("Itaú", "Banco do Brasil", "Internet Banking"; palavra inteira, sem acento:
+  "Caixa de entrada" não é "Caixa Econômica"). Não abre, não lê a página aberta, não clica e não vê
+  a tela enquanto um deles está na frente.
+- *Cartão e CPF*: digitar um número de cartão (13 a 19 dígitos, começando com 3 a 6, Luhn) ou um
+  CPF (os dígitos verificadores) na tela, numa página ou no terminal.
+- *Os seus*: site, programa, arquivo (nome, `*.ext` ou caminho, com `%APPDATA%`) ou palavras do
+  título de uma janela.
+
+**A própria lista:** um comando que fala da rota `/proibido` é recusado (o servidor no PC não pede
+senha, e o terminal chegaria nele): só ele muda, pela tela.
+
+**Os limites, ditos:** no terminal, o Solis lê o texto do comando (o site, o arquivo, o número); um
+script que monta o nome aos pedaços passa, e aí o cartão do terminal ainda mostra o comando. O
+`Grep` do Claude numa pasta inteira não é filtrado arquivo a arquivo (só o caminho que ele pede). O
+campo de senha foi provado em campos do Windows (uma janela escondida, nos testes); no Chrome e no
+Edge, a mesma acessibilidade marca o campo, mas falta ver com a tela dele.
+
 ## Uso da cota
 
 `solis/uso.py`: quanto da cota do Claude já foi, como Configurações → Uso no Claude Desktop. O CLI

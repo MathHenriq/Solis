@@ -36,7 +36,7 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from . import aprovacoes, banco, corpo, documentos, marcacao, navegador, pc, skills, tela
+from . import aprovacoes, banco, corpo, documentos, marcacao, navegador, pc, proibido, skills, tela
 from .aprovacoes import (  # noqa: F401 — a aprovação mora em aprovacoes.py; os nomes seguem aqui
     EDICAO, LEITURA, LIVRES, PLANO, SOLIS_LIVRES, SOLIS_PEDEM, TELA_PEDEM, TERMINAL, _alvo, _diff,
     _normalizar_servidor, _pendentes, _regra, _sempre, conector_de, resumo,
@@ -783,6 +783,21 @@ class _Viva:
                 'aprovacoes': list(self.pedidos)}
 
 
+def _proibido_antes(viva: '_Viva'):
+    """O hook antes de cada ferramenta do Claude: a lista "proibido" (proibido.py),
+    as livres também (o allowed_tools passa por cima do can_use_tool, não do hook)."""
+    async def antes(dados, tool_use_id, contexto):
+        nome = dados.get('tool_name') or ''
+        recusa = await asyncio.to_thread(proibido.conferir, nome, dados.get('tool_input') or {}, viva.pagina)
+        if not recusa:
+            return {}
+        aprovacoes.proibir(recusa, nome, viva.resposta.por if viva.resposta is not None else viva.por_fundo,
+                           viva.conversa)
+        return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                       'permissionDecisionReason': recusa.texto}}
+    return antes
+
+
 async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, estado: dict | None = None,
                   modelo: str | None = None, esforco: str | None = None, projeto: str | None = None,
                   modo: str = 'pedir', conversa: int | None = None) -> None:
@@ -829,6 +844,7 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
         return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'ask',
                                        'permissionDecisionReason': 'fora das pastas autorizadas'}}
 
+
     sistema += ('\n\nPra criar um documento (Word, Excel, PowerPoint, PDF), use a skill do formato. As '
                 'bibliotecas que elas usam já estão instaladas (NODE_PATH e PYTHONPATH): não instale de novo. '
                 'Salve o arquivo na pasta atual, com um nome claro; script de apoio, se precisar, numa subpasta '
@@ -863,7 +879,8 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
                        *([navegador.PREFIXO + t for t in sorted(navegador.LIVRES)] if nav else [])],
         disallowed_tools=navegador.PROIBIDAS,
         can_use_tool=decidir,
-        hooks={'PreToolUse': [HookMatcher(matcher='Read|Glob|Grep|LS', hooks=[leitura_fora]),
+        hooks={'PreToolUse': [HookMatcher(matcher=None, hooks=[_proibido_antes(viva)]),
+                              HookMatcher(matcher='Read|Glob|Grep|LS', hooks=[leitura_fora]),
                               HookMatcher(matcher=DE_FORA, hooks=[de_fora])]},
         include_partial_messages=True,
         resume=retomar,

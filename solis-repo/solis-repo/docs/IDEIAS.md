@@ -508,9 +508,9 @@ Falta a "mensagem" (WhatsApp, só pela API oficial da Meta) e a autoexpansão.
 - ler, abrir e pesquisar são livres;
 - escrever, rodar comando, clicar, agendar e mudar coisa num conector pedem cartão.
 
-O "proibido" existe em partes: o Claude é instruído a nunca digitar senha, cartão ou documento,
-`browser_run_code_unsafe` fica fora, e nada cai na janela do Solis. Não há ainda uma lista
-"proibido" configurável.
+O "proibido" existe desde 03/12/2026 (`proibido.py`, Configurações → Proibido): senhas, banco e
+pagamentos, cartão e CPF, e os itens dele, recusados antes de qualquer cartão, com qualquer
+cérebro. Além da lista, `browser_run_code_unsafe` fica fora e nada cai na janela do Solis.
 
 **Plano B automático** — o roteador já passa de um cérebro pro próximo quando um falha ou a cota
 acaba (`roteador.py`: a ordem escolhida em Configurações → Cérebros, com Claude, Codex, local,

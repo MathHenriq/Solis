@@ -100,7 +100,8 @@ async def olhar_tela(args: dict, ctx: Contexto | None = None) -> str:
         except Exception as e:  # noqa: BLE001 — a tela bloqueada: o cérebro fica sabendo
             return f'Não consegui ver a tela: {type(e).__name__}.'
         if not quadros:
-            return 'A tela agora mostra algo privado (senhas ou janela anônima): o Solis não olha.'
+            return ('A tela agora mostra algo privado (senhas, banco, janela anônima ou algo da lista "proibido" '
+                    'do Matheus): o Solis não olha.')
     rotulos = [f'Tela {q.monitor}, {_ha(q.ate)} ({tela.nome_do_programa(q.programa, q.titulo)}):' for q in quadros]
     for q in quadros:
         ctx.marcar('visto', de='tela', imagem=visao.miniatura(q.jpg))

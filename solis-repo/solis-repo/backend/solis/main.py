@@ -1188,6 +1188,38 @@ async def mudar_olhos(corpo: Olhos):
     return _olhos()
 
 
+# — A lista "proibido" ——————————————————————————————————————————————————————————
+class ProibidoMuda(BaseModel):
+    categoria: str
+    ligado: bool | None = None
+    itens: list[dict] | None = None
+    restaurar: bool = False
+
+
+@app.get('/proibido')
+async def ler_proibido():
+    """Os grupos da lista "proibido" (senhas, banco, cartão e CPF, os seus): o
+    que nenhum cérebro faz, nem com o ok do Matheus (proibido.py)."""
+    from . import proibido
+    return {'grupos': proibido.grupos()}
+
+
+@app.put('/proibido')
+async def mudar_proibido(corpo: ProibidoMuda):
+    """Liga ou desliga um grupo, troca os itens ou volta ao padrão. Só pela tela:
+    o terminal de um cérebro não chega aqui (proibido.conferir recusa)."""
+    from . import proibido
+    try:
+        grupos = proibido.mudar(corpo.categoria, corpo.ligado, corpo.itens, corpo.restaurar)
+    except ValueError as e:
+        return JSONResponse({'erro': 'invalido', 'motivo': str(e)}, status_code=400)
+    g = next(x for x in grupos if x['id'] == corpo.categoria)
+    o_que = ('voltou ao padrão' if corpo.restaurar else
+             f'{len(g["itens"])} itens' if corpo.itens is not None else 'ligado' if g['ligado'] else 'desligado')
+    banco.registrar_acao(None, 'proibido', {'categoria': corpo.categoria}, f'{g["nome"]}: {o_que}', True)
+    return {'grupos': grupos}
+
+
 # — Uso da cota do Claude ————————————————————————————————————————————————————
 @app.get('/uso')
 async def ler_uso(atualizar: bool = False):

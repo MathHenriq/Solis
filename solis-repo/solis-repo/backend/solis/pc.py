@@ -187,6 +187,8 @@ def buscar_arquivos(nome: str) -> str:
     achados: list[tuple[int, float, Path, int]] = []
     por_dentro: list[tuple[int, float, Path, int, str]] = []
     visitas, lidos = 0, 0
+    from . import proibido
+    fora = proibido.arquivos_da_lista()  # a lista "proibido": nem o nome, nem o que tem dentro
     for r in _raizes():
         for dir_, subs, arquivos in os.walk(r):
             subs[:] = [s for s in subs if not s.startswith('.') and s not in PULAR]
@@ -194,6 +196,8 @@ def buscar_arquivos(nome: str) -> str:
                 visitas += 1
                 if visitas > BUSCA_VISITAS:
                     break
+                if fora and proibido.arquivo_fora(os.path.join(dir_, a), fora):
+                    continue
                 rel = _sem_acento(f'{Path(dir_).relative_to(r).as_posix()}/{a}')
                 bate = sum(w in rel for w in palavras)
                 if bate:

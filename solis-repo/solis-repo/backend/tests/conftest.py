@@ -265,3 +265,13 @@ def tela_na_principal():
     tela._atual = 0
     yield
     tela._atual = 0
+
+
+@pytest.fixture(autouse=True)
+def proibido_sem_a_tela_de_verdade(monkeypatch):
+    """A lista "proibido" confere a janela da frente e o campo com o foco do PC
+    (proibido.janela_da_acao, campo_de_senha): nos testes, nenhuma — senão um
+    teste passaria ou falharia pelo que o Matheus tem aberto na hora."""
+    from solis import proibido
+    monkeypatch.setattr(proibido, 'janela_da_acao', lambda nome, entrada: None)
+    monkeypatch.setattr(proibido, 'campo_de_senha', lambda: False)

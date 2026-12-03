@@ -117,8 +117,12 @@ def estado() -> dict:
 
 
 def _privado(programa: str, titulo: str) -> bool:
+    """Senha, janela anônima, ou o que está na lista "proibido" (um banco, os
+    programas e janelas que o Matheus pôs): nem o print é tirado."""
+    from . import proibido
     t = titulo.lower()
-    return programa in PROGRAMAS_FORA or any(x in t for x in TITULOS_FORA)
+    return (programa in PROGRAMAS_FORA or any(x in t for x in TITULOS_FORA)
+            or proibido.da_janela(programa, titulo) is not None)
 
 
 def prints() -> list[tuple[int, object, str, str]]:

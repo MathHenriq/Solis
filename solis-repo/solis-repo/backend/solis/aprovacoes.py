@@ -19,7 +19,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import banco, navegador, tela
+from . import banco, navegador, proibido, tela
 
 # Quanto um pedido de aprovação espera o Matheus antes de virar "recusado".
 APROVACAO_MAX_S = 10 * 60
@@ -218,6 +218,14 @@ SOLIS_LIVRES = ['mcp__solis__hora', 'mcp__solis__criar_lembrete', 'mcp__solis__m
                 'mcp__solis__ver_agenda', 'mcp__solis__ver_tarefas', 'mcp__solis__buscar_memoria']
 
 
+def proibir(recusa: 'proibido.Recusa', nome: str, por, conversa: int | None) -> Decisao:
+    """Está na lista "proibido": sem cartão. A conversa mostra a etapa, o
+    registro guarda o que foi (sem o texto digitado: pode ter o cartão)."""
+    por('etapa', ('proibido', {'ferramenta': nome, **recusa.etapa()}))
+    banco.registrar_acao(conversa, nome, {'proibido': recusa.o_que}, f'proibido: {recusa.grupo} ({recusa.o_que})', False)
+    return Decisao(False, recusa.texto)
+
+
 async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto: str | None = None,
                    modo: str = 'pedir', conversa: int | None = None, ajudante: str | None = None,
                    so_le: bool = False, pagina: str | None = None, tela_de_longe: bool = False,
@@ -228,6 +236,10 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     no registro). `pedir`: o cartão mesmo pra uma livre (a câmera, ver CAMERA)."""
     from . import agente  # a pasta de trabalho e o projeto do Claude (Read, Edit...)
 
+    # A lista "proibido" vem antes de tudo, até do que é livre: sem cartão.
+    recusa = await asyncio.to_thread(proibido.conferir, nome, entrada, pagina, None, not tela_de_longe)
+    if recusa:
+        return proibir(recusa, nome, por, conversa)
     if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM
                                          and nome not in ARQUIVOS)):
         return Decisao(True)
@@ -259,6 +271,10 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
             except corpo_remoto.PcFora as e:
                 return Decisao(False, f'Não deu pra ver a tela do PC: {e}.')
             programa = tuple(previa.get('programa') or ('', ''))
+            # A tela é a do PC lá longe: a janela de onde cai veio na prévia.
+            recusa = proibido.da_janela(*programa)
+            if recusa:
+                return proibir(recusa, nome, por, conversa)
         else:
             programa = await asyncio.to_thread(tela.programa_alvo, nome.removeprefix('mcp__solis__'), entrada)
         if programa[0] in tela.SOLIS:
