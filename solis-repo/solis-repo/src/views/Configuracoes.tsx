@@ -12,6 +12,7 @@ import { CartaoHooks } from './CartaoHooks';
 import { CartaoSkills } from './CartaoSkills';
 import { CartaoTela } from './CartaoTela';
 import { CartaoOlhos } from './CartaoOlhos';
+import { CartaoProibido } from './CartaoProibido';
 import { CartaoAvisosCelular } from './CartaoAvisosCelular';
 import { CartaoServidor } from './CartaoServidor';
 import { CartaoUso } from './CartaoUso';
@@ -48,6 +49,7 @@ const ABAS = [
   { id: 'cerebros', nome: 'Cérebros' },
   { id: 'voz', nome: 'Voz' },
   { id: 'ferramentas', nome: 'Ferramentas' },
+  { id: 'proibido', nome: 'Proibido' },
   { id: 'agendadas', nome: 'Agendadas' },
   { id: 'celular', nome: 'Celular e servidor' },
 ] as const;
@@ -290,6 +292,7 @@ export function Configuracoes({
             <CartaoDocumentos />
           </>
         )}
+        {aba === 'proibido' && <CartaoProibido />}
         {aba === 'agendadas' && <CartaoAgendadas aoAbrirConversa={aoAbrirConversa} />}
         {aba === 'celular' && (
           <>

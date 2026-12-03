@@ -288,6 +288,11 @@ export type Etapa = {
   ligada?: boolean;
   /** Etapa `visto`: de onde veio a imagem. */
   de?: 'camera' | 'tela';
+  /** Etapa `proibido` (backend/solis/proibido.py): o grupo da lista e o que
+   *  bateu ("o site itau.com.br"); nunca o número de cartão ou o CPF. */
+  categoria?: string;
+  grupo?: string;
+  o_que?: string;
   /** Etapa `arquivos`: os documentos que o Claude criou nesta resposta (caminhos). */
   lista?: string[];
   /** Etapa `ferramenta` de uma busca na web: os resultados (as fontes encontradas). */
@@ -1571,6 +1576,54 @@ export async function ligarTela(ligada: boolean): Promise<Tela | null> {
     return r.ok ? ((await r.json()) as Tela) : null;
   } catch {
     return null;
+  }
+}
+
+/** A lista "proibido" (backend/solis/proibido.py): o que nenhum cérebro faz, nem
+ *  com o ok dele. Quatro grupos; os itens são sites, programas, arquivos ou
+ *  palavras no título de uma janela. */
+export type TipoProibido = 'site' | 'programa' | 'arquivo' | 'janela';
+export type ItemProibido = { tipo: TipoProibido; valor: string };
+export type GrupoProibido = {
+  id: 'senhas' | 'banco' | 'documentos' | 'seus';
+  nome: string;
+  explica: string;
+  /** O que vale além dos itens (digitar num campo de senha...): só liga e desliga. */
+  regra: string | null;
+  ligado: boolean;
+  itens: ItemProibido[];
+  /** Os itens são os que vieram com o Solis (nunca mudados). */
+  padrao: boolean;
+  tem_padrao: boolean;
+};
+
+export async function lerProibido(): Promise<GrupoProibido[] | null> {
+  try {
+    const r = await fetch(`${BASE}/proibido`);
+    return r.ok ? ((await r.json()) as { grupos: GrupoProibido[] }).grupos : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Muda um grupo: liga ou desliga, troca os itens ou volta ao padrão. Erro:
+ *  o motivo em português (um site que não parece endereço...). */
+export async function mudarProibido(mudar: {
+  categoria: GrupoProibido['id'];
+  ligado?: boolean;
+  itens?: ItemProibido[];
+  restaurar?: boolean;
+}): Promise<{ grupos?: GrupoProibido[]; erro?: string }> {
+  try {
+    const r = await fetch(`${BASE}/proibido`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mudar),
+    });
+    const j = await r.json();
+    return r.ok ? { grupos: j.grupos } : { erro: j.motivo ?? 'O servidor não aceitou.' };
+  } catch {
+    return { erro: 'O servidor do Solis não respondeu.' };
   }
 }
 

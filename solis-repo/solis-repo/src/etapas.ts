@@ -333,6 +333,11 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
     for (const f of tentativa) {
       if (f.etapa === 'camera' && f.ligada && vivo && cameraAberta(tentativa)) {
         saida.push({ estado: 'atual', texto: 'Olhando pela câmera…' });
+      } else if (f.etapa === 'proibido') {
+        // A lista "proibido" barrou antes do cartão: a ferramenta que volta com
+        // erro logo depois é a mesma coisa (pula, como no recusado).
+        saida.push({ estado: 'falhou', texto: `Proibido pela sua lista: ${f.grupo ?? 'Os seus'} (${f.o_que ?? ''})` });
+        recusou = true;
       } else if (f.etapa === 'ferramenta') {
         if (recusou && f.ok === false) {
           recusou = false;
