@@ -212,6 +212,8 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `POST /agendadas/{id}/rodar` | roda agora, sem mexer na próxima vez → `{"conversa"}`: onde o Claude vai responder |
 | `GET /tela` | o controle da tela: `ligada` (desligado até o Matheus ligar) e `disponivel` (só no Windows) |
 | `PUT /tela` | `{"ligada": bool}` → liga ou desliga |
+| `GET /olhos` | os olhos (Olhos, abaixo): `camera` (`ligada`, `aberta` agora, `disponivel` só no Windows) e `memoria_tela` (`ligada`, `segundos` da janela, `quadros` guardados agora, `disponivel`) |
+| `PUT /olhos` | `{"camera"?: bool, "memoria_tela"?: bool}` → liga ou desliga (desligar a memória da tela apaga o guardado); volta o mesmo de `GET /olhos` |
 | `GET /uso` | o uso da cota do Claude: `plano` ("Claude Pro") e as `cotas` (`tipo`: `sessao`, `semana`, `semana-fable`; `rotulo`, `usado` de 0 a 100, `volta`), pelo `/usage` do CLI (não gasta cota). Guardado um minuto; `?atualizar=true` lê de novo. `502` com `nao_deu` |
 | `GET /estilos` | o estilo de resposta escolhido (`atual`) e os estilos: os prontos (`normal`, `conciso`, `explicativo`, `formal`) e os seus (`seu`) |
 | `PUT /estilos/atual` | `{"id"}` → escolhe (vale pra toda resposta, de qualquer cérebro, até trocar) |
@@ -421,6 +423,8 @@ mesmos eventos vão pra tela (no stream) e pro log do servidor — no terminal e
 | `saida` | só ao vivo, não vai pro banco: um comando do Claude que passa de ~2 s, com o fim da saída até agora (lido do arquivo temporário do CLI) | `id`, `comando`, `saida` |
 | `aprovacao` | o Claude quer fazer algo que pede o Matheus: a tela mostra o cartão | `id`, `ferramenta`, `resumo`, `alvo` |
 | `aprovacao_resposta` | o Matheus respondeu o cartão (ou passou o tempo) | `id`, `aprovado` |
+| `camera` | a câmera abriu (`ligada` true) e fechou (false), no `olhar_camera`: enquanto aberta, a tela mostra "Câmera ligada" | `ligada` |
+| `visto` | o que foi pro modelo de visão: a foto ou o print, pequeno (360 px), pra tela mostrar "O que eu vi". No arquivo de log vai só o tamanho, nunca a imagem | `de` (camera, tela), `imagem` (data URL), `s` |
 | `queda` | este cérebro falhou; vai o próximo | `cerebro`, `motivo` |
 | `fim` | a resposta terminou; a tela libera o campo | `cerebro`, `cortada` se caiu no meio, `parada` se o Matheus parou |
 | `titulo` | depois da resposta, só na primeira vez: o título que a conversa ganhou | `titulo` |
@@ -748,6 +752,40 @@ Pros cérebros que não veem imagem (os de API, pelo corpo do Solis), a tela vai
 `mcp__solis__tela_ler` é o print lido pelo OCR do Windows (`ocr.linhas_com_posicao`, o
 `ocr_windows.ps1 -Posicoes`), cada linha com o centro [x,y] nas coordenadas do print; as ações são
 as mesmas, com o mesmo cartão, e cada uma devolve o texto da tela de depois.
+
+## Olhos
+
+`solis/olhos.py`, `visao.py`, `camera.py`, `memoria_tela.py` (02/12/2026): "Solis, olha isso na
+minha mão" e "o que era aquele erro que apareceu agora há pouco?", com qualquer cérebro. Duas
+ferramentas do corpo, `mcp__solis__olhar_camera` (`pergunta`) e `mcp__solis__olhar_tela`
+(`pergunta`, `segundos_atras` até 60), entram no Claude (pelo agente), nos de API (pelo corpo, a
+Groq inclusive) e no local. A imagem vai pro modelo de visão com a pergunta e volta como texto (o
+mesmo cerco do texto de fora: ordem escrita na imagem não é ordem); o cérebro responde com esse
+texto. Pedido de olhar já vai com as ferramentas (`roteador.quer_olhar`): sem elas, a Groq respondia
+"não consigo ver, descreva".
+
+**O modelo de visão, online primeiro** (medido com 6 imagens de teste em 02/12/2026,
+`design/medir-visao.py`): Gemini 3.5 Flash-Lite (6/6, 1,0 a 2,1 s), Gemini 3.1 Flash-Lite (6/6, 1,5
+a 3,2 s), Qwen 3.8 27B da Groq (2/2, 1,1 a 1,4 s; o limite grátis por minuto é o mesmo da voz) e,
+sem nenhum deles ou na conversa com o cadeado (o privado não sai do PC), o do computador
+(`ocr.MODELO_VISAO` pelo Ollama). Quem dá 503, 429 ou demora fica 10 min de lado (24 h no 404). A
+imagem vai reduzida a 1024 px, JPEG 85. Custo: grátis hoje (a cota grátis do Gemini); pago, cerca de
+US$ 0,0005 por olhada no Flash-Lite.
+
+**A câmera** (OpenCV, MSMF e DirectShow): abre só no instante da foto, espera ~1 s pra exposição
+automática acertar, fica com o quadro mais nítido (variância do Laplaciano) e fecha. Enquanto aberta,
+a etapa `camera` faz a conversa e a ilha mostrarem "Câmera ligada" (e a luz da câmera acende).
+Pedido direto é livre; se a resposta já leu texto de fora (uma página, um arquivo, a tela:
+`Corpo.de_fora`, e no Claude um hook antes de cada ferramenta), a câmera pede o cartão, sem
+"Sempre". `SOLIS_CAMERA_TESTE=<arquivo>` troca a câmera por uma foto (os testes nunca abrem a de
+verdade). Configurações → Ferramentas → Olhos liga e desliga (ligada por padrão).
+
+**A memória da tela**: desligada até ele ligar (o botão da tela, na caixa de escrever, ou
+Configurações → Olhos). Ligada, um print de cada monitor a cada 2 s, reduzido a 1366 px, JPEG 70;
+igual ao anterior (a miniatura cinza 32x18 quase não mudou), só estica o tempo dele. Até 60 s e 40
+quadros, só na memória do programa: nunca no disco, nunca na rede até ele perguntar. Fica de fora o
+gerenciador de senhas e a janela anônima (o print nem é tirado); a janela do Solis não conta como "o
+que apareceu". Desligar apaga tudo.
 
 ## Uso da cota
 
