@@ -252,7 +252,7 @@ def test_sessao_marca_o_ponto_a_mudanca_e_a_saida(monkeypatch, tmp_path):
     c, (_, _, d) = _conversa_com_falas()
     monkeypatch.setattr(agente.tempfile, 'gettempdir', lambda: str(tmp_path))
     monkeypatch.setattr(agente, '_pasta_trabalho', lambda: tmp_path)
-    monkeypatch.setattr(agente, '_ferramentas_solis', lambda: None)
+    monkeypatch.setattr(agente, '_ferramentas_solis', lambda *a: None)
     tarefas = tmp_path / 'claude' / 'x' / 'S1' / 'tasks'
     tarefas.mkdir(parents=True)
     (tarefas / 'tk.output').write_bytes(b'compilando...\n')
@@ -316,7 +316,7 @@ def _rodar_claude(c, prompt, retomar=None):
 def cli_falso(monkeypatch, tmp_path):
     monkeypatch.setattr(agente.tempfile, 'gettempdir', lambda: str(tmp_path))
     monkeypatch.setattr(agente, '_pasta_trabalho', lambda: tmp_path)
-    monkeypatch.setattr(agente, '_ferramentas_solis', lambda: None)
+    monkeypatch.setattr(agente, '_ferramentas_solis', lambda *a: None)
     monkeypatch.setattr(agente, 'OCIOSA_S', 0.3)
     monkeypatch.setattr(claude_agent_sdk, 'ClaudeSDKClient', SessaoFalsa)
     SessaoFalsa.instancias = []

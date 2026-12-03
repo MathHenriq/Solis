@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Awaitable, Callable
 
-from . import aprovacoes, banco, editar, injecao, navegador, pc, tela
+from . import aprovacoes, banco, editar, injecao, navegador, olhos, pc, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -46,11 +46,14 @@ SOLIS = 'mcp__solis__'
 @dataclass
 class Ferramenta:
     """Uma ferramenta do Solis: o nome curto (o do Claude é mcp__solis__ + nome),
-    a descrição pro modelo, os parâmetros (JSON Schema) e o que ela faz."""
+    a descrição pro modelo, os parâmetros (JSON Schema) e o que ela faz.
+    `contexto`: ela recebe também o olhos.Contexto (onde marcar as etapas, se
+    a conversa é privada): as de olhar mostram a foto na conversa."""
     nome: str
     descricao: str
     parametros: dict
-    rodar: Callable[[dict], Awaitable[str]]
+    rodar: Callable[..., Awaitable[str]]
+    contexto: bool = False
 
     @property
     def completo(self) -> str:
@@ -397,8 +400,20 @@ DO_SOLIS: list[Ferramenta] = [
                                        'enum': ['uma_vez', 'diaria', 'dias_uteis', 'semanal', 'hora_em_hora']},
                         'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO},
                        ['nome', 'pedido', 'frequencia', 'hora']), _agendar_tarefa),
+    # Os olhos (olhos.py): a câmera e a tela viram texto pelo modelo de visão,
+    # pra qualquer cérebro.
+    Ferramenta('olhar_camera', olhos.CAMERA_DESCRICAO,
+               _objeto({'pergunta': {'type': 'string', 'description': 'O que ele quer saber sobre o que mostra.'}}),
+               olhos.olhar_camera, contexto=True),
+    Ferramenta('olhar_tela', olhos.TELA_DESCRICAO,
+               _objeto({'pergunta': {'type': 'string', 'description': 'O que ele quer saber sobre a tela.'},
+                        'segundos_atras': {'type': 'integer', 'description': 'Pra algo que já passou: quantos '
+                                                                              'segundos voltar (até 60).'}},
+                       ['pergunta']), olhos.olhar_tela, contexto=True),
 ]
 _POR_NOME = {f.completo: f for f in DO_SOLIS}
+# Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
+_SO_OLHAM = {SOLIS + 'hora', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela'}
 
 # As do navegador que vão pros cérebros de API (ver o topo do arquivo), e de
 # cada uma só os parâmetros que o dia a dia usa: medido na Groq de verdade
@@ -764,6 +779,9 @@ class Corpo:
         # Os arquivos que ele leu (ou escreveu) nesta resposta: só esses o
         # Write pode reescrever inteiros (_reescrever_sem_ler).
         self.lidos: set[str] = set()
+        # Já entrou texto de fora nesta resposta (uma página, um arquivo, a
+        # tela, um conector): a câmera passa a pedir o cartão (aprovacoes.CAMERA).
+        self.de_fora = False
 
     def _da_tela(self) -> set[str]:
         """As da tela que valem: todas, aqui no PC ou de longe (o PC ligado no
@@ -971,7 +989,8 @@ class Corpo:
         decisao = await aprovacoes.decidir(nome, entrada, por, conversa=self.conversa, pagina=pagina,
                                            so_le=bool(do_mcp and do_mcp[1].get('so_le')),
                                            projeto=info['pasta'], modo=info['modo'], ajudante=self.ajudante,
-                                           tela_de_longe=self._tela_de_longe)
+                                           tela_de_longe=self._tela_de_longe,
+                                           pedir=nome == aprovacoes.CAMERA and self.de_fora)
         if not decisao.ok:
             self._marcar(id_, nome, entrada, pagina, ok=False)
             return decisao.mensagem or 'O Matheus recusou.'
@@ -997,6 +1016,7 @@ class Corpo:
                                               web.TEXTO_MAX_VOZ if self.voz else web.TEXTO_MAX), True
             except web.NaoLeu as e:
                 saida, ok = f'Não li a página: {e}.', False
+            self.de_fora = self.de_fora or ok
             self._marcar(id_, nome, entrada, pagina, ok)
             return cercar(saida, 'da página', self.tiradas) if ok else saida
         if nome == SKILL:
@@ -1029,14 +1049,23 @@ class Corpo:
             if ok:
                 # Lido (ou escrito por ele): pode reescrever inteiro depois.
                 self.lidos.add(str(editar.caminho(entrada, info['pasta'])))
+                self.de_fora = self.de_fora or nome == 'Read'
             self._marcar(id_, nome, entrada, pagina, ok)
             return _cortar(saida)
         if nome in _POR_NOME:
+            f = _POR_NOME[nome]
             try:
-                saida, ok = await _POR_NOME[nome].rodar(entrada), True
+                if f.contexto:
+                    ctx = olhos.Contexto(marcar=self.etapas.marcar, privado=self.cerebro == 'local',
+                                         tiradas=self.tiradas)
+                    saida, ok = await f.rodar(entrada, ctx), True
+                else:
+                    saida, ok = await f.rodar(entrada), True
             except (KeyError, TypeError, ValueError) as e:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
-            if nome != SOLIS + 'hora' and not nome.startswith(SOLIS + 'ver_') and nome != SOLIS + 'buscar_memoria':
+            if nome == SOLIS + 'olhar_tela' and ok:
+                self.de_fora = True
+            if nome not in _SO_OLHAM and not nome.startswith(SOLIS + 'ver_'):
                 self.agiu = self.agiu or ok
             anotadas = getattr(self.etapas, 'anotadas', None)
             if ok and nome == SOLIS + 'criar_lembrete' and anotadas is not None:
@@ -1050,6 +1079,7 @@ class Corpo:
             from . import servidores_mcp
             srv, f = do_mcp
             saida, ok = await servidores_mcp.chamar(srv['config'], f['nome'], entrada)
+            self.de_fora = self.de_fora or ok
             if ok and not f.get('so_le'):
                 self.agiu = True
             self.etapas.marcar('ferramenta', ferramenta=nome, alvo=f['nome'], ok=ok, id=id_)
@@ -1066,6 +1096,7 @@ class Corpo:
                 saida, ok = f'Não deu: {e}. Peça pro Matheus ligar o PC (ou abrir o Solis nele).', False
             if ok and (nome == TERMINAL or (de_tela and nome != TELA_LER)):
                 self.agiu = True
+            self.de_fora = self.de_fora or ok
             self._marcar(id_, nome, entrada, pagina, ok)
             if ok and de_tela:
                 return ('' if nome == TELA_LER else 'Feito. A tela agora:\n') + cercar(_cortar(saida), 'da tela', self.tiradas)
@@ -1086,6 +1117,7 @@ class Corpo:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
             except Exception as e:  # noqa: BLE001 — o OCR não leu: o modelo fica sabendo
                 saida, ok = f'Não consegui ler a tela: {e}', False
+            self.de_fora = self.de_fora or ok
             self._marcar(id_, nome, entrada, pagina, ok)
             if not ok:
                 return saida
@@ -1094,6 +1126,7 @@ class Corpo:
         if self._de_arquivo(nome):
             # Só dentro das pastas autorizadas: o próprio pc.py recusa o resto.
             saida, ok = await asyncio.to_thread(pc.rodar, nome.removeprefix(SOLIS), entrada, self.conversa)
+            self.de_fora = self.de_fora or ok
             self.etapas.marcar('ferramenta', ferramenta=nome, alvo=pc.alvo(entrada), ok=ok, id=id_)
             return _cortar(saida)
         if nome == TERMINAL:
@@ -1115,6 +1148,7 @@ class Corpo:
         except navegador.NavegadorFalhou as e:
             saida, ok = f'O navegador não fez: {e}', False
         _paginas[self.conversa] = navegador.pagina_do_resultado(saida) or pagina or ''
+        self.de_fora = self.de_fora or ok
         if ok:
             navegador.segurar()
             if acao in navegador.PEDEM:
@@ -1177,7 +1211,9 @@ def instrucoes_local(c: 'Corpo') -> str:
                   'sempre pra câmbio), clima (o tempo numa cidade: use sempre pra previsão), jogos (placar e próximo '
                   'jogo de um time: use sempre pra futebol e esporte) e datas (quantos dias faltam, que dia cai: use '
                   'sempre pra conta com datas). Use só quando o pedido '
-                  'for disso.')
+                  'for disso. E olhar_camera (quando ele pedir pra olhar algo que está mostrando: "olha isso na '
+                  'minha mão") e olhar_tela (a tela agora, ou o que passou nela): nunca diga que não consegue ver '
+                  'sem chamar.')
     if c.terminal:
         partes.append('E o terminal (PowerShell): roda um comando no PC do Matheus, só quando ele pedir um comando ou '
                       'algo que só o terminal faz. Chame direto: o Solis mostra um cartão e só roda se ele aprovar. Nunca '

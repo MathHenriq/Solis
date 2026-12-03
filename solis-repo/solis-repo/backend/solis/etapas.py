@@ -22,6 +22,15 @@ import time
 log = logging.getLogger('solis.etapas')
 
 
+def _pro_log(valor) -> str:
+    """O valor como vai pro arquivo de log: a foto da câmera ou o print da tela
+    (a etapa `visto`, uma data URL) nunca vai inteira pro disco, só o tamanho."""
+    texto = str(valor)
+    if texto.startswith('data:'):
+        return f'<imagem {len(texto) * 3 // 4 // 1024} KB>'
+    return texto if len(texto) <= 300 else texto[:300] + '…'
+
+
 class Etapas:
     def __init__(self, conversa: int):
         self.conversa = conversa
@@ -38,7 +47,7 @@ class Etapas:
 
     def marcar(self, etapa: str, **dados) -> None:
         evento = {'etapa': etapa, 't': self._t(), **dados}
-        detalhes = ' '.join(f'{k}={v}' for k, v in dados.items())
+        detalhes = ' '.join(f'{k}={_pro_log(v)}' for k, v in dados.items())
         log.info('conversa %s  %6.2fs  %s %s', self.conversa, evento['t'], etapa, detalhes)
         self.lista.append(evento)
         self.fila.put_nowait(evento)

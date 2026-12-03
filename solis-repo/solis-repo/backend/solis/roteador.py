@@ -164,10 +164,18 @@ def com_corpo(nome: str) -> bool:
     return CORPO and nome in apis.PROVEDORES
 
 
+# Os olhos do Solis (olhos.py), pra qualquer cérebro: a câmera e a tela viram
+# texto pelo modelo de visão.
+OLHOS = ('E você enxerga, pelos olhos do Solis: mcp__solis__olhar_camera quando ele pedir pra olhar algo que está '
+         'mostrando ("olha isso", "o que é isso na minha mão", "lê isso aqui") e mcp__solis__olhar_tela pra tela '
+         '(a de agora, ou o que passou nela no último minuto). Nunca diga que não consegue ver sem chamar. ')
+
+
 SISTEMA_CORPO = SISTEMA_NUVEM.replace(
     'Você não roda comandos nem acessa a internet nesta resposta. ',
     'Você tem as ferramentas do Solis (mcp__solis__: hora, criar_lembrete, marcar_compromisso, ver_agenda, '
-    'ver_tarefas, buscar_memoria, agendar_tarefa): prefira elas pra lembretes e agenda. Chame as ferramentas '
+    'ver_tarefas, buscar_memoria, agendar_tarefa): prefira elas pra lembretes e agenda. '
+    + OLHOS + 'Chame as ferramentas '
     'direto, sem perguntar antes no texto: quando uma ação precisa da aprovação do Matheus, o próprio Solis mostra '
     'um cartão pra ele e só faz se ele aprovar (se ele recusar, a ferramenta te diz, e você respeita). ',
 )
@@ -258,7 +266,7 @@ _PASSA = re.compile(r'^[\s*_`"\']*\[\s*FERRAMENTA\s*\]', re.IGNORECASE)
 
 _SEM_FERRAMENTAS = (
     'Nesta resposta você só escreve texto: não age no computador, não lê os arquivos dele, não abre nem fecha programas, '
-    'não toca nem desliga música, não acessa a internet e não sabe o que mudou hoje (notícias, '
+    'não toca nem desliga música, não vê a câmera nem a tela, não acessa a internet e não sabe o que mudou hoje (notícias, '
     'clima, cotações, resultados de jogos). Nunca diga que fez, abriu, desligou, pesquisou ou '
     'mandou algo: você não fez.'
 )
@@ -453,6 +461,23 @@ def _cita_servidor(texto: str) -> bool:
 
 def do_pc(texto: str) -> bool:
     return bool(_DO_PC.search(texto))
+
+
+# Pedido pra olhar (a câmera, a tela) já vai com o corpo. Medido com a Groq
+# (02/12/2026): "olha isso na minha mão: o que é?" sem as ferramentas voltou
+# "não consigo identificar pelo texto, descreva", em vez da marca.
+# PROVISÓRIO: conferida nas frases de tests/test_olhos.py.
+_OLHAR = re.compile(
+    r'\b(c[aâ]mera|webcam)\b'
+    r'|\bna minha m[aã]o\b'
+    r'|\b(olh[aeo]|v[eê]|veja|l[eê]|leia)\b[^.?!\n]{0,25}\b(isso|isto|aqui)\b'
+    r'|\b(na|da|minha|a)\s+tela\b',
+    re.IGNORECASE,
+)
+
+
+def quer_olhar(texto: str) -> bool:
+    return bool(_OLHAR.search(texto))
 
 
 def escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
@@ -672,6 +697,10 @@ async def responder(
     # Groq, 19/11/2026: "anota no caderno de teste (o servidor caderno)" voltou
     # "Anotado!" sem as ferramentas, e nada foi anotado).
     elif _cita_servidor(mensagem):
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+    # Pedido pra olhar (a câmera, a tela): sem as ferramentas, o cérebro diz que
+    # não vê em vez de passar (quer_olhar).
+    elif quer_olhar(mensagem):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:

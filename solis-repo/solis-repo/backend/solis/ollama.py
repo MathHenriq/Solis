@@ -673,12 +673,14 @@ async def responder_texto(
 
 async def ler_imagem(
     modelo: str,
-    imagem: bytes,
+    imagem: bytes | list[bytes],
     instrucao: str,
     transporte: httpx.AsyncBaseTransport | None = None,
+    prever: int = 4096,
 ) -> tuple[str, bool]:
     """(texto, cortado) de um modelo de visão. `cortado` = bateu no limite de
     saída, que num OCR quer dizer repetição: nenhuma página tem 4096 tokens.
+    `imagem`: uma ou várias (a memória da tela, visao.py); `prever`: a saída máxima.
 
     Sem raciocínio (o qwen3.5 pensa por padrão, e transcrever não precisa) e
     com 8192 de contexto: uma página A4 a 150 dpi já é mais de mil tokens de
@@ -687,8 +689,9 @@ async def ler_imagem(
         'model': modelo,
         'stream': False,
         'think': False,
-        'options': {'temperature': 0, 'num_ctx': 8192, 'num_predict': 4096},
-        'messages': [{'role': 'user', 'content': instrucao, 'images': [base64.b64encode(imagem).decode()]}],
+        'options': {'temperature': 0, 'num_ctx': 8192, 'num_predict': prever},
+        'messages': [{'role': 'user', 'content': instrucao, 'images': [
+            base64.b64encode(i).decode() for i in (imagem if isinstance(imagem, list) else [imagem])]}],
     }
     try:
         async with httpx.AsyncClient(base_url=OLLAMA, timeout=TIMEOUT_CONVERSA, transport=transporte or _Guardado()) as c:

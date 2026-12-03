@@ -96,7 +96,11 @@ async def _vida(_app):
     boca = asyncio.create_task(fala.vigiar())
     # As frases da narração, gravadas já: a primeira vez não espera a voz gerar.
     frases = asyncio.create_task(fala.gravar_frases())
+    # A memória da tela (memoria_tela.py): o último minuto, só na RAM, se ligada.
+    from . import memoria_tela
+    olhos_tela = asyncio.create_task(_nada() if servidor else memoria_tela.vigiar())
     yield
+    olhos_tela.cancel()
     boca.cancel()
     frases.cancel()
     indexacao.cancel()
@@ -1150,6 +1154,38 @@ async def ligar_tela(corpo: TelaLigada):
     ligada = tela.ligar(corpo.ligada)
     banco.registrar_acao(None, 'controle_da_tela', {'ligada': corpo.ligada}, 'ligado' if ligada else 'desligado', True)
     return {'ligada': ligada, 'disponivel': os.name == 'nt'}
+
+
+# — Os olhos: a câmera sob demanda e a memória da tela ———————————————————————
+class Olhos(BaseModel):
+    camera: bool | None = None
+    memoria_tela: bool | None = None
+
+
+def _olhos() -> dict:
+    from . import camera, memoria_tela
+    return {'camera': {'ligada': camera.ligada(), 'aberta': camera.aberta(), 'disponivel': os.name == 'nt'},
+            'memoria_tela': {**memoria_tela.estado(), 'disponivel': os.name == 'nt'}}
+
+
+@app.get('/olhos')
+async def ler_olhos():
+    """A câmera (ligada = pode abrir quando ele pede; aberta = agora) e a
+    memória da tela (ligada, quantos segundos guarda, quantos quadros tem)."""
+    return _olhos()
+
+
+@app.put('/olhos')
+async def mudar_olhos(corpo: Olhos):
+    from . import camera, memoria_tela
+    if corpo.camera is not None:
+        camera.ligar(corpo.camera)
+        banco.registrar_acao(None, 'camera', {'ligada': corpo.camera}, 'ligada' if corpo.camera else 'desligada', True)
+    if corpo.memoria_tela is not None:
+        memoria_tela.ligar(corpo.memoria_tela)
+        banco.registrar_acao(None, 'memoria_tela', {'ligada': corpo.memoria_tela},
+                             'ligada' if corpo.memoria_tela else 'desligada (o que estava guardado foi apagado)', True)
+    return _olhos()
 
 
 # — Uso da cota do Claude ————————————————————————————————————————————————————

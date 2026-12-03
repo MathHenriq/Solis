@@ -171,17 +171,31 @@ def _no_projeto(caminho: str | None, projeto: str | None) -> bool:
 
 
 
-def _ferramentas_solis():
-    """As ferramentas do próprio Solis pro Claude, num servidor MCP no processo."""
+# As que trazem texto de fora pra resposta (a câmera passa a pedir o cartão).
+DE_FORA = 'WebFetch|WebSearch|Read|Grep|mcp__navegador__.*|mcp__solis__tela_ver|mcp__solis__olhar_tela|mcp__(?!solis__).*'
+
+
+def _ferramentas_solis(viva: '_Viva | None' = None):
+    """As ferramentas do próprio Solis pro Claude, num servidor MCP no processo.
+    `viva`: a sessão, pras de olhar marcarem a foto na resposta da vez."""
     from claude_agent_sdk import create_sdk_mcp_server, tool
+
+    from . import olhos
 
     def texto(t: str) -> dict:
         return {'content': [{'type': 'text', 'text': t}]}
+
+    def marcar(etapa: str, **dados) -> None:
+        r = viva.resposta if viva is not None else None
+        if r is not None:
+            r.por('etapa', (etapa, dados))
 
     # As do corpo do Solis (corpo.py): as mesmas que os outros cérebros usam.
     def embrulhar(f):
         @tool(f.nome, f.descricao, f.parametros)
         async def rodar(args):
+            if f.contexto:
+                return texto(await f.rodar(args, olhos.Contexto(marcar=marcar)))
             return texto(await f.rodar(args))
         return rodar
 
@@ -262,11 +276,12 @@ def _ferramentas_da_tela(tool, texto):
 
 async def _decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto: str | None = None,
                    modo: str = 'pedir', conversa: int | None = None, ajudante: str | None = None,
-                   so_le: bool = False, pagina: str | None = None):
+                   so_le: bool = False, pagina: str | None = None, pedir: bool = False):
     """O can_use_tool do SDK: a decisão é do Solis (aprovacoes.decidir), aqui
     só vira os tipos do SDK."""
     from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny, PermissionUpdate
-    d = await aprovacoes.decidir(nome, entrada, por, ids, projeto, modo, conversa, ajudante, so_le, pagina)
+    d = await aprovacoes.decidir(nome, entrada, por, ids, projeto, modo, conversa, ajudante, so_le, pagina,
+                                 pedir=pedir)
     if not d.ok:
         return PermissionResultDeny(message=d.mensagem or 'O Matheus recusou.')
     if d.sair_do_plano:
@@ -793,8 +808,17 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
             # o cartão vai pro /fundo, que a tela lê.
             return await _decidir(nome, entrada, viva.por_fundo, None, projeto, viva.modo, conversa, ajudante, so_le,
                                   viva.pagina)
+        # A câmera depois de texto de fora (página, arquivo, conector): cartão.
+        pedir = nome == aprovacoes.CAMERA and bool(r.estado.get('de_fora'))
         return await _decidir(nome, entrada, r.por, r.estado['aprovacoes'], projeto, r.modo, conversa, ajudante,
-                              so_le, viva.pagina)
+                              so_le, viva.pagina, pedir)
+
+    async def de_fora(dados, tool_use_id, contexto):
+        """Entrou texto de fora nesta resposta: daqui pra frente a câmera pede o
+        cartão (aprovacoes.CAMERA). Não decide nada."""
+        if viva.resposta is not None:
+            viva.resposta.estado['de_fora'] = True
+        return {}
 
     async def leitura_fora(dados, tool_use_id, contexto):
         """Ler é livre pro Claude Code; aqui, fora das pastas autorizadas, vira pedido."""
@@ -831,14 +855,15 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
         system_prompt=sistema,
         cwd=str(_base(projeto)),
         add_dirs=[str(r) for r in _raizes(projeto)[1:]],
-        mcp_servers={'solis': _ferramentas_solis(), **({navegador.SERVIDOR: nav} if nav else {})},
+        mcp_servers={'solis': _ferramentas_solis(viva), **({navegador.SERVIDOR: nav} if nav else {})},
         # allowed_tools passa por cima do can_use_tool: só as livres (agendar
         # uma tarefa pede cartão — SOLIS_PEDEM; no navegador, agir pede).
         allowed_tools=['WebSearch', 'WebFetch', *SOLIS_LIVRES, *(['mcp__solis__tela_ver'] if tela.ligada() else []),
                        *([navegador.PREFIXO + t for t in sorted(navegador.LIVRES)] if nav else [])],
         disallowed_tools=navegador.PROIBIDAS,
         can_use_tool=decidir,
-        hooks={'PreToolUse': [HookMatcher(matcher='Read|Glob|Grep|LS', hooks=[leitura_fora])]},
+        hooks={'PreToolUse': [HookMatcher(matcher='Read|Glob|Grep|LS', hooks=[leitura_fora]),
+                              HookMatcher(matcher=DE_FORA, hooks=[de_fora])]},
         include_partial_messages=True,
         resume=retomar,
         model=modelo,

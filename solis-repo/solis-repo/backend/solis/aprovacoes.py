@@ -172,12 +172,14 @@ def resumo(nome: str, entrada: dict) -> str:
         except (agendadas.AgendaInvalida, KeyError, IndexError, TypeError):
             quando = 'horário inválido'
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
+    if nome == CAMERA:
+        return 'Olhar pela câmera'
     return f'Usar {nome}'
 
 
 def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
     for chave in ('file_path', 'notebook_path', 'path', 'pattern', 'query', 'url', 'command', 'description',
-                  'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao'):
+                  'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao', 'pergunta'):
         if entrada.get(chave):
             valor = str(entrada[chave])
             if len(valor) > limite and chave in ('file_path', 'notebook_path', 'path'):
@@ -192,20 +194,26 @@ def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
 # As ações na tela (tela.py) pedem, uma a uma ou "sempre neste programa".
 TELA_PEDEM = {f'mcp__solis__tela_{a}' for a in ('clicar', 'digitar', 'tecla', 'rolar', 'mover')}
 SOLIS_PEDEM = {'mcp__solis__agendar_tarefa'} | TELA_PEDEM
+# A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
+# pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
+# a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
+# sabe disso é quem chama (o corpo, o agente): passa `pedir`.
+CAMERA = 'mcp__solis__olhar_camera'
 SOLIS_LIVRES = ['mcp__solis__hora', 'mcp__solis__criar_lembrete', 'mcp__solis__marcar_compromisso',
                 'mcp__solis__ver_agenda', 'mcp__solis__ver_tarefas', 'mcp__solis__buscar_memoria']
 
 
 async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto: str | None = None,
                    modo: str = 'pedir', conversa: int | None = None, ajudante: str | None = None,
-                   so_le: bool = False, pagina: str | None = None, tela_de_longe: bool = False):
+                   so_le: bool = False, pagina: str | None = None, tela_de_longe: bool = False,
+                   pedir: bool = False):
     """Livre, ou um cartão na conversa esperando o Matheus — pra qualquer cérebro
     (o can_use_tool do Claude traduz pro SDK em agente._decidir; o corpo usa
     direto). `modo` aceitar: editar arquivo dentro do projeto não pede (fica
-    no registro)."""
+    no registro). `pedir`: o cartão mesmo pra uma livre (a câmera, ver CAMERA)."""
     from . import agente  # a pasta de trabalho e o projeto do Claude (Read, Edit...)
 
-    if nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM):
+    if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM)):
         return Decisao(True)
     # No navegador, abrir e ler página é livre (como o WebFetch); agir nela pede.
     # No navegador de sempre, abrir um site novo também pede (navegador.pede).
@@ -291,7 +299,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     finally:
         _pendentes.pop(id_, None)
     # Agendar se aprova uma a uma; no navegador, o sempre é do site (sem site, não há).
-    if ok == 'sempre' and nome not in SOLIS_PEDEM and not (
+    if ok == 'sempre' and nome not in SOLIS_PEDEM and nome != CAMERA and not (
             navegador.acao(nome) and not navegador.site_da_acao(nome, entrada, pagina)):
         _sempre.setdefault(conversa, set()).add(_regra(nome, entrada, pagina))
     if ok == 'sempre' and nome in TELA_PEDEM and programa[0]:
