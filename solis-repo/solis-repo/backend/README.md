@@ -111,6 +111,33 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
     de depois. A janela do próprio Solis é recusada antes de qualquer cartão.
   - **Rotas no servidor:** `GET /corpo/pc` diz se o PC está ligado, e `POST /corpo/ler` lê do PC
     sem cérebro (tela, pasta, arquivo; o terminal não passa por aqui).
+- **Ligar o PC pela rede** (`acordar.py`, `despertador.py`, 03/12/2026): "Solis, liga o PC", e
+  qualquer pedido do celular que precise do PC dormindo, acorda o PC e segue, com qualquer cérebro.
+  - **Por que precisa de um despertador:** medido em 03/12/2026, a internet de casa passa por CGNAT
+    (o salto depois do roteador é um 10.x) e o roteador da operadora (ARRIS) não acorda nada. O
+    "pacote mágico" tem que sair de dentro da rede de casa.
+  - **O PC se apresenta:** ao ligar no servidor, ele manda a placa que acorda (lida pelo PowerShell
+    com as palavras que não mudam com a língua: o cabo antes do Wi-Fi, o MAC, o broadcast, se o
+    "Wake on Magic Packet" está ligado) e a marca da rede (o MAC do roteador embaralhado). O servidor
+    guarda em `acordar_pc` e vale enquanto o PC dorme.
+  - **O despertador:** `python despertador.py https://endereco SENHA [nome]`, em qualquer coisa
+    sempre ligada em casa (um celular velho com o Termux, um Raspberry, outro PC), só com a
+    biblioteca do Python. Liga de saída no servidor (`GET /despertador/espera`, espera até 25 s) e,
+    quando vem o pedido, manda o pacote 3 vezes pras portas 9 e 7. A senha dele sai da do servidor
+    (HMAC) e só abre essa rota; o PC mostra o comando pronto em Configurações → Servidor.
+  - **O servidor na mesma rede** (um servidor em casa) manda o pacote ele mesmo, sem despertador.
+  - **Esperar o PC voltar:** o servidor espera até 90 s. Sem pulso por 60 s (`SILENCIO_MAX`), ele
+    dá o PC como fora (antes achava o PC dormindo ligado até a rede desistir). No PC, o relógio que
+    pula mais de 10 s entre duas olhadas é sinal de que dormiu e acordou: religa na hora.
+  - **As ferramentas do PC dormindo continuam oferecidas** quando dá pra acordá-lo
+    (`capacidades_dormindo`): a primeira que for usada liga o PC antes ("Ligando o PC" na conversa),
+    depois do cartão. Agir na tela acorda antes do cartão, porque o cartão leva o print do PC. Se o
+    sinal deu em nada, por 2 minutos não tenta de novo e as ferramentas saem da lista.
+  - **Rotas:** `POST /corpo/ligar` (liga e espera; 503 `nao_acordou` com o motivo), e `GET /corpo/pc`
+    mostra a placa guardada e os despertadores de pé.
+  - **Limites:** pelo cabo funciona; pelo Wi-Fi quase nenhum PC acorda (a placa desliga). Do
+    "suspender" volta sempre; desligado de vez, depende da BIOS (e o "Inicialização rápida" do
+    Windows atrapalha).
 - **A voz pelo celular:** o navegador grava, e `POST /voz` transcreve.
   - **Sem o cadeado:** vai direto pro Whisper da Groq. Como servidor, sem placa de vídeo, a
     conferência do privado custaria 2,1 a 3,2 s por fala.
