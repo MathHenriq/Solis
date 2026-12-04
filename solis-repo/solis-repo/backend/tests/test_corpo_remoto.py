@@ -78,7 +78,7 @@ def test_o_pc_liga_responde_e_quando_cai_o_pedido_falha(monkeypatch):
 
 
 def test_pela_rota_le_no_pc_e_o_terminal_nao_passa(servidor, monkeypatch):
-    assert servidor.get('/corpo/pc').json() == {'ligado': False}
+    assert servidor.get('/corpo/pc').json() == {'ligado': False, 'acordar': None, 'despertadores': []}
     monkeypatch.setattr(corpo_remoto, '_pc', _Ligacao())
 
     async def chamar(nome, entrada, prazo=60):

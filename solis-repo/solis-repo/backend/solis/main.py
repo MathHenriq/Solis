@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import apis, ativacao, avisos, banco, busca, cerebros, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, push, rapidas, registro_voz, resumo, roteador, transcricao, voz
+from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, push, rapidas, registro_voz, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -235,11 +235,24 @@ def _servidor_com_o_pc() -> dict:
             'pc_erro': corpo_remoto.estado['erro']}
 
 
+async def _com_o_acordar(dados: dict) -> dict:
+    """No PC: a placa que acorda (acordar.py) e a senha do despertador (só abre a
+    rota dele; sai da senha do servidor guardada aqui)."""
+    from . import acordar
+    placa = await asyncio.to_thread(acordar.minha_placa)
+    dados['acordar'] = ({k: placa.get(k) for k in ('placa', 'cabo', 'magico')} if placa else None)
+    s = banco.ajuste('servidor') or {}
+    token = cofre.abrir(s.get('token')) if s.get('token') else None
+    dados['despertador'] = ({'endereco': s.get('endereco'), 'token': nuvem.token_do_despertador(token)}
+                           if s.get('endereco') and token and token != cofre.ILEGIVEL else None)
+    return dados
+
+
 @app.get('/servidor')
 async def servidor_do_pc():
     """No PC: o servidor (o cérebro na nuvem) com que este Solis se junta, e se
-    ele pode usar este PC (o corpo de longe)."""
-    return _servidor_com_o_pc()
+    ele pode usar este PC (o corpo de longe), e como o servidor o liga pela rede."""
+    return await _com_o_acordar(_servidor_com_o_pc())
 
 
 @app.put('/servidor')
@@ -247,7 +260,32 @@ async def guardar_servidor_do_pc(corpo: ServidorDoPC):
     juntar.guardar_servidor(corpo.endereco, corpo.token)
     if corpo.usa_pc is not None:
         banco.guardar_ajuste('servidor_usa_pc', corpo.usa_pc)
-    return _servidor_com_o_pc()
+    return await _com_o_acordar(_servidor_com_o_pc())
+
+
+# — Ligar o PC pela rede (acordar.py) ——————————————————————————————————————————
+
+@app.get('/despertador/espera')
+async def despertador_espera(nome: str = 'despertador', feito: str | None = None):
+    """Como servidor: o despertador da rede de casa (despertador.py) pergunta e
+    espera até 25 s; volta o pedido de acordar o PC ({id, mac, broadcast}) ou nada.
+    Abre com a senha do despertador (nuvem.token_do_despertador)."""
+    if not nuvem.ligado():
+        return JSONResponse({'detail': 'Not Found'}, status_code=404)
+    from . import acordar
+    return {'acordar': await acordar.esperar_pedido(nome, feito)}
+
+
+@app.post('/corpo/ligar')
+async def ligar_o_pc():
+    """Como servidor: liga o PC pela rede e espera ele voltar (o botão, e os testes)."""
+    if not nuvem.ligado():
+        return JSONResponse({'detail': 'Not Found'}, status_code=404)
+    from . import acordar
+    try:
+        return {'ok': True, 'texto': await acordar.ligar(forcar=True)}
+    except acordar.NaoAcorda as e:
+        return JSONResponse({'ok': False, 'erro': 'nao_acordou', 'motivo': str(e)}, status_code=503)
 
 
 # — O PC como corpo do servidor (corpo_remoto.py) ——————————————————————————————
@@ -263,8 +301,13 @@ async def corpo_do_pc(ws: WebSocket):
 
 @app.get('/corpo/pc')
 async def pc_do_servidor():
-    """Como servidor: o PC está ligado aqui? E o que ele oferece."""
-    return {'ligado': corpo_remoto.conectado() is not None, **(corpo_remoto.conectado() or {})}
+    """Como servidor: o PC está ligado aqui? E o que ele oferece, e se dá pra
+    ligá-lo pela rede (acordar.py: a placa dele e os despertadores de pé)."""
+    from . import acordar
+    info = acordar.do_pc()
+    return {'ligado': corpo_remoto.conectado() is not None, **(corpo_remoto.conectado() or {}),
+            'acordar': ({k: info.get(k) for k in ('pc', 'placa', 'cabo', 'magico', 'visto')} if info else None),
+            'despertadores': acordar.despertadores()}
 
 
 class LerNoPc(BaseModel):

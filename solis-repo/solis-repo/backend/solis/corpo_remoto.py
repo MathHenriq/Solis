@@ -28,6 +28,7 @@ import json
 import logging
 import os
 import platform
+import time
 import uuid
 
 from . import banco, cofre
@@ -36,6 +37,13 @@ log = logging.getLogger('solis.corpo_remoto')
 
 PULSO = 25            # segundos entre um pulso e outro
 PRAZO_PADRAO = 60.0   # segundos esperando o PC responder um pedido
+# Sem nada do PC por isso, ele foi embora (dormiu sem fechar a ligação): o
+# servidor só via a queda quando a rede desistia, e achava o PC dormindo ligado.
+SILENCIO_MAX = PULSO * 2 + 10
+# No PC: o relógio pulou mais que isso entre duas olhadas = o PC dormiu e acordou;
+# religa na hora em vez de esperar o próximo pulso falhar.
+OLHADA = 2.0
+DORMIU_S = 10.0
 TELA_LER = 'mcp__solis__tela_ler'
 # Só estas viajam (o PC recusa o resto, mesmo que o servidor peça).
 TERMINAL = 'PowerShell'
@@ -67,8 +75,24 @@ def conectado() -> dict | None:
     return dict(_pc.capacidades) if _pc else None
 
 
+async def acordar_se_dormindo() -> None:
+    """O PC dormindo e o servidor sabendo acordá-lo (acordar.py): liga e espera
+    ele voltar. PcFora com o motivo se não deu; nada se ele já está ligado."""
+    if _pc is not None:
+        return
+    from . import acordar
+    if not acordar.do_pc():
+        raise PcFora('o PC não está ligado no servidor')
+    try:
+        await acordar.ligar()
+    except acordar.NaoAcorda as e:
+        raise PcFora(str(e)) from e
+
+
 async def chamar(ferramenta: str, entrada: dict, prazo: float = PRAZO_PADRAO) -> tuple[str, bool]:
-    """Pede ao PC; (saida, ok). PcFora se ele não está, não responde ou caiu."""
+    """Pede ao PC; (saida, ok). PcFora se ele não está (e não deu pra acordá-lo),
+    não responde ou caiu."""
+    await acordar_se_dormindo()
     ligacao = _pc
     if ligacao is None:
         raise PcFora('o PC não está ligado no servidor')
@@ -107,6 +131,9 @@ async def atender(ws) -> None:
         return
     capacidades = {k: bool(ola.get(k)) for k in ('terminal', 'tela', 'arquivos')}
     capacidades['pc'] = str(ola.get('pc') or 'PC')[:60]
+    if isinstance(ola.get('acordar'), dict):  # a placa que acorda (acordar.py): vale quando ele dormir
+        from . import acordar
+        acordar.guardar_pc(capacidades['pc'], ola['acordar'], capacidades)
     anterior, _pc = _pc, _Ligacao(ws, capacidades)
     minha = _pc
     if anterior is not None:
@@ -118,7 +145,7 @@ async def atender(ws) -> None:
     log.info('corpo: %s ligado (%s)', capacidades['pc'], ', '.join(k for k, v in capacidades.items() if v is True) or 'nada')
     try:
         while True:
-            msg = await ws.receive_json()
+            msg = await asyncio.wait_for(ws.receive_json(), SILENCIO_MAX)
             if msg.get('tipo') == 'resposta':
                 futuro = minha.pendentes.get(str(msg.get('id')))
                 if futuro:
@@ -127,7 +154,7 @@ async def atender(ws) -> None:
                 await ws.send_json({'tipo': 'pulso'})
             elif msg.get('tipo') == 'ola':  # o PC mudou o que oferece (ligou a tela...)
                 minha.capacidades.update({k: bool(msg.get(k)) for k in ('terminal', 'tela', 'arquivos')})
-    except Exception:  # noqa: BLE001 — caiu (WebSocketDisconnect e afins)
+    except Exception:  # noqa: BLE001 — caiu (WebSocketDisconnect e afins), ou calou (dormiu)
         pass
     finally:
         if _pc is minha:
@@ -161,6 +188,14 @@ def capacidades() -> dict:
     return {'tipo': 'ola', 'pc': platform.node() or 'PC',
             'terminal': os.name == 'nt' and os.environ.get('SOLIS_CORPO_TERMINAL', '1') != '0',
             'tela': os.name == 'nt' and tela.ligada(), 'arquivos': pc.disponivel()}
+
+
+async def ola() -> dict:
+    """O que o PC diz ao ligar no servidor: o que oferece e a placa que acorda
+    (acordar.py; lida pelo PowerShell, fora do laço)."""
+    from . import acordar
+    placa = await asyncio.to_thread(acordar.minha_placa)
+    return {**capacidades(), **({'acordar': placa} if placa else {})}
 
 
 async def executar(ferramenta: str, entrada: dict) -> tuple[str, bool]:
@@ -241,7 +276,7 @@ async def manter() -> None:
         try:
             async with websockets.connect(url, additional_headers={'Authorization': f'Bearer {token}'},
                                           open_timeout=15, ping_interval=None, max_size=8 * 2**20) as ws:
-                await ws.send(json.dumps(capacidades()))
+                await ws.send(json.dumps(await ola()))
                 estado.update(ligado=True, erro=None)
                 espera = 2.0
                 log.info('corpo: ligado no servidor %s', url)
@@ -259,8 +294,20 @@ async def manter() -> None:
 async def _servir(ws) -> None:
     """Atende os pedidos até a ligação cair (ou o Matheus tirar a chave)."""
     async def pulsar():
+        ultimo = ultimo_pulso = time.time()
         while True:
-            await asyncio.sleep(PULSO)
+            await asyncio.sleep(OLHADA)
+            agora = time.time()
+            if agora - ultimo > DORMIU_S:
+                # O PC dormiu e acordou: a ligação de antes morreu (o servidor já
+                # desistiu dela). Religa já: quem acordou o PC está esperando.
+                log.info('corpo: o PC acordou (%.0f s parado); religando', agora - ultimo)
+                await ws.close()
+                return
+            ultimo = agora
+            if agora - ultimo_pulso < PULSO:
+                continue
+            ultimo_pulso = agora
             if not deixa():
                 await ws.close()
                 return

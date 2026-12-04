@@ -496,6 +496,21 @@ def quer_olhar(texto: str) -> bool:
     return bool(_OLHAR.search(texto))
 
 
+# "Liga o PC", "acorda o notebook" (acordar.py): no servidor, já vai com o corpo.
+_LIGAR_PC = re.compile(r'\b(liga|ligue|ligar|acorda|acorde|acordar|desperta)\b[^.?!\n]{0,20}'
+                       r'\b(pc|computador|notebook|note|maquina)\b')
+
+
+def _no_servidor() -> bool:
+    from . import nuvem
+    return nuvem.ligado()
+
+
+def quer_ligar_pc(texto: str) -> bool:
+    t = ''.join(c for c in unicodedata.normalize('NFD', texto.lower()) if unicodedata.category(c) != 'Mn')
+    return bool(_LIGAR_PC.search(t))
+
+
 # Pedido da reunião ou da ata (reuniao.py) já vai com o corpo. Medido com a Groq
 # (03/12/2026, o caminho de verdade): leve, "cheguei, reunião em 20 minutos,
 # resume a ata" voltou "não possuo a ata, me envie", e "o que ficou decidido na
@@ -750,6 +765,9 @@ async def responder(
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # A reunião e a ata (quer_reuniao): sem as ferramentas, "não tenho a ata".
     elif quer_reuniao(mensagem):
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+    # Ligar o PC pela rede (acordar.py): só o servidor liga o PC.
+    elif quer_ligar_pc(mensagem) and _no_servidor():
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:

@@ -201,6 +201,9 @@ def _ferramentas_solis(viva: '_Viva | None' = None):
         return rodar
 
     ferramentas = [embrulhar(f) for f in corpo.DO_SOLIS]
+    from . import nuvem
+    if nuvem.ligado():  # no servidor, ligar o PC pela rede (acordar.py), como pros outros cérebros (corpo.liga_pc)
+        ferramentas.append(embrulhar(corpo.LIGAR_PC))
     if tela.ligada():
         ferramentas += _ferramentas_da_tela(tool, texto)
     return create_sdk_mcp_server(name='solis', tools=ferramentas)

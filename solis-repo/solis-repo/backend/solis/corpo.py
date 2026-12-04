@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Awaitable, Callable
 
-from . import aprovacoes, banco, editar, injecao, navegador, olhos, organizar, pc, reuniao, tela
+from . import acordar, aprovacoes, banco, editar, injecao, navegador, olhos, organizar, pc, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -435,6 +435,10 @@ DO_SOLIS: list[Ferramenta] = [
       for n, ESPEC in organizar.ESPECIFICACOES.items()],
 ]
 _POR_NOME = {f.completo: f for f in DO_SOLIS}
+# Ligar o PC pela rede (acordar.py): só no servidor que conhece o PC (o corpo
+# dele, ligado ou dormindo); no próprio PC não tem o que ligar.
+LIGAR_PC = Ferramenta('ligar_pc', acordar.DESCRICAO, acordar.PARAMETROS, acordar.ferramenta, contexto=True)
+_POR_NOME[LIGAR_PC.completo] = LIGAR_PC
 # Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
 _SO_OLHAM = {SOLIS + 'hora', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
              SOLIS + 'ata_da_reuniao'}
@@ -749,8 +753,13 @@ class Corpo:
         self._nav: list[dict] | None = None
         # Como servidor, o PC ligado nele é o corpo (corpo_remoto.py): o terminal,
         # os arquivos e ler a tela vêm de lá, com os mesmos nomes de sempre.
-        from . import corpo_remoto, nuvem
-        self.pc_remoto = corpo_remoto.conectado() if nuvem.ligado() else None
+        from . import acordar, corpo_remoto, nuvem
+        # Dormindo, mas o servidor sabe acordá-lo (acordar.py): as ferramentas
+        # dele continuam aqui, e a primeira que for usada liga o PC antes.
+        self.pc_remoto = (corpo_remoto.conectado() or acordar.capacidades_dormindo()) if nuvem.ligado() else None
+        # "Liga o PC" fica oferecido sempre que o servidor conhece o PC: até sem
+        # caminho, a ferramenta diz por quê (o despertador está fora...).
+        self.liga_pc = bool(nuvem.ligado() and acordar.conhece())
         remoto = self.pc_remoto or {}
         # O terminal (PowerShell), com o cartão. SOLIS_CORPO_TERMINAL=0 tira.
         self.terminal = (os.name == 'nt' and os.environ.get('SOLIS_CORPO_TERMINAL', '1') != '0') or remoto.get('terminal', False)
@@ -813,6 +822,24 @@ class Corpo:
         servidor: o cartão pega o print e o programa do PC, corpo_remoto.previa)."""
         return {n for n, _, _ in _DA_TELA}
 
+    async def _acordar_pc(self) -> str | None:
+        """O PC do servidor dormindo (acordar.py): liga e espera ele voltar, com
+        "Ligando o PC" na conversa. None se ficou ligado; o motivo, se não."""
+        from . import corpo_remoto
+        if not (self.pc_remoto and self.pc_remoto.get('dormindo')) or corpo_remoto.conectado() is not None:
+            return None
+        qual = self.pc_remoto.get('pc') or 'PC'
+        id_ = 'acordar-' + uuid.uuid4().hex[:8]
+        self.etapas.marcar('buscando', ferramenta=LIGAR_PC.completo, alvo=qual)
+        try:
+            await acordar.ligar(self.conversa)
+        except acordar.NaoAcorda as e:
+            self.etapas.marcar('ferramenta', ferramenta=LIGAR_PC.completo, alvo=qual, ok=False, id=id_)
+            return f'Não deu: {e}'
+        self.etapas.marcar('ferramenta', ferramenta=LIGAR_PC.completo, alvo=qual, ok=True, id=id_)
+        self.pc_remoto = corpo_remoto.conectado() or self.pc_remoto
+        return None
+
     @property
     def _tela_de_longe(self) -> bool:
         return bool(self.pc_remoto and self.pc_remoto.get('tela')) and not (os.name == 'nt' and tela.ligada())
@@ -842,6 +869,8 @@ class Corpo:
         enxuto = self._kit_da_voz()
         specs = [_funcao(f.completo, f.descricao, f.parametros) for f in DO_SOLIS
                  if not (enxuto and f.nome in FORA_DA_VOZ)]
+        if self.liga_pc:
+            specs.append(_funcao(LIGAR_PC.completo, LIGAR_PC.descricao, LIGAR_PC.parametros))
         if self.arquivos and not enxuto:
             specs += [_funcao(SOLIS + f['function']['name'], f['function']['description'], f['function']['parameters'])
                       for f in pc.FERRAMENTAS]
@@ -1009,6 +1038,14 @@ class Corpo:
             if recusa:
                 self._marcar(id_, nome, entrada, pagina, ok=False)
                 return recusa
+        # Agir na tela do PC dormindo: o cartão mostra o print do PC, então ele
+        # acorda antes (acordar.py); o terminal e os arquivos acordam depois do sim.
+        if (nome.removeprefix(SOLIS) in self._da_tela() and nome != TELA_LER and self._tela_de_longe
+                and self.pc_remoto.get('dormindo')):
+            erro = await self._acordar_pc()
+            if erro:
+                self._marcar(id_, nome, entrada, pagina, ok=False)
+                return erro
         # A aprovação do Solis (aprovacoes.py): a mesma do Claude, sem o SDK dele.
         do_mcp = self._do_mcp().get(nome)
         decisao = await aprovacoes.decidir(nome, entrada, por, conversa=self.conversa, pagina=pagina,
@@ -1113,12 +1150,18 @@ class Corpo:
         if self.pc_remoto and (nome == TERMINAL or self._de_arquivo(nome) or (de_tela and self._tela_de_longe)):
             # O PC ligado no servidor faz (corpo_remoto.py); o cartão já foi aqui, no celular.
             from . import corpo_remoto
+            erro = await self._acordar_pc()
+            if erro:
+                self._marcar(id_, nome, entrada, pagina, ok=False)
+                return erro
             if nome == TERMINAL:
                 self.etapas.marcar('buscando', ferramenta=nome, alvo=str(entrada.get('command') or ''))
             try:
                 saida, ok = await corpo_remoto.chamar(nome, entrada, prazo=TERMINAL_MAX_S + 15)
             except corpo_remoto.PcFora as e:
-                saida, ok = f'Não deu: {e}. Peça pro Matheus ligar o PC (ou abrir o Solis nele).', False
+                fora = str(e)
+                saida, ok = 'Não deu: ' + fora + (
+                    '. Peça pro Matheus ligar o PC (ou abrir o Solis nele).' if fora.startswith('o PC') else ''), False
             if ok and (nome == TERMINAL or (de_tela and nome != TELA_LER)):
                 self.agiu = True
             self.de_fora = self.de_fora or ok

@@ -133,8 +133,23 @@ def confere(dado: str | None) -> bool:
     return bool(dado) and hmac.compare_digest(dado.encode(), token().encode())
 
 
+# O despertador (acordar.py, despertador.py): a senha dele só abre a rota dele.
+# Sai do token do servidor, então o PC (que sabe o token) mostra a do despertador,
+# e trocar o token troca a dele. Um aparelho barato sempre ligado em casa não
+# carrega a chave de tudo.
+DO_DESPERTADOR = '/despertador/espera'
+
+
+def token_do_despertador(base: str | None = None) -> str:
+    return hmac.new((base or token()).encode(), b'solis-despertador', 'sha256').hexdigest()
+
+
 def autorizado(scope) -> bool:
-    return confere(_do_pedido(scope))
+    dado = _do_pedido(scope)
+    if confere(dado):
+        return True
+    return (scope.get('path') == DO_DESPERTADOR and bool(dado)
+            and hmac.compare_digest(dado.encode(), token_do_despertador().encode()))
 
 
 def _quer_pagina(scope) -> bool:
