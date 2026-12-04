@@ -189,7 +189,7 @@ def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
         from . import organizar
         return organizar.alvo(nome, entrada)[:limite]
     for chave in ('file_path', 'notebook_path', 'path', 'pattern', 'query', 'url', 'command', 'description',
-                  'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao', 'pergunta'):
+                  'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao', 'pergunta', 'assunto'):
         if entrada.get(chave):
             valor = str(entrada[chave])
             if len(valor) > limite and chave in ('file_path', 'notebook_path', 'path'):

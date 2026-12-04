@@ -313,6 +313,47 @@ def lembrete_rapido(mensagem: str, agora: dt.datetime) -> dict | None:
     return {'texto': oque[0].upper() + oque[1:], 'prazo': pedida[0], 'hora': pedida[1]}
 
 
+JA_NA_AGENDA_MIN = 30
+
+
+def _ja_na_agenda(titulo: str, dia: str | None, hora: str | None) -> bool:
+    """O compromisso que a mensagem cita já está na agenda (a do Solis ou uma de
+    fora) perto dessa hora, com o mesmo assunto ou sem assunto nenhum ("reunião"):
+    não anota de novo. Visto em 03/12/2026 com a Groq: "cheguei, reunião em 20
+    minutos, resume a ata" anotava um "Reunião" do lado do "Comitê de dados" que
+    já estava na agenda. Um compromisso de outro assunto na mesma hora é anotado.
+    Sem hora ("tenho reunião daqui a pouco" virou um "Reunião" sem hora, no
+    teste seguinte), vale o dia: o "Reunião" solto não entra num dia que já tem
+    compromisso, e um com assunto não entra se o dia já tem um do mesmo assunto."""
+    if not dia:
+        return False
+    from . import agendas_de_fora, reuniao
+    try:
+        alvo = dt.datetime.fromisoformat(f'{dia}T{hora}') if hora else None
+        d = dt.date.fromisoformat(dia)
+    except ValueError:
+        return False
+    itens = banco.compromissos(dia, dia, 200)
+    try:
+        itens += agendas_de_fora.eventos(d, d, esperar=False)
+    except Exception:  # noqa: BLE001
+        log.debug('agenda de fora no aprendizado', exc_info=True)
+    novo = reuniao.palavras(titulo)
+    for c in itens:
+        if alvo is not None:  # com hora: só o que está perto dela
+            if not c.get('hora'):
+                continue
+            try:
+                perto = abs(dt.datetime.fromisoformat(f'{c["dia"]}T{c["hora"]}') - alvo)
+            except ValueError:
+                continue
+            if perto > dt.timedelta(minutes=JA_NA_AGENDA_MIN):
+                continue
+        if not novo or reuniao._bate(novo, reuniao.palavras(c['titulo'])):
+            return True
+    return False
+
+
 def corrigir_data(mensagem: str, prazo: str | None, agora: dt.datetime) -> str | None:
     """O prazo do modelo, corrigido pela conta quando a mensagem diz o dia da
     semana ou "daqui a N dias/semanas" e o modelo errou a conta."""
@@ -597,6 +638,8 @@ async def aprender(
         if not dia:
             continue  # compromisso sem dia não cabe na Agenda
         titulo = c['titulo'].strip().rstrip('.')
+        if _ja_na_agenda(titulo, dia, hora):
+            continue  # "cheguei, reunião em 20 minutos": a reunião já está na agenda
         duracao = c.get('duracao') if isinstance(c.get('duracao'), int) and 0 < c['duracao'] <= 24 * 60 else None
         onde = (c.get('onde') or '').strip() or None
         sensivel = bool(SENSIVEL.search(titulo))

@@ -857,6 +857,75 @@ script que monta o nome aos pedaços passa, e aí o cartão do terminal ainda mo
 campo de senha foi provado em campos do Windows (uma janela escondida, nos testes); no Chrome e no
 Edge, a mesma acessibilidade marca o campo, mas falta ver com a tela dele.
 
+## A reunião e a ata
+
+`solis/reuniao.py` (03/12/2026): "cheguei, reunião em 20 minutos, resume a ata", com qualquer
+cérebro, pela conversa e pela voz. A ferramenta `ata_da_reuniao` (corpo.py; livre, sem cartão; no
+kit da voz) faz o trabalho em código, sem gastar cérebro:
+
+1. **A reunião:** a da agenda (a do Solis e as agendas de fora) que começa perto de agora + os
+   minutos que ele disse (até 20 min de diferença); sem minutos, a que está pra começar (ou começou
+   há até 15 min). Duas ao mesmo tempo: a que diz um assunto ganha de um "Reunião" solto. O que veio
+   no convite (a pauta, o link) vai junto.
+2. **A ata:** das reuniões que a legenda guardou (as conversas "Reunião · assunto": o resumo, as
+   decisões e as tarefas, já prontos) e dos documentos de ata nas pastas autorizadas (o nome ou a
+   pasta diz ata, atas, minuta, minutes, reunião; ou tem 2 palavras do assunto): Word (`.docx`),
+   `.odt`, PDF, texto. A escolhida é a do mesmo assunto da reunião (as palavras do título, sem as
+   vazias como "reunião" e "semanal"), a mais recente; sem assunto, a mais recente, dizendo isso.
+   O documento vai cercado como dado (nunca ordem) e cortado em 10 mil caracteres; o da lista
+   "proibido" nunca entra. O Google Docs do Drive no PC é só um atalho (`.gdoc`): a ferramenta diz o
+   link, pra abrir no navegador do Solis.
+3. **As tarefas dele daquela ata, como estão hoje** (`banco.tarefas_da_conversa`): feita, em aberto
+   até tal dia, ou "EM ABERTO, atrasada 5 dias". As dos outros, como a ata disse.
+
+O que é do cadeado (ata privada, compromisso privado) só vai pro modelo local. Ler um documento
+fica no registro de ações.
+
+**Entender sem palavra-chave:** o pedido de reunião ou ata já vai com as ferramentas
+(`roteador.quer_reuniao`), como o "olha isso". Medido com a Groq pelo caminho de verdade
+(03/12/2026): leve, "cheguei, reunião em 20 minutos, resume a ata" voltava "não possuo a ata, me
+envie". E o aprendizado não anota de novo uma reunião que já está na agenda (`memoria._ja_na_agenda`):
+a frase virava um "Reunião" ao lado do "Comitê de dados", e a ferramenta pegava a ata errada.
+
+**Lida antes do cérebro** (`reuniao.para_o_pedido`, `roteador.ler_a_reuniao`): com a ferramenta à
+mão, o Gemini (texto) respondeu "Chamando a ata..." sem chamar em 2 de 4 frases, e a Groq, numa,
+anotou uma tarefa da reunião. Agora, no pedido da reunião dele, o Solis lê a reunião e a ata antes
+(0,05 s), com os minutos ("em 20 minutos", "daqui a meia hora") e o assunto ("a de orçamento") tirados
+da frase em código, e o cérebro só conta: o Gemini acertou 3 de 3. O assunto dito vem antes do
+título da reunião da agenda (a ata do orçamento, com o comitê daqui a pouco). Vai sem o cadeado,
+pra qualquer cérebro; a ferramenta segue pra outra reunião e pro Claude (que sempre a chama). A
+pergunta geral ("o que é uma ata?") vai sem a ata dele. A ata lida conta como texto de fora: a
+câmera pede o ok depois.
+
+**Pela voz ao vivo** (Gemini Live, `design/medir-pedido-ao-vivo.py reunião`, 03/12/2026): o primeiro
+som em 2,06 s ("cheguei, reunião em 20 minutos, resume a ata"; a ferramenta em 0,75 s, lendo a agenda
+do Google) e 1,41 s ("o que eu fiquei de fazer pra reunião de hoje?"; 0,01 s), com o conteúdo certo.
+
+**Ler Word:** `pc._texto_de` lê `.docx` e `.odt` (o XML de dentro do zip, sem biblioteca), então o
+`ler_arquivo` de todos os cérebros também lê Word.
+
+## Agendas de fora
+
+`solis/agendas_de_fora.py` (03/12/2026): o Google Agenda e o Outlook pelo link secreto iCal, só de
+leitura, pra qualquer cérebro (os conectores do claude.ai só o Claude usa). Configurações →
+Ferramentas → Agendas de fora (`GET`/`POST /agendas-de-fora`, `DELETE /agendas-de-fora/{id}`).
+
+- **O link é uma senha:** selado no cofre; a tela e os cérebros só veem o nome e o site.
+  `webcal://` vira `https://`; ao pôr, o Solis lê a agenda uma vez (o link errado é recusado com o
+  motivo: 404, não é iCal...).
+- **Onde aparece:** na tela Agenda (só leitura: sem editar nem apagar, com "agenda Trabalho" embaixo;
+  id negativo), no `ver_agenda`, na agenda dos próximos dias que vai em cada pedido e na reunião.
+- **Lida de novo** a cada 5 min; se cair, vale a última boa por 24 h. A agenda dos pedidos não espera
+  a rede (a voz não pode): vai a guardada e lê de novo no fundo. A tela abrindo (`GET`) lê as
+  velhas, pra contagem de compromissos não sumir depois que o servidor reinicia.
+- **O iCal inteiro aqui** (sem biblioteca nova; a repetição pelo `dateutil`, que já estava): as
+  linhas dobradas, o fuso do Google (`America/Sao_Paulo`), o do Windows que o Outlook usa
+  (`E. South America Standard Time`) ou o VTIMEZONE do próprio arquivo, a repetição (RRULE), as
+  exceções (EXDATE), a ocorrência remarcada (RECURRENCE-ID), o cancelado e o dia inteiro. Provado
+  com a agenda pública de feriados do Google (275 eventos, lida em 0,6 a 0,9 s).
+- **Limites:** é só leitura (mudar é no Google ou no Outlook). Na conta do trabalho, a empresa pode
+  ter desligado publicar a agenda; aí, por enquanto, só pelo conector do Claude.
+
 ## Uso da cota
 
 `solis/uso.py`: quanto da cota do Claude já foi, como Configurações → Uso no Claude Desktop. O CLI

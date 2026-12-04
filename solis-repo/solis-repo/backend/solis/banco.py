@@ -794,6 +794,16 @@ def _titulo(texto: str) -> str:
     return linha[:TITULO_MAX].rsplit(' ', 1)[0]
 
 
+def primeira_do_solis(conversa: int) -> dict | None:
+    """A primeira resposta do Solis numa conversa (a ata de uma reunião guardada
+    pela legenda), sem carregar a conversa inteira."""
+    l = _con().execute(
+        "SELECT texto, privada, criada FROM mensagens WHERE conversa = ? AND papel = 'solis' ORDER BY id LIMIT 1",
+        (conversa,),
+    ).fetchone()
+    return {'texto': cofre.abrir(l['texto']), 'privada': bool(l['privada']), 'criada': l['criada']} if l else None
+
+
 def mensagem_da_pessoa(conversa: int, mensagem: int) -> bool:
     return _con().execute(
         "SELECT 1 FROM mensagens WHERE id = ? AND conversa = ? AND papel = 'pessoa'", (mensagem, conversa)
@@ -1364,6 +1374,12 @@ def tarefas(feitas_desde: str | None = None) -> list[dict]:
 def tarefas_abertas(limite: int) -> list[dict]:
     """As abertas mais próximas do prazo — o que vai no pedido ao modelo."""
     return [_tarefa(l) for l in _con().execute(_TAREFA + 'WHERE t.feita IS NULL ' + _ORDEM_TAREFAS + ' LIMIT ?', (limite,))]
+
+
+def tarefas_da_conversa(conversa: int) -> list[dict]:
+    """As tarefas que nasceram de uma conversa (a ata de uma reunião), feitas ou
+    não, na ordem em que foram anotadas."""
+    return [_tarefa(l) for l in _con().execute(_TAREFA + 'WHERE t.conversa = ? ORDER BY t.id', (conversa,))]
 
 
 def mudar_tarefa(id_: int, **campos) -> dict | None:

@@ -18,6 +18,7 @@ tenha qualquer coisa privada — não dá pra saber o que um resumo carrega.
 """
 import os
 import re
+import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
@@ -146,6 +147,13 @@ ORGANIZAR = ('Pra mover, renomear, copiar ou apagar arquivos e pastas, use mcp__
              'nunca o terminal. ')
 
 
+# A reunião (reuniao.py): "cheguei, reunião em 20 minutos, resume a ata" sem
+# palavra-chave, pra qualquer cérebro.
+REUNIAO = ('Pra reunião (a que vai começar, a ata ou o resumo da última, o que ficou decidido ou o que ele ficou de '
+           'fazer), chame mcp__solis__ata_da_reuniao: ela acha a reunião na agenda e a ata sozinha. Não anote '
+           'lembrete nem tarefa da reunião se ele não pedir: ela já está na agenda. ')
+
+
 # O Claude responde pelo Agent SDK (agente.py), com ferramentas: o que o
 # SISTEMA_NUVEM diz que ele não faz, ele faz.
 SISTEMA_CLAUDE = SISTEMA_NUVEM.replace(
@@ -153,9 +161,9 @@ SISTEMA_CLAUDE = SISTEMA_NUVEM.replace(
     'Você tem ferramentas: ler, escrever e editar arquivos (nas pastas que o Matheus autorizou, '
     'e numa pasta de trabalho do Solis), rodar comandos, pesquisar e ler páginas na web, e as do '
     'próprio Solis (mcp__solis__: hora, criar_lembrete, marcar_compromisso, ver_agenda, '
-    'ver_tarefas, buscar_memoria). Escrever, editar, rodar comandos e ler fora das pastas '
+    'ver_tarefas, ata_da_reuniao, buscar_memoria). Escrever, editar, rodar comandos e ler fora das pastas '
     'autorizadas pedem a aprovação do Matheus na tela: peça sem medo, e se ele recusar, '
-    'respeite. Prefira as ferramentas do Solis pra lembretes e agenda. ' + ORGANIZAR,
+    'respeite. Prefira as ferramentas do Solis pra lembretes e agenda. ' + REUNIAO + ORGANIZAR,
 )
 
 
@@ -181,7 +189,7 @@ OLHOS = ('E você enxerga, pelos olhos do Solis: mcp__solis__olhar_camera quando
 SISTEMA_CORPO = SISTEMA_NUVEM.replace(
     'Você não roda comandos nem acessa a internet nesta resposta. ',
     'Você tem as ferramentas do Solis (mcp__solis__: hora, criar_lembrete, marcar_compromisso, ver_agenda, '
-    'ver_tarefas, buscar_memoria, agendar_tarefa): prefira elas pra lembretes e agenda. '
+    'ver_tarefas, buscar_memoria, agendar_tarefa): prefira elas pra lembretes e agenda. ' + REUNIAO
     + OLHOS + ORGANIZAR + 'Chame as ferramentas '
     'direto, sem perguntar antes no texto: quando uma ação precisa da aprovação do Matheus, o próprio Solis mostra '
     'um cartão pra ele e só faz se ele aprovar (se ele recusar, a ferramenta te diz, e você respeita). ',
@@ -488,6 +496,36 @@ def quer_olhar(texto: str) -> bool:
     return bool(_OLHAR.search(texto))
 
 
+# Pedido da reunião ou da ata (reuniao.py) já vai com o corpo. Medido com a Groq
+# (03/12/2026, o caminho de verdade): leve, "cheguei, reunião em 20 minutos,
+# resume a ata" voltou "não possuo a ata, me envie", e "o que ficou decidido na
+# última reunião do comitê?", "não tenho registro" — nenhuma passou a marca.
+_ATA = re.compile(r'\b(atas?|minutes)\b')
+_REUNIAO = re.compile(r'\b(reuniao|reunioes|meeting|comite|call|daily|1:1)\b')
+_DA_REUNIAO = re.compile(
+    r'resum|decid|combin|ficou|fiquei|pauta|ultima|passad|anterior|cheguei|daqui a pouco|em \d+ ?min'
+    r'|o que (eu )?(tenho|preciso)|preparar|lembr|falamos|conversamos|tarefas?')
+
+
+def quer_reuniao(texto: str) -> bool:
+    t = ''.join(c for c in unicodedata.normalize('NFD', texto.lower()) if unicodedata.category(c) != 'Mn')
+    return bool(_ATA.search(t) or (_REUNIAO.search(t) and _DA_REUNIAO.search(t)))
+
+
+# A pergunta geral sobre ata ou reunião vai com o corpo, mas sem a ata dele lida
+# antes. Medido com o Gemini (03/12/2026): com ela, "o que é uma ata de reunião?"
+# voltava a definição e o resumo do comitê dele junto.
+_GERAL = re.compile(
+    r'\b(o que (e|sao|significa)|como (se )?(faz|fazer|escreve|escrever|redige|redigir)|defina|definicao de'
+    r'|exemplo de|modelo de) (uma |um |a |o |as |os )?(atas?|minutas?|reuniao|reunioes|pautas?)\b')
+
+
+def ler_a_reuniao(texto: str) -> bool:
+    """O pedido é da reunião dele: o Solis lê a reunião e a ata antes do cérebro."""
+    t = ''.join(c for c in unicodedata.normalize('NFD', texto.lower()) if unicodedata.category(c) != 'Mn')
+    return quer_reuniao(texto) and not _GERAL.search(t)
+
+
 def escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
     """(texto sem o comando, ordem a tentar, se foi forçado).
 
@@ -710,6 +748,9 @@ async def responder(
     # não vê em vez de passar (quer_olhar).
     elif quer_olhar(mensagem):
         com_o_corpo = {c for c in fila if com_corpo(c)}
+    # A reunião e a ata (quer_reuniao): sem as ferramentas, "não tenho a ata".
+    elif quer_reuniao(mensagem):
+        com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:
         com_o_corpo = {c for c in fila if com_corpo(c)}
@@ -720,6 +761,17 @@ async def responder(
     # são horríveis"). Na voz não dá pra perguntar de novo pela tela.
     if voz:
         com_o_corpo |= {c for c in fila if com_corpo(c)}
+    # A reunião e a ata lidas antes, em código (reuniao.para_o_pedido): medido em
+    # 03/12/2026, com a ferramenta à mão o Gemini respondeu "Chamando a ata..."
+    # sem chamar, e a Groq anotou uma tarefa da reunião. O Claude segue pela
+    # ferramenta: ele sempre a chama, e o gancho dele marca o texto de fora.
+    lida = ''
+    if ler_a_reuniao(mensagem) and any(c != 'claude' for c in fila):
+        import asyncio
+        from . import reuniao
+        lida, qual = await asyncio.to_thread(reuniao.para_o_pedido, mensagem, conversa)
+        etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + 'ata_da_reuniao', alvo=qual, ok=bool(qual),
+                      id='reuniao-antes')
     de_novo = None
     while fila:
         nome = fila.pop(0)
@@ -756,12 +808,13 @@ async def responder(
                     # ajudante à toa nos pedidos simples.
                     o_corpo.modelo = modelo_local
                     o_corpo.sistema = nota_projeto(conversa, le_arquivos=False)
+                    o_corpo.de_fora = bool(lida)  # a ata (um documento) é texto de fora
                 # Sem a chamada de ferramenta escrita como texto, como os outros
                 # cérebros (cerebros.abrir); a primeira palavra é a de verdade.
                 fluxo = await _primeira_palavra(
                     marcacao.sem_marcacao(await ollama.conversar(
                         modelo_local, historico, memorias, trechos, resumo, etapas=etapas,
-                        conversa=conversa, voz=voz, projeto=nota_projeto(conversa, le_arquivos=False) + notas,
+                        conversa=conversa, voz=voz, projeto=nota_projeto(conversa, le_arquivos=False) + notas + lida,
                         o_corpo=o_corpo, **modo,
                     )),
                     etapas,
@@ -773,6 +826,7 @@ async def responder(
                 proprio = corpo.Corpo(conversa, etapas, cerebro=nome) if nome in com_o_corpo else None
                 if proprio is not None:
                     proprio.voz = voz
+                    proprio.de_fora = bool(lida) and nome != 'claude'  # a ata (um documento) é texto de fora
                 navegar = bool(proprio and proprio.navegar)
                 terminal = bool(proprio and proprio.terminal)
                 arquivos = bool(proprio and proprio.arquivos)
@@ -802,7 +856,7 @@ async def responder(
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
-                        if nome != 'claude' else com_notas,
+                        + lida if nome != 'claude' else com_notas,
                         voz=voz,
                     ),
                     etapas,

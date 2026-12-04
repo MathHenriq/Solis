@@ -1220,6 +1220,40 @@ async def mudar_proibido(corpo: ProibidoMuda):
     return {'grupos': grupos}
 
 
+# — Agendas de fora (Google, Outlook) pelo link iCal ————————————————————————————
+class NovaAgendaDeFora(BaseModel):
+    nome: str = ''
+    url: str
+
+
+@app.get('/agendas-de-fora')
+async def ler_agendas_de_fora():
+    """As agendas de fora: o nome, o site e quantos compromissos (o link não sai)."""
+    from . import agendas_de_fora
+    return {'agendas': await asyncio.to_thread(agendas_de_fora.lista, True)}
+
+
+@app.post('/agendas-de-fora')
+async def por_agenda_de_fora(corpo: NovaAgendaDeFora):
+    """Lê a agenda uma vez (confere o link) e guarda o link no cofre."""
+    from . import agendas_de_fora
+    try:
+        nova = await asyncio.to_thread(agendas_de_fora.adicionar, corpo.nome, corpo.url)
+    except agendas_de_fora.LinkInvalido as e:
+        return JSONResponse({'erro': 'link_invalido', 'motivo': str(e)}, status_code=400)
+    banco.registrar_acao(None, 'agenda_de_fora', {'nome': nova['nome']}, f'pôs a agenda {nova["nome"]} ({nova["site"]})', True)
+    return {'agenda': nova, 'agendas': agendas_de_fora.lista()}
+
+
+@app.delete('/agendas-de-fora/{id_}')
+async def tirar_agenda_de_fora(id_: str):
+    from . import agendas_de_fora
+    if not agendas_de_fora.remover(id_):
+        return JSONResponse({'erro': 'nao_existe'}, status_code=404)
+    banco.registrar_acao(None, 'agenda_de_fora', {'id': id_}, 'tirou uma agenda de fora', True)
+    return {'agendas': agendas_de_fora.lista()}
+
+
 # — Uso da cota do Claude ————————————————————————————————————————————————————
 @app.get('/uso')
 async def ler_uso(atualizar: bool = False):
@@ -1987,15 +2021,27 @@ AGENDA_NO_PEDIDO = 20
 
 
 def _agenda_no_pedido() -> list[dict]:
+    from . import agendas_de_fora
     hoje = date.today()
-    return [
+    ate = hoje + timedelta(days=AGENDA_DIAS)
+    itens = [
         {
             'compromisso': True,
             'texto': c['titulo'] + (f' ({c["onde"]})' if c['onde'] else ''),
             'dia': c['dia'], 'hora': c['hora'], 'privada': c['privado'],
         }
-        for c in banco.compromissos(hoje.isoformat(), (hoje + timedelta(days=AGENDA_DIAS)).isoformat(), AGENDA_NO_PEDIDO)
+        for c in banco.compromissos(hoje.isoformat(), ate.isoformat(), AGENDA_NO_PEDIDO)
     ]
+    # As agendas de fora (Google, Outlook): a guardada, sem esperar a rede (a
+    # voz não espera); lê de novo no fundo quando passou da hora.
+    try:
+        itens += [{'compromisso': True, 'texto': f'{e["titulo"]}' + (f' ({e["onde"]})' if e['onde'] else '')
+                   + f' [{e["fonte"]}]', 'dia': e['dia'], 'hora': e['hora'], 'privada': False}
+                  for e in agendas_de_fora.eventos(hoje, ate, esperar=False)]
+    except Exception:  # noqa: BLE001 — a agenda de fora não derruba o pedido
+        log.warning('agenda de fora no pedido', exc_info=True)
+    itens.sort(key=lambda c: (c['dia'], c['hora'] is not None, c['hora'] or ''))
+    return itens[:AGENDA_NO_PEDIDO]
 
 
 def _meia_noite_utc() -> str:
@@ -3376,7 +3422,21 @@ async def listar_agenda(de: str, ate: str | None = None):
     do dia inteiro pro mais tarde. Cada um com `origem`: a conversa de onde veio."""
     if _prazo_valido(de, None) or (ate and _prazo_valido(ate, None)):
         return JSONResponse({'erro': 'dia_invalido'}, status_code=400)
-    return {'compromissos': banco.compromissos(de, ate or de)}
+    from . import agendas_de_fora
+    itens = banco.compromissos(de, ate or de)
+    # As de fora (Google, Outlook) só se leem: id negativo (a tela não oferece
+    # editar nem apagar) e `fonte` ("agenda Trabalho").
+    try:
+        fora = await asyncio.to_thread(agendas_de_fora.eventos, date.fromisoformat(de), date.fromisoformat(ate or de))
+    except Exception:  # noqa: BLE001
+        log.warning('agenda de fora na tela', exc_info=True)
+        fora = []
+    for i, e in enumerate(fora, 1):
+        itens.append({'id': -i, 'titulo': e['titulo'], 'dia': e['dia'], 'hora': e['hora'], 'duracao': e['duracao'],
+                      'onde': e['onde'] or None, 'conversa': None, 'origem': None, 'privado': False, 'criado': '',
+                      'fonte': e['fonte']})
+    itens.sort(key=lambda c: (c['dia'], c['hora'] is not None, c['hora'] or ''))
+    return {'compromissos': itens}
 
 
 @app.post('/agenda')

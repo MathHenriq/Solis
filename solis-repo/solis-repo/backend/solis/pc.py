@@ -238,8 +238,53 @@ def buscar_arquivos(nome: str) -> str:
     return '\n'.join(linhas) + corte + '\n(Só o nome e uma linha de cada um: leia o arquivo certo com ler_arquivo antes de responder.)'
 
 
+# Word (.docx) e o do LibreOffice (.odt): um zip com o texto em XML, lido aqui
+# sem biblioteca. As listas viram "- ", e o que está numa tabela, uma linha por
+# célula (03/12/2026: a ata de reunião costuma vir em Word).
+_W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+_ODT = '{urn:oasis:names:tc:opendocument:xmlns:text:1.0}'
+OFFICE_XML_MAX = 50 * 1024 * 1024
+
+
+def _xml_do_zip(p: Path, dentro: str):
+    import zipfile
+    from xml.etree import ElementTree
+    try:
+        with zipfile.ZipFile(p) as z:
+            if z.getinfo(dentro).file_size > OFFICE_XML_MAX:
+                raise ValueError('o documento é grande demais pra ler')
+            return ElementTree.fromstring(z.read(dentro))
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError) as e:
+        raise ValueError(f'o documento parece estragado ({type(e).__name__})') from e
+
+
+def _texto_docx(p: Path) -> str:
+    linhas = []
+    for par in _xml_do_zip(p, 'word/document.xml').iter(_W + 'p'):
+        pedacos = []
+        for el in par.iter():
+            if el.tag == _W + 't':
+                pedacos.append(el.text or '')
+            elif el.tag == _W + 'tab':
+                pedacos.append('\t')
+            elif el.tag in (_W + 'br', _W + 'cr'):
+                pedacos.append('\n')
+        lista = par.find(f'{_W}pPr/{_W}numPr') is not None
+        linhas.append(('- ' if lista else '') + ''.join(pedacos))
+    return '\n'.join(linhas)
+
+
+def _texto_odt(p: Path) -> str:
+    raiz = _xml_do_zip(p, 'content.xml')
+    return '\n'.join(''.join(el.itertext()) for el in raiz.iter() if el.tag in (_ODT + 'p', _ODT + 'h'))
+
+
 def _texto_de(p: Path) -> str:
     sufixo = p.suffix.lower()
+    if sufixo == '.docx':
+        return _texto_docx(p)
+    if sufixo == '.odt':
+        return _texto_odt(p)
     if sufixo in TEXTO or conhecimento.tipo_de(p.name) == 'texto':
         return p.read_bytes().decode('utf-8', errors='replace')
     if conhecimento.tipo_de(p.name):  # pdf
@@ -292,7 +337,7 @@ FERRAMENTAS = [
     }},
     {'type': 'function', 'function': {
         'name': 'ler_arquivo',
-        'description': 'Lê o texto de um arquivo (txt, md, pdf, csv, código...) nas pastas autorizadas.',
+        'description': 'Lê o texto de um arquivo (txt, md, pdf, Word, csv, código...) nas pastas autorizadas.',
         'parameters': {'type': 'object', 'properties': {
             'caminho': {'type': 'string', 'description': 'O arquivo, como veio de listar_pasta ou buscar_arquivos.'},
             'parte': {'type': 'integer', 'description': 'Arquivo longo vem em partes: 1, 2, 3...'},
