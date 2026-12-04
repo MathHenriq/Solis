@@ -42,6 +42,10 @@ PEDIDOS = [
     'Como foi o último jogo da Seleção Brasileira?',
     'O Palmeiras ganhou o último jogo?',
     'Como está o tempo em São Paulo agora?',
+    # A reunião e a ata (03/12/2026: reuniao.py). Precisa de uma reunião na agenda e
+    # de uma ata guardada no banco da cópia.
+    'Cheguei, reunião em 20 minutos, resume a ata.',
+    'O que eu fiquei de fazer pra reunião de hoje?',
 ]
 
 
