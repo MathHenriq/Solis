@@ -1140,6 +1140,8 @@ export type Compromisso = {
   origem: string | null;
   privado: boolean;
   criado: string;
+  /** De uma agenda de fora (Google, Outlook: "agenda Trabalho"); só se lê, e o id é negativo. */
+  fonte?: string;
 };
 
 export type CamposCompromisso = {
@@ -1624,6 +1626,51 @@ export async function mudarProibido(mudar: {
     return r.ok ? { grupos: j.grupos } : { erro: j.motivo ?? 'O servidor não aceitou.' };
   } catch {
     return { erro: 'O servidor do Solis não respondeu.' };
+  }
+}
+
+/** As agendas de fora (backend/solis/agendas_de_fora.py): o Google Agenda e o
+ *  Outlook pelo link secreto iCal. O link fica no cofre; aqui só o nome e o site. */
+export type AgendaDeFora = {
+  id: string;
+  nome: string;
+  site: string;
+  eventos: number;
+  /** Quando leu por último (UTC); null: ainda não leu desde que o servidor abriu. */
+  lida: string | null;
+  erro: string | null;
+};
+
+export async function lerAgendasDeFora(): Promise<AgendaDeFora[] | null> {
+  try {
+    const r = await fetch(`${BASE}/agendas-de-fora`);
+    return r.ok ? ((await r.json()) as { agendas: AgendaDeFora[] }).agendas : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Confere o link (o servidor lê a agenda uma vez) e guarda. Erro: o motivo. */
+export async function porAgendaDeFora(nome: string, url: string): Promise<{ agendas?: AgendaDeFora[]; erro?: string }> {
+  try {
+    const r = await fetch(`${BASE}/agendas-de-fora`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome, url }),
+    });
+    const j = await r.json();
+    return r.ok ? { agendas: j.agendas } : { erro: j.motivo ?? 'O servidor não aceitou.' };
+  } catch {
+    return { erro: 'O servidor do Solis não respondeu.' };
+  }
+}
+
+export async function tirarAgendaDeFora(id: string): Promise<AgendaDeFora[] | null> {
+  try {
+    const r = await fetch(`${BASE}/agendas-de-fora/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return r.ok ? ((await r.json()) as { agendas: AgendaDeFora[] }).agendas : null;
+  } catch {
+    return null;
   }
 }
 

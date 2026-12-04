@@ -183,7 +183,7 @@ function Linha({
 }) {
   // Dentro do cartão tudo anda o quanto ele sai pra fora, menos a borda de 1px.
   const desloc = vez ? 'calc(var(--ag-cartao-esq) - 1px)' : '0px';
-  const sub = c ? [c.duracao ? duracaoCurta(c.duracao) : null, c.onde].filter(Boolean).join(' · ') : '';
+  const sub = c ? [c.duracao ? duracaoCurta(c.duracao) : null, c.onde, c.fonte].filter(Boolean).join(' · ') : '';
   const estilo: CSSProperties = vez
     ? {
         margin: 'var(--ag-cartao-my) calc(var(--ag-cartao-dir) * -1) var(--ag-cartao-my) calc(var(--ag-cartao-esq) * -1)',
@@ -257,7 +257,9 @@ function Linha({
             )}
           </div>
           {/* As ações só no hover ou no foco, como em Tarefas. Flutuam na ponta
-              direita, na altura do título, sem tomar lugar do texto. */}
+              direita, na altura do título, sem tomar lugar do texto. O de uma
+              agenda de fora (Google, Outlook) só se lê: sem ações. */}
+          {!c.fonte && (
           <span
             className="absolute flex opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
             style={{
@@ -286,6 +288,7 @@ function Linha({
               </button>
             ))}
           </span>
+          )}
         </div>
       )}
     </li>

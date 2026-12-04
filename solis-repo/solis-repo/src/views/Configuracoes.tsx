@@ -3,6 +3,7 @@ import { Interruptor, Segmentado } from '../components/Controles';
 import { TelaColuna } from '../components/TelaNova';
 import { TEMAS, type EstiloNav, type Tema } from '../theme/theme';
 import { CartaoAgendadas } from './CartaoAgendadas';
+import { CartaoAgendasDeFora } from './CartaoAgendasDeFora';
 import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
 import { CartaoEstilos } from './CartaoEstilos';
@@ -283,6 +284,7 @@ export function Configuracoes({
         {aba === 'ferramentas' && (
           <>
             <CartaoConectores />
+            <CartaoAgendasDeFora />
             <CartaoServidoresMcp />
             <CartaoSkills />
             <CartaoHooks />
