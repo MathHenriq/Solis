@@ -2284,6 +2284,11 @@ export type ServidorDoPC = {
   usa_pc: boolean;
   pc_ligado: boolean;
   pc_erro: string | null;
+  /** A placa deste PC que o servidor liga pela rede (acordar.py); null: não achou. */
+  acordar?: { placa: string; cabo: boolean; magico: boolean | null } | null;
+  /** O despertador (backend/despertador.py), que roda na rede de casa e liga o PC
+   *  quando o servidor pede: o endereço e a senha dele (só abre a rota dele). */
+  despertador?: { endereco: string; token: string } | null;
 };
 
 /** null: o Solis do PC não respondeu. */

@@ -161,6 +161,8 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return `Busquei "${alvo}" na memória`;
     case 'mcp__solis__ata_da_reuniao':
       return alvo ? `Li a ata da reunião: ${alvo}` : 'Vi a reunião e li a ata';
+    case 'mcp__solis__ligar_pc':
+      return alvo ? `Liguei o ${alvo} pela rede` : 'Liguei o PC pela rede';
     default: {
       const c = conectorDe(f.ferramenta);
       if (c) return `Usei o ${c.nome}: ${c.acao}`;
@@ -203,6 +205,8 @@ export function textoAgora(f: Pick<Etapa, 'ferramenta' | 'alvo'>): string {
       return 'Olhando a tela';
     case 'mcp__solis__ata_da_reuniao':
       return 'Lendo a ata da reunião';
+    case 'mcp__solis__ligar_pc':
+      return alvo ? `Ligando o ${alvo} pela rede` : 'Ligando o PC pela rede';
     case 'mcp__solis__mover_arquivos':
       return 'Movendo arquivos';
     case 'mcp__solis__copiar_arquivos':

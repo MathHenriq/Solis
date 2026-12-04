@@ -31,6 +31,18 @@ function resumo(c: ContagemJuntar): string {
   return partes.length ? partes.join(', ') : 'nada novo';
 }
 
+/** A placa que liga o PC pela rede (acordar.py), em uma frase, com o que falta nela. */
+function textoDaPlaca(p: ServidorDoPC['acordar']): string {
+  if (!p) return 'Não achei a placa de rede que liga este PC.';
+  const nome = p.placa ? `pela ${p.placa}` : 'pela placa de rede';
+  const meio = p.cabo ? 'no cabo' : 'no Wi-Fi (pelo Wi-Fi quase nenhum PC acorda: deixe no cabo)';
+  const magico =
+    p.magico === false
+      ? ' O "pacote mágico" está desligado nela: ligue o "Wake on Magic Packet" (ou "Pacote Wake on Magic") nas propriedades dela, no Gerenciador de Dispositivos.'
+      : '';
+  return `O servidor liga este PC ${nome}, ${meio}.${magico}`;
+}
+
 export function CartaoServidor() {
   const [estado, definirEstado] = useState<ServidorDoPC | null | undefined>(undefined);
   const [endereco, definirEndereco] = useState('');
@@ -72,6 +84,15 @@ export function CartaoServidor() {
     if (!r.ok) return definirRecado({ texto: r.motivo, erro: true });
     definirRecado({ texto: `Trazido do servidor: ${resumo(r.trazidos)}. Levado pra ele: ${resumo(r.levados)}.` });
     definirEstado(await lerServidorDoPC());
+  };
+
+  const copiarDespertador = async (d: { endereco: string; token: string }) => {
+    try {
+      await navigator.clipboard.writeText(`python despertador.py ${d.endereco} ${d.token}`);
+      definirRecado({ texto: 'Comando copiado (com a senha do despertador). O despertador.py está na pasta backend do Solis.' });
+    } catch {
+      definirRecado({ texto: 'Não consegui copiar.', erro: true });
+    }
   };
 
   const dica = { fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)', maxWidth: 'var(--cer-texto-max)' } as const;
@@ -142,6 +163,37 @@ export function CartaoServidor() {
             </div>
             <Interruptor ligado={estado.usa_pc} rotulo="Deixar o servidor usar este PC" aoTrocar={(v) => void trocarUsaPc(v)} />
           </div>
+          {estado.usa_pc && (
+            <div className="border-t border-divider" style={linha}>
+              <div className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>Ligar este PC pela rede</div>
+              <div className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
+                {textoDaPlaca(estado.acordar)} Com o servidor na nuvem, a internet de casa não deixa ele chegar até aqui (a
+                operadora divide o endereço), então quem liga o PC é um despertador: algo sempre ligado na mesma rede (um celular velho com o
+                Termux, um Raspberry, outro PC), com o Python e este comando.
+              </div>
+              {estado.despertador ? (
+                <div className="flex items-center" style={{ gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
+                  <code
+                    className="border border-[var(--vn-caixa-borda)] text-text-secondary font-mono truncate"
+                    style={{ ...campo, flex: '1 1 260px', fontSize: 'var(--cod-texto)' }}
+                    title="python despertador.py (endereço) (senha do despertador)"
+                  >
+                    python despertador.py {estado.despertador.endereco} ••••••
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copiarDespertador(estado.despertador!)}
+                    className="border border-[var(--vn-caixa-borda)] text-text-primary hover:bg-[var(--mem-hover)]"
+                    style={botao}
+                  >
+                    Copiar o comando
+                  </button>
+                </div>
+              ) : (
+                <div className="text-text-secondary" style={dica}>Guarde o endereço e a senha do servidor pra aparecer o comando.</div>
+              )}
+            </div>
+          )}
           {estado.ultima && !recado && (
             <p className="text-text-secondary" style={{ fontSize: 'var(--cfg-dica)' }}>
               Última vez em {new Date(estado.ultima.quando).toLocaleString('pt-BR')}: trazido {resumo(estado.ultima.trazidos)};
