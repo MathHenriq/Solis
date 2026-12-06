@@ -14,9 +14,12 @@ import { Icone } from './icons';
  *
  *  Com "Tela" ligado (06/12/2026), o texto em outra língua que apareceu na
  *  janela da frente vem embaixo da do som, num bloco "Na tela", com o nome da
- *  janela; sem ninguém falando, só ele. */
+ *  janela; sem ninguém falando, só ele.
+ *
+ *  Com "Microfone" ligado (06/12/2026, ligado de saída), a voz dele vai pra
+ *  ata, marcada "Você:"; na legenda não aparece (ele sabe o que disse). */
 
-export type AcaoLegenda = 'desligar' | 'tela' | 'guardar' | 'descartar' | 'abrir' | 'fechar';
+export type AcaoLegenda = 'desligar' | 'tela' | 'mic' | 'guardar' | 'descartar' | 'abrir' | 'fechar';
 
 const CHAVE_ORIGINAL = 'solis-legenda-original';
 
@@ -74,9 +77,7 @@ export function Legenda({
       ? 'Ligando a legenda…'
       : estado.fase === 'terminando'
         ? 'Terminando…'
-        : estado.tela
-          ? 'Ouvindo o som do PC e lendo a tela…'
-          : 'Ouvindo o som do PC…';
+        : `Ouvindo o som do PC${estado.mic ? ' e você' : ''}${estado.tela ? ', e lendo a tela' : ''}…`;
   const caminho = estado.privado ? 'no PC' : estado.caminho ? NOME_DO_CAMINHO[estado.caminho] : null;
   const naTela = estado.tela && !!(estado.telaPt || estado.telaOriginal);
 
@@ -111,6 +112,22 @@ export function Legenda({
               }
             >
               Tela
+            </button>
+          )}
+          {aoVivo && (
+            <button
+              type="button"
+              className="solis-legenda-botao"
+              onClick={() => aoAgir('mic')}
+              aria-pressed={estado.mic}
+              disabled={estado.fase === 'terminando'}
+              title={
+                estado.mic
+                  ? 'O que você fala vai pra ata (não aparece na legenda). Clique pra parar de ouvir o seu microfone.'
+                  : 'Ouvir também o seu microfone: o que você falar entra na ata, com as tarefas que você assumir'
+              }
+            >
+              Microfone
             </button>
           )}
           {aoVivo && (

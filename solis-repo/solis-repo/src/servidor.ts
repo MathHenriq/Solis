@@ -1429,8 +1429,8 @@ export const urlEscuta = (rapida = true) => `${BASE.replace(/^http/, 'ws')}/escu
 
 /** A legenda ao vivo (backend/solis/legenda.py): o som do PC em português, de
  *  qualquer língua. `privado`: o cadeado, nada sai do PC. */
-export const urlLegenda = (privado = false, tela = false) => {
-  const q = [privado && 'privado=1', tela && 'tela=1'].filter(Boolean).join('&');
+export const urlLegenda = (privado = false, tela = false, mic = false) => {
+  const q = [privado && 'privado=1', tela && 'tela=1', mic && 'mic=1'].filter(Boolean).join('&');
   return `${BASE.replace(/^http/, 'ws')}/legenda${q ? `?${q}` : ''}`;
 };
 

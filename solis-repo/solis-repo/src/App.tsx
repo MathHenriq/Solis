@@ -14,12 +14,14 @@ import { cameraAberta } from './etapas';
 import { noApp, useIlhaNoApp, useLegendaNoApp } from './tauri';
 import {
   abrirReuniao,
+  alternarMicNaLegenda,
   alternarTelaNaLegenda,
   descartarReuniao,
   desligarLegenda,
   fecharLegenda,
   guardarReuniao,
   ligarLegenda,
+  ligarMicNaLegenda,
   ligarTelaNaLegenda,
   pedeLegenda,
   useLegenda,
@@ -83,6 +85,8 @@ export default function App() {
         if (legendaPedida === 'ligar') ligarLegenda();
         else if (legendaPedida === 'ligar-tela') ligarTelaNaLegenda(true);
         else if (legendaPedida === 'desligar-tela') ligarTelaNaLegenda(false);
+        else if (legendaPedida === 'ligar-mic') ligarMicNaLegenda(true);
+        else if (legendaPedida === 'desligar-mic') ligarMicNaLegenda(false);
         else desligarLegenda();
         return;
       }
@@ -160,6 +164,7 @@ export default function App() {
   const agirLegenda = useCallback((acao: AcaoLegenda) => {
     if (acao === 'desligar') desligarLegenda();
     else if (acao === 'tela') alternarTelaNaLegenda();
+    else if (acao === 'mic') alternarMicNaLegenda();
     else if (acao === 'guardar') void guardarReuniao();
     else if (acao === 'descartar') descartarReuniao();
     else if (acao === 'abrir') abrirReuniao();

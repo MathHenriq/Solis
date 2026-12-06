@@ -17,7 +17,12 @@ import { descartarAta, guardarAta, urlLegenda } from './servidor';
  *  "Tela" da caixa (ou "Solis, liga a legenda da tela"), o que aparece escrito
  *  em outra língua na janela da frente (um programa, um jogo, a legenda de um
  *  vídeo) também aparece em português, embaixo da do som. A escolha fica
- *  guardada pra próxima legenda. */
+ *  guardada pra próxima legenda.
+ *
+ *  A sua voz na ata (backend/solis/legenda_voz.py, 06/12/2026): com o botão
+ *  "Microfone" (ligado de saída), o que ele fala também é ouvido, só pra ata:
+ *  não aparece na legenda, e na ata vem marcado "Você:" (as tarefas que ele
+ *  assumiu viram dele). O eco da caixa de som fica de fora. */
 
 export type FaseLegenda = 'conectando' | 'ouvindo' | 'terminando' | 'fim';
 
@@ -44,6 +49,8 @@ export type EstadoLegenda = {
   telaPrograma: string | null;
   /** Sem texto novo na tela por um tempo: esmaece. */
   telaCalado: boolean;
+  /** O microfone dele ligado (a voz dele vai pra ata). */
+  mic: boolean;
   /** No fim: o que foi legendado, esperando ele decidir. */
   ata: { senha: string; minutos: number; falas: number } | null;
   guardando: boolean;
@@ -64,6 +71,7 @@ const VAZIO: EstadoLegenda = {
   telaOriginal: '',
   telaPrograma: null,
   telaCalado: false,
+  mic: false,
   ata: null,
   guardando: false,
   guardada: null,
@@ -84,6 +92,25 @@ function lerTela(): boolean {
 function guardarTela(valor: boolean) {
   try {
     localStorage.setItem(CHAVE_TELA, valor ? '1' : '0');
+  } catch {
+    /* sem guardar: vale até fechar */
+  }
+}
+
+const CHAVE_MIC = 'solis-legenda-mic';
+
+/** O microfone vem ligado de saída: numa reunião, o que ele fala é metade da ata. */
+function lerMic(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_MIC) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function guardarMic(valor: boolean) {
+  try {
+    localStorage.setItem(CHAVE_MIC, valor ? '1' : '0');
   } catch {
     /* sem guardar: vale até fechar */
   }
@@ -124,14 +151,14 @@ export function useLegenda(): EstadoLegenda {
 export const legendaLigada = (e: EstadoLegenda = estado) =>
   e.fase === 'conectando' || e.fase === 'ouvindo' || e.fase === 'terminando';
 
-export function ligarLegenda(privado = false, tela = lerTela()) {
+export function ligarLegenda(privado = false, tela = lerTela(), mic = lerMic()) {
   if (ws) return;
   clearTimeout(relogioSumir);
   // Uma reunião que ficou sem decidir: a nova começa, e a de antes é descartada
   // (ela pediu uma nova legenda sem guardar a outra).
   if (estado.ata && !estado.guardada) void descartarAta(estado.ata.senha);
-  mudar({ ...VAZIO, fase: 'conectando', privado, tela });
-  const conexao = new WebSocket(urlLegenda(privado, tela));
+  mudar({ ...VAZIO, fase: 'conectando', privado, tela, mic });
+  const conexao = new WebSocket(urlLegenda(privado, tela, mic));
   ws = conexao;
   conexao.onmessage = (m) => {
     let e: Record<string, unknown>;
@@ -160,7 +187,8 @@ export function ligarLegenda(privado = false, tela = lerTela()) {
         relogioTela = setTimeout(() => mudar({ telaCalado: true }), TELA_CALADA_MS);
         break;
       case 'tela':
-        mudar({ tela: !!e.ligada });
+      case 'microfone':
+        mudar(e.tipo === 'tela' ? { tela: !!e.ligada } : { mic: !!e.ligado });
         if (e.motivo) {
           mudar({ aviso: String(e.motivo) });
           clearTimeout(relogioAviso);
@@ -230,6 +258,25 @@ export function alternarTelaNaLegenda() {
   ligarTelaNaLegenda(!estado.tela);
 }
 
+/** Liga ou desliga o microfone dele (a voz dele na ata); com a legenda
+ *  desligada, liga a legenda com ele. Fica guardado pra próxima. */
+export function ligarMicNaLegenda(valor: boolean) {
+  guardarMic(valor);
+  if (!ws) {
+    if (valor) ligarLegenda(false, lerTela(), true);
+    return;
+  }
+  mudar({ mic: valor });
+  const conexao = ws;
+  const enviar = () => conexao.send(JSON.stringify({ mic: valor }));
+  if (conexao.readyState === WebSocket.OPEN) enviar();
+  else if (conexao.readyState === WebSocket.CONNECTING) conexao.addEventListener('open', enviar, { once: true });
+}
+
+export function alternarMicNaLegenda() {
+  ligarMicNaLegenda(!estado.mic);
+}
+
 /** Guarda o que foi legendado: vira conversa, e as tarefas dele vão pra lista. */
 export async function guardarReuniao() {
   if (!estado.ata || estado.guardando) return;
@@ -266,11 +313,16 @@ export function abrirReuniao() {
 
 /** "Solis, liga a legenda" / "legenda da reunião" / "desliga a legenda"; com
  *  "tela" ("liga a legenda da tela", "desliga a legenda da tela"), só a do
- *  texto na tela. */
-export function pedeLegenda(texto: string): 'ligar' | 'desligar' | 'ligar-tela' | 'desligar-tela' | null {
+ *  texto na tela; com "microfone" ("desliga o microfone da legenda"), só o
+ *  microfone dele. */
+export function pedeLegenda(
+  texto: string,
+): 'ligar' | 'desligar' | 'ligar-tela' | 'desligar-tela' | 'ligar-mic' | 'desligar-mic' | null {
   if (!/\blegenda/i.test(texto)) return null;
   const tela = /\btela\b/i.test(texto);
-  if (/\b(desliga|desligar|para|parar|tira|tirar|fecha|fechar|chega)\b/i.test(texto)) return tela ? 'desligar-tela' : 'desligar';
+  const desligar = /\b(desliga|desligar|para|parar|tira|tirar|fecha|fechar|chega)\b/i.test(texto);
+  if (/\bmicrofone\b/i.test(texto) && !tela) return desligar ? 'desligar-mic' : 'ligar-mic';
+  if (desligar) return tela ? 'desligar-tela' : 'desligar';
   if (tela && /\b(liga|ligar|abre|abrir|bota|botar|p[õo]e|coloca|colocar|ativa|ativar|mostra|mostrar|quero|traduz)\b|legenda\s+(da|na|do que .*)\s+tela/i.test(texto))
     return 'ligar-tela';
   if (/\b(liga|ligar|abre|abrir|bota|botar|p[õo]e|coloca|colocar|ativa|ativar|mostra|mostrar|quero|traduz)\b|legenda\s+(da|na|pra)\s+reuni/i.test(texto))
