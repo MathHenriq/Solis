@@ -3314,14 +3314,16 @@ async def legenda_ao_vivo(ws: WebSocket):
     cadeado, nada sai do PC. `?tela=1` (ou {"tela": true|false} no meio): o
     texto em outra língua que aparece na janela da frente também
     (legenda_tela.py), em {"tipo": "legenda_tela", ...}; {"tipo": "tela",
-    "ligada"} confirma.
+    "ligada"} confirma. `?mic=1` (ou {"mic": true|false}): o microfone dele
+    também, só pra ata (legenda_voz.py); {"tipo": "microfone", "ligado"}
+    confirma.
     A tela recebe {"tipo": "pronta"|"legenda"|"aviso", ...} e, depois de mandar
     {"fim": true} (ou fechar), {"tipo": "fim", "ata", "minutos", ...}: a ata fica
     no servidor até ele guardar (POST /legenda/ata/{ata}) ou descartar."""
-    from . import legenda, legenda_tela, som_do_pc
+    from . import legenda, legenda_tela, legenda_voz, microfone_nativo, som_do_pc
     await ws.accept()
     privado = ws.query_params.get('privado') == '1'
-    trava = asyncio.Lock()  # o som e a tela mandam ao mesmo tempo
+    trava = asyncio.Lock()  # o som, a tela e o microfone mandam ao mesmo tempo
 
     async def mandar(evento: dict) -> None:
         async with trava:
@@ -3339,10 +3341,44 @@ async def legenda_ao_vivo(ws: WebSocket):
         return
     inicio = datetime.now()
     motor = legenda.Legenda(mandar, privado=privado)
+    voz: legenda_voz.SuaVoz | None = None  # o microfone dele, pra ata
+    mic: microfone_nativo.Gravador | None = None
+    fila_mic: asyncio.Queue | None = None
+    ouvindo_mic: asyncio.Task | None = None
 
     async def fonte():
         while (pcm := await fila.get()) is not None:
+            if voz is not None:
+                voz.som_do_pc(pcm)  # o eco é previsto pelo som do PC
             yield pcm
+
+    async def fonte_mic(q: asyncio.Queue):
+        while (pcm := await q.get()) is not None:
+            yield pcm
+
+    async def ligar_mic(valor: bool) -> None:
+        nonlocal voz, mic, fila_mic, ouvindo_mic
+        if valor and mic is None:
+            gravador = microfone_nativo.Gravador()
+            q: asyncio.Queue = asyncio.Queue()
+            try:
+                await asyncio.to_thread(gravador.abrir, asyncio.get_running_loop(), q)
+            except Exception as e:  # noqa: BLE001 — sem microfone: a ata fica só com o som do PC
+                log.info('legenda: o microfone não abriu (%s)', e)
+                await mandar({'tipo': 'microfone', 'ligado': False,
+                              'motivo': 'Não consegui abrir o seu microfone: a ata fica só com o som do PC.'})
+                return
+            if ouvindo_mic is not None:  # o de antes ainda terminando as falas dele
+                with contextlib.suppress(BaseException):
+                    await ouvindo_mic
+            voz = voz or legenda_voz.SuaVoz(motor)
+            mic, fila_mic = gravador, q
+            ouvindo_mic = asyncio.create_task(voz.rodar(fonte_mic(q)))
+        elif not valor and mic is not None:
+            mic.fechar()
+            fila_mic.put_nowait(None)  # as falas que faltam terminam sozinhas
+            mic, fila_mic = None, None
+        await mandar({'tipo': 'microfone', 'ligado': mic is not None})
 
     rodando = asyncio.create_task(motor.rodar(fonte()))
     na_tela: legenda_tela.LegendaDaTela | None = None
@@ -3365,6 +3401,8 @@ async def legenda_ao_vivo(ws: WebSocket):
 
     if ws.query_params.get('tela') == '1':
         await ligar_tela(True)
+    if ws.query_params.get('mic') == '1':
+        await ligar_mic(True)
 
     async def esperar_fim() -> None:
         while True:
@@ -3379,6 +3417,8 @@ async def legenda_ao_vivo(ws: WebSocket):
                     return
                 if 'tela' in dados:
                     await ligar_tela(bool(dados['tela']))
+                if 'mic' in dados:
+                    await ligar_mic(bool(dados['mic']))
 
     ouvindo = asyncio.create_task(esperar_fim())
     try:
@@ -3391,17 +3431,26 @@ async def legenda_ao_vivo(ws: WebSocket):
                 await lendo_tela
         gravador.fechar()
         fila.put_nowait(None)
+        if mic is not None:
+            mic.fechar()
+            fila_mic.put_nowait(None)
         try:
             uso = await asyncio.wait_for(rodando, legenda.ATRASO_S + 15)
         except Exception as e:  # noqa: BLE001 — o motor caiu: o que ele ouviu ainda vale
             log.warning('legenda: o motor terminou com erro: %r', e)
             uso = motor.resumo_do_uso()
-        ata = legenda.guardar_na_memoria(motor, inicio)
+        if ouvindo_mic is not None:
+            with contextlib.suppress(BaseException):
+                await asyncio.wait_for(ouvindo_mic, 15)
+        ata = legenda.guardar_na_memoria(motor, inicio, voz)
         if na_tela is not None:
             uso['tela'] = na_tela.resumo_do_uso()
+        if voz is not None:
+            uso['voce'] = voz.resumo_do_uso()
         log.info('legenda: fim (%s)', uso)
+        falas = len(motor.original.frases) + (len(voz.frases) if voz is not None else 0)
         with contextlib.suppress(Exception):
-            await mandar({'tipo': 'fim', 'ata': ata, 'falas': len(motor.original.frases), **uso})
+            await mandar({'tipo': 'fim', 'ata': ata, 'falas': falas, **uso})
             await ws.close()
 
 

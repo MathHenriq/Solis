@@ -26,7 +26,10 @@ seguintes vão pela reserva, e a sessão do Gemini recomeça.
 Eventos pra tela: {"tipo": "pronta", "caminho"}, {"tipo": "legenda", "pt",
 "original", "caminho"} (o fim do texto, o que cabe em duas linhas; o original
 na língua que foi dita), {"tipo": "aviso", "texto"} e, no fim, {"tipo": "fim",
-...} com o uso."""
+...} com o uso.
+
+O que ELE diz (o microfone) não vira legenda: vai só pra ata, marcado "Você:"
+(legenda_voz.py, 06/12/2026)."""
 from __future__ import annotations
 
 import array
@@ -616,9 +619,16 @@ class Legenda:
         self.groq_fora_ate = time.monotonic() + max(2.0, espera)
         log.info('legenda: a Groq pediu %.0f s de pausa (%s)', espera, r.status_code)
 
-    async def _transcrever(self, pcm: bytes) -> tuple[str, str, str]:
+    def ouvido(self, de: float, ate: float) -> str:
+        """O que o som do PC disse entre essas horas (monotonic), na língua em
+        que foi dito, com a frase que ainda está chegando."""
+        frases = [f for t, f in self.original.frases if de <= t <= ate]
+        return ' '.join(frases + [self.original.texto[self.original.ate:]])
+
+    async def _transcrever(self, pcm: bytes, contar: bool = True) -> tuple[str, str, str]:
         """(o texto, a língua que o Whisper achou, o caminho). A língua não vai
-        no pedido: o Whisper acha sozinho (a fala pode ser de qualquer uma)."""
+        no pedido: o Whisper acha sozinho (a fala pode ser de qualquer uma).
+        contar=False: a fala é do microfone dele (legenda_voz.py), que conta a dele."""
         if self._groq_pode():
             from . import apis, conexoes
             try:
@@ -633,21 +643,23 @@ class Legenda:
                     self._groq_fora(r)
                 else:
                     r.raise_for_status()
-                    self.uso['groq_falas'] += 1
+                    if contar:
+                        self.uso['groq_falas'] += 1
                     resposta = r.json()
                     return _sem_alucinacao(resposta), resposta.get('language') or '', 'groq'
             except Exception as e:  # noqa: BLE001 — a Groq falhou: o PC tenta
                 log.info('legenda: a Groq não transcreveu (%s)', type(e).__name__)
-        texto, lingua = await self._transcrever_local(pcm)
+        texto, lingua = await self._transcrever_local(pcm, contar)
         return texto, lingua, 'local'
 
-    async def _transcrever_local(self, pcm: bytes) -> tuple[str, str]:
+    async def _transcrever_local(self, pcm: bytes, contar: bool = True) -> tuple[str, str]:
         from . import voz
         if not voz.disponivel():
             await self._avisar('sem-local', 'Sem a reserva da nuvem e sem o Whisper no PC: parte da fala ficou sem legenda.')
             return '', ''
         r = await asyncio.to_thread(voz.transcrever_agora, _wav(pcm), _vocabulario(), False, 'auto')
-        self.uso['local_falas'] += 1
+        if contar:
+            self.uso['local_falas'] += 1
         return r['texto'].strip(), r.get('lingua') or ''
 
     async def _traduzir(self, dito: str, antes: list[str]) -> str:
@@ -758,6 +770,9 @@ INSTRUCAO_ATA = (
     'Você escreve a ata do que o Matheus ouviu no PC com a legenda ligada (uma reunião, uma aula, um vídeo), '
     'a partir da transcrição automática (na língua em que foi dito, com a tradução automática para o '
     'português). Responda em português do Brasil.\n'
+    'As linhas com "Você:" são o que o próprio Matheus disse (o microfone dele); as outras, o que tocou no PC '
+    '(as outras pessoas da reunião, o vídeo). Uma ação que ele assumiu numa linha "Você:" ("I\'ll send it by '
+    'Friday", "eu mando amanhã") é dele.\n'
     '- tipo: "reuniao" (pessoas conversando, combinando coisas), "aula" (alguém explicando para uma turma), '
     '"video" (um vídeo, uma live, um podcast) ou "outro".\n'
     '- titulo: o assunto principal, curto (até 6 palavras).\n'
@@ -791,14 +806,16 @@ TIPOS = {'reuniao': 'Reunião', 'aula': 'Aula', 'video': 'Vídeo'}  # o resto: "
 DIAS =['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 
 
-def guardar_na_memoria(motor: Legenda, inicio) -> str | None:
+def guardar_na_memoria(motor: Legenda, inicio, voz=None) -> str | None:
     """Guarda a ata da legenda que acabou, por ATA_VIVE_S; devolve a senha dela
-    (None se ninguém falou). `inicio`: a data e hora em que a legenda ligou."""
+    (None se ninguém falou). `inicio`: a data e hora em que a legenda ligou;
+    `voz`: o microfone dele (legenda_voz.SuaVoz), quando estava ligado."""
     import secrets
     agora = time.monotonic()
     for k in [k for k, a in _atas.items() if agora - a['guardada'] > ATA_VIVE_S]:
         del _atas[k]
-    if not motor.original.frases and not motor.pt.frases:
+    dele = list(voz.frases) if voz is not None else []
+    if not motor.original.frases and not motor.pt.frases and not dele:
         return None
     senha = secrets.token_urlsafe(12)
     _atas[senha] = {
@@ -806,8 +823,15 @@ def guardar_na_memoria(motor: Legenda, inicio) -> str | None:
         'minutos': round(motor.recebido / TAXA / 60, 1),
         'original': [(max(0.0, t - motor.t0), f) for t, f in motor.original.frases],
         'pt': [(max(0.0, t - motor.t0), f) for t, f in motor.pt.frases],
+        'voce': [(max(0.0, t - motor.t0), f) for t, f in dele],
     }
     return senha
+
+
+def _dito(ata: dict) -> list[tuple[float, str, bool]]:
+    """O que foi dito, na ordem: (a hora, a frase, se foi ele)."""
+    return sorted([(t, f, False) for t, f in ata['original']] + [(t, f, True) for t, f in ata.get('voce') or []],
+                  key=lambda x: x[0])
 
 
 def descartar(senha: str) -> bool:
@@ -874,7 +898,7 @@ async def _resumir(ata: dict) -> tuple[dict, str]:
     pedido = (f'Hoje: {inicio:%Y-%m-%d} ({DIAS[inicio.weekday()]}). A legenda ligou às {inicio:%H:%M}.\n'
               f'Os próximos dias: {dias}.\n\n'
               'Transcrição (na língua em que foi dito):\n'
-              + '\n'.join(f'[{_mmss(t)}] {f}' for t, f in ata['original'])
+              + '\n'.join(f'[{_mmss(t)}] {"Você: " if dele else ""}{f}' for t, f, dele in _dito(ata))
               + '\n\nTradução automática:\n' + ' '.join(f for _, f in ata['pt']))
     erros = []
     if not ata['privado']:
@@ -936,7 +960,8 @@ async def guardar(senha: str) -> dict:
     if quem is None:
         partes.append('_Não consegui resumir agora; ficou só a transcrição._')
     banco.adicionar(conversa, 'solis', '\n\n'.join(partes), privada=privado, cerebro=quem)
-    dito = '### O que foi dito\n' + '\n'.join(f'`{_mmss(t)}` {f}' for t, f in ata['original'])
+    dito = '### O que foi dito\n' + '\n'.join(f'`{_mmss(t)}` {"**Você:** " if dele else ""}{f}'
+                                              for t, f, dele in _dito(ata))
     if ata['pt']:
         dito += '\n\n### Em português, como apareceu na legenda\n' + ' '.join(f for _, f in ata['pt'])
     banco.adicionar(conversa, 'solis', dito, privada=privado, cerebro='legenda')

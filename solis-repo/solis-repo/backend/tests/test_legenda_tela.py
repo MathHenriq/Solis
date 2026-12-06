@@ -545,7 +545,7 @@ def test_rota_liga_e_desliga_a_tela_no_meio(monkeypatch):
 
     monkeypatch.setattr(som_do_pc, 'Gravador', Gravador)
     monkeypatch.setattr(legenda, 'Legenda', Som)
-    monkeypatch.setattr(legenda, 'guardar_na_memoria', lambda motor, inicio: None)
+    monkeypatch.setattr(legenda, 'guardar_na_memoria', lambda motor, inicio, voz=None: None)
     monkeypatch.setattr(lt, 'LegendaDaTela', Tela)
     monkeypatch.setattr(lt, 'disponivel', lambda: True)
     monkeypatch.delenv('SOLIS_LEGENDA_TESTE', raising=False)

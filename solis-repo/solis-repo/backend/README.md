@@ -224,7 +224,7 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PUT /ativacao/palavra` | (Porcupine) o `.ppn` do console do Picovoice, cru no corpo → guarda depois de conferir com a chave. `400` com `chave_recusada` ou `modelo_recusado` |
 | `DELETE /ativacao` | apaga a chave e o modelo da palavra |
 | `WS /conversa-voz` | o modo Conversa: o microfone (PCM 16 bits, 16 kHz) em pedaços binários e `{"fim": true}` pra sair; volta `{"tipo": "pronta", "conversa"}`, a voz (PCM 16 bits, 24 kHz, binário), `{"tipo": "ouviu"\|"disse", "texto"}`, `{"tipo": "interrompido"}`, `{"tipo": "turno"}` e `{"tipo": "fim", "motivo"}`. Pelo Gemini Live; sem ele (sem chave, não abriu, caiu), segue pela reserva da Groq e avisa com `{"tipo": "reserva"}` |
-| `WS /legenda` | a legenda ao vivo de uma reunião: o som que sai do PC, traduzido pro português (`?privado=1`: o cadeado, nada sai do PC). Volta `{"tipo": "pronta", "caminho"}`, `{"tipo": "legenda", "pt", "en", "caminho"}` (o fim do texto, ~2 linhas), `{"tipo": "aviso", "texto"}`; a tela manda `{"fim": true}` e recebe `{"tipo": "fim", "ata", "minutos", ...}`. `?tela=1` (ou `{"tela": true|false}` no meio): o texto em outra língua da janela da frente também, em `{"tipo": "legenda_tela", "pt", "original", "programa", "caminho"}`, e `{"tipo": "tela", "ligada"}` confirma. Ver Legenda ao vivo |
+| `WS /legenda` | a legenda ao vivo de uma reunião: o som que sai do PC, traduzido pro português (`?privado=1`: o cadeado, nada sai do PC). Volta `{"tipo": "pronta", "caminho"}`, `{"tipo": "legenda", "pt", "en", "caminho"}` (o fim do texto, ~2 linhas), `{"tipo": "aviso", "texto"}`; a tela manda `{"fim": true}` e recebe `{"tipo": "fim", "ata", "minutos", ...}`. `?tela=1` (ou `{"tela": true|false}` no meio): o texto em outra língua da janela da frente também, em `{"tipo": "legenda_tela", "pt", "original", "programa", "caminho"}`, e `{"tipo": "tela", "ligada"}` confirma. `?mic=1` (ou `{"mic": true|false}`): o microfone dele, só pra ata (marcado "Você:"), e `{"tipo": "microfone", "ligado"[, "motivo"]}` confirma. Ver Legenda ao vivo |
 | `POST /legenda/ata/{ata}` | ele pediu pra guardar a reunião que acabou: vira uma conversa (resumo, decisões, tarefas, transcrição) e as tarefas dele entram na lista. 404 depois de 30 min |
 | `DELETE /legenda/ata/{ata}` | descarta a reunião (sem isso, some sozinha em 30 min) |
 | `WS /escuta` | o navegador manda quadros de 512 amostras PCM 16 bits a 16 kHz; volta `{"tipo": "ativou"}` ao ouvir a palavra e, quando a pessoa para de falar, `{"tipo": "texto", "texto"}` ou `{"tipo": "nada"}`. `{"pausa": true}` suspende (o Solis está falando); `{"pausa": false, "seguir": true}` volta já ouvindo o pedido, sem a palavra (a fala dele acabou numa pergunta). `{"tipo": "erro"}` se falta configuração |
@@ -681,8 +681,49 @@ legenda").
   "Vídeo", "Legenda", pelo que o modelo achou que era) com a transcrição, e as tarefas dele entram na
   lista (o "se inscreva no canal" de um vídeo não vira tarefa: conferido). O dia de "segunda às 15h" é contado no código (`_dia_dito`): o modelo
   errava o dia da semana mesmo com o calendário na frente.
-- **Ainda não:** a voz dele (o microfone) na ata; a tradução falada no fone (o loopback pegaria a
-  própria voz do Solis: precisa da captura que exclui o processo).
+- **Ainda não:** a tradução falada no fone (o loopback pegaria a própria voz do Solis: precisa da
+  captura que exclui o processo).
+
+### A sua voz na ata
+
+`solis/legenda_voz.py` (06/12/2026): com o botão **Microfone** da caixa da legenda (ligado de saída;
+"Solis, desliga o microfone da legenda" desliga), o que ELE fala também é ouvido, só pra ata: não
+aparece na legenda, e na ata vem marcado "Você:". Sem isso, a tarefa que ele assumiu ("I'll send the
+dashboard by Wednesday") não virava tarefa dele. O microfone abre pelo `microfone_nativo.Gravador`
+(waveIn, o que não atrapalha o Discord); cada fala vai pro Whisper turbo da Groq (o mesmo da reserva
+da legenda), e se a Groq não der, pro Whisper do PC; no cadeado, só o do PC. O "Solis, ..." (um
+pedido pro Solis) fica de fora da ata.
+
+- **O eco:** com caixa de som, o microfone ouve também quem fala na reunião, e isso viraria "Você:"
+  (e a tarefa de outra pessoa, dele). O cancelador de eco do Windows liga o modo "chamada" (o que
+  abafava o Discord) e abaixa o som dos outros programas; o do WebRTC seria uma biblioteca nova. O
+  `Eco`: o som do PC (a cópia que a legenda já pega) diz quanto eco esperar a cada 32 ms, em 16
+  bandas, com a cauda da sala; o atraso do eco é achado pela correlação dos dois sons; o volume do eco
+  é aprendido quando o PC fala (sobe rápido, desce devagar). Só conta como voz dele o que passa do eco
+  previsto por 6 dB; o resto vira silêncio antes do detector de voz. A segunda rede: a fala dele
+  transcrita que repete o que o som do PC disse na mesma hora (metade dos pares de palavras) sai.
+- **Medido** numa reunião de mentira de 64 s (`design/medir-legenda-voz.py`): 7 falas de 4 vozes de
+  fora e 6 dele (uma por cima do fim de outra pessoa, e o "Solis, desliga a legenda"), o eco por uma
+  caixa de notebook (sem grave, distorcida) e uma sala de ~0,45 s, chegando 0,12 ou 0,35 s depois:
+
+  | cena | sem o Eco: ecos que viram "Você:" | com o Eco: ecos | falas dele achadas |
+  |---|---|---|---|
+  | fone | 0 | 0 | 6 de 6 |
+  | caixa, eco a -20 dB da voz dele | 10 | 0 | 6 de 6 |
+  | caixa, -10 dB (0,12 s e 0,35 s) | 10 e 8 | 0 e 0 | 6 de 6 |
+  | caixa, 0 dB (tão alto quanto ele) | 9 e 8 | 0 e 0 | 5 de 6 |
+  | caixa, -10 dB e ele aumenta 10 dB no meio | 10 | 0 | 5 de 6 |
+
+  A que falta nas mais altas é a fala por cima do fim da de outra pessoa ("Monday works for me"):
+  com o eco tão alto quanto ele, as duas não se separam. Só a segunda rede, sem o Eco, segurou 8 dos
+  10 ecos ("Great." e "Perfect." passaram). O Eco custa ~1% de um núcleo.
+- **Ponta a ponta** (06/12/2026, no app de teste, a reunião de mentira no lugar do som do PC e a voz
+  dele com o eco a -10 dB no lugar do microfone; o Eco, a Groq e a ata de verdade): as 7 falas dele
+  na ata como "Você:", na ordem, nenhum eco; cada uma transcrita em 0,3 a 0,8 s; o "Solis, desliga a
+  legenda" de fora; 35 s de eco segurados. A ata: "Enviar o dashboard atualizado (você, até 09/12)",
+  "Revisar os campos ausentes (você, até 07/12)" e "Redigir a proposta (alguém da reunião)".
+- **Não medido:** a sala e a caixa de verdade dele (a cena é sintética), e o microfone com o
+  ajuste automático de volume do Windows.
 
 ### O texto da tela
 
