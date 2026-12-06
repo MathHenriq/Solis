@@ -169,8 +169,9 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `GET /anexos/arquivo?caminho=` | a imagem de um anexo, pra miniatura na fala: só imagem e só de dentro da pasta de anexos (`404` no resto) |
 | `GET /conversas/{id}/projeto` | a pasta de projeto da conversa (`pasta`, null = a de trabalho do Solis), o `modo` (`pedir`, `aceitar`, `planejar`) e as pastas `recentes` |
 | `PUT /conversas/{id}/projeto` | `{"pasta", "modo", "projeto"?}` (`projeto`: o id do projeto, ou null pra tirar; sem ele, fica o que era; num projeto, a pasta é a dele) → guarda; outra pasta esquece a sessão do Claude (ela mora com a pasta). `400` se a pasta não existe ou o modo não vale. Com projeto, o Claude trabalha nele (cwd), lê o CLAUDE.md e a configuração dele, e ler lá dentro é livre; `aceitar` edita arquivos do projeto sem pedir; `planejar` mostra o plano num cartão antes de fazer |
-| `GET /documentos` | as bibliotecas que as skills de documento (docx, xlsx, pptx, pdf) usam estão prontas? (`pronto`, `falta`, `pasta`) |
+| `GET /documentos` | as bibliotecas que as skills de documento (docx, xlsx, pptx, pdf) usam estão prontas? (`pronto`, `falta`, `pasta`); e o LibreOffice (`libreoffice`: `pronto`, `onde` solis/sistema, `versao`, `preparando` com `fase` e bytes, `erro`) |
 | `POST /documentos/preparar` | baixa e instala essas bibliotecas numa pasta só do Solis (`%APPDATA%/Solis/ferramentas`, ~105 MB do npm e do PyPI); as sessões do Claude recebem o caminho (NODE_PATH, PYTHONPATH). Um ou dois minutos |
+| `POST /documentos/libreoffice` | começa a baixar e extrair o LibreOffice no fundo (o "Baixar agora"; a tela acompanha pelo `GET /documentos`). 400 onde o Solis não baixa sozinho (Linux) |
 | `GET /arquivos/conteudo?caminho=` | o conteúdo de um artefato (.html ou .svg) que o Claude criou — `{tipo, texto}` — pro painel ao lado da conversa, que roda num iframe isolado. Só .html/.svg, até 5 MB, e só de onde o Solis trabalha (`403` fora) |
 | `POST /arquivos/abrir` | `{"caminho", "pasta"?}` → abre um documento no programa do Windows (ou mostra na pasta). Só documento (docx, xlsx, pptx, pdf, csv, html, imagens) e só da pasta de trabalho, das autorizadas ou de projeto já aberto (`403` fora delas) |
 | `POST /link/abrir` | `{"url"}` → abre a página no navegador padrão do Windows (a janela do app não abre link em nova janela; a tela manda os links `target="_blank"` por aqui). Só `http`/`https` com endereço, sem espaço: `400` com `link_invalido` no resto (arquivo, programa, outro protocolo) |
@@ -843,6 +844,53 @@ pro lugar (se não tiver outro arquivo lá), a cópia vai pra Lixeira, o apagado
 lugar de antes, e as pastas que o Solis criou pro destino saem se ficaram vazias. Da mais nova pra
 mais antiga. Provado na Lixeira de verdade (02/12/2026, `design/_lixeira-teste.py`, fora do git):
 arquivo e pasta, 3 vezes cada, e apagar seguido do voltar atrás, sem sobrar nada na Lixeira.
+
+## Converter documentos e recalcular planilhas (LibreOffice)
+
+`solis/escritorio.py` (06/12/2026): "transforma o relatório em PDF", "salva como Word", "recalcula a
+planilha", com qualquer cérebro. Duas ferramentas do corpo: `mcp__solis__converter_documento`
+(`caminho`; `formato`: pdf, docx, odt, rtf, txt, html, xlsx, ods, csv, pptx ou odp; `pasta`, se não
+for ao lado do original) e `mcp__solis__recalcular_planilha` (`caminho`, .xlsx ou .ods). Entram no
+Claude (pelo servidor MCP do Solis), nos de API e no local; pela voz, atrás do mais_ferramentas.
+Onde não há LibreOffice nem dá pra baixar, elas nem aparecem.
+
+**Nada manual.** Na primeira vez que um cérebro precisa, o Solis baixa a versão estável mais nova
+do site oficial (download.documentfoundation.org: a lista de versões, o MSI e o `.sha256` dele; o
+hash errado apaga e não instala) e extrai em `%APPDATA%/Solis/ferramentas/libreoffice` pela
+instalação administrativa do MSI (`msiexec /a`): sem administrador, sem janela, nada instalado no
+Windows. A conversa mostra "Baixando o LibreOffice (uma vez só)". Configurações → Documentos mostra
+o estado e tem "Baixar agora", com o progresso. Se o PC já tem o LibreOffice instalado, usa esse.
+No servidor Linux, `apt install libreoffice` (lá não baixa sozinho).
+
+**Medido em 06/12/2026 neste PC** (26.8.3, 359 MB): baixar 33 s, extrair 129 s, 1,2 GB na pasta (a
+cópia do MSI que a instalação administrativa deixa é apagada). Com o perfil novo, a primeira
+planilha leva ~16 s (cria o perfil); depois, Word → PDF ~4 s, Excel → PDF ou CSV ~3,5 s, recalcular
+~3,5 s. Pela Groq de verdade, pela rota da conversa: "transforma o carta.docx em PDF" em 9,8 s, e
+"recalcula a planilha gastos.xlsx e me diz se tem fórmula com erro" em 9,1 s, com os 2 erros certos.
+
+**Sempre sem janela.** O LibreOffice roda com `--headless` e num perfil só do Solis
+(`ferramentas/libreoffice-perfil`; o do Matheus nem é tocado), um de cada vez; passou de 3 min, é
+fechado com a árvore (`taskkill /T`). Num teste, um `soffice.exe --version` sem isso abriu o
+LibreOffice de verdade na tela: **nunca rodar o soffice sem `--headless` e o perfil.**
+
+**Recalcular sem macro.** O perfil manda recalcular as fórmulas ao abrir (`OOXMLRecalcMode` e
+`ODFRecalcMode` = sempre, no `registrymodifications.xcu`), e salvar de novo grava os valores. Sem o
+perfil (o LibreOffice que já estava no PC), ele é criado antes da primeira planilha: senão ela
+sairia sem recalcular, e o Solis diria "nenhuma com erro" sem ter conferido. Os erros saem das
+células `t="e"` do .xlsx salvo: "Recalculei gastos.xlsx: 4 fórmulas, 2 com erro: Gastos!B3 =
+#DIV/0!, Gastos!D3 = #NAME?". Uma planilha criada por código (openpyxl, as skills) vem com as
+fórmulas sem valor: no celular, na prévia do Drive e no WhatsApp ela aparece vazia.
+
+**Cartão e voltar atrás.** Converter é livre nas pastas autorizadas e no lugar de trabalho, e nunca
+escreve por cima ("carta (2).pdf"). Recalcular salva por cima (o original vai pra Lixeira) e é livre
+só no lugar de trabalho: o projeto, ou a pasta de trabalho do Solis, onde os cérebros sem projeto
+criam as planilhas. Fora disso, o cartão ("Recalcular as fórmulas de gastos.xlsx (salva por cima;
+o original vai pra Lixeira)", com o caminho embaixo). Valem as recusas do organizar (o Windows, os
+Programas, a pasta do Solis fora a de trabalho). O voltar atrás é o mesmo do organizar: o arquivo
+novo vai pra Lixeira e o original volta.
+
+**O CSV** sai no formato do Windows (no pt-BR, vírgula decimal, entre aspas): trocar mexeria também
+nos PDFs das planilhas.
 
 ## A lista "proibido"
 

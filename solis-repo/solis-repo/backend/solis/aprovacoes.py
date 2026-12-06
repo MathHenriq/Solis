@@ -174,6 +174,9 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome in ESCRITORIO:
+        from . import escritorio
+        return escritorio.resumo(nome, entrada)
     if nome in ARQUIVOS:
         from . import organizar
         try:
@@ -188,7 +191,7 @@ def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
     if nome in ARQUIVOS:
         from . import organizar
         return organizar.alvo(nome, entrada)[:limite]
-    for chave in ('file_path', 'notebook_path', 'path', 'pattern', 'query', 'url', 'command', 'description',
+    for chave in ('file_path', 'notebook_path', 'path', 'caminho', 'pattern', 'query', 'url', 'command', 'description',
                   'texto', 'titulo', 'busca', 'plan', 'pedido', 'skill', 'teclas', 'direcao', 'pergunta', 'assunto'):
         if entrada.get(chave):
             valor = str(entrada[chave])
@@ -207,6 +210,8 @@ TELA_PEDEM = {f'mcp__solis__tela_{a}' for a in ('clicar', 'digitar', 'tecla', 'r
 # lista inteira; o "sempre nesta conversa" vale pra mover e copiar (o voltar
 # atrás desfaz), nunca pra apagar.
 ARQUIVOS = {'mcp__solis__mover_arquivos', 'mcp__solis__copiar_arquivos', 'mcp__solis__apagar_arquivos'}
+# Converter e recalcular pelo LibreOffice (escritorio.py).
+ESCRITORIO = {'mcp__solis__converter_documento', 'mcp__solis__recalcular_planilha'}
 APAGAR = 'mcp__solis__apagar_arquivos'
 SOLIS_PEDEM = {'mcp__solis__agendar_tarefa'} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
@@ -241,8 +246,14 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     if recusa:
         return proibir(recusa, nome, por, conversa)
     if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM
-                                         and nome not in ARQUIVOS)):
+                                         and nome not in ARQUIVOS and nome not in ESCRITORIO)):
         return Decisao(True)
+    # Converter e recalcular (escritorio.py): livres nas pastas liberadas e no
+    # lugar de trabalho; fora, o cartão.
+    if nome in ESCRITORIO and not pedir:
+        from . import escritorio
+        if await asyncio.to_thread(escritorio.livre, nome, entrada, projeto):
+            return Decisao(True)
     if nome in ARQUIVOS:
         # Conferido antes do cartão (o destino já existe, a pasta do Windows...):
         # o Matheus não aprova o que não vai acontecer.
@@ -325,6 +336,12 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
             return Decisao(False, str(e))
         pedido['resumo'] = pedido['alvo']
         pedido['entrada'] = pedido['entrada'][:3000]
+    if nome in ESCRITORIO:
+        # Converter e recalcular: a frase ("Recalcular as fórmulas de gastos.xlsx
+        # (salva por cima…)") e o caminho inteiro embaixo.
+        from . import escritorio
+        pedido['alvo'] = pedido['resumo']
+        pedido['entrada'] = (await asyncio.to_thread(escritorio.detalhe, nome, entrada, projeto))[:3000]
     if nome in TELA_PEDEM:
         # Na tela: o que vai fazer, em qual programa, e o print — o pedaço em
         # volta do clique, marcado; pra digitar e tecla, a tela inteira pequena.

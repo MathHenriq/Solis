@@ -9,8 +9,9 @@ Aqui: uma pasta só do Solis com essas bibliotecas, instalada uma vez (o botão
 "Preparar documentos", em Configurações), e o caminho dela nas sessões do
 Claude (NODE_PATH e PYTHONPATH). Nada vai pro sistema.
 
-Fora daqui, de propósito: o LibreOffice e o pandoc (converter e conferir), que
-são programas grandes de instalar no Windows — as skills criam sem eles.
+O LibreOffice (converter e recalcular) é o escritorio.py: baixado sozinho na
+primeira vez, e posto no PATH das sessões pras skills (o recalc.py do xlsx).
+O pandoc segue de fora.
 """
 import logging
 import os
@@ -70,6 +71,10 @@ def env() -> dict[str, str]:
     if (base / 'python').is_dir():
         atual = os.environ.get('PYTHONPATH')
         e['PYTHONPATH'] = str(base / 'python') + (os.pathsep + atual if atual else '')
+    from . import escritorio
+    programa = escritorio.soffice()
+    if programa is not None and escritorio.pasta() in programa.parents:  # o do Solis; o instalado já está no PATH
+        e['PATH'] = str(programa.parent) + os.pathsep + os.environ.get('PATH', '')
     return e
 
 

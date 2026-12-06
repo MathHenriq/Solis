@@ -1001,9 +1001,23 @@ async def _vigiar_agendadas() -> None:
 # — Documentos (.docx, .xlsx, .pptx, .pdf) ————————————————————————————————————
 @app.get('/documentos')
 async def ler_documentos():
-    """As bibliotecas que as skills de documento usam estão prontas? (documentos.py)"""
-    from . import documentos
-    return documentos.estado()
+    """As bibliotecas que as skills de documento usam estão prontas? (documentos.py)
+    E o LibreOffice (escritorio.py): pronto, baixando (fase e bytes) ou o erro."""
+    from . import documentos, escritorio
+    return {**documentos.estado(), 'libreoffice': escritorio.estado()}
+
+
+@app.post('/documentos/libreoffice')
+async def preparar_libreoffice():
+    """Adianta o download do LibreOffice (senão, vem sozinho no primeiro pedido).
+    Volta na hora; a tela acompanha pelo GET /documentos."""
+    from . import escritorio
+    if not escritorio.pode_preparar():
+        return JSONResponse({'erro': 'nao_da', 'motivo': 'aqui o Solis não baixa o LibreOffice sozinho'},
+                            status_code=400)
+    escritorio.preparar_no_fundo()
+    await asyncio.sleep(0.05)
+    return escritorio.estado()
 
 
 @app.post('/documentos/preparar')

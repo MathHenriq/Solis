@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, editar, injecao, navegador, olhos, organizar, pc, reuniao, tela
+from . import acordar, aprovacoes, banco, editar, escritorio, injecao, navegador, olhos, organizar, pc, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -433,6 +433,9 @@ DO_SOLIS: list[Ferramenta] = [
     # (aprovacoes.ARQUIVOS), apagar pra Lixeira, e o voltar atrás desfaz.
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: _organizar(n, args, ctx))(n), contexto=True)
       for n, ESPEC in organizar.ESPECIFICACOES.items()],
+    # Converter documentos e recalcular planilhas pelo LibreOffice (escritorio.py).
+    *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: escritorio.ferramenta(n, args, ctx))(n),
+                 contexto=True) for n, ESPEC in escritorio.ESPECIFICACOES.items()],
 ]
 _POR_NOME = {f.completo: f for f in DO_SOLIS}
 # Ligar o PC pela rede (acordar.py): só no servidor que conhece o PC (o corpo
@@ -534,7 +537,7 @@ MAIS = SOLIS + 'mais_ferramentas'
 # O Vigia fica fora do kit da voz (cada ferramenta pesa em todo pedido, e a Groq
 # grátis conta os tokens): chega pelo mais_ferramentas quando ele pede.
 FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
-               *organizar.NOMES}
+               *organizar.NOMES, *escritorio.NOMES}
 _WEBFETCH_SPEC = ('Lê o texto principal de uma página da internet pra você, sem abrir janela (devolve o título e o '
                   'texto, até 10 mil caracteres). Use pra ler uma fonte, um artigo, uma documentação. Pra abrir um '
                   'site pro Matheus ver, use o navegador.',
@@ -857,6 +860,8 @@ class Corpo:
             coisas.append('as skills do Matheus (' + ', '.join(s['nome'] for s in self.lista_skills()) + ')')
         if self._abre_ajudante():
             coisas.append('ajudantes que fazem partes de uma tarefa grande')
+        if escritorio.oferecer():
+            coisas.append('converter documentos (pra PDF, Word, Excel) e recalcular planilhas')
         coisas.append('tarefas agendadas (o Solis faz sozinho num horário: todo dia, toda semana)')
         coisas.append('o Vigia (vigiar um site, ver se os sites estão no ar, parar de vigiar)')
         coisas.append('o Atlas (as novidades de IA da semana)')
@@ -867,8 +872,9 @@ class Corpo:
 
     async def especificacoes(self) -> list[dict]:
         enxuto = self._kit_da_voz()
+        sem_escritorio = not escritorio.oferecer()
         specs = [_funcao(f.completo, f.descricao, f.parametros) for f in DO_SOLIS
-                 if not (enxuto and f.nome in FORA_DA_VOZ)]
+                 if not (enxuto and f.nome in FORA_DA_VOZ) and not (sem_escritorio and f.nome in escritorio.NOMES)]
         if self.liga_pc:
             specs.append(_funcao(LIGAR_PC.completo, LIGAR_PC.descricao, LIGAR_PC.parametros))
         if self.arquivos and not enxuto:

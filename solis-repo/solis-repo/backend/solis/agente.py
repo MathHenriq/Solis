@@ -200,7 +200,9 @@ def _ferramentas_solis(viva: '_Viva | None' = None):
             return texto(await f.rodar(args))
         return rodar
 
-    ferramentas = [embrulhar(f) for f in corpo.DO_SOLIS]
+    from . import escritorio
+    sem_escritorio = not escritorio.oferecer()  # converter e recalcular: onde há (ou se baixa) o LibreOffice
+    ferramentas = [embrulhar(f) for f in corpo.DO_SOLIS if not (sem_escritorio and f.nome in escritorio.NOMES)]
     from . import nuvem
     if nuvem.ligado():  # no servidor, ligar o PC pela rede (acordar.py), como pros outros cérebros (corpo.liga_pc)
         ferramentas.append(embrulhar(corpo.LIGAR_PC))
