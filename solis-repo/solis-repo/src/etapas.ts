@@ -163,6 +163,12 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return alvo ? `Li a ata da reunião: ${alvo}` : 'Vi a reunião e li a ata';
     case 'mcp__solis__ligar_pc':
       return alvo ? `Liguei o ${alvo} pela rede` : 'Liguei o PC pela rede';
+    case 'mcp__solis__converter_documento':
+      return alvo ? `Converti ${nomeDoArquivo(alvo)}` : 'Converti o documento';
+    case 'mcp__solis__recalcular_planilha':
+      return alvo ? `Recalculei ${nomeDoArquivo(alvo)}` : 'Recalculei a planilha';
+    case 'mcp__solis__preparar_libreoffice':
+      return 'Baixei o LibreOffice';
     default: {
       const c = conectorDe(f.ferramenta);
       if (c) return `Usei o ${c.nome}: ${c.acao}`;
@@ -213,6 +219,12 @@ export function textoAgora(f: Pick<Etapa, 'ferramenta' | 'alvo'>): string {
       return 'Copiando arquivos';
     case 'mcp__solis__apagar_arquivos':
       return 'Mandando arquivos pra Lixeira';
+    case 'mcp__solis__converter_documento':
+      return alvo ? `Convertendo ${nomeDoArquivo(alvo)}` : 'Convertendo o documento';
+    case 'mcp__solis__recalcular_planilha':
+      return alvo ? `Recalculando ${nomeDoArquivo(alvo)}` : 'Recalculando a planilha';
+    case 'mcp__solis__preparar_libreoffice':
+      return 'Baixando o LibreOffice (uma vez só, uns 3 minutos)';
     default:
       return f.ferramenta?.startsWith('mcp__navegador__') ? 'Usando o navegador' : 'Trabalhando';
   }

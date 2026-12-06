@@ -594,7 +594,35 @@ export async function acaoGit(
 }
 
 /** As bibliotecas que as skills de documento usam (docx, xlsx, pptx, pdf). */
-export type EstadoDocumentos = { pronto: boolean; falta: string[]; pasta: string; node: boolean; python: boolean };
+export type EstadoDocumentos = {
+  pronto: boolean;
+  falta: string[];
+  pasta: string;
+  node: boolean;
+  python: boolean;
+  /** O LibreOffice (converter e recalcular, backend/solis/escritorio.py). */
+  libreoffice?: EstadoLibreOffice;
+};
+
+export type EstadoLibreOffice = {
+  pronto: boolean;
+  onde: 'solis' | 'sistema' | null;
+  versao: string | null;
+  preparando: { fase: 'procurando' | 'baixando' | 'extraindo' | 'aquecendo'; feito: number; total: number } | null;
+  erro: string | null;
+  pode_preparar: boolean;
+};
+
+/** Adianta o download do LibreOffice (volta na hora; acompanhar pelo lerDocumentos). */
+export async function prepararLibreOffice(): Promise<EstadoLibreOffice | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/documentos/libreoffice`, { method: 'POST' });
+    const corpo = await r.json();
+    return r.ok ? (corpo as EstadoLibreOffice) : { erro: corpo.motivo ?? 'não deu' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
 
 export async function lerDocumentos(): Promise<EstadoDocumentos | null> {
   try {
