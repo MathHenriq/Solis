@@ -656,7 +656,12 @@
       "bottom": "24px",
       "_bottom": "Acima da area de trabalho do monitor (sem a barra de tarefas): perto do pe, onde a legenda costuma estar, sem cobrir os controles do Teams/Meet, que ficam no alto ou no proprio pe da janela deles.",
       "quietMs": 6000,
-      "_quiet": "Sem texto novo por 6 s (ninguem falando), a legenda esmaece pra 45%: nao fica uma frase velha gritando na tela."
+      "_quiet": "Sem texto novo por 6 s (ninguem falando), a legenda esmaece pra 45%: nao fica uma frase velha gritando na tela.",
+      "telaPt": "18px",
+      "telaLinhas": 3,
+      "_telaPt": "O texto da tela (backend/solis/legenda_tela.py, 06/12/2026), num bloco 'Na tela' embaixo da do som, separado por um fio de 1px a 10% de branco, com o nome da janela em 12px no apagado: 18px (um degrau abaixo dos 22 do som, que e a fala ao vivo) e ate 3 linhas com as quebras do que estava escrito (um aviso tem titulo e mensagem; o servidor manda os ultimos ~240 caracteres, legenda_tela.MOSTRAR). Sem ninguem falando, o bloco fica sozinho, sem o fio.",
+      "telaQuietMs": 15000,
+      "_telaQuiet": "O texto da tela esmaece depois de 15 s sem texto novo, e nao 6: quem le um aviso ou um dialogo le no ritmo dele, e o texto continua na tela."
     },
     "chamada": {
       "_status": "PROVISORIO - desenho proprio (10/11/2026), refeito a pedido do Matheus: a logica de uma ilha preta no topo da tela, como a do iPhone (uma capsula que desce, abre com mola enquanto ouve, encolhe em pilula enquanto pensa, abre de novo com a resposta e recolhe). So a logica do movimento; o desenho e do Solis (simbolo, brilho reativo aprovado, textos).",

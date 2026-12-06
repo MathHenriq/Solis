@@ -241,6 +241,9 @@ lg = T['layout']['legenda']
 for chave, var in [('fill', '--lg-fundo'), ('width', '--lg-largura'), ('radius', '--lg-raio'), ('pt', '--lg-pt'),
                    ('en', '--lg-en'), ('lineHeight', '--lg-linha'), ('bottom', '--lg-pe')]:
     w('  %s: %s;' % (var, lg[chave]))
+w('  /* O texto da tela (06/12/2026): um pouco menor que o do som, ate 3 linhas. Ver layout.legenda.telaPt. */')
+for chave, var in [('telaPt', '--lg-tela-pt'), ('telaLinhas', '--lg-tela-linhas')]:
+    w('  %s: %s;' % (var, lg[chave]))
 w('  /* Chamada: a ilha preta no topo - desenho proprio, PROVISORIO. Ver layout.chamada. */')
 ch = T['layout']['chamada']
 for chave, var in [('top', '--ch-topo'), ('fill', '--ch-fundo'), ('text', '--ch-texto'), ('textMuted', '--ch-texto-2'),

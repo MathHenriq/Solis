@@ -184,6 +184,9 @@
   --lg-en: 14px;
   --lg-linha: 1.4;
   --lg-pe: 24px;
+  /* O texto da tela (06/12/2026): um pouco menor que o do som, ate 3 linhas. Ver layout.legenda.telaPt. */
+  --lg-tela-pt: 18px;
+  --lg-tela-linhas: 3;
   /* Chamada: a ilha preta no topo - desenho proprio, PROVISORIO. Ver layout.chamada. */
   --ch-topo: 10px;
   --ch-fundo: #000000;

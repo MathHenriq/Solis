@@ -10,9 +10,13 @@ import { Icone } from './icons';
  *  Só mostra: quem age é a janela principal (`aoAgir`). No app, isto é o
  *  conteúdo da janela `legenda` (por cima de tudo; arrasta pelo topo); no
  *  navegador, fica no pé da página. Desenho próprio (02/12/2026), números e
- *  porquês em layout.legenda. */
+ *  porquês em layout.legenda.
+ *
+ *  Com "Tela" ligado (06/12/2026), o texto em outra língua que apareceu na
+ *  janela da frente vem embaixo da do som, num bloco "Na tela", com o nome da
+ *  janela; sem ninguém falando, só ele. */
 
-export type AcaoLegenda = 'desligar' | 'guardar' | 'descartar' | 'abrir' | 'fechar';
+export type AcaoLegenda = 'desligar' | 'tela' | 'guardar' | 'descartar' | 'abrir' | 'fechar';
 
 const CHAVE_ORIGINAL = 'solis-legenda-original';
 
@@ -66,8 +70,15 @@ export function Legenda({
   };
   const arrastar = naJanela ? { 'data-tauri-drag-region': true } : {};
   const espera =
-    estado.fase === 'conectando' ? 'Ligando a legenda…' : estado.fase === 'terminando' ? 'Terminando…' : 'Ouvindo o som do PC…';
+    estado.fase === 'conectando'
+      ? 'Ligando a legenda…'
+      : estado.fase === 'terminando'
+        ? 'Terminando…'
+        : estado.tela
+          ? 'Ouvindo o som do PC e lendo a tela…'
+          : 'Ouvindo o som do PC…';
   const caminho = estado.privado ? 'no PC' : estado.caminho ? NOME_DO_CAMINHO[estado.caminho] : null;
+  const naTela = estado.tela && !!(estado.telaPt || estado.telaOriginal);
 
   return (
     <div className="solis-legenda-faixa font-sans" data-janela={naJanela || undefined}>
@@ -86,6 +97,22 @@ export function Legenda({
             </span>
           )}
           <span style={{ flex: 1, alignSelf: 'stretch' }} {...arrastar} />
+          {aoVivo && (
+            <button
+              type="button"
+              className="solis-legenda-botao"
+              onClick={() => aoAgir('tela')}
+              aria-pressed={estado.tela}
+              disabled={estado.fase === 'terminando'}
+              title={
+                estado.tela
+                  ? 'Parar de legendar o texto da tela'
+                  : 'Legendar também o que está escrito na tela em outra língua (um programa, um jogo, a legenda de um vídeo)'
+              }
+            >
+              Tela
+            </button>
+          )}
           {aoVivo && (
             <button
               type="button"
@@ -111,13 +138,30 @@ export function Legenda({
 
         {aoVivo ? (
           <>
-            <p className="solis-legenda-pt" aria-live="polite" data-espera={!estado.pt || undefined}>
-              <span>{estado.pt || espera}</span>
-            </p>
+            {(estado.pt || !naTela) && (
+              <p className="solis-legenda-pt" aria-live="polite" data-espera={!estado.pt || undefined}>
+                <span>{estado.pt || espera}</span>
+              </p>
+            )}
             {original && estado.original && (
               <p className="solis-legenda-original">
                 <span>{estado.original}</span>
               </p>
+            )}
+            {naTela && (
+              <div className="solis-legenda-tela" data-calado={estado.telaCalado || undefined} data-so={!estado.pt || undefined}>
+                <span className="solis-legenda-rotulo">
+                  Na tela{estado.telaPrograma ? ` · ${estado.telaPrograma}` : ''}
+                </span>
+                <p className="solis-legenda-tela-pt" aria-live="polite">
+                  <span>{estado.telaPt || estado.telaOriginal}</span>
+                </p>
+                {original && estado.telaPt && estado.telaOriginal && (
+                  <p className="solis-legenda-original">
+                    <span>{estado.telaOriginal}</span>
+                  </p>
+                )}
+              </div>
             )}
           </>
         ) : (

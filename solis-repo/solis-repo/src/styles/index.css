@@ -544,7 +544,22 @@ main {
 .solis-legenda-pt { font-size: var(--lg-pt); height: calc(2em * var(--lg-linha)); color: var(--ch-texto); }
 .solis-legenda-original { font-size: var(--lg-en); height: calc(1em * var(--lg-linha)); color: var(--ch-texto-2); }
 .solis-legenda-pt[data-espera] { color: var(--ch-texto-2); }
-.solis-legenda[data-calado] .solis-legenda-pt, .solis-legenda[data-calado] .solis-legenda-original { opacity: .45; }
+.solis-legenda[data-calado] > .solis-legenda-pt, .solis-legenda[data-calado] > .solis-legenda-original { opacity: .45; }
+/* O texto da tela (legenda_tela.py, 06/12/2026): embaixo da do som, separado
+   por um fio, com o nome da janela; sem ninguém falando, só ele (sem o fio).
+   Até 3 linhas (layout.legenda.telaLinhas), com as quebras do que estava escrito. */
+.solis-legenda-tela {
+  display: grid; gap: 4px; border-top: 1px solid rgba(255, 255, 255, .1); padding-top: 8px;
+  transition: opacity 400ms ease-out;
+}
+.solis-legenda-tela[data-so] { border-top: 0; padding-top: 0; }
+.solis-legenda-tela[data-calado] { opacity: .45; }
+.solis-legenda-rotulo { font-size: 12px; color: var(--ch-texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.solis-legenda-tela-pt {
+  margin: 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  font-size: var(--lg-tela-pt); line-height: var(--lg-linha); color: var(--ch-texto); white-space: pre-line;
+  max-height: calc(var(--lg-tela-linhas) * 1em * var(--lg-linha));
+}
 .solis-legenda-aviso { margin: 0; font-size: 13px; color: #F5C46B; }
 .solis-legenda-fim { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; padding: 4px 0 2px; }
 .solis-legenda-fim p { margin: 0; flex: 1 1 260px; line-height: 1.45; }
