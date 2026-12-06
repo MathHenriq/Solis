@@ -10,7 +10,11 @@
 # -Posicoes: cada linha sai como "x,y,largura,altura<TAB>texto", em pixels da
 # imagem (a caixa que junta as palavras da linha): o texto da tela pra quem não
 # vê imagem (corpo.py → tela_ler).
-param([string]$Lingua = 'pt-BR', [switch]$Posicoes)
+# -Continuo: fica ligado (a legenda da tela, legenda_tela.py, lê a janela a cada
+# segundo, e abrir o PowerShell e o motor custava ~0,3 s e CPU toda vez): cada
+# imagem chega numa linha de base64, e a resposta termina numa linha só com
+# "<<fim>>". Linha vazia ou fim da entrada: sai.
+param([string]$Lingua = 'pt-BR', [switch]$Posicoes, [switch]$Continuo)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
@@ -35,23 +39,42 @@ $motor = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globaliza
 if ($null -eq $motor) { $motor = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
 if ($null -eq $motor) { [Console]::Error.WriteLine('sem_lingua'); exit 3 }
 
-$bytes = [Convert]::FromBase64String([Console]::In.ReadToEnd())
-$fluxo = [Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
-$escritor = [Windows.Storage.Streams.DataWriter]::new($fluxo)
-$escritor.WriteBytes($bytes)
-Esperar ($escritor.StoreAsync()) ([uint32]) | Out-Null
-$escritor.DetachStream() | Out-Null
-$fluxo.Seek(0)
+function Ler([string]$base64) {
+    $bytes = [Convert]::FromBase64String($base64)
+    $fluxo = [Windows.Storage.Streams.InMemoryRandomAccessStream]::new()
+    $escritor = [Windows.Storage.Streams.DataWriter]::new($fluxo)
+    $escritor.WriteBytes($bytes)
+    Esperar ($escritor.StoreAsync()) ([uint32]) | Out-Null
+    $escritor.DetachStream() | Out-Null
+    $fluxo.Seek(0)
 
-$decodificador = Esperar ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($fluxo)) ([Windows.Graphics.Imaging.BitmapDecoder])
-$imagem = Esperar ($decodificador.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-$resultado = Esperar ($motor.RecognizeAsync($imagem)) ([Windows.Media.Ocr.OcrResult])
-foreach ($linha in $resultado.Lines) {
-    if (-not $Posicoes) { $linha.Text; continue }
-    $caixas = $linha.Words | ForEach-Object { $_.BoundingRect }
-    $x0 = ($caixas | Measure-Object -Property X -Minimum).Minimum
-    $y0 = ($caixas | Measure-Object -Property Y -Minimum).Minimum
-    $x1 = ($caixas | ForEach-Object { $_.X + $_.Width } | Measure-Object -Maximum).Maximum
-    $y1 = ($caixas | ForEach-Object { $_.Y + $_.Height } | Measure-Object -Maximum).Maximum
-    '{0},{1},{2},{3}{4}{5}' -f [int]$x0, [int]$y0, [int]($x1 - $x0), [int]($y1 - $y0), "`t", $linha.Text
+    $decodificador = Esperar ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($fluxo)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $imagem = Esperar ($decodificador.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    $resultado = Esperar ($motor.RecognizeAsync($imagem)) ([Windows.Media.Ocr.OcrResult])
+    foreach ($linha in $resultado.Lines) {
+        if (-not $Posicoes) { $linha.Text; continue }
+        $caixas = $linha.Words | ForEach-Object { $_.BoundingRect }
+        $x0 = ($caixas | Measure-Object -Property X -Minimum).Minimum
+        $y0 = ($caixas | Measure-Object -Property Y -Minimum).Minimum
+        $x1 = ($caixas | ForEach-Object { $_.X + $_.Width } | Measure-Object -Maximum).Maximum
+        $y1 = ($caixas | ForEach-Object { $_.Y + $_.Height } | Measure-Object -Maximum).Maximum
+        '{0},{1},{2},{3}{4}{5}' -f [int]$x0, [int]$y0, [int]($x1 - $x0), [int]($y1 - $y0), "`t", $linha.Text
+    }
+}
+
+if (-not $Continuo) {
+    Ler ([Console]::In.ReadToEnd())
+    exit 0
+}
+$saida = [Console]::Out
+while ($true) {
+    $entrada = [Console]::In.ReadLine()
+    if ([string]::IsNullOrWhiteSpace($entrada)) { break }
+    try {
+        foreach ($l in (Ler $entrada)) { $saida.WriteLine($l) }
+    } catch {
+        $saida.WriteLine('<<erro>>' + $_.Exception.Message)
+    }
+    $saida.WriteLine('<<fim>>')
+    $saida.Flush()
 }

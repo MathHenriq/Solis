@@ -224,7 +224,7 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PUT /ativacao/palavra` | (Porcupine) o `.ppn` do console do Picovoice, cru no corpo → guarda depois de conferir com a chave. `400` com `chave_recusada` ou `modelo_recusado` |
 | `DELETE /ativacao` | apaga a chave e o modelo da palavra |
 | `WS /conversa-voz` | o modo Conversa: o microfone (PCM 16 bits, 16 kHz) em pedaços binários e `{"fim": true}` pra sair; volta `{"tipo": "pronta", "conversa"}`, a voz (PCM 16 bits, 24 kHz, binário), `{"tipo": "ouviu"\|"disse", "texto"}`, `{"tipo": "interrompido"}`, `{"tipo": "turno"}` e `{"tipo": "fim", "motivo"}`. Pelo Gemini Live; sem ele (sem chave, não abriu, caiu), segue pela reserva da Groq e avisa com `{"tipo": "reserva"}` |
-| `WS /legenda` | a legenda ao vivo de uma reunião: o som que sai do PC, traduzido pro português (`?privado=1`: o cadeado, nada sai do PC). Volta `{"tipo": "pronta", "caminho"}`, `{"tipo": "legenda", "pt", "en", "caminho"}` (o fim do texto, ~2 linhas), `{"tipo": "aviso", "texto"}`; a tela manda `{"fim": true}` e recebe `{"tipo": "fim", "ata", "minutos", ...}`. Ver Legenda ao vivo |
+| `WS /legenda` | a legenda ao vivo de uma reunião: o som que sai do PC, traduzido pro português (`?privado=1`: o cadeado, nada sai do PC). Volta `{"tipo": "pronta", "caminho"}`, `{"tipo": "legenda", "pt", "en", "caminho"}` (o fim do texto, ~2 linhas), `{"tipo": "aviso", "texto"}`; a tela manda `{"fim": true}` e recebe `{"tipo": "fim", "ata", "minutos", ...}`. `?tela=1` (ou `{"tela": true|false}` no meio): o texto em outra língua da janela da frente também, em `{"tipo": "legenda_tela", "pt", "original", "programa", "caminho"}`, e `{"tipo": "tela", "ligada"}` confirma. Ver Legenda ao vivo |
 | `POST /legenda/ata/{ata}` | ele pediu pra guardar a reunião que acabou: vira uma conversa (resumo, decisões, tarefas, transcrição) e as tarefas dele entram na lista. 404 depois de 30 min |
 | `DELETE /legenda/ata/{ata}` | descarta a reunião (sem isso, some sozinha em 30 min) |
 | `WS /escuta` | o navegador manda quadros de 512 amostras PCM 16 bits a 16 kHz; volta `{"tipo": "ativou"}` ao ouvir a palavra e, quando a pessoa para de falar, `{"tipo": "texto", "texto"}` ou `{"tipo": "nada"}`. `{"pausa": true}` suspende (o Solis está falando); `{"pausa": false, "seguir": true}` volta já ouvindo o pedido, sem a palavra (a fala dele acabou numa pergunta). `{"tipo": "erro"}` se falta configuração |
@@ -683,6 +683,46 @@ legenda").
   errava o dia da semana mesmo com o calendário na frente.
 - **Ainda não:** a voz dele (o microfone) na ata; a tradução falada no fone (o loopback pegaria a
   própria voz do Solis: precisa da captura que exclui o processo).
+
+### O texto da tela
+
+`solis/legenda_tela.py` (06/12/2026): com o botão **Tela** da caixa da legenda (ou "Solis, liga a
+legenda da tela"), o que aparece escrito em outra língua na janela da frente (um programa em inglês,
+o diálogo de um jogo, a legenda queimada num vídeo, um aviso) vem em português num bloco "Na tela",
+embaixo da do som, com o nome da janela. A escolha fica guardada pra próxima legenda.
+
+- **Medido** com 10 telas de mentira (`design/medir-legenda-tela.py`):
+
+  | | caminho | acerto | tempo | custo |
+  |---|---|---|---|---|
+  | principal | OCR do Windows no PC + tradução de só o texto novo pela Groq (`gpt-oss-20b`) | inglês, espanhol e francês: 0,86 a 1,0 das palavras (o pior, a letra de 13 px de um chat); japonês e russo o OCR não lê | OCR 15 a 47 ms (ligado direto: `ocr_windows.ps1 -Continuo`; abrir um PowerShell por leitura custava ~0,4 s) + tradução 0,27 a 0,45 s | grátis (a Groq que a legenda do som já usa); a imagem não sai do PC |
+  | outro alfabeto | o Gemini olha o pedaço que mudou (`gemini-3.5-flash-lite`) | 10 de 10 | 1,5 a 2,6 s | ~1.200 tokens por olhada, da cota grátis da voz; pago, ~US$ 0,0005 por olhada |
+
+  A reserva da tradução é o Gemini em texto e depois o `gpt-oss-120b` (cotas próprias); no cadeado,
+  o modelo do Ollama, e o Gemini não olha (a imagem sairia do PC).
+- **O print** é da própria janela (PrintWindow, que pega também o desenhado pela placa de vídeo), não
+  da tela: a caixa da legenda, que fica no pé da tela por cima de tudo, não tampa a legenda do vídeo
+  pra quem lê, e o Solis não lê a própria tradução. Programa que sai preto assim: o print da tela no
+  lugar, com as janelas do Solis pintadas de preto e fora da conta do que mudou. Clicar na caixa da
+  legenda não muda o que ela lê (segue a última janela). Ficam de fora: as janelas do Solis, senha,
+  janela anônima e a lista "proibido" (nem o print é tirado), e editores de código e terminais.
+  Jogo em tela cheia exclusiva (DirectX) sai preto: sem legenda (em janela sem borda funciona).
+- **Texto novo:** a tela parada é lida uma vez por segundo, e só quando muda (a grade de 128x72
+  células da janela); mudando, a cada 0,6 s. Uma linha vale quando aparece igual em duas leituras
+  seguidas: o diálogo que se escreve letra por letra vai inteiro, e o print do meio de uma troca de
+  texto (o velho e o novo misturados) não passa. O que já estava na janela nos últimos 2 min não
+  volta; português, números e o título da janela não vão pra tradução. Na primeira olhada numa
+  janela, só se for pouco (até 300 caracteres: um aviso); bloco novo de mais de 400 de uma vez
+  (rolou a página) também não: uma página inteira não cabe numa legenda.
+- **Outro alfabeto:** o OCR lê lixo (o tradutor responde "?") ou não lê nada onde a janela ficou
+  diferente da última vez que parou, com desenho (letra, ícone): o Gemini olha aquele pedaço, no
+  máximo uma vez a cada 8 s, e cada olhada que não acha texto dobra a espera (até 2 min). O que mexeu
+  no meio e voltou (um vídeo) não conta.
+- **Ponta a ponta** (06/12/2026, uma janela de teste fora da área visível, com print, OCR, Groq e Gemini
+  de verdade): aviso em inglês em 1,1 a 1,8 s; espanhol em 1,6 a 2,2 s; português, nada; o diálogo
+  letra por letra, uma legenda; a legenda de um vídeo com a imagem mexendo, 0,9 a 1,8 s depois de
+  aparecer; russo pelo Gemini em 2,8 a 3,8 s; japonês em 4,1 s (esperando o intervalo da olhada
+  anterior). CPU do motor: ~1,2 s em 45 s de tela mudando (~3% de um núcleo), mais o OCR.
 
 ## Palavra de ativação
 

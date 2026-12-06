@@ -3311,13 +3311,21 @@ async def conversa_por_voz(ws: WebSocket):
 async def legenda_ao_vivo(ws: WebSocket):
     """O som que sai do PC (a reunião do Teams, do Meet, um vídeo, um jogo), em
     português enquanto a pessoa fala, de qualquer língua. `?privado=1`: o
-    cadeado, nada sai do PC.
+    cadeado, nada sai do PC. `?tela=1` (ou {"tela": true|false} no meio): o
+    texto em outra língua que aparece na janela da frente também
+    (legenda_tela.py), em {"tipo": "legenda_tela", ...}; {"tipo": "tela",
+    "ligada"} confirma.
     A tela recebe {"tipo": "pronta"|"legenda"|"aviso", ...} e, depois de mandar
     {"fim": true} (ou fechar), {"tipo": "fim", "ata", "minutos", ...}: a ata fica
     no servidor até ele guardar (POST /legenda/ata/{ata}) ou descartar."""
-    from . import legenda, som_do_pc
+    from . import legenda, legenda_tela, som_do_pc
     await ws.accept()
     privado = ws.query_params.get('privado') == '1'
+    trava = asyncio.Lock()  # o som e a tela mandam ao mesmo tempo
+
+    async def mandar(evento: dict) -> None:
+        async with trava:
+            await ws.send_json(evento)
     fila: asyncio.Queue = asyncio.Queue()
     # Pra testar a tela sem pegar o que ele está ouvindo de verdade: um WAV no lugar.
     teste = os.environ.get('SOLIS_LEGENDA_TESTE')
@@ -3330,13 +3338,33 @@ async def legenda_ao_vivo(ws: WebSocket):
             await ws.close()
         return
     inicio = datetime.now()
-    motor = legenda.Legenda(ws.send_json, privado=privado)
+    motor = legenda.Legenda(mandar, privado=privado)
 
     async def fonte():
         while (pcm := await fila.get()) is not None:
             yield pcm
 
     rodando = asyncio.create_task(motor.rodar(fonte()))
+    na_tela: legenda_tela.LegendaDaTela | None = None
+    lendo_tela: asyncio.Task | None = None
+
+    async def ligar_tela(valor: bool) -> None:
+        nonlocal na_tela, lendo_tela
+        if valor and not legenda_tela.disponivel():
+            await mandar({'tipo': 'tela', 'ligada': False, 'motivo': 'A legenda da tela só funciona no Windows.'})
+            return
+        if valor and (lendo_tela is None or lendo_tela.done()):
+            na_tela = na_tela or legenda_tela.LegendaDaTela(mandar, privado=privado)
+            lendo_tela = asyncio.create_task(na_tela.rodar())
+        elif not valor and lendo_tela is not None:
+            lendo_tela.cancel()
+            with contextlib.suppress(BaseException):
+                await lendo_tela
+            lendo_tela = None
+        await mandar({'tipo': 'tela', 'ligada': valor})
+
+    if ws.query_params.get('tela') == '1':
+        await ligar_tela(True)
 
     async def esperar_fim() -> None:
         while True:
@@ -3344,14 +3372,23 @@ async def legenda_ao_vivo(ws: WebSocket):
             if msg.get('type') == 'websocket.disconnect':
                 return
             with contextlib.suppress(ValueError):
-                if msg.get('text') and json.loads(msg['text']).get('fim'):
+                dados = json.loads(msg['text']) if msg.get('text') else None
+                if not isinstance(dados, dict):
+                    continue
+                if dados.get('fim'):
                     return
+                if 'tela' in dados:
+                    await ligar_tela(bool(dados['tela']))
 
     ouvindo = asyncio.create_task(esperar_fim())
     try:
         await asyncio.wait([rodando, ouvindo], return_when=asyncio.FIRST_COMPLETED)
     finally:
         ouvindo.cancel()
+        if lendo_tela is not None:
+            lendo_tela.cancel()
+            with contextlib.suppress(BaseException):
+                await lendo_tela
         gravador.fechar()
         fila.put_nowait(None)
         try:
@@ -3360,9 +3397,11 @@ async def legenda_ao_vivo(ws: WebSocket):
             log.warning('legenda: o motor terminou com erro: %r', e)
             uso = motor.resumo_do_uso()
         ata = legenda.guardar_na_memoria(motor, inicio)
+        if na_tela is not None:
+            uso['tela'] = na_tela.resumo_do_uso()
         log.info('legenda: fim (%s)', uso)
         with contextlib.suppress(Exception):
-            await ws.send_json({'tipo': 'fim', 'ata': ata, 'falas': len(motor.original.frases), **uso})
+            await mandar({'tipo': 'fim', 'ata': ata, 'falas': len(motor.original.frases), **uso})
             await ws.close()
 
 
