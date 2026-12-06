@@ -623,6 +623,13 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
         if r.status_code in (401, 403):
             pausar(nome, time.time() + 24 * 3600, 'a chave foi recusada')
             raise CerebroFalhou('a chave foi recusada')
+        if r.status_code == 413:
+            # Grande demais pro limite por minuto DESTE modelo (06/12/2026, a Groq:
+            # o qwen3.8-27b recusou um pedido de ~7 mil tokens com as ferramentas, e
+            # a Groq inteira caía). Outro modelo do serviço, com limite maior,
+            # atende; este fica de lado o minuto (a voz, menor, cabe nele).
+            await r.aread()
+            raise Lotado('o pedido é grande demais pra este modelo (413)', 60)
         if r.status_code >= 400:
             await r.aread()
             if 'tool_use_failed' in r.text:

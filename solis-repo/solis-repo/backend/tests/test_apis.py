@@ -511,6 +511,29 @@ def test_a_groq_no_limite_do_dia_troca_de_modelo_e_o_proximo_vai_direto():
     assert vistos == ['openai/gpt-oss-20b']
 
 
+def test_a_groq_com_pedido_grande_demais_pra_um_modelo_troca_pro_outro():
+    """06/12/2026: o qwen3.8-27b deu 413 (o pedido com as ferramentas passa do
+    limite por minuto dele) e a Groq inteira caía, com outro modelo dela livre."""
+    _groq_com_reservas()
+    vistos = []
+
+    def rota(req):
+        modelo = json.loads(req.content)['model']
+        vistos.append(modelo)
+        if modelo == 'openai/gpt-oss-120b':
+            return httpx.Response(413, text='{"error":{"message":"Request too large for model"}}')
+        return resposta_sse({'choices': [{'delta': {'content': 'Recalculei.'}}]})
+
+    g = Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'recalcula', g, servico(rota)))) == 'Recalculei.'
+    assert vistos == ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+    assert ('modelo', {'cerebro': 'groq', 'modelo': 'openai/gpt-oss-20b', 'antes': 'openai/gpt-oss-120b',
+                       'motivo': 'o pedido é grande demais pra este modelo (413)'}) in g.lista
+    # De lado só o minuto (um pedido menor, como o da voz, cabe nele), e a Groq não fica pausada.
+    assert 50 < apis._lotados[('groq', 'openai/gpt-oss-120b')] - time.time() <= 60
+    assert cerebros.pausa('groq') is None
+
+
 def test_a_groq_no_limite_do_minuto_no_meio_da_pesquisa_troca_em_vez_de_esperar():
     """Uma pesquisa pela voz são 3 pedidos de ~3 mil tokens, e o minuto grátis é 8 mil."""
     from solis import corpo
