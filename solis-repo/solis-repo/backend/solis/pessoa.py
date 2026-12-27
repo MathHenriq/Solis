@@ -1,6 +1,6 @@
 """Quem usa este Solis: o nome dito na primeira abertura (27/12/2026).
 
-O Solis vai ser vendido, e o nome do Matheus estava fixo em ~120 textos. Agora:
+O nome do Matheus estava fixo em ~120 textos de um repositório público. Agora:
 - o que vai pro modelo com o contexto junto (ollama.contexto) diz "o usuário",
   igual pra todo mundo, e o nome vem uma vez só, no contexto;
 - o que vai sem o contexto e precisa do nome (a extração de memórias, o resumo,

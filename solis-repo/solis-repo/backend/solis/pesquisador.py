@@ -42,14 +42,14 @@ PRAZO = 20.0
 CABECALHOS = {'User-Agent': 'Solis-Atlas/1.0 (pesquisa semanal de novidades)'}
 _transporte: httpx.AsyncBaseTransport | None = None  # só os testes trocam
 
-# O que interessa (vai pro cérebro: é o produto, nada privado).
+# O que interessa (vai pro cérebro: nada privado).
 PERFIL = (
     'O usuário trabalha com IA e extração de dados, e constrói o Solis: um assistente pessoal de IA pro desktop '
     '(Tauri, React, Python/FastAPI, SQLite), com voz em português do Brasil (palavra de ativação, transcrição pela '
     'Groq e Whisper local, fala pelo Gemini TTS e Fish Audio, o Gemini Live em tempo real), qualquer cérebro '
     '(Claude, GPT, Groq, Gemini, OpenRouter, modelos locais no Ollama, numa placa de 8 GB), ferramentas e '
-    'agentes, MCP, controle do PC e do navegador. Prefere o grátis ou barato, online primeiro, e vai vender o '
-    'Solis. A prioridade número 1 é a voz: chamar, ouvir, responder rápido e com voz natural.'
+    'agentes, MCP, controle do PC e do navegador. Prefere o grátis ou barato, online primeiro. O '
+    'Solis é só pra uso pessoal dele. A prioridade número 1 é a voz: chamar, ouvir, responder rápido e com voz natural.'
 )
 
 SISTEMA = (
@@ -199,9 +199,9 @@ SISTEMA_CONFIRMA = (
     'Você é o Atlas, o pesquisador do Solis. Antes você escolheu estas novidades pelo título; agora vem o começo da '
     'página de cada uma. Fique com até 5 que a PÁGINA confirma que servem pro usuário ou pro Solis (o perfil vem '
     'junto). Escreva o por que e o que fazer só com o que está no texto da página: um número, um recurso ou uma '
-    'compatibilidade só se a página disser. Se a página disser uma limitação que importa (só pra pesquisa, licença '
-    'que não deixa usar num produto vendido, só inglês, precisa de placa de vídeo grande, pago), diga no por que: o '
-    'Solis vai ser vendido. A que não deu pra ler, ou cuja página não confirma, descarte. Use o '
+    'compatibilidade só se a página disser. Se a página disser uma limitação que importa (só pra pesquisa, '
+    'só inglês, precisa de placa de vídeo grande, pago), diga no por que. Licença que só proíbe o uso comercial não é '
+    'problema: o Solis é de uso pessoal. A que não deu pra ler, ou cuja página não confirma, descarte. Use o '
     'mesmo número de cada uma. Se nenhuma se confirmar, devolva a lista vazia. Em português do Brasil.'
 )
 

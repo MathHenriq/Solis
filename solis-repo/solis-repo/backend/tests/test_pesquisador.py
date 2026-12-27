@@ -76,6 +76,9 @@ def test_o_cerebro_escolhe_pelo_numero_e_o_porque_sai_da_pagina(fontes, monkeypa
     assert 'Transcreve português em 0,2 s na CPU. MIT.' in pedidos[1][1] and 'badge' not in pedidos[1][1]
     assert 'A 7B model for research only.' in pedidos[1][1]
     assert 'só pra pesquisa' in pedidos[1][0]
+    # O Solis é só do Matheus (27/12/2026): não poder vender não conta contra.
+    assert 'só proíbe o uso comercial não é problema' in pedidos[1][0]
+    assert 'vend' not in pedidos[0][0] + pedidos[1][0] + p.PERFIL
 
 
 def test_nada_util_diz_que_nao_achou(fontes, monkeypatch):

@@ -2,7 +2,7 @@
 PowerPoint, PDF, texto) e recalcular planilhas, pra qualquer cérebro.
 docs/PARIDADE.md: "Falta o LibreOffice (recalcular fórmula e converter pra PDF)".
 
-- **Nada manual** (o Solis vai ser vendido): na primeira vez que um cérebro
+- **Nada manual**: na primeira vez que um cérebro
   precisa, o Solis baixa sozinho o LibreOffice do site oficial
   (download.documentfoundation.org, o hash conferido) e extrai na pasta dele,
   pela instalação administrativa do MSI: sem administrador, sem janela, nada

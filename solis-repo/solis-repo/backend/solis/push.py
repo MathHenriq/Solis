@@ -7,8 +7,7 @@ que os sites usam. Por que este canal (comparado em 26/11/2026):
 
 - grátis, sem app pra instalar e sem conta em serviço nenhum: o celular já tem;
 - o conteúdo vai criptografado de ponta a ponta (RFC 8291): o serviço de push do
-  navegador (Google no Android/Chrome, Apple no iPhone) só vê um envelope;
-- o mesmo canal serve pra qualquer cliente, quando o Solis for vendido.
+  navegador (Google no Android/Chrome, Apple no iPhone) só vê um envelope.
 No iPhone, o navegador só recebe com o Solis na Tela de Início (é como a Apple faz).
 
 Feito aqui, sem a pywebpush (que traz aiohttp e requests junto): o protocolo é
