@@ -67,6 +67,20 @@ def ligar(nome: str, ligado: bool) -> None:
     guardar_preferencia([{**p, 'ligado': ligado} if p['nome'] == nome else p for p in preferencia()])
 
 
+def ligar_online(nome: str) -> None:
+    """Liga o cérebro que acabou de ganhar uma chave. Se estava desligado atrás do
+    local, vai pra logo antes dele (online primeiro): no padrão a Groq vinha
+    depois, e com o Ollama ligado quem colava a chave seguia ouvindo o modelo
+    pequeno (27/12/2026). O que já estava ligado fica onde ele pôs."""
+    atual = preferencia()
+    nomes = [p['nome'] for p in atual]
+    este = atual[nomes.index(nome)]
+    if not este['ligado'] and nomes.index(nome) > nomes.index('local'):
+        atual.remove(este)
+        atual.insert(nomes.index('local'), este)
+    guardar_preferencia([{**p, 'ligado': True} if p['nome'] == nome else p for p in atual])
+
+
 def _ordem() -> list[str]:
     return [p['nome'] for p in preferencia() if p['ligado']]
 

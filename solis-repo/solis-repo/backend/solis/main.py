@@ -453,7 +453,7 @@ async def guardar_chave(nome: str, corpo: Chave):
     except apis.ProvedorFora as e:
         return JSONResponse({'erro': 'provedor_fora', 'detalhe': str(e)}, status_code=502)
     cerebros.retomar(nome)
-    roteador.ligar(nome, True)
+    roteador.ligar_online(nome)
     return _cerebros()
 
 

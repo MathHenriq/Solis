@@ -86,3 +86,19 @@ def test_cli_ausente_aparece_como_nao_instalado():
     r = TestClient(main.app).get('/cerebros').json()['cerebros']
     assert {c['nome']: c['instalado'] for c in r} == {'claude': False, 'codex': False, 'local': True, **{n: False for n, _ in APIS}}
     assert {c['nome']: c['tipo'] for c in r}['groq'] == 'api'
+
+
+def test_a_chave_colada_liga_antes_do_local():
+    """Online primeiro: com o Ollama ligado, a Groq recém-ligada responde antes dele."""
+    ligados = lambda: [p['nome'] for p in roteador.preferencia() if p['ligado']]  # noqa: E731
+    roteador.ligar_online('groq')
+    assert ligados() == ['claude', 'codex', 'groq', 'local']
+    roteador.ligar_online('gemini')
+    assert ligados() == ['claude', 'codex', 'groq', 'gemini', 'local']
+
+
+def test_trocar_a_chave_de_quem_ja_responde_nao_muda_a_ordem():
+    roteador.guardar_preferencia([{'nome': 'local', 'ligado': True}, {'nome': 'groq', 'ligado': True}])
+    antes = roteador.preferencia()
+    roteador.ligar_online('groq')
+    assert roteador.preferencia() == antes
