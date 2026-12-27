@@ -26,6 +26,7 @@ APP_JSON = Path(os.environ['APPDATA']) / 'Solis' / 'app.json'
 RECEBIDO = EXE.parent / 'servidor' / 'recebido.txt'
 RUN = r'Software\Microsoft\Windows\CurrentVersion\Run'
 APROVADO = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+POLITICA = r'Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
 u32 = ctypes.windll.user32
 falhas = []
 
@@ -152,7 +153,10 @@ def pagina(pw):
         r = subprocess.run(['curl', '-s', '-m', '2', 'http://127.0.0.1:9333/json/version'], capture_output=True)
         return b'webSocketDebuggerUrl' in r.stdout
     if not espera(cdp, 40):
-        confere('a depuração do WebView2 respondeu', False)
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-CimInstance Win32_Process -Filter '
+                            '"Name=\'msedgewebview2.exe\'" | Select -First 2 -Expand CommandLine'],
+                           capture_output=True, text=True)
+        confere('a depuração do WebView2 respondeu', False, r.stdout[:1500])
         sys.exit(1)
     navegador = pw.chromium.connect_over_cdp('http://127.0.0.1:9333')
     pag = espera(lambda: next((x for c in navegador.contexts for x in c.pages if 'janela=' not in x.url), None), 15)
@@ -175,7 +179,10 @@ def main():
     (pasta / 'backend' / 'solis' / '__init__.py').write_text('')
     (pasta / 'backend' / 'solis' / 'no_app.py').write_text(SERVIDOR, encoding='utf-8')
     APP_JSON.unlink(missing_ok=True)
-    os.environ['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = '--remote-debugging-port=9333'
+    # Pela política da máquina: o GitHub roda como administrador, e aí o WebView2
+    # ignora a variável de ambiente (a que o scripts/app-dev.ps1 usa).
+    with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, POLITICA) as k:
+        winreg.SetValueEx(k, EXE.name, 0, winreg.REG_SZ, '--remote-debugging-port=9333')
 
     with sync_playwright() as pw:
         print('— a primeira abertura')
