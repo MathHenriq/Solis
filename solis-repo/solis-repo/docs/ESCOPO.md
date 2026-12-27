@@ -1240,7 +1240,8 @@ pra escolher modelos medindo — e é um projeto de análise de dados com dados 
 
 ### App de verdade e celular
 
-- O Tauri sobe o servidor sozinho; instalador `.msi`; inicia com o Windows.
+- ~~O Tauri sobe o servidor sozinho; instalador~~ — feito em 27/12/2026 (`npm run instalador`,
+  NSIS; `backend/README.md`, "O app instalado"). Falta: inicia com o Windows.
 - Telegram como canal pelo celular (bot oficial e gratuito). WhatsApp só pela API oficial
   da Meta; as bibliotecas não oficiais violam os termos e podem banir o número.
 

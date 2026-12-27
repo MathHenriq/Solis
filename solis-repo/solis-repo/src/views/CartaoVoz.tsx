@@ -6,6 +6,7 @@ import { TesteEscuta } from './TesteEscuta';
 import { VozesFish } from './VozesFish';
 import { definirFalaAutomatica, falaAutomatica } from '../fala';
 import {
+  COMO_LIGAR,
   ajustarFala,
   amostraDeVoz,
   amostraFish,
@@ -339,7 +340,7 @@ export function CartaoVoz() {
 
       {ajustes === null && (
         <p className="text-text-secondary" style={{ fontSize: 'var(--cfg-dica)', marginTop: 'var(--cer-linha-pad)' }}>
-          Servidor do Solis desligado: a voz fica guardada nele. Iniciar com npm run backend.
+          Servidor do Solis desligado: a voz fica guardada nele. {COMO_LIGAR}
         </p>
       )}
 

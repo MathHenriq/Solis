@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { EtapaRecebida } from './etapas';
 import { respostaFalada } from './fala';
 import {
+  COMO_LIGAR,
   NOMES_CEREBRO,
   abrirConversa,
   carregarConversa,
@@ -51,7 +52,7 @@ export type Turno = {
 function aviso(falha: Falha): string {
   switch (falha.tipo) {
     case 'sem-servidor':
-      return 'Não consegui falar com o servidor do Solis. Iniciar com npm run backend.';
+      return 'Não consegui falar com o servidor do Solis. ' + COMO_LIGAR;
     case 'sem-ollama':
       return 'Não consegui acessar o modelo local. Verificar se o Ollama está rodando.';
     case 'sem-modelo':

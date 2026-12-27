@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
-import { lerProibido, mudarProibido, type GrupoProibido, type ItemProibido, type TipoProibido } from '../servidor';
+import { COMO_LIGAR, lerProibido, mudarProibido, type GrupoProibido, type ItemProibido, type TipoProibido } from '../servidor';
 
 /** Configurações → Proibido (backend/solis/proibido.py): o que o Solis nunca faz,
  *  com nenhum cérebro, nem com o seu ok. O nível acima do cartão (docs/IDEIAS.md:
@@ -60,7 +60,7 @@ export function CartaoProibido() {
       {grupos === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {grupos === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
       {grupos?.map((g) => <Grupo key={g.id} grupo={g} aoMudar={mudar} />)}

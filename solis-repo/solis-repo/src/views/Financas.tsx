@@ -5,6 +5,7 @@ import { EstadoVazio } from '../components/Tela';
 import { BotaoBorda, GrupoColuna, SecaoColuna, TelaColuna } from '../components/TelaNova';
 import { diaPorExtenso, mesPorExtenso, nomeDoMes, somarDias, somarMeses } from '../datas';
 import {
+  COMO_LIGAR,
   apagarLancamento,
   lancar,
   lerFinancas,
@@ -639,7 +640,7 @@ export function Financas() {
           <EstadoVazio
             icone="financas"
             titulo="Servidor do Solis desligado"
-            corpo={'Sem ele, as finanças não aparecem.\nIniciar com npm run backend.'}
+            corpo={'Sem ele, as finanças não aparecem.\n' + COMO_LIGAR}
           />
         ) : vazio && !carregando && dados ? (
           <EstadoVazio

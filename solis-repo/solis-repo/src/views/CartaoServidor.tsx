@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Interruptor } from '../components/Controles';
 import {
+  COMO_LIGAR,
   abertoPeloServidor,
   guardarServidorDoPC,
   juntarComServidor,
@@ -116,7 +117,7 @@ export function CartaoServidor() {
 
       {estado === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {estado === null && (
-        <p className="text-text-secondary" style={{ ...dica, ...linha }}>Servidor do Solis desligado. Iniciar com npm run backend.</p>
+        <p className="text-text-secondary" style={{ ...dica, ...linha }}>Servidor do Solis desligado. {COMO_LIGAR}</p>
       )}
       {estado && (
         <div className="border-t border-divider" style={{ ...linha, display: 'grid', gap: 10 }}>

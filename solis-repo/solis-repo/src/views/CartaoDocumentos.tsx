@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Botao } from '../components/Controles';
 import {
+  COMO_LIGAR,
   lerDocumentos,
   prepararDocumentos,
   prepararLibreOffice,
@@ -96,7 +97,7 @@ export function CartaoDocumentos() {
           </div>
           <div className="text-text-secondary" style={dica}>
             {estado === undefined && 'Vendo…'}
-            {estado === null && 'Servidor do Solis desligado. Iniciar com npm run backend.'}
+            {estado === null && 'Servidor do Solis desligado. ' + COMO_LIGAR}
             {estado?.pronto && 'Prontas, numa pasta só do Solis (cerca de 105 MB).'}
             {estado && !estado.pronto && !preparando &&
               `Faltam: ${estado.falta.join(', ')}. Preparar baixa cerca de 105 MB do npm e do PyPI, numa pasta só do Solis.`}

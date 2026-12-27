@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
 import { BotaoBorda, LinhaColuna, SecaoColuna, TelaColuna } from '../components/TelaNova';
-import { escolherModelo, listarModelos, modeloEmUso, type Modelo, type Resultado } from '../servidor';
+import { COMO_LIGAR, escolherModelo, listarModelos, modeloEmUso, type Modelo, type Resultado } from '../servidor';
 
 /** Modelos locais — o que está instalado, o que ocupa disco, o que está em uso.
  *  Referência: referencias/telas/13-modelos-locais.png.
@@ -79,7 +79,7 @@ export function ModelosLocais() {
           <EstadoVazio
             icone="modelos"
             titulo="Servidor do Solis desligado"
-            corpo={'Sem ele, o Solis não enxerga os modelos instalados.\nIniciar com npm run backend.'}
+            corpo={'Sem ele, o Solis não enxerga os modelos instalados.\n' + COMO_LIGAR}
           />
         }
       />

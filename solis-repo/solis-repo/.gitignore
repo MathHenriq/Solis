@@ -9,3 +9,6 @@ __pycache__/
 
 # Os exemplos de voz pra treinar a palavra (design/gravar-solis): dados, nao codigo.
 design/_treino-solis/
+
+# A pasta do servidor que vai dentro do instalador (scripts/montar-servidor.py): montada, nao codigo.
+src-tauri/servidor/

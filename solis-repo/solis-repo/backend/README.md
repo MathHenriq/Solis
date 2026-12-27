@@ -29,6 +29,31 @@ bibliotecas. Outra porta: `npm run backend -- --port 8766`.
 A tela de Modelos locais diz quem está faltando: "Servidor do Solis desligado" é o
 `npm run backend`; "Ollama fora do ar" é o `ollama serve`.
 
+## O app instalado
+
+```powershell
+npm run instalador                   # sai em src-tauri/target/release/bundle/nsis/
+```
+
+Monta `src-tauri/servidor/` (`scripts/montar-servidor.py`: o Python do `.venv`, as bibliotecas, o
+código, o Node do navegador e as DLLs do Visual C++) e gera o instalador com ela dentro
+(`tauri.instalador.conf.json`). ~14 min, quase tudo compressão: 1,16 GB viram ~310 MB. Leva o que
+estiver **neste** `.venv`. O cliente não precisa de Python, Node, administrador nem internet pra ligar.
+
+- **Ligar e desligar** (`src-tauri/src/lib.rs`, `solis/no_app.py`): o app liga o servidor sem
+  janela e segura o stdin dele. Solta a ponta (fechou, travou ou foi morto), o servidor desliga
+  com calma. Se ele cair, o app religa (até 5 vezes seguidas). Os programas que o Solis abriu a
+  pedido seguem abertos. Com a 8765 já ocupada (o `npm run backend`), o app usa o que está lá.
+- **Onde fica**: o programa em `%LOCALAPPDATA%\Programs\Solis` (`src-tauri/instalador.nsh`; o padrão
+  do Tauri era a pasta dos modelos de voz), os dados em `%APPDATA%\Solis`, como sempre.
+  Desinstalar não toca nos dados nem nos modelos.
+- **Logs**: `solis.log` ao lado do banco; o que quebrar na subida, em `servidor.log`.
+
+Medido em 27/12/2026, com banco vazio e sem Node nem Python no PATH: instala em 41 s; primeira
+abertura pronta em 8,5 s, as outras em 2,2 s; servidor derrubado volta em 2,8 s; app fechado ou
+morto à força, nada rodando em menos de 1 s. **Ainda não**: testado num Windows limpo (outro PC),
+assinado (o Windows avisa "editor desconhecido"), atualização automática.
+
 ## Como servidor (o cérebro na nuvem)
 
 **Num servidor novo (Ubuntu ou Debian), um comando só** (`instalar_servidor.sh`, 26/11/2026):

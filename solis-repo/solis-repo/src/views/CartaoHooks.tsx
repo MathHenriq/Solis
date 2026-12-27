@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
-import { listarHooks, removerHook, salvarHook, testarHook, type EventoHook, type Hook, type TesteHook } from '../servidor';
+import { COMO_LIGAR, listarHooks, removerHook, salvarHook, testarHook, type EventoHook, type Hook, type TesteHook } from '../servidor';
 
 /** Configurações → Hooks: regras automáticas do Claude ("antes de rodar um
  *  comando, faça X", "quando a resposta terminar, avise"), como os hooks do
@@ -259,7 +259,7 @@ export function CartaoHooks() {
       {dados === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {dados === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
       {dados && 'erro' in dados && (

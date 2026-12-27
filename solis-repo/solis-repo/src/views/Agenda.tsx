@@ -5,6 +5,7 @@ import { EstadoVazio } from '../components/Tela';
 import { BotaoBorda, TelaColuna } from '../components/TelaNova';
 import { diaLocal, diaPorExtenso, duracaoCurta, somarDias } from '../datas';
 import {
+  COMO_LIGAR,
   apagarCompromisso,
   criarCompromisso,
   listarAgenda,
@@ -414,7 +415,7 @@ export function Agenda() {
       estado={
         resultado?.estado === 'sem-servidor' ? (
           <EstadoVazio icone="agenda" titulo="Servidor do Solis desligado"
-                       corpo={'Sem ele, a agenda não aparece.\nIniciar com npm run backend.'} />
+                       corpo={'Sem ele, a agenda não aparece.\n' + COMO_LIGAR} />
         ) : resultado?.estado === 'ok' && itens.length === 0 && editando !== 'novo' ? (
           <EstadoVazio icone="agenda" titulo="Dia livre"
                        corpo={'Nada marcado pra este dia. Diga ao Solis —\n"reunião com o orientador quinta às 15h" — ou use Novo compromisso.'} />

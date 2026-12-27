@@ -21,6 +21,30 @@ const BASE = import.meta.env.VITE_SOLIS_SERVIDOR ?? (doServidor ? window.locatio
 /** A tela veio do servidor (o celular), e não do app do PC. */
 export const abertoPeloServidor = doServidor;
 
+/** O que dizer com o servidor desligado. No app instalado ele liga junto com o
+ *  Solis e o app o religa se ele cair (src-tauri/src/lib.rs): o cliente não roda
+ *  comando nenhum. Só no dev ele é o `npm run backend`. */
+export const COMO_LIGAR = import.meta.env.DEV
+  ? 'Iniciar com npm run backend.'
+  : 'Ele religa sozinho em instantes; se não voltar, feche e abra o Solis.';
+
+/** Espera o servidor responder (GET /saude), até `ate` ms. No app instalado ele
+ *  sobe junto com a janela e leva uns 2,5 s (medido em 06/12/2026): as telas só
+ *  montam depois disso, e não mostram "desligado" à toa na abertura. */
+export async function esperarServidor(ate = 20000): Promise<boolean> {
+  const fim = Date.now() + ate;
+  while (Date.now() < fim) {
+    try {
+      const r = await fetch(`${BASE}/saude`, { signal: AbortSignal.timeout(1000) });
+      if (r.ok) return true;
+    } catch {
+      // ainda subindo
+    }
+    await new Promise((pronto) => setTimeout(pronto, 250));
+  }
+  return false;
+}
+
 export type Modelo = {
   nome: string;
   bytes: number;

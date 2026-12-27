@@ -5,6 +5,7 @@ import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
 import { BuscaColuna, TelaColuna } from '../components/TelaNova';
 import {
+  COMO_LIGAR,
   CORES_PERSONALIDADE,
   corrigirMemoria,
   esquecerMemoria,
@@ -368,7 +369,7 @@ export function Memoria() {
             <EstadoVazio
               icone="memoria"
               titulo="Servidor do Solis desligado"
-              corpo={'Sem ele, o Solis não alcança as memórias guardadas.\nIniciar com npm run backend.'}
+              corpo={'Sem ele, o Solis não alcança as memórias guardadas.\n' + COMO_LIGAR}
             />
           )}
         </>

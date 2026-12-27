@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
 import { Icone } from '../components/icons';
 import {
+  COMO_LIGAR,
   apagarChave,
   guardarChave,
   listarCerebros,
@@ -49,7 +50,7 @@ const ERRO_CHAVE: Record<Exclude<ResultadoChave['estado'], 'ok'>, (rotulo: strin
   recusada: (r) => `O ${r} recusou essa chave. Confira se ela foi copiada inteira.`,
   vazia: () => 'Cole a chave antes de salvar.',
   'servico-fora': (r) => `Não consegui falar com o ${r} agora. Tente de novo daqui a pouco.`,
-  'sem-servidor': () => 'Servidor do Solis desligado. Iniciar com npm run backend.',
+  'sem-servidor': () => 'Servidor do Solis desligado. ' + COMO_LIGAR,
 };
 
 function BotaoSeta({ sobe, rotulo, aoClicar }: { sobe: boolean; rotulo: string; aoClicar?: () => void }) {
@@ -198,7 +199,7 @@ export function CartaoCerebros() {
 
       {lista === null && (
         <p className="text-text-secondary" style={{ fontSize: 'var(--cfg-dica)', marginTop: 'var(--cer-linha-pad)' }}>
-          Servidor do Solis desligado: a ordem fica guardada nele. Iniciar com npm run backend.
+          Servidor do Solis desligado: a ordem fica guardada nele. {COMO_LIGAR}
         </p>
       )}
 

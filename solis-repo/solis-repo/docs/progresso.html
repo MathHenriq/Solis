@@ -147,7 +147,7 @@ code { font-family: var(--mono); font-size: 13px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Atualizado em 06/12/2026</div>
+    <div class="eyebrow">Atualizado em 27/12/2026</div>
     <h1>Progresso do Solis</h1>
     <p class="lead"><strong>A base está pronta; o que faz o Solis valer a pena, ainda não.</strong>
       Quase tudo o que o Claude Code faz já funciona dentro do Solis, com qualquer cérebro. Mas é exatamente
@@ -196,8 +196,8 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="det">Sua escolha de 02/12. A legenda pronta (02/12): o que toca no PC (reunião, vídeo, aula, jogo), em qualquer língua, aparece em português numa janela por cima de tudo, ~1 a 2 s depois da fala, com 1,2% de erro no inglês; no fim, o resumo e as suas tarefas vão pro Solis com um clique seu. Os olhos prontos (02/12): "Solis, olha isso na minha mão" e "o que era aquele erro na tela?", com qualquer cérebro, pelo Gemini (6 de 6 imagens de teste certas, 1 a 2 s). Os arquivos prontos (02/12): mover, renomear, copiar e apagar (sempre pra Lixeira), com qualquer cérebro, num cartão só, e o voltar atrás desfaz. A lista "proibido" pronta (03/12): senhas, banco, cartão e CPF e os seus, recusados antes de qualquer cartão, com qualquer cérebro. A ata pronta (03/12): "cheguei, reunião em 20 minutos, resume a ata" acha a reunião na agenda (a do Solis, a do Google e a do Outlook) e a última ata do assunto, com as suas tarefas de lá, com qualquer cérebro e pela voz. Os documentos prontos (06/12): "transforma em PDF" e "recalcula a planilha", com qualquer cérebro, pelo LibreOffice, que o Solis baixa sozinho no primeiro pedido. A legenda da tela pronta (06/12): o texto em outra língua de um programa, de um jogo ou da legenda de um vídeo aparece em português em 1 a 2 s (outro alfabeto, pelo Gemini, em 3 a 4 s). A sua voz na ata pronta (06/12): o que você fala na reunião entra na ata como "Você:", e as tarefas que você assume viram suas; o eco da caixa de som fica de fora. Falta: o link da sua agenda e a pasta das atas, testar com a sua câmera e o seu microfone, e ligar o PC pela rede.</div>
       </div>
       <div class="frente">
-        <div class="nome">O app instalado</div><div><span class="pill no">Não começou</span></div>
-        <div class="det">Instalador com o servidor dentro, iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis. 6 itens.</div>
+        <div class="nome">O app instalado</div><div><span class="pill mid">Começou</span></div>
+        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis, a primeira abertura do cliente e a assinatura. 7 itens.</div>
       </div>
       <div class="frente">
         <div class="nome">Orquestrador de IAs no código</div><div><span class="pill no">Não começou</span></div>
@@ -405,10 +405,12 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
 
       <div class="grupo">
-        <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">6</span></div>
-        <p>Hoje o Solis abre como projeto de desenvolvimento, não como programa instalado.</p>
+        <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">7</span></div>
+        <p>O Solis já instala e abre como um programa; falta morar no Windows como um.</p>
         <ul class="itens">
-          <li><span>Instalador (.msi) com o servidor dentro: abrir o Solis sem ligar nada à mão.</span><span class="de">PLANO · ESCOPO</span></li>
+          <li class="feito"><span>Instalador com o servidor dentro: abrir o Solis sem ligar nada à mão (27/12). Um arquivo de ~310 MB, sem pedir administrador, instala em ~40 s.</span><span class="de">PLANO · ESCOPO</span></li>
+          <li><span>A primeira abertura do cliente: hoje a tela diz "Olá, Matheus" pra qualquer pessoa. Perguntar o nome e ligar o cérebro.</span><span class="de">achado, 27/12</span></li>
+          <li><span>Assinar o instalador, pro Windows não avisar "editor desconhecido" (US$ 11 a 25 por mês).</span><span class="de">decidir depois</span></li>
           <li><span>Iniciar com o Windows, ícone na bandeja e atalho de teclado global.</span><span class="de">PLANO</span></li>
           <li><span>Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell").</span><span class="de">ESCOPO</span></li>
           <li><span>Clicar na ilha da chamada abre o app.</span><span class="de">PLANO</span></li>
@@ -537,6 +539,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">27/12</span><span>O instalador do Solis: um arquivo só, com o servidor, o Python e o navegador dele dentro. Quem instala abre o Solis e pronto. Testado aqui de ponta a ponta, como um cliente novo: instalou em ~40 s, a primeira abertura ficou pronta em 8,5 s e as seguintes em ~2 s; se o servidor cai, volta em ~3 s; fechar o Solis (ou o app travar) não deixa nada rodando; reinstalar por cima e desinstalar não tocam nos seus dados nem nos modelos de voz. Achado no caminho: a pasta padrão era a mesma dos modelos de voz (5,5 GB), e num Windows limpo faltariam duas peças pra voz local; acertados. Falta testar num PC limpo de verdade.</span></li>
         <li><span class="d">06/12</span><span>A sua voz na ata: com a legenda ligada, o que você fala na reunião entra na ata como "Você:", e a tarefa que você assume vira sua, com o dia certo. O eco da caixa de som (os outros falando, ouvidos de novo pelo microfone) fica de fora: medido, sem isso 8 a 10 falas dos outros viravam suas; com isso, nenhuma. Achado no caminho: as suas frases ficavam um pouco antes da que elas respondiam (as dos outros levam a hora em que o texto chegou); acertado.</span></li>
         <li><span class="d">06/12</span><span>A legenda do texto na tela: o botão "Tela" da legenda traduz o que aparece escrito em outra língua na janela da frente (programa, jogo, legenda de vídeo), em 1 a 2 s, lendo no próprio PC e mandando só o texto novo pra tradução; japonês e russo pelo Gemini, em 3 a 4 s. Achado no caminho: o print às vezes pega a janela no meio de uma troca de texto, com o velho e o novo misturados, e isso virava legenda com lixo; agora a linha só vale quando aparece igual duas vezes.</span></li>
         <li><span class="d">06/12</span><span>Converter documentos e recalcular planilhas pelo LibreOffice, com qualquer cérebro: o Solis baixa sozinho do site oficial no primeiro pedido, sem você instalar nada, e diz quais fórmulas dão erro. Achado no caminho: sem o perfil pronto, a planilha sairia sem recalcular e ele diria "nenhuma com erro"; agora confere de verdade. E a Groq não cai mais quando um pedido é grande demais pra um modelo dela: passa pro outro.</span></li>

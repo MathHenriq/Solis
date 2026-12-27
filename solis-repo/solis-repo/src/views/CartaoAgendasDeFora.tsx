@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
-import { lerAgendasDeFora, porAgendaDeFora, tirarAgendaDeFora, type AgendaDeFora } from '../servidor';
+import { COMO_LIGAR, lerAgendasDeFora, porAgendaDeFora, tirarAgendaDeFora, type AgendaDeFora } from '../servidor';
 
 /** Configurações → Ferramentas → Agendas de fora (backend/solis/agendas_de_fora.py):
  *  o Google Agenda e o Outlook pelo link secreto iCal, pra qualquer cérebro (os
@@ -92,7 +92,7 @@ export function CartaoAgendasDeFora() {
 
       {agendas === undefined && <p className="text-text-secondary" style={dica}>Vendo…</p>}
       {agendas === null && (
-        <p className="text-text-secondary" style={dica}>Servidor do Solis desligado. Iniciar com npm run backend.</p>
+        <p className="text-text-secondary" style={dica}>Servidor do Solis desligado. {COMO_LIGAR}</p>
       )}
       {agendas && agendas.length > 0 && (
         <ul aria-label="Agendas de fora" style={{ marginTop: 'var(--cer-linha-pad)' }}>

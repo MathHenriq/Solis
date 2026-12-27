@@ -5,6 +5,7 @@ import { EstadoVazio } from '../components/Tela';
 import { BotaoBorda, BuscaColuna, TelaColuna } from '../components/TelaNova';
 import { quando } from '../datas';
 import {
+  COMO_LIGAR,
   adicionarDocumento,
   adicionarPagina,
   apagarDocumento,
@@ -491,7 +492,7 @@ export function Conhecimento() {
           <EstadoVazio
             icone="conhecimento"
             titulo="Servidor do Solis desligado"
-            corpo={'Sem ele, o Solis não alcança os seus arquivos.\nIniciar com npm run backend.'}
+            corpo={'Sem ele, o Solis não alcança os seus arquivos.\n' + COMO_LIGAR}
           />
         }
       />

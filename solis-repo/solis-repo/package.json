@@ -12,6 +12,7 @@
     "assets": "python3 design/gerar-assets.py",
     "checar": "python3 design/checar-regras.py",
     "backend": "node backend/subir.mjs",
+    "instalador": "node scripts/instalador.mjs",
     "varrer": "node design/varrer-telas.mjs http://localhost:4173/"
   },
   "dependencies": {

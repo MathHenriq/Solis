@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { JanelaChamada } from './JanelaChamada';
 import { JanelaLegenda } from './JanelaLegenda';
-import { abrirLink } from './servidor';
+import { abrirLink, esperarServidor } from './servidor';
 import { ehJanelaChamada, ehJanelaLegenda, noApp } from './tauri';
 import './styles/index.css';
 
@@ -26,8 +26,26 @@ if (noApp) {
   );
 }
 
-createRoot(raiz).render(
-  <React.StrictMode>
-    {ehJanelaChamada ? <JanelaChamada /> : ehJanelaLegenda ? <JanelaLegenda /> : <App />}
-  </React.StrictMode>,
-);
+const tela = createRoot(raiz);
+const montar = () =>
+  tela.render(
+    <React.StrictMode>
+      {ehJanelaChamada ? <JanelaChamada /> : ehJanelaLegenda ? <JanelaLegenda /> : <App />}
+    </React.StrictMode>,
+  );
+
+// No app instalado, o servidor liga junto com a janela (src-tauri/src/lib.rs):
+// as telas esperam ele responder, em vez de abrirem dizendo "desligado". No dev
+// (e no celular), monta na hora, como sempre.
+if (noApp && !import.meta.env.DEV) {
+  if (!ehJanelaChamada && !ehJanelaLegenda) {
+    tela.render(
+      <div className="flex h-screen items-center justify-center text-text-secondary" style={{ fontSize: 13 }}>
+        Ligando o Solis…
+      </div>,
+    );
+  }
+  void esperarServidor().then(montar);
+} else {
+  montar();
+}

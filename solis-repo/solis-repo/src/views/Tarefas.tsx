@@ -5,6 +5,7 @@ import { EstadoVazio } from '../components/Tela';
 import { BotaoBorda, GrupoColuna, TelaColuna } from '../components/TelaNova';
 import { diaLocal, diasEntre, rotuloPrazo } from '../datas';
 import {
+  COMO_LIGAR,
   apagarTarefa,
   criarTarefa,
   listarTarefas,
@@ -422,7 +423,7 @@ export function Tarefas() {
           <EstadoVazio
             icone="tarefas"
             titulo="Servidor do Solis desligado"
-            corpo={'Sem ele, as tarefas não aparecem.\nIniciar com npm run backend.'}
+            corpo={'Sem ele, as tarefas não aparecem.\n' + COMO_LIGAR}
           />
         ) : resultado?.estado === 'ok' && todas.length === 0 && editando !== 'nova' ? (
           <EstadoVazio

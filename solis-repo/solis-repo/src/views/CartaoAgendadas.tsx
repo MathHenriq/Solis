@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
 import {
+  COMO_LIGAR,
   apagarAgendada,
   listarAgendadas,
   rodarAgendada,
@@ -261,7 +262,7 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
       {lista === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {lista === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
 

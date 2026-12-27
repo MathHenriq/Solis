@@ -48,10 +48,13 @@ def _ligar_log() -> None:
     formato = logging.Formatter('%(asctime)s %(name)s %(message)s', '%H:%M:%S')
     arquivo = banco.caminho_padrao().parent / 'solis.log'
     arquivo.parent.mkdir(parents=True, exist_ok=True)
-    for saida in (
-        logging.StreamHandler(),
-        RotatingFileHandler(arquivo, maxBytes=1_000_000, backupCount=3, encoding='utf-8'),
-    ):
+    saidas: list[logging.Handler] = [
+        RotatingFileHandler(arquivo, maxBytes=1_000_000, backupCount=3, encoding='utf-8')]
+    # No app instalado (SOLIS_APP=1, src-tauri/src/lib.rs) não há terminal: a
+    # saída do servidor vai pro servidor.log, que guarda só os erros de subida.
+    if os.environ.get('SOLIS_APP') != '1':
+        saidas.insert(0, logging.StreamHandler())
+    for saida in saidas:
         saida.setFormatter(formato)
         raiz.addHandler(saida)
     raiz.setLevel(logging.INFO)

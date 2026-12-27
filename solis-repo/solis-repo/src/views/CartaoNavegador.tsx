@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
 import {
+  COMO_LIGAR,
   abrirNavegador,
   escolherNavegador,
   guardarChaveNavegador,
@@ -87,7 +88,7 @@ export function CartaoNavegador() {
       {nav === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {nav === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
       {nav && !nav.instalados.length && (

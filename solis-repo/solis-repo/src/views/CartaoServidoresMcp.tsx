@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
 import {
+  COMO_LIGAR,
   conferirServidorMcp,
   entrarServidorMcp,
   lerServidorMcp,
@@ -297,7 +298,7 @@ export function CartaoServidoresMcp() {
       {lista === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {lista === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
 

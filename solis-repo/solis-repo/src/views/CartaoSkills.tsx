@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
-import { apagarSkill, lerSkill, ligarSkill, listarSkills, salvarSkill, type Skill, type SkillInteira } from '../servidor';
+import { COMO_LIGAR, apagarSkill, lerSkill, ligarSkill, listarSkills, salvarSkill, type Skill, type SkillInteira } from '../servidor';
 
 /** Configurações → Skills: roteiros que o cérebro segue quando o pedido pede,
  *  como Configurações → Skills no Claude Desktop (backend/solis/skills.py). As
@@ -200,7 +200,7 @@ export function CartaoSkills() {
       {lista === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {lista === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
 

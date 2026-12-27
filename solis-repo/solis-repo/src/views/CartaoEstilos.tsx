@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
-import { apagarEstilo, escolherEstilo, listarEstilos, salvarEstilo, type Estilo, type Estilos } from '../servidor';
+import { COMO_LIGAR, apagarEstilo, escolherEstilo, listarEstilos, salvarEstilo, type Estilo, type Estilos } from '../servidor';
 
 /** Configurações → Estilos de resposta: os prontos (Normal, Conciso,
  *  Explicativo, Formal) e os do Matheus — como "Criar e editar estilos" do
@@ -146,7 +146,7 @@ export function CartaoEstilos() {
       {estilos === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {estilos === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Interruptor } from '../components/Controles';
-import { lerOlhos, mudarOlhos, type Olhos } from '../servidor';
+import { COMO_LIGAR, lerOlhos, mudarOlhos, type Olhos } from '../servidor';
 
 /** Configurações → Olhos: a câmera sob demanda e a memória da tela
  *  (backend/solis/camera.py, memoria_tela.py, olhos.py), com qualquer cérebro: a
@@ -39,7 +39,7 @@ export function CartaoOlhos() {
       {olhos === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {olhos === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
       {olhos && (

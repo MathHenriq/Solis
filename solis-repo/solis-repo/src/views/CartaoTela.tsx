@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Interruptor } from '../components/Controles';
-import { lerTela, ligarTela, type Tela } from '../servidor';
+import { COMO_LIGAR, lerTela, ligarTela, type Tela } from '../servidor';
 
 /** Configurações → Controle da tela: deixar o Solis ver a tela e clicar,
  *  digitar e apertar teclas em qualquer programa, como o computer use do
@@ -41,7 +41,7 @@ export function CartaoTela() {
       {tela === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {tela === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>
-          Servidor do Solis desligado. Iniciar com npm run backend.
+          Servidor do Solis desligado. {COMO_LIGAR}
         </p>
       )}
       {tela && (
