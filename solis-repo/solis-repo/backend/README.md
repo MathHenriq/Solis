@@ -54,6 +54,24 @@ abertura pronta em 8,5 s, as outras em 2,2 s; servidor derrubado volta em 2,8 s;
 morto à força, nada rodando em menos de 1 s. **Ainda não**: testado num Windows limpo (outro PC),
 assinado (o Windows avisa "editor desconhecido"), atualização automática.
 
+### Morar no Windows (27/12/2026)
+
+`src-tauri/src/bandeja.rs`; a tela é Configurações → Geral → No Windows (`CartaoNoWindows.tsx`).
+
+- **Iniciar com o Windows:** a primeira abertura do Solis instalado liga (a entrada `Solis` no `Run` do
+  usuário, com `--bandeja`: abre sem janela). Desligado na tela ou no Gerenciador de Tarefas, fica
+  desligado; se uma reinstalação apagar a entrada, o app refaz.
+- **Bandeja:** no Solis instalado, o X esconde a janela e a escuta segue. Clicar no ícone abre; botão
+  direito → Sair desliga tudo, o servidor junto. Dá pra voltar ao "fechar sai". No `tauri dev`, fechar
+  sai, como sempre.
+- **Atalho** (`Ctrl + Alt + S`, dá pra trocar): de qualquer programa, vale como o "Solis" dito. A tela
+  manda `{"chamar": true}` pra `/escuta`, e o registro da voz anota `por: atalho`. Com o Solis falando,
+  não chama. Com a escuta desligada, abre a janela na caixa de escrever.
+- **Um Solis só:** abrir de novo traz o que já está aberto (127.0.0.1:8764, só no instalado).
+- As escolhas ficam em `%APPDATA%\Solis\app.json`, porque valem antes de o servidor subir.
+- **Teste:** `scripts/testar-janela.py`, num Windows do GitHub a cada mudança no app
+  (`.github/workflows/janela.yml`), com um servidor de mentira.
+
 ## Quem usa: o nome e a primeira abertura
 
 `solis/pessoa.py` guarda o nome (ajuste `pessoa`), dito na primeira abertura

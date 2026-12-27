@@ -148,6 +148,12 @@ def sair(p):
 
 def pagina(pw):
     """A página da janela principal, já com as telas montadas."""
+    def cdp():
+        r = subprocess.run(['curl', '-s', '-m', '2', 'http://127.0.0.1:9333/json/version'], capture_output=True)
+        return b'webSocketDebuggerUrl' in r.stdout
+    if not espera(cdp, 40):
+        confere('a depuração do WebView2 respondeu', False)
+        sys.exit(1)
     navegador = pw.chromium.connect_over_cdp('http://127.0.0.1:9333')
     pag = espera(lambda: next((x for c in navegador.contexts for x in c.pages if 'janela=' not in x.url), None), 15)
     pag.wait_for_selector('textarea', timeout=30000)
