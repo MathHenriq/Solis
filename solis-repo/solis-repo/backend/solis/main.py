@@ -2871,7 +2871,8 @@ async def escuta(ws: WebSocket):
     Texto {"pausa": true} do navegador suspende a escuta — enquanto o Solis
     fala, a voz dele não pode acordar ele mesmo. {"pausa": false, "seguir": true}
     quando a fala dele acabou numa pergunta: o pedido abre sem o "Solis" (volta
-    {"tipo": "ativou"}, e o resto como depois da palavra).
+    {"tipo": "ativou"}, e o resto como depois da palavra). {"chamar": true} é o
+    atalho do teclado: abre o pedido do mesmo jeito.
 
     O pedido ao vivo (pedido_ao_vivo.py, 22/11/2026): com {"conversa": id,
     "falar": true} da tela, o pedido que não é privado vai fala pra fala pro
@@ -3103,6 +3104,15 @@ async def escuta(ws: WebSocket):
                     preparar_ao_vivo()
                     if 'pausa' not in pedido:
                         continue
+                if pedido.get('chamar'):
+                    # O atalho do teclado: abre o pedido sem a palavra. Com o Solis
+                    # falando não, como o "Solis" dito: a voz dele entraria no pedido.
+                    if not pausada and not cedida and escutando.chamar():
+                        registro_voz.anotar('acordou', por='atalho')
+                        await ws.send_json({'tipo': 'ativou'})
+                        _aquecer(personalidades.da_conversa(ao_vivo['conversa']) if ao_vivo['falar'] else None)
+                        preparar_ao_vivo()
+                    continue
                 agora_pausada = bool(pedido.get('pausa'))
                 # Relato do Matheus (20/11/2026): chamou, o Solis respondeu, e na
                 # vez seguinte o "Solis" não acordou mais — e o log não dizia se

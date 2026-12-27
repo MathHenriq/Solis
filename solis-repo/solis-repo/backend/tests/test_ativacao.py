@@ -625,6 +625,38 @@ def test_seguir_tem_teto_e_o_solis_ouvido_zera():
     assert e.seguir()
 
 
+def test_o_atalho_vale_como_o_solis_dito():
+    """27/12/2026: o atalho do teclado chama mesmo depois do teto das perguntas."""
+    e = ativacao.Escuta(whisper=True)
+    e.seguidas = ativacao.SEGUIR_MAX
+    assert not e.seguir() and e.chamar()
+    assert not e.chamar()  # pedido já aberto: nada muda
+    e.comando = None
+    assert all((e.seguir(), setattr(e, 'comando', None))[0] for _ in range(ativacao.SEGUIR_MAX))
+
+
+def test_websocket_o_atalho_abre_o_pedido_e_com_o_solis_falando_nao(monkeypatch):
+    original = ativacao.Escuta
+    monkeypatch.setattr(ativacao, 'Escuta', lambda: original(whisper=True))
+    anotados = []
+    monkeypatch.setattr(main.registro_voz, 'anotar', lambda evento, **d: anotados.append((evento, d.get('por'))))
+
+    async def transcrever(audio, **_):
+        return {'texto': 'Que horas são?'}
+    monkeypatch.setattr(voz, 'transcrever', transcrever)
+    c = TestClient(main.app)
+    with c.websocket_connect('/escuta') as ws:
+        assert ws.receive_json() == {'tipo': 'pronta'}
+        ws.send_text('{"pausa": true}')
+        ws.send_text('{"chamar": true}')  # o Solis falando: não abre, nem tira a pausa
+        ws.send_text('{"pausa": false}')
+        ws.send_text('{"chamar": true}')
+        assert ws.receive_json() == {'tipo': 'ativou'}
+        assert anotados == [('acordou', 'atalho')]
+        ws.send_bytes((quadros(1.0) + quadros(ativacao.FIM_SILENCIO + 0.2, tom=False)).tobytes())
+        assert ws.receive_json() == {'tipo': 'texto', 'texto': 'Que horas são?'}
+
+
 def test_websocket_o_ponto_do_ruido_nao_vira_mensagem(monkeypatch):
     original = ativacao.Escuta
     monkeypatch.setattr(ativacao, 'Escuta', lambda: original(whisper=True))

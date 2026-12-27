@@ -3,7 +3,7 @@ registro de cada chamada" (a ordem do painel, docs/progresso.html). Uma linha po
 acontecimento, ao lado do banco (nos testes, no temporário deles — nunca nos dados
 do Matheus):
 
-- acordou: quem ouviu o "Solis" (o Whisper, o motor, ou a resposta a uma
+- acordou: quem ouviu o "Solis" (o Whisper, o motor, o atalho do teclado, ou a resposta a uma
   pergunta), se o detector treinado também ouviu (o modo sombra) e quanto a
   decisão levou;
 - sombra: o detector treinado acordaria (pra contar os alarmes falsos dele);

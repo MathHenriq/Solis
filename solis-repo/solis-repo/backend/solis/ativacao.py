@@ -494,6 +494,16 @@ class Escuta:
         self.rascunho, self.rascunho_pedido, self.pronto = None, False, None
         return True
 
+    def chamar(self) -> bool:
+        """O atalho do teclado (27/12/2026): vale como o "Solis" dito, então o
+        teto do seguir recomeça."""
+        if self.comando is not None:
+            return False
+        self.seguidas = 0
+        abriu = self.seguir()
+        self.seguidas = 0
+        return abriu
+
     def descartar(self):
         """Sem a palavra: o resto do trecho é ignorado até ele acabar. Conferido
         cedo, não: no fim do silêncio o trecho inteiro é conferido de novo
