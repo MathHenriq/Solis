@@ -251,6 +251,9 @@ def test_resultado_grande_volta_cortado(navegador_falso, monkeypatch):
 def test_o_claude_recebe_as_mesmas_do_solis(monkeypatch):
     """As do Solis do Claude saem do corpo: mesmo nome, mesma descrição."""
     import claude_agent_sdk
+    from solis import escritorio
+    # No Linux sem LibreOffice, converter e recalcular ficam de fora pros dois.
+    monkeypatch.setattr(escritorio, 'oferecer', lambda: True)
     capturado = {}
     monkeypatch.setattr(claude_agent_sdk, 'create_sdk_mcp_server', lambda name, tools: capturado.update(tools=tools))
     agente._ferramentas_solis()

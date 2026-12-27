@@ -187,6 +187,7 @@ def test_baixa_conferindo_o_hash_e_apaga_se_nao_bater(site, tmp_path):
     assert not destino.exists()
 
 
+@pytest.mark.skipif(os.name != 'nt', reason='baixar sozinho é só no Windows (no Linux, apt)')
 def test_prepara_sozinho_do_site_oficial(site, tmp_path, monkeypatch):
     msi = montar_site(site)
     visto = preparo_de_mentira(site, monkeypatch)

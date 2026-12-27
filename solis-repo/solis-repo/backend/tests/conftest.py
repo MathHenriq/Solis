@@ -1,4 +1,13 @@
+import os
+import time
+
 import pytest
+
+# As horas dos testes são as do Brasil, onde o Solis roda; no Linux do GitHub e
+# da nuvem o relógio é UTC, e as reuniões saíam 3 h depois.
+if hasattr(time, 'tzset'):
+    os.environ['TZ'] = 'America/Sao_Paulo'
+    time.tzset()
 
 from solis import banco, cerebros, ocr, ollama
 
