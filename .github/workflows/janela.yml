@@ -1,0 +1,57 @@
+# O app do Solis num Windows de verdade (27/12/2026): compila o solis.exe e confere
+# a bandeja, a janela única, o atalho e o iniciar com o Windows, com um servidor de
+# mentira (scripts/testar-janela.py). O que precisa de microfone, da voz e do
+# servidor de verdade segue no notebook (docs/CONTINUAR.md).
+name: Janela do Solis (Windows)
+
+on:
+  push:
+    paths:
+      - 'solis-repo/solis-repo/src-tauri/**'
+      - 'solis-repo/solis-repo/src/noWindows.ts'
+      - 'solis-repo/solis-repo/src/tauri.ts'
+      - 'solis-repo/solis-repo/scripts/testar-janela.py'
+      - '.github/workflows/janela.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: solis-repo/solis-repo
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: solis-repo/solis-repo/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            solis-repo/solis-repo/src-tauri/target
+          key: janela-${{ hashFiles('solis-repo/solis-repo/src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - run: npx tauri build --no-bundle
+      - run: cargo test --release --lib
+        working-directory: solis-repo/solis-repo/src-tauri
+      - run: pip install aiohttp playwright
+      - run: python scripts/testar-janela.py src-tauri/target/release/solis.exe
+        env:
+          SOLIS_TESTE_JANELA: '1'
+          PYTHONUTF8: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tela
+          path: solis-repo/solis-repo/*.png
+          if-no-files-found: ignore

@@ -20,7 +20,8 @@
         "resizable": true,
         "decorations": true,
         "theme": "Dark",
-        "label": "main"
+        "label": "main",
+        "visible": false
       },
       {
         "label": "chamada",

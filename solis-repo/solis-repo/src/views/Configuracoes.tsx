@@ -9,6 +9,7 @@ import { CartaoAgendasDeFora } from './CartaoAgendasDeFora';
 import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
 import { CartaoEstilos } from './CartaoEstilos';
+import { CartaoNoWindows } from './CartaoNoWindows';
 import { CartaoNavegador } from './CartaoNavegador';
 import { CartaoServidoresMcp } from './CartaoServidoresMcp';
 import { CartaoHooks } from './CartaoHooks';
@@ -303,6 +304,7 @@ export function Configuracoes({
         {aba === 'geral' && (
           <>
             <SeuNome />
+            <CartaoNoWindows Linha={Linha} />
             <Aparencia
               tema={tema}
               aoTrocarTema={aoTrocarTema}

@@ -1,3 +1,5 @@
+mod bandeja;
+
 use std::fs::OpenOptions;
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -14,7 +16,7 @@ const PORTA: u16 = 8765;
 /// CREATE_NO_WINDOW: o Python ganha um console sem janela, e o que ele abre
 /// (PowerShell, node, git) herda esse console e também não pisca na tela.
 #[cfg(windows)]
-const SEM_JANELA: u32 = 0x0800_0000;
+pub(crate) const SEM_JANELA: u32 = 0x0800_0000;
 /// Quantas vezes seguidas o app religa um servidor que cai logo ao subir; depois
 /// disso desiste (as telas dizem o que fazer) em vez de ficar num laço.
 const QUEDAS_SEGUIDAS: u32 = 5;
@@ -53,7 +55,7 @@ fn saida_de_erro(primeira: bool) -> Stdio {
 
 fn ligar(pasta: &Path, primeira: bool) -> std::io::Result<Child> {
     // O Node que veio junto (o navegador do Solis, o npx dos servidores MCP)
-    // vem antes do PATH do cliente, que pode nem ter Node.
+    // vem antes do PATH do Windows, que pode nem ter Node.
     let mut caminhos = vec![pasta.join("node")];
     if let Some(path) = std::env::var_os("PATH") {
         caminhos.extend(std::env::split_paths(&path));
@@ -150,24 +152,60 @@ fn desligar(app: &tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // No dev não: com o Solis instalado aberto, o `tauri dev` sairia na hora.
+    #[cfg(not(debug_assertions))]
+    if bandeja::ja_aberto(bandeja::PORTA_UNICA, !std::env::args().any(|a| a == bandeja::NA_BANDEJA)) {
+        return;
+    }
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::Builder::new().arg(bandeja::NA_BANDEJA).build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, evento| {
+                    if evento.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        bandeja::ao_apertar(app);
+                    }
+                })
+                .build(),
+        )
         .manage(Servidor::default())
+        .manage(bandeja::Bandeja::default())
+        .invoke_handler(tauri::generate_handler![
+            bandeja::app_estado,
+            bandeja::app_iniciar,
+            bandeja::app_ficar,
+            bandeja::app_atalho,
+            bandeja::app_mostrar
+        ])
         .setup(|app| {
             // Só no app instalado: o servidor vem nos recursos do instalador. No
             // dev a pasta não existe, e o servidor é o `npm run backend`.
             let pasta = app.path().resource_dir()?.join("servidor");
-            if pasta.join("python").join("python.exe").is_file() {
+            let instalado = pasta.join("python").join("python.exe").is_file();
+            if instalado {
                 manter(app.handle().clone(), pasta);
             }
+            // A janela principal nasce escondida (tauri.conf.json): quem mostra é
+            // a bandeja, menos quando foi o Windows que abriu o Solis.
+            bandeja::montar(app.handle(), instalado)?;
             Ok(())
         })
-        // Fechar a janela principal fecha o Solis. A ilha (a janela da chamada)
+        // No Solis instalado, fechar a janela guarda ele na bandeja, ouvindo (dá pra
+        // mudar em Configurações → Geral). Fechada de vez, sai: a ilha (a janela da chamada)
         // fica escondida e, sozinha, segurava o app aberto: o Matheus fechou o
         // Solis e o processo seguiu vivo, sem a escuta nem nada que servisse
         // (18/11/2026). A escuta e a conversa moram na principal.
         .on_window_event(|janela, evento| {
-            if janela.label() == "main" && matches!(evento, tauri::WindowEvent::Destroyed) {
-                janela.app_handle().exit(0);
+            if janela.label() != "main" {
+                return;
+            }
+            match evento {
+                tauri::WindowEvent::CloseRequested { api, .. } if bandeja::fica_ao_fechar(janela.app_handle()) => {
+                    api.prevent_close();
+                    let _ = janela.hide();
+                }
+                tauri::WindowEvent::Destroyed => janela.app_handle().exit(0),
+                _ => {}
             }
         })
         .build(tauri::generate_context!())

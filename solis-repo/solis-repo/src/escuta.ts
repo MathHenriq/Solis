@@ -419,5 +419,14 @@ export function useEscuta(aoTexto: (texto: string) => void, suspensa = false, vi
     // Trocar a escuta rápida reconecta: o servidor decide se segura o Whisper na conexão.
   }, [ligada, rapida, suspensa]);
 
-  return { estado, erro, ligada };
+  /** O atalho do teclado (noWindows.ts): abre o pedido como se ele tivesse dito
+   *  "Solis". Falso quando a escuta não está de pé (desligada, com erro). */
+  const chamar = () => {
+    const ws = wsAtual.current;
+    if (ws?.readyState !== WebSocket.OPEN || (estado !== 'esperando' && estado !== 'ouvindo')) return false;
+    ws.send(JSON.stringify({ chamar: true }));
+    return true;
+  };
+
+  return { estado, erro, ligada, chamar };
 }
