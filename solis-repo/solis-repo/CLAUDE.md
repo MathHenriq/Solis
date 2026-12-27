@@ -61,11 +61,20 @@ Onde a fidelidade exigir recurso melhor (asset maior, biblioteca específica), u
 Vieram da memória do Claude Code no notebook, que a sessão na web não enxerga. Passadas pra cá a
 pedido dele em 18/11/2026.
 
+- **O Solis é só pro Matheus** (27/12/2026). O rumo mudou: não é mais um produto em construção, é o
+  workspace dele, com as câmeras, os agentes e as ideias dele. Todo plano é pensado pra ele; se
+  servir pra outros, ótimo, mas isso não decide nada. O porquê, nas palavras dele: quem usa IA de
+  forma avançada monta do próprio jeito, como ele. Vender ou alugar pode voltar um dia, se ele
+  disser. Vale sobre qualquer trecho de documento que fale em cliente, plano ou venda.
+  - **O filtro de função nova** é um só: resolve algo que o Matheus vive e vai usar? "Outros vão
+    querer" não conta, nem a favor nem contra.
+  - **Escolhas feitas por causa do cliente se repensam** quando atrapalham ele. O que já foi feito e
+    também serve pra ele, fica. A revisão está em `docs/VISAO.md`, "O rumo".
 - **Decisões em português.** Toda pergunta de decisão (as perguntas com opções, a pergunta e os
   botões da caixa de próximo passo, o resumo dela) vai em português do Brasil, nunca em inglês.
   Ele está treinando inglês, mas nas decisões importantes não quer correr o risco de entender
   errado. Nomes técnicos (modelo, arquivo) ficam como são; a frase em volta é em português.
-- **Online primeiro.** O primeiro caminho é sempre online; o computador do cliente (GPU, modelos
+- **Online primeiro.** O primeiro caminho é sempre online; o computador dele (GPU, modelos
   locais) só entra quando não dá pra ser online (sem internet, ou o online falhou). Ex.: a
   transcrição da voz vai pela nuvem, e o Whisper turbo local é o modo offline. Ao desenhar ou
   mexer numa função, propor o online como principal e o local como reserva, e medir e mostrar o

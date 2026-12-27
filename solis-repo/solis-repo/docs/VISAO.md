@@ -9,9 +9,46 @@ detalhe não estiver clara, a pergunta é "isso aproxima o Solis do que está aq
 > mesmo assunto, o `IDEIAS.md` é o mais recente. As diferenças, como "local primeiro" contra
 > "cérebro na nuvem", estão listadas no fim dele, esperando a decisão do Matheus.
 
+## O rumo (27/12/2026): o workspace do Matheus
+
+Até aqui o Solis era construído como algo que um dia seria vendido, com assinatura. O Matheus mudou
+isso: "a partir de agora a gente vai fazer tudo só para mim. Vai ser um workspace meu". Quem usa IA no
+básico talvez aproveitasse o Solis; quem usa de forma avançada acharia perda de dinheiro e de tempo,
+porque monta do próprio jeito, como ele. Se um dia virar um workspace muito bom, vender ou alugar
+volta à mesa. Agora não decide nada.
+
+Onde este documento, o `IDEIAS.md`, o `AGENTES.md` ou o `PARIDADE.md` falam em cliente, produto,
+plano, margem ou venda, vale esta seção.
+
+**O que a ideia de vender travava, e agora destrava**
+
+| O quê | Antes, pelo cliente | Agora, pra ele |
+|---|---|---|
+| Acordar o PC de longe | O despertador num aparelho sempre ligado em casa foi recusado: exige instalar à mão | Já está pronto (`backend/despertador.py`): serve um celular velho ou um Raspberry, instalado uma vez |
+| Licenças | "Não deixa usar em produto vendido" contava contra, e o Atlas avisava disso | Uso pessoal: voz, modelo ou ferramenta só pra uso não comercial entra na comparação |
+| O Claude por baixo | Um dia teria que trocar pra chave de API, paga por uso | Fica na conta dele |
+| A palavra "Solis" | Tinha que funcionar com a voz de qualquer pessoa | Treina só com a voz dele e o barulho da casa dele |
+| Ajuste manual | Nunca: ninguém ia rodar comando | Uma vez só, tudo bem. O que se repete todo dia continua automático |
+| Custo | Por usuário, com margem | Só o do mês dele |
+
+**O que foi feito pelo cliente e fica, porque serve pra ele**
+
+- O instalador com o servidor dentro: ele abre o Solis sem ligar nada, e reinstala num PC novo.
+- A chave recém-colada que entra na frente do modelo local (era um defeito).
+- O nome fora do código: o repositório é público. As instruções passaram a dizer "o usuário", e isso
+  ainda não foi medido com modelos de verdade; se algum responder pior, volta o nome (`pessoa.nomear`).
+- A tela da primeira abertura: não aparece no Solis dele e não dá trabalho. Fica parada.
+
+**O que sai da fila** (guardado em "Se um dia for vender", no painel): assinar o instalador, testar em
+Windows limpo de terceiros, o Atlas com o perfil de cada pessoa, ligar um cérebro sem colar chave,
+contas, planos, crédito, LGPD, licença do Solis, vídeos e frase de venda.
+
+**O que não muda:** a barra de qualidade. Sem cliente pra cobrar, quem mede é o uso: função que ele
+não usa volta pra conversa, por melhor que tenha ficado.
+
 ## O que ele é
 
-**O Jarvis do Matheus — e, um dia, um produto.** Um sistema que centraliza a vida dele: dia a dia,
+**O Jarvis do Matheus.** Um sistema que centraliza a vida dele: dia a dia,
 trabalho, desenvolvimento, agentes, automação. Não um app de chat: o lugar onde todas as IAs dele
 trabalham juntas, com o contexto dele.
 
@@ -40,15 +77,15 @@ nada (11/11/2026).
 **Autenticação (política da Anthropic, lida na documentação oficial em 11/11/2026):** "Unless
 previously approved, Anthropic does not allow third party developers to offer claude.ai login or
 rate limits for their products, including agents built on the Claude Agent SDK." Pro Matheus,
-pessoalmente, o Solis usa o Claude logado na conta dele (como já faz pelo CLI). Num produto
-vendido, cada cliente usa chave de API — dele, ou do Solis embutida no preço.
+pessoalmente, o Solis usa o Claude logado na conta dele (como já faz pelo CLI). Só se um dia for
+vendido é que cada cliente precisaria de chave de API.
 
 ## Nuvem primeiro, quando der (11/11/2026)
 
 O Matheus prefere tudo na nuvem a deixar um PC ligado de servidor (o desktop dele é uma GTX 1650,
 16 GB de RAM, SSD de 500 GB, e hoje é usado por outra pessoa — não vira servidor). Grátis é melhor;
 custo pequeno é aceitável quando compra qualidade (ex.: R$ 20–30/mês por uma voz perfeita que fala
-enquanto pensa). No produto, o cliente paga o uso dele e mais a margem (custo 20, paga 50). Modelo
+enquanto pensa). Modelo
 "local" também pode rodar na nuvem (ex.: OpenRouter), e o fine-tuning, de preferência, sem custo.
 
 ## O que ele faz (os pilares — nenhum é "menos importante": o conjunto é o produto)
@@ -80,8 +117,7 @@ enquanto pensa). No produto, o cliente paga o uso dele e mais a margem (custo 20
 
 ## A barra de qualidade
 
-"Não dá pra fazer migué." O Matheus quer, um dia, fazer como o Felipe Titto com o Meu Assessor:
-vender. E um dono de empresa sem um produto que funcione não tem nada. Então:
+"Não dá pra fazer migué." Então:
 
 - **Cada peça é testada no uso real antes de ser dada como pronta** — como a voz foi testada com
   a voz dele, não só com testes automáticos. Teste automático passando não é "funciona".

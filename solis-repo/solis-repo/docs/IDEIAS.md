@@ -4,6 +4,10 @@ Anotado em 16/11/2026, a pedido do Matheus, do documento dele "Solis — Documen
 Ideias" (15/11/2026). Ele disse: "fiz este documento com todas as informações que fui pensando;
 algumas já temos a teoria, algumas novas".
 
+> **O rumo mudou em 27/12/2026:** o Solis é só pro Matheus. O que aqui fala em vender, cliente, plano
+> ou público futuro (a Visão, "Modelo de negócio", "O Solis como produto", a LGPD) fica como registro
+> e não decide mais nada. O que mudou: `VISAO.md`, "O rumo".
+
 **Como ler este documento**
 
 - **Quando:** é o mais novo e o mais completo dos documentos de visão. O `VISAO.md` (11/11) e o

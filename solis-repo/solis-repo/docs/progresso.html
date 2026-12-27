@@ -149,6 +149,8 @@ code { font-family: var(--mono); font-size: 13px; }
   <header>
     <div class="eyebrow">Atualizado em 27/12/2026</div>
     <h1>Progresso do Solis</h1>
+    <p class="lead"><strong>O rumo mudou: o Solis agora é só pra você, o seu workspace.</strong>
+      Todo plano passa a responder uma pergunta: isso resolve algo que você vive e vai usar? O que era só pra vender saiu da fila.</p>
     <p class="lead"><strong>A base está pronta; o que faz o Solis valer a pena, ainda não.</strong>
       Quase tudo o que o Claude Code faz já funciona dentro do Solis, com qualquer cérebro. Mas é exatamente
       o que o Claude Code já faz. A voz, as personalidades, o assessor e os agentes, que são o motivo de o Solis
@@ -197,7 +199,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">O app instalado</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis e a assinatura. A primeira abertura do cliente está pronta (27/12): pergunta o nome e liga um cérebro online. 7 itens.</div>
+        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho e avisos com o nome do Solis. É o que faz o Solis estar sempre à mão pra você. 6 itens.</div>
       </div>
       <div class="frente">
         <div class="nome">Orquestrador de IAs no código</div><div><span class="pill no">Não começou</span></div>
@@ -216,8 +218,8 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="det">A memória e a busca funcionam. Falta o segundo cérebro visual, o bibliotecário, aprender com as correções e um defeito aberto desde 11/11. 7 itens.</div>
       </div>
       <div class="frente">
-        <div class="nome">O produto</div><div><span class="pill no">Depois</span></div>
-        <div class="det">Contas e chaves de cada pessoa, crédito por plano, LGPD, instalação em 30 min. Vem depois do seu uso. 5 itens.</div>
+        <div class="nome">Se um dia for vender</div><div><span class="pill no">Parado</span></div>
+        <div class="det">Fora da fila desde 27/12: contas, planos, LGPD, assinatura do instalador. Só volta se você disser. 9 itens guardados.</div>
       </div>
     </div>
   </section>
@@ -309,7 +311,7 @@ code { font-family: var(--mono); font-size: 13px; }
           <li><s>A lista "proibido"</s> — feito (03/12): o que o Solis nunca faz, com nenhum cérebro, nem se você pedir na conversa. Recusa antes de qualquer cartão, a conversa mostra "Proibido pela sua lista: Banco e pagamentos (o site itau.com.br)", e o cérebro fica sabendo que não há outro caminho. Vem com 4 grupos, todos ligados, que você muda em Configurações → Proibido: Senhas (KeePass, 1Password, Bitwarden; os arquivos de senha e as chaves; e digitar num campo de senha, que o Solis reconhece pela acessibilidade do Windows), Banco e pagamentos (23 sites e 15 nomes de janela: não abre, não lê, não clica e não vê a tela com um deles na frente), Cartão e CPF (reconhece pelos dígitos de conferência, nunca guarda o número) e Os seus. A memória da tela nem tira print de uma janela da lista, e a busca de arquivos pula os da lista. Testado de ponta a ponta no app de teste: pedi pra Groq abrir o site do Itaú e ela respondeu que é proibido, em 3,8 s, sem cartão. Falta: ver o campo de senha no Chrome com a sua tela (nos testes, provei em campos do Windows escondidos).</li>
           <li><s>"Cheguei, reunião em 20 minutos, resume a ata"</s> — feito (03/12): o Solis acha a reunião (na Agenda dele e na do Google ou do Outlook, pelo link secreto que você põe em Configurações → Ferramentas → Agendas de fora), acha a última ata do mesmo assunto (as que a legenda guardou, ou um Word, PDF ou texto nas pastas que você autorizou, como o Google Drive do PC) e conta em poucas frases: o que ficou decidido e o que você ficou de fazer, com o que já foi feito e o que está atrasado. Entende sem palavra-chave ("o que eu fiquei de fazer pra reunião de hoje?"), com qualquer cérebro e pela voz; ata com cadeado só vai pro modelo local. Pela voz ao vivo (Gemini Live), o primeiro som em 1,4 a 2,1 s; pela voz com a Groq, 2,1 s. O Solis lê a reunião e a ata antes de o cérebro responder (0,05 s): no teste, o Gemini escrito às vezes dizia "vou buscar a ata" sem buscar, e agora acertou 3 de 3. Falta: o seu link da agenda e a pasta das atas (em "Esperando você"); um Google Docs nativo só dá o link (o texto precisa do login do Google).</li>
           <li><s>Converter documentos e recalcular planilhas</s> — feito (06/12): "Solis, transforma o relatório em PDF", "salva como Word", "recalcula a planilha e vê se tem fórmula com erro", com qualquer cérebro. Pelo LibreOffice, que o Solis baixa sozinho do site oficial na primeira vez (359 MB, uns 3 minutos, conferido; sem administrador e sem janela; dá pra adiantar em Configurações → Documentos), ou o que já estiver no PC. Medido: converter ~4 s, recalcular ~3,5 s. Pela Groq de verdade, a carta virou PDF em 9,8 s, e a planilha recalculada voltou com os 2 erros certos (#DIV/0! e #NAME?) em 9,1 s. Converter nunca escreve por cima; recalcular manda o original pra Lixeira; o voltar atrás desfaz os dois. O Firefox ficou de fora de propósito: o Edge vem em todo Windows.</li>
-          <li>Ligar o PC pela rede — em parte (03/12): o miolo está pronto e testado. "Solis, liga o PC" pelo celular, e qualquer pedido que precise do PC dormindo, acorda o PC e segue, com qualquer cérebro; pela Groq, ligou e respondeu "PC ligado e pronto" em 7 s. Medido aqui: a internet de casa passa por CGNAT e o roteador da operadora não acorda nada, então o sinal tem que sair de dentro de casa. Hoje ele sai de um "despertador" que precisa ser instalado à mão num aparelho sempre ligado, e pra um produto vendido isso não serve (você, 06/12). Falta o caminho automático (em "Esperando você") e ver o notebook acordando de verdade. A sua placa está pronta: no cabo, com o pacote mágico ligado, e responde à rede dormindo.</li>
+          <li>Ligar o PC pela rede — em parte (03/12): o miolo está pronto e testado. "Solis, liga o PC" pelo celular, e qualquer pedido que precise do PC dormindo, acorda o PC e segue, com qualquer cérebro; pela Groq, ligou e respondeu "PC ligado e pronto" em 7 s. Medido aqui: a internet de casa passa por CGNAT e o roteador da operadora não acorda nada, então o sinal tem que sair de dentro de casa. O "despertador" que faz isso está pronto: roda num celular velho ou num Raspberry sempre ligado, instalado uma vez. Tinha ficado de lado porque não servia pra vender; sendo só pra você, serve. Falta um aparelho seu pra isso e ver o notebook acordando de verdade. A sua placa está pronta: no cabo, com o pacote mágico ligado, e responde à rede dormindo.</li>
         </ul>
       </div></div>
       <div class="fase"><div class="n"></div><div class="corpo">
@@ -371,11 +373,11 @@ code { font-family: var(--mono); font-size: 13px; }
     <h2 id="t-falta">Tudo o que falta construir</h2>
     <p class="sub">Conferido em 02/12 contra os seus documentos (VISAO, IDEIAS, AGENTES, PLANO, PARIDADE, ESCOPO), as suas
       mensagens desde 01/11 e o código. São 72 coisas que não estavam neste painel. Cada uma diz de onde veio; borda âmbar é
-      o que já existe em parte, e riscado com borda verde é o que já ficou pronto. Olhos e mãos vem logo depois da voz (sua escolha de 02/12); a ordem das outras frentes novas ainda é sua.</p>
+      o que já existe em parte, e riscado com borda verde é o que já ficou pronto. Olhos e mãos vem logo depois da voz (sua escolha de 02/12); a ordem das outras frentes novas ainda é sua. Em 27/12 o que era só pra vender foi pro último quadro.</p>
     <div class="grupos">
 
       <div class="grupo">
-        <div class="cab"><h3>Voz</h3><span class="qtd">6</span></div>
+        <div class="cab"><h3>Voz</h3><span class="qtd">5</span></div>
         <p>Já é a frente de agora; isto não estava na lista dela.</p>
         <ul class="itens">
           <li><span>Uma voz boa em inglês, pra você usar também.</span><span class="de">você, 09/11</span></li>
@@ -383,7 +385,6 @@ code { font-family: var(--mono); font-size: 13px; }
           <li class="parte"><span>Modo sem placa: chamar e receber a resposta num aviso do Windows, sem voz. A chave "Responder falando" existe; a resposta no aviso, não.</span><span class="de">você, 11/11</span></li>
           <li class="parte"><span>Narrar o que está fazendo ("escolhi o Claude, mandando…") com frases gravadas uma vez. Só o "Deixa eu ver." existe.</span><span class="de">IDEIAS</span></li>
           <li><span>A reserva do modo Conversa quando o Gemini grátis acabar.</span><span class="de">você, 18/11</span></li>
-          <li><span>A palavra "Solis" funcionar com a voz e o jeito de falar de outras pessoas.</span><span class="de">você, 21/11</span></li>
         </ul>
       </div>
 
@@ -397,7 +398,7 @@ code { font-family: var(--mono); font-size: 13px; }
           <li class="feito"><span>Webcam sob demanda ("Solis, olha isso na minha mão"), com o aviso sempre visível de câmera ligada.</span><span class="de">IDEIAS</span></li>
           <li class="feito"><span>Memória da tela: os últimos segundos guardados só na memória do PC, lidos só quando você pergunta.</span><span class="de">ESCOPO</span></li>
           <li class="feito"><span>"Cheguei, reunião em 20 minutos, resume a ata": entender sem palavra-chave, com o Drive e o Outlook.</span><span class="de">IDEIAS</span></li>
-          <li class="parte"><span>Ligar o PC pela rede (Wake-on-LAN). O servidor acorda o PC e espera ele voltar, com qualquer cérebro; falta quem mande o sinal de dentro de casa sem instalar nada à mão.</span><span class="de">ESCOPO · IDEIAS</span></li>
+          <li class="parte"><span>Ligar o PC pela rede (Wake-on-LAN). O servidor acorda o PC e espera ele voltar, com qualquer cérebro, e o despertador que manda o sinal de dentro de casa está pronto; falta um aparelho sempre ligado pra ele.</span><span class="de">ESCOPO · IDEIAS</span></li>
           <li class="feito"><span>Mover, renomear e copiar arquivos, com a lixeira do Solis.</span><span class="de">PLANO</span></li>
           <li class="feito"><span>O LibreOffice (recalcular planilha, converter pra PDF), baixado sozinho. O Firefox ficou de fora: o Edge vem em todo Windows.</span><span class="de">PARIDADE</span></li>
           <li class="feito"><span>Uma lista "proibido" que você configura (senhas, banco).</span><span class="de">IDEIAS</span></li>
@@ -405,13 +406,10 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
 
       <div class="grupo">
-        <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">7</span></div>
+        <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">6</span></div>
         <p>O Solis já instala e abre como um programa; falta morar no Windows como um.</p>
         <ul class="itens">
           <li class="feito"><span>Instalador com o servidor dentro: abrir o Solis sem ligar nada à mão (27/12). Um arquivo de ~310 MB, sem pedir administrador, instala em ~40 s.</span><span class="de">PLANO · ESCOPO</span></li>
-          <li class="feito"><span>A primeira abertura do cliente (27/12): uma tela só, que pergunta o nome e liga um cérebro online grátis, sem comando nenhum. O seu Solis continua com o seu nome.</span><span class="de">achado, 27/12</span></li>
-          <li><span>O Atlas do cliente: hoje ele pesquisa pelo seu perfil, então só roda no seu Solis. Falta montar o perfil de cada pessoa.</span><span class="de">achado, 27/12</span></li>
-          <li><span>Assinar o instalador, pro Windows não avisar "editor desconhecido" (US$ 11 a 25 por mês).</span><span class="de">decidir depois</span></li>
           <li><span>Iniciar com o Windows, ícone na bandeja e atalho de teclado global.</span><span class="de">PLANO</span></li>
           <li><span>Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell").</span><span class="de">ESCOPO</span></li>
           <li><span>Clicar na ilha da chamada abre o app.</span><span class="de">PLANO</span></li>
@@ -522,14 +520,18 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
 
       <div class="grupo">
-        <div class="cab"><h3>O produto, pra vender depois</h3><span class="nova">frente nova</span><span class="qtd">5</span></div>
-        <p>Vem depois do seu uso; fica anotado pra nada nascer dando prejuízo.</p>
+        <div class="cab"><h3>Se um dia for vender</h3><span class="qtd">9</span></div>
+        <p>Parado desde 27/12, a sua escolha: o Solis é só pra você. Fica anotado, sem entrar em plano nenhum.</p>
         <ul class="itens">
           <li class="parte"><span>Cada pessoa conectar as próprias contas e chaves. As chaves pela tela existem.</span><span class="de">você, 11/11</span></li>
           <li><span>Crédito de IA por plano, corte por usuário e teste grátis com crédito.</span><span class="de">IDEIAS</span></li>
           <li><span>LGPD, código protegido (o valioso fica no servidor) e licença.</span><span class="de">IDEIAS</span></li>
           <li><span>Instalação em até 30 minutos, a frase de resultado e os vídeos de uso real.</span><span class="de">IDEIAS</span></li>
           <li><span>Conferir se a OpenAI deixa usar a cota do ChatGPT/Codex dentro do Solis.</span><span class="de">IDEIAS</span></li>
+          <li class="feito"><span>A primeira abertura (27/12): uma tela que pergunta o nome e liga um cérebro online grátis. Não aparece no seu Solis.</span><span class="de">achado, 27/12</span></li>
+          <li><span>O Atlas com o perfil de cada pessoa; hoje ele pesquisa pelo seu.</span><span class="de">achado, 27/12</span></li>
+          <li><span>Assinar o instalador, pro Windows não avisar "editor desconhecido" (US$ 129 a 300 por ano).</span><span class="de">decidir depois</span></li>
+          <li><span>A palavra "Solis" funcionar com a voz e o jeito de falar de outras pessoas.</span><span class="de">você, 21/11</span></li>
         </ul>
       </div>
 
@@ -540,6 +542,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">27/12</span><span>O rumo mudou: o Solis é só pra você. Os documentos e este painel foram revistos: o que era só pra vender saiu da fila, e o que a venda travava voltou (o despertador do PC, as vozes e os modelos de uso não comercial, a palavra "Solis" treinada só na sua voz). O Atlas parou de contar contra uma ferramenta por ela não poder ser vendida.</span></li>
         <li><span class="d">27/12</span><span>A primeira abertura do cliente: o Solis pergunta o nome e liga a Groq ou o Gemini com uma chave grátis, numa tela só; o nome muda depois em Configurações. O seu nome saiu de ~120 textos que iam pros modelos. Achado no caminho: a chave recém-colada entrava atrás do modelo local, e quem tem Ollama seguiria ouvindo o modelo pequeno; agora entra na frente. Testado no navegador com um banco vazio; falta ver no app instalado.</span></li>
         <li><span class="d">27/12</span><span>O instalador do Solis: um arquivo só, com o servidor, o Python e o navegador dele dentro. Quem instala abre o Solis e pronto. Testado aqui de ponta a ponta, como um cliente novo: instalou em ~40 s, a primeira abertura ficou pronta em 8,5 s e as seguintes em ~2 s; se o servidor cai, volta em ~3 s; fechar o Solis (ou o app travar) não deixa nada rodando; reinstalar por cima e desinstalar não tocam nos seus dados nem nos modelos de voz. Achado no caminho: a pasta padrão era a mesma dos modelos de voz (5,5 GB), e num Windows limpo faltariam duas peças pra voz local; acertados. Falta testar num PC limpo de verdade.</span></li>
         <li><span class="d">06/12</span><span>A sua voz na ata: com a legenda ligada, o que você fala na reunião entra na ata como "Você:", e a tarefa que você assume vira sua, com o dia certo. O eco da caixa de som (os outros falando, ouvidos de novo pelo microfone) fica de fora: medido, sem isso 8 a 10 falas dos outros viravam suas; com isso, nenhuma. Achado no caminho: as suas frases ficavam um pouco antes da que elas respondiam (as dos outros levam a hora em que o texto chegou); acertado.</span></li>
@@ -596,11 +599,12 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-voce">
       <h2 id="t-voce">Esperando você</h2>
       <ul class="lista voce">
-        <li><div><strong>Escolher como o PC acorda sem nada manual (sem pressa)</strong><br><span>O servidor já acorda o PC; falta quem mande o sinal de dentro de casa sem o cliente instalar nada. Pelo IPv6, direto do servidor: grátis e na hora; a sua placa responde à rede dormindo e tem um endereço IPv6 fixo, e falta um teste com o servidor no ar pra saber se o roteador da operadora deixa passar (o Solis faria esse teste sozinho em cada cliente). Outro aparelho com o Solis na casa vira o despertador sozinho: grátis, mas só serve pra quem tem dois. Segurar o PC acordado na tomada, só com a tela apagada: grátis no software, uns R$ 5 a 10/mês de luz (estimativa; dá pra medir), e funciona pra todo mundo. Um aparelhinho do Solis vendido junto, que pluga na tomada e pareia pelo app: ~R$ 40 por cliente, uma vez. Descartado: o PC acordar sozinho de tempos em tempos (demora até 15 min, e na bateria o Windows não deixa). Você pediu pra ver isso depois.</span></div></li>
+        <li><div><strong>Dizer sim ou não pra nova ordem</strong><br><span>A proposta, pensando só em você: 1) o Solis ligar com o Windows, com ícone na bandeja e atalho; 2) uma semana de uso seu, com os testes desta lista; 3) a voz, treinada só pra você; 4) as câmeras; 5) os agentes; 6) o cérebro na nuvem. O motivo: há mais coisa pronta que você ainda não usou do que coisa faltando.</span></div></li>
+        <li><div><strong>Contar das câmeras</strong><br><span>Quais são (webcam, câmera de segurança pela rede, celular; marca e modelo) e o que o Solis deve notar nelas. Hoje ele só tira uma foto da webcam quando você pede.</span></div></li>
+        <li><div><strong>Um aparelho sempre ligado, pra acordar o PC (sem pressa)</strong><br><span>Um celular velho ou um Raspberry na sua casa roda o despertador, instalado uma vez. Só faz falta quando o servidor na nuvem existir. Sem aparelho: o Windows segurar o PC acordado só com a tela apagada (uns R$ 5 a 10/mês de luz, estimativa), ou testar o sinal pelo IPv6 direto do servidor.</span></div></li>
         <li><div><strong>Pôr a sua agenda e a pasta das atas</strong><br><span>Em Configurações → Ferramentas → Agendas de fora, cole o link secreto (iCal) do Google Agenda ou do Outlook; o "Onde acho o link?" mostra o caminho. No Outlook do trabalho, a empresa pode ter desligado isso. Se as atas ficam no Drive ou numa pasta, autorize a pasta em Ferramentas → Arquivos. Depois: "Solis, cheguei, reunião em 20 minutos, resume a ata".</span></div></li>
         <li><div><strong>Testar os olhos com a sua câmera</strong><br><span>Feche e abra o Solis (scripts/app-dev.ps1): carrega o novo e conserta as datas dos lembretes. Com algo na mão na frente da câmera, diga ou escreva "Solis, olha isso na minha mão". Se o Windows bloquear a câmera: Configurações do Windows → Privacidade → Câmera → apps da área de trabalho. A memória da tela, se quiser, liga no botão da tela na caixa de escrever.</span></div></li>
         <li><div><strong>Testar a legenda numa chamada ou num vídeo em inglês</strong><br><span>Ela é uma janela nova do app: feche e abra o Solis (scripts/app-dev.ps1), ligue pelo botão "Legenda" da caixa de escrever ou falando "Solis, liga a legenda". Pra o texto da tela, aperte "Tela" na caixa e abra um programa, um jogo ou um vídeo com legenda em inglês. O "Microfone" vem ligado: numa chamada de verdade, fale e depois guarde a ata pra ver se as suas falas e tarefas entraram (e se com caixa de som a fala dos outros ficou de fora). Testei no navegador de teste e numa janela de teste escondida; com os seus programas, no app, ainda não.</span></div></li>
-        <li><div><strong>A ordem das outras frentes novas</strong><br><span>Olhos e mãos vem logo depois da voz (sua escolha de 02/12). As outras 6 frentes novas de "Tudo o que falta construir" esperam a sua ordem; diga também o que ficou faltando na lista.</span></div></li>
         <li><div><strong>As 4 fases e os 3 portões do seu documento de 15/11</strong><br><span>O desenho "ordem de construção · 4 fases, 3 portões" não veio no arquivo. Se você ainda tiver, ele resolve a ordem.</span></div></li>
         <li><div><strong>Escolher o servidor do cérebro na nuvem</strong><br><span>Oracle grátis (no Brasil, mas pode recolher a máquina parada), Google grátis (nos EUA, 1 GB), Hostinger por R$ 29,99/mês (no Brasil, 4 GB, contrato de 24 meses) ou AWS por ~R$ 43/mês (São Paulo, 1 GB, sem contrato). Os detalhes estão no docs/IDEIAS.md.</span></div></li>
         <li><div><strong>Dizer quais sites vigiar</strong><br><span>"Solis, vigia o site meusite.com.br" (pode pôr uma palavra que tem que aparecer na página, pra pegar página quebrada). "Como estão os sites?" mostra tudo.</span></div></li>

@@ -8,50 +8,46 @@ arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, ne
 
 ## Onde paramos
 
-Frente em andamento: **O app instalado** (escolha do Matheus). O item 1, o instalador com o
-servidor dentro, está feito e no `main`.
+**O rumo mudou em 27/12/2026: o Solis é só pro Matheus**, um workspace dele, e não mais um produto em
+construção. A decisão, o que ela destrava e o que sai da fila: `docs/VISAO.md`, "O rumo". A regra
+está no `CLAUDE.md`. O Atlas já pesquisa com esse filtro (antes contava contra a ferramenta que não
+pode ser vendida).
 
-- `npm run instalador` gera um `.exe` de ~310 MB. O app liga o servidor escondido, religa se ele
-  cair e o desliga com calma ao fechar. Como funciona e o que foi medido: `backend/README.md`,
-  "O app instalado".
-- Arquivos: `src-tauri/src/lib.rs`, `backend/solis/no_app.py`, `scripts/montar-servidor.py`,
-  `scripts/instalador.mjs`, `src-tauri/instalador.nsh`, `src-tauri/tauri.instalador.conf.json`.
-- Testado no notebook de ponta a ponta: instalar, abrir como cliente novo, derrubar o servidor,
-  fechar, matar o app, instalar por cima e desinstalar.
-  O último instalador gerado passou em tudo. Falta um Windows limpo, em outro PC.
-- Decidido pelo Matheus: tudo dentro do instalador, grátis. Assinar fica pra depois.
-
-**A primeira abertura do cliente** também está feita (27/12, na nuvem, na branch
-`claude/eloquent-bardeen-u1p9v0`: falta juntar no `main`). Uma tela pergunta o nome e liga um
-cérebro online (Groq ou Gemini, chave grátis colada). Como funciona: `backend/README.md`, "Quem
-usa". O nome não fica mais no código, e um teste não deixa voltar. O banco do Matheus continua com
-o nome dele (migração 28), e os prompts da extração, do título, do resumo e da ata saem idênticos
-aos de antes.
+O que está pronto na frente **O app instalado**, e serve pra ele:
+- `npm run instalador` gera um `.exe` de ~310 MB (no `main`). O app liga o servidor escondido, religa
+  se ele cair e o desliga com calma ao fechar. Testado no notebook de ponta a ponta. Como funciona:
+  `backend/README.md`, "O app instalado".
+- A branch `claude/eloquent-bardeen-u1p9v0` **falta juntar no `main`**: o nome fora do código
+  (`backend/README.md`, "Quem usa"), a chave recém-colada na frente do modelo local, a tela da
+  primeira abertura (que não aparece no Solis dele) e a mudança de rumo.
 
 ## O próximo passo
 
-**Iniciar com o Windows, ícone na bandeja e atalho global** (o primeiro da tabela). Os plugins do
-Tauri são dependência nova: pedir o OK antes.
+A ordem abaixo é **proposta, esperando o sim do Matheus**. O raciocínio: há mais coisa pronta que ele
+nunca usou do que coisa faltando, então primeiro o que faz o Solis entrar no dia dele.
 
-Achados da primeira abertura, menores, pra encaixar:
-- **O Atlas do cliente.** O perfil do que interessa é o do Matheus (`pesquisador.PERFIL`), então no
-  Solis de outra pessoa ele não roda. Falta montar o perfil de cada um.
-- **Ligar um cérebro com menos passos.** Hoje o cliente cria a chave no site e cola. Ver se algum
-  serviço deixa entrar com um clique (o OpenRouter tem login por OAuth; conferir na documentação).
-- **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e modelo pequeno às
-  vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
+1. **Morar no Windows**: iniciar com ele, ícone na bandeja, atalho global. Sem isso ele precisa
+   lembrar de abrir o Solis, e "Solis, ..." não responde. Os plugins do Tauri são dependência nova:
+   pedir o OK. Escreve-se na nuvem; só se testa no Windows.
+2. **Uma semana de uso dele**, com os testes de "Esperando você" no painel. É o que falta pra voz
+   (só 2 chamadas reais guardadas até hoje) e diz o que construir depois.
+3. **A voz** até o "pronto quando" do painel, agora treinada só pra voz e a casa dele.
+4. **As câmeras**: falta ele dizer quais são e o que o Solis deve notar nelas. Hoje existe só a foto
+   da webcam quando ele pede.
+5. **Os agentes dele**: o Gerente e criar agente conversando (`docs/AGENTES.md`).
+6. **O cérebro na nuvem**, pro celular e pros agentes trabalharem com o PC desligado. O despertador
+   que acorda o PC já está pronto e voltou a valer.
 
-## Depois, nesta frente
+Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
+modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
+
+## Depois, na frente do app
 
 | O quê | Onde dá pra fazer |
 |---|---|
-| Iniciar com o Windows, ícone na bandeja e atalho global | Escrever na nuvem; testar só no Windows. Os plugins do Tauri são dependência nova: pedir o OK |
-| Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell") | Igual |
+| Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell") | Escrever na nuvem; testar só no Windows |
 | Clicar na ilha da chamada abre o app | Igual |
-| Baixar sozinho o melhor modelo local na instalação | O servidor, na nuvem; o teste real, no Windows |
 | Não disputar a placa de vídeo durante um jogo | No notebook |
-| Assinar o instalador (US$ 129 a 300/ano) | Decisão de dinheiro do Matheus, sem pressa |
-| Testar o instalador num Windows limpo | Outro PC |
 
 ## Boas pra sessão na nuvem, se o Matheus preferir outra frente
 
@@ -82,7 +78,7 @@ cd backend && python3 -m venv .venv
 
 Da primeira abertura (27/12):
 - abrir o Solis de sempre: continua "Olá, Matheus.", com as conversas e a ordem dos cérebros;
-- num banco vazio, no app instalado: a tela aparece, "Criar uma chave grátis" abre o navegador, e
+- sem pressa, não é o uso dele: num banco vazio, no app instalado, a tela aparece, "Criar uma chave grátis" abre o navegador, e
   uma chave de verdade da Groq liga (na nuvem, a conferência da chave foi simulada);
 - as instruções e as ferramentas agora dizem "o usuário" em vez do nome. Nenhum modelo foi chamado
   na nuvem: repetir a medição das ferramentas com o qwen3:8b e com a Groq;
@@ -99,10 +95,10 @@ amostras de voz das personalidades (ele ainda vai escolher), o banco e as chaves
 
 ## Regras dele que não estão no CLAUDE.md
 
-- **Nada manual pro cliente.** O Solis vai ser vendido: nenhuma função depende de o cliente rodar
-  comando, instalar algo à mão ou configurar aparelho. No máximo um clique no app.
+- **Manual, só uma vez** (desde a mudança de rumo; antes era "nada manual pro cliente"). Instalar ou
+  configurar algo à mão uma vez pode, se valer a pena; o que se repete no dia a dia é automático.
 - **Toda escolha de ferramenta vem com 4 opções**: grátis boa, grátis média, paga boa, paga
-  média, com o custo por mês no uso dele e pensando no custo por usuário. Grátis perto da paga:
+  média, com o custo por mês no uso dele. Grátis perto da paga:
   fica a grátis. Paga muito melhor e barata: vale pagar.
 - **Dinheiro se decide depois.** Não travar a construção: construir o que não depende do
   pagamento e anotar a escolha em "Esperando você".
