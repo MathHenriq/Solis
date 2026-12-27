@@ -17,7 +17,8 @@ servidor dentro, está feito e no `main`.
 - Arquivos: `src-tauri/src/lib.rs`, `backend/solis/no_app.py`, `scripts/montar-servidor.py`,
   `scripts/instalador.mjs`, `src-tauri/instalador.nsh`, `src-tauri/tauri.instalador.conf.json`.
 - Testado no notebook de ponta a ponta: instalar, abrir como cliente novo, derrubar o servidor,
-  fechar, matar o app, instalar por cima e desinstalar. <!--FINAL-->
+  fechar, matar o app, instalar por cima e desinstalar.
+  O último instalador gerado passou em tudo. Falta um Windows limpo, em outro PC.
 - Decidido pelo Matheus: tudo dentro do instalador, grátis. Assinar fica pra depois.
 
 ## O próximo passo
