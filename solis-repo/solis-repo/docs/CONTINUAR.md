@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 27/12/2026, no notebook, antes de o Matheus seguir numa sessão na nuvem.
+Última atualização: 27/12/2026, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -21,19 +21,25 @@ servidor dentro, está feito e no `main`.
   O último instalador gerado passou em tudo. Falta um Windows limpo, em outro PC.
 - Decidido pelo Matheus: tudo dentro do instalador, grátis. Assinar fica pra depois.
 
+**A primeira abertura do cliente** também está feita (27/12, na nuvem, na branch
+`claude/eloquent-bardeen-u1p9v0`: falta juntar no `main`). Uma tela pergunta o nome e liga um
+cérebro online (Groq ou Gemini, chave grátis colada). Como funciona: `backend/README.md`, "Quem
+usa". O nome não fica mais no código, e um teste não deixa voltar. O banco do Matheus continua com
+o nome dele (migração 28), e os prompts da extração, do título, do resumo e da ata saem idênticos
+aos de antes.
+
 ## O próximo passo
 
-**A primeira abertura do cliente.** Hoje a tela diz "Olá, Matheus." pra qualquer pessoa
-(`src/views/Conversa.tsx`), e o nome dele também aparece na navegação e pode estar em textos do
-servidor. É código comum (front e servidor), dá pra fazer e testar inteiro na nuvem.
+**Iniciar com o Windows, ícone na bandeja e atalho global** (o primeiro da tabela). Os plugins do
+Tauri são dependência nova: pedir o OK antes.
 
-1. Achar todo lugar com o nome fixo (`git grep -n Matheus -- src backend/solis`), separando o que
-   aparece pro cliente ou vai pro modelo do que é só comentário.
-2. Guardar o nome da pessoa no banco (`ajustes`) e usar em todos esses lugares. Quem já usa o
-   Solis não pode perder nada: o banco do Matheus continua com o nome dele.
-3. Na primeira abertura: perguntar o nome e ligar um cérebro (online primeiro), sem comando
-   nenhum. Uma tela só, na moldura do visual novo.
-4. Testes do servidor, `npm run build` e a tela conferida no navegador.
+Achados da primeira abertura, menores, pra encaixar:
+- **O Atlas do cliente.** O perfil do que interessa é o do Matheus (`pesquisador.PERFIL`), então no
+  Solis de outra pessoa ele não roda. Falta montar o perfil de cada um.
+- **Ligar um cérebro com menos passos.** Hoje o cliente cria a chave no site e cola. Ver se algum
+  serviço deixa entrar com um clique (o OpenRouter tem login por OAuth; conferir na documentação).
+- **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e modelo pequeno às
+  vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
 
 ## Depois, nesta frente
 
@@ -74,7 +80,16 @@ cd backend && python3 -m venv .venv
 
 ## Conferir no notebook
 
-Nada pendente de código da nuvem ainda. Do Matheus: os testes com microfone, câmera e chamada de
+Da primeira abertura (27/12):
+- abrir o Solis de sempre: continua "Olá, Matheus.", com as conversas e a ordem dos cérebros;
+- num banco vazio, no app instalado: a tela aparece, "Criar uma chave grátis" abre o navegador, e
+  uma chave de verdade da Groq liga (na nuvem, a conferência da chave foi simulada);
+- as instruções e as ferramentas agora dizem "o usuário" em vez do nome. Nenhum modelo foi chamado
+  na nuvem: repetir a medição das ferramentas com o qwen3:8b e com a Groq;
+- a ferramenta MCP `memorias_do_matheus` virou `memorias_do_usuario`: se alguma permissão ou
+  instrução do Claude Code cita o nome antigo, trocar.
+
+Do Matheus: os testes com microfone, câmera e chamada de
 verdade, listados em "Esperando você" no painel.
 
 ## Só existe no notebook

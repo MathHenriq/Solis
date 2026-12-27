@@ -197,7 +197,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">O app instalado</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis, a primeira abertura do cliente e a assinatura. 7 itens.</div>
+        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho, avisos com o nome do Solis e a assinatura. A primeira abertura do cliente está pronta (27/12): pergunta o nome e liga um cérebro online. 7 itens.</div>
       </div>
       <div class="frente">
         <div class="nome">Orquestrador de IAs no código</div><div><span class="pill no">Não começou</span></div>
@@ -409,7 +409,8 @@ code { font-family: var(--mono); font-size: 13px; }
         <p>O Solis já instala e abre como um programa; falta morar no Windows como um.</p>
         <ul class="itens">
           <li class="feito"><span>Instalador com o servidor dentro: abrir o Solis sem ligar nada à mão (27/12). Um arquivo de ~310 MB, sem pedir administrador, instala em ~40 s.</span><span class="de">PLANO · ESCOPO</span></li>
-          <li><span>A primeira abertura do cliente: hoje a tela diz "Olá, Matheus" pra qualquer pessoa. Perguntar o nome e ligar o cérebro.</span><span class="de">achado, 27/12</span></li>
+          <li class="feito"><span>A primeira abertura do cliente (27/12): uma tela só, que pergunta o nome e liga um cérebro online grátis, sem comando nenhum. O seu Solis continua com o seu nome.</span><span class="de">achado, 27/12</span></li>
+          <li><span>O Atlas do cliente: hoje ele pesquisa pelo seu perfil, então só roda no seu Solis. Falta montar o perfil de cada pessoa.</span><span class="de">achado, 27/12</span></li>
           <li><span>Assinar o instalador, pro Windows não avisar "editor desconhecido" (US$ 11 a 25 por mês).</span><span class="de">decidir depois</span></li>
           <li><span>Iniciar com o Windows, ícone na bandeja e atalho de teclado global.</span><span class="de">PLANO</span></li>
           <li><span>Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell").</span><span class="de">ESCOPO</span></li>
@@ -539,6 +540,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">27/12</span><span>A primeira abertura do cliente: o Solis pergunta o nome e liga a Groq ou o Gemini com uma chave grátis, numa tela só; o nome muda depois em Configurações. O seu nome saiu de ~120 textos que iam pros modelos. Achado no caminho: a chave recém-colada entrava atrás do modelo local, e quem tem Ollama seguiria ouvindo o modelo pequeno; agora entra na frente. Testado no navegador com um banco vazio; falta ver no app instalado.</span></li>
         <li><span class="d">27/12</span><span>O instalador do Solis: um arquivo só, com o servidor, o Python e o navegador dele dentro. Quem instala abre o Solis e pronto. Testado aqui de ponta a ponta, como um cliente novo: instalou em ~40 s, a primeira abertura ficou pronta em 8,5 s e as seguintes em ~2 s; se o servidor cai, volta em ~3 s; fechar o Solis (ou o app travar) não deixa nada rodando; reinstalar por cima e desinstalar não tocam nos seus dados nem nos modelos de voz. Achado no caminho: a pasta padrão era a mesma dos modelos de voz (5,5 GB), e num Windows limpo faltariam duas peças pra voz local; acertados. Falta testar num PC limpo de verdade.</span></li>
         <li><span class="d">06/12</span><span>A sua voz na ata: com a legenda ligada, o que você fala na reunião entra na ata como "Você:", e a tarefa que você assume vira sua, com o dia certo. O eco da caixa de som (os outros falando, ouvidos de novo pelo microfone) fica de fora: medido, sem isso 8 a 10 falas dos outros viravam suas; com isso, nenhuma. Achado no caminho: as suas frases ficavam um pouco antes da que elas respondiam (as dos outros levam a hora em que o texto chegou); acertado.</span></li>
         <li><span class="d">06/12</span><span>A legenda do texto na tela: o botão "Tela" da legenda traduz o que aparece escrito em outra língua na janela da frente (programa, jogo, legenda de vídeo), em 1 a 2 s, lendo no próprio PC e mandando só o texto novo pra tradução; japonês e russo pelo Gemini, em 3 a 4 s. Achado no caminho: o print às vezes pega a janela no meio de uma troca de texto, com o velho e o novo misturados, e isso virava legenda com lixo; agora a linha só vale quando aparece igual duas vezes.</span></li>

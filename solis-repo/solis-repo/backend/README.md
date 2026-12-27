@@ -54,6 +54,21 @@ abertura pronta em 8,5 s, as outras em 2,2 s; servidor derrubado volta em 2,8 s;
 morto à força, nada rodando em menos de 1 s. **Ainda não**: testado num Windows limpo (outro PC),
 assinado (o Windows avisa "editor desconhecido"), atualização automática.
 
+## Quem usa: o nome e a primeira abertura
+
+`solis/pessoa.py` guarda o nome (ajuste `pessoa`), dito na primeira abertura
+(`src/views/PrimeiraAbertura.tsx`) e mudado em Configurações → Geral. Nenhum nome fica no código:
+
+- texto que vai com o contexto (instruções, ferramentas, recusas) diz "o usuário"; o nome entra
+  uma vez, em `ollama.contexto`, pra todo cérebro;
+- texto que vai sem o contexto (extração de memórias, título, resumo, ata) passa por
+  `pessoa.nomear`, que troca "do usuário" por "de Ana". Sem o artigo, porque o Solis não adivinha
+  o gênero de um nome;
+- `tests/test_pessoa.py` falha se um nome fixo voltar pro servidor ou pras telas.
+
+A migração 28 dá o nome do Matheus ao banco que já tinha conversa ou memória, e com ele o Atlas
+(`pesquisador.py`), que pesquisa pelo perfil dele: no Solis de outra pessoa o Atlas não roda.
+
 ## Como servidor (o cérebro na nuvem)
 
 **Num servidor novo (Ubuntu ou Debian), um comando só** (`instalar_servidor.sh`, 26/11/2026):
@@ -181,6 +196,9 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | Rota | O que devolve |
 |---|---|
 | `GET /saude` | `{"ok": true}` |
+| `GET /pessoa` | quem usa este Solis: `nome` (null até a pessoa dizer) e `primeira_abertura` |
+| `PUT /pessoa` | `{"nome"}` → guarda o nome. `400` se vazio ou com mais de 40 letras |
+| `POST /pessoa/pronta` | a tela da primeira abertura terminou: não aparece mais |
 | `GET /modelos` | modelos instalados no Ollama, com tamanho, quantização, contexto e se está carregado. `503` se o Ollama não responder |
 | `GET /conversas/atual` | a conversa da mensagem mais recente, com as mensagens. `id: null` se ainda não houver nenhuma |
 | `GET /conversas` | as conversas do Solis com mensagem, da mais recente pra mais antiga: `id`, `titulo` (o que o modelo local deu, ou a primeira fala numa linha) e `atualizada`. `?q=` busca no título e no texto. As importadas ficam de fora |
@@ -498,7 +516,7 @@ pelo Solis (3,9 a 7,1 s do pedido à resposta) e o MCP de memória conectou.
 ## Servidor MCP: a memória do Solis no Claude Code e no Codex
 
 `solis/servidor_mcp.py` deixa o Claude Code e o Codex consultarem a memória do Solis mesmo
-quando usados direto no terminal, fora do Solis. Três ferramentas: `memorias_do_matheus`,
+quando usados direto no terminal, fora do Solis. Três ferramentas: `memorias_do_usuario`,
 `buscar_na_memoria` e `guardar_memoria`. Nada privado aparece em nenhuma delas. Lê o
 `solis.db` direto: funciona com o servidor do Solis desligado.
 
@@ -520,7 +538,7 @@ args = ['-m', 'solis.servidor_mcp']
 cwd = 'C:\Users\Matheus\Documents\Solis\Projetos\Solis\solis-repo\solis-repo\backend'
 ```
 
-Verificado com o Claude Code de verdade: ele subiu o servidor, chamou `memorias_do_matheus`,
+Verificado com o Claude Code de verdade: ele subiu o servidor, chamou `memorias_do_matheus` (hoje `memorias_do_usuario`),
 respondeu com as memórias públicas, e a privada não apareceu.
 
 ## Importar o histórico do ChatGPT e do Claude
