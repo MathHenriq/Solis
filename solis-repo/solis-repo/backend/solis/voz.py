@@ -36,7 +36,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from . import banco
+from . import banco, pessoa
 
 log = logging.getLogger('solis.voz')
 
@@ -111,11 +111,17 @@ _segurando = 0
 # — Vocabulário ——————————————————————————————————————————————————————————————————
 
 # Sempre: quem fala e com quem, e os nomes que aparecem na conversa sobre ele.
-VOCABULARIO_BASE = ['Matheus', 'Solis', 'Ollama', 'Claude', 'Codex', 'Gemini', 'Groq', 'Mistral', 'OpenRouter']
+VOCABULARIO_BASE = ['Solis', 'Ollama', 'Claude', 'Codex', 'Gemini', 'Groq', 'Mistral', 'OpenRouter']
 VOCABULARIO_MAX = 40
 # Palavra que é nome: começa com maiúscula fora do começo da frase, ou mistura
 # maiúscula e minúscula (FastAPI), ou letra e número (qwen3).
 _MISTURADA = re.compile(r'^(?=.*[a-zà-ú])(?=.*[A-Z]).+[A-Z]|^[A-Za-z]+\d')
+
+
+def vocabulario_base() -> list[str]:
+    """O nome da pessoa e os fixos."""
+    quem = pessoa.nome()
+    return [*([quem] if quem else []), *VOCABULARIO_BASE]
 
 
 def _nomes(texto: str) -> list[str]:
@@ -144,7 +150,7 @@ def vocabulario(modelos_instalados: list[str] | None = None) -> str:
         contagem.update(_nomes(re.sub(r'\.\w+$', '', d['nome'])))
     familias = {re.split(r'[\d.:]', n)[0] for n in modelos_instalados or [] if 'embed' not in n}
     termos = list(dict.fromkeys(
-        VOCABULARIO_BASE + sorted(f for f in familias if f) + [n for n, _ in contagem.most_common(VOCABULARIO_MAX)]
+        vocabulario_base() + sorted(f for f in familias if f) + [n for n, _ in contagem.most_common(VOCABULARIO_MAX)]
     ))
     return ', '.join(termos[:VOCABULARIO_MAX]) + '.'
 

@@ -19,7 +19,7 @@ import logging
 import re
 import unicodedata
 
-from . import banco, busca, ollama
+from . import banco, busca, ollama, pessoa
 
 log = logging.getLogger('solis.memoria')
 
@@ -52,12 +52,12 @@ CANDIDATAS = 15
 TEMA_PEDIDO = 'Pedido direto'
 
 INSTRUCAO = (
-    'Você extrai memórias sobre o Matheus a partir da última mensagem dele.\n\n'
+    'Você extrai memórias sobre o usuário a partir da última mensagem dele.\n\n'
     'Uma memória é um fato duradouro e útil no futuro: quem ele é, trabalho, '
     'estudos, preferências, rotina, projetos, pessoas próximas, decisões.\n'
     'NÃO é memória: perguntas, cumprimentos, pedidos de tarefa, conhecimento '
     'geral, e qualquer coisa que já esteja nas memórias guardadas.\n'
-    'Só vale o que o MATHEUS afirmou. O contexto anterior serve pra entender a '
+    'Só vale o que o USUÁRIO afirmou. O contexto anterior serve pra entender a '
     'mensagem, não como fonte.\n\n'
     'Cada memória: uma frase curta em terceira pessoa, sem o nome dele '
     '("Trabalha na Syngenta."), e um tema curto que agrupe ("Trabalho", '
@@ -85,14 +85,14 @@ INSTRUCAO = (
 # dias" no calendário ou pedir `privada` na tarefa, todos pioraram. Por isso a
 # instrução ficou como está, e as contas foram pro código.
 INSTRUCAO_TAREFAS = (
-    '\n\nTarefas: além das memórias, extraia as tarefas que o MATHEUS disse que ELE precisa '
+    '\n\nTarefas: além das memórias, extraia as tarefas que o USUÁRIO disse que ELE precisa '
     'fazer depois, ou pediu pra lembrar ("me lembra de...", "tenho que...", "preciso... até sexta"). '
     'Cada tarefa: a ação, curta, no infinitivo e começando com maiúscula ("Pagar a conta de luz", '
     '"Reunião com o orientador" — nunca "Lembrar de..."); o prazo como AAAA-MM-DD, tirado do '
     'calendário da mensagem, ou "" se ele não disse quando (nunca a data de agora por padrão); a '
     'hora como HH:MM se ele disse uma hora ou um período ("à noite" = 20:00, "de manhã" = 09:00), ou "".\n'
     'NÃO é tarefa: pedido pro Solis fazer algo agora, nesta conversa ("me ajuda a escrever um email", '
-    '"pode resumir isso?") — quem faz é o Solis, não o Matheus; o que já foi feito; pergunta.\n'
+    '"pode resumir isso?") — quem faz é o Solis, não o usuário; o que já foi feito; pergunta.\n'
     'Uma tarefa NUNCA vai também em memórias: compromisso e coisa a fazer são só tarefa.'
 )
 # Compromisso: o que tem dia marcado em que ele vai ESTAR em algum lugar. Medido
@@ -105,7 +105,7 @@ INSTRUCAO_TAREFAS = (
 # ("reunião com o orientador" saía nos dois). Repetição ("toda terça") ainda não
 # existe: vira só a próxima.
 INSTRUCAO_COMPROMISSOS = (
-    '\n\nCompromissos: o que tem dia (e quase sempre hora) marcado em que o MATHEUS vai ESTAR '
+    '\n\nCompromissos: o que tem dia (e quase sempre hora) marcado em que o USUÁRIO vai ESTAR '
     'em algum lugar ou com alguém — reunião, consulta, aula, treino, viagem, evento. Vai em '
     'compromissos, NUNCA em tarefas. Tarefa é algo que ele precisa FAZER até um prazo ("pagar", '
     '"entregar", "comprar", "marcar a consulta"). Cada compromisso: o título curto ("Consulta com o '
@@ -464,15 +464,16 @@ def _mensagem_privada(mensagem_id: int | None) -> bool:
 
 def texto_da_extracao(mensagem: str, candidatas: list[dict], contexto: list[dict], agora: dt.datetime,
                       antiga: str | None = None, pedido: bool = False) -> str:
-    anteriores = '\n'.join(f'{"Matheus" if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in contexto)
+    eu = pessoa.rotulo()
+    anteriores = '\n'.join(f'{eu if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in contexto)
     if antiga:
         fala = (
-            f'\n\nFalas do Matheus numa conversa antiga ({antiga}). Fato que pode ter mudado '
+            f'\n\n{pessoa.nomear("Falas do usuário")} numa conversa antiga ({antiga}). Fato que pode ter mudado '
             'desde então vai com a data ("Em 2023, trabalhava na X."), e nunca substitui '
             f'uma memória guardada (substitui = 0):\n{mensagem}'
         )
     else:
-        fala = f'\n\nÚltima mensagem do Matheus:\n{mensagem}'
+        fala = f'\n\n{pessoa.nomear("Última mensagem do usuário")}:\n{mensagem}'
     texto = (
         'Memórias já guardadas sobre assuntos parecidos (número: texto):\n'
         + ('\n'.join(f'{m["id"]}: {m["texto"]}' for m in candidatas) or '(nenhuma)')
@@ -481,7 +482,7 @@ def texto_da_extracao(mensagem: str, candidatas: list[dict], contexto: list[dict
         + fala
     )
     if pedido:
-        texto += '\n\nO Matheus PEDIU pra guardar algo nesta mensagem: extraia o que ele pediu.'
+        texto += '\n\n' + pessoa.nomear('O usuário PEDIU pra guardar algo nesta mensagem: extraia o que ele pediu.')
     return texto
 
 
@@ -499,6 +500,7 @@ async def extrair(onde: str, modelo: str, mensagem: str, candidatas: list[dict],
     texto = texto_da_extracao(mensagem, candidatas, contexto, agora, antiga, pedido)
     instrucao, esquema = ((INSTRUCAO, ESQUEMA) if antiga else
                           (INSTRUCAO + INSTRUCAO_TAREFAS + INSTRUCAO_COMPROMISSOS, ESQUEMA_COMPLETO))
+    instrucao = pessoa.nomear(instrucao)
     if onde == 'local':
         return await ollama.responder_json(modelo, instrucao, texto, esquema)
     from . import apis

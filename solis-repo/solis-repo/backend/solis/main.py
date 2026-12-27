@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, push, rapidas, registro_voz, resumo, roteador, transcricao, voz
+from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -357,6 +357,37 @@ async def modelos():
         return JSONResponse({'erro': 'ollama_indisponivel'}, status_code=503)
 
 
+# — Quem usa este Solis e a primeira abertura (pessoa.py) —————————————————————————
+
+class NomeDaPessoa(BaseModel):
+    nome: str
+
+
+def _pessoa() -> dict:
+    return {'nome': pessoa.nome(), 'primeira_abertura': pessoa.primeira_abertura()}
+
+
+@app.get('/pessoa')
+async def ler_pessoa():
+    return _pessoa()
+
+
+@app.put('/pessoa')
+async def guardar_pessoa(corpo: NomeDaPessoa):
+    try:
+        pessoa.guardar(corpo.nome)
+    except ValueError:
+        return JSONResponse({'erro': 'nome_invalido'}, status_code=400)
+    return _pessoa()
+
+
+@app.post('/pessoa/pronta')
+async def terminar_primeira_abertura():
+    """A tela da primeira abertura acabou (com ou sem cérebro ligado): não volta."""
+    pessoa.terminar_abertura()
+    return _pessoa()
+
+
 def _cerebros() -> dict:
     """A lista de Configurações → Cérebros: a ordem, quem está ligado, e o que
     impede cada um de responder agora (CLI ausente, pausa depois de falhar)."""
@@ -515,7 +546,7 @@ async def apagar_conversa(conversa: int):
     for caminho in banco.apagar_conversa(conversa):
         with contextlib.suppress(OSError):
             Path(caminho).unlink()
-    banco.registrar_acao(None, 'apagar_conversa', {'conversa': conversa}, 'apagada pelo Matheus', True)
+    banco.registrar_acao(None, 'apagar_conversa', {'conversa': conversa}, 'apagada pela pessoa', True)
     return {'ok': True}
 
 
@@ -2515,7 +2546,7 @@ class VozFish(BaseModel):
 
 
 class AmostraFish(BaseModel):
-    texto: str = 'Oi, Matheus! Eu sou o Solis. Anotei o seu lembrete pra amanhã às nove da manhã.'
+    texto: str = 'Oi! Eu sou o Solis. Anotei o seu lembrete pra amanhã às nove da manhã.'
     voz: str | None = None
 
 

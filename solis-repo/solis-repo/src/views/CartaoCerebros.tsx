@@ -80,7 +80,7 @@ function Acao({ destaque, ...resto }: React.ButtonHTMLAttributes<HTMLButtonEleme
 }
 
 /** O campo de colar a chave, aberto na própria linha — sem janela por cima. */
-function CampoChave({
+export function CampoChave({
   c,
   aoSalvar,
   aoCancelar,

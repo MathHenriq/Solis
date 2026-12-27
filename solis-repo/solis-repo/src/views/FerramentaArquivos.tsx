@@ -129,7 +129,7 @@ export function LinhaArquivos({
                     definirCaminho('');
                   } else if (e.key === 'Escape') definirColando(false);
                 }}
-                placeholder="Cole o caminho da pasta, como C:\Users\Matheus\Documents"
+                placeholder="Cole o caminho da pasta, como C:\Users\Você\Documents"
                 aria-label="Caminho da pasta"
                 className="block w-full bg-transparent outline-none text-text-primary placeholder:text-text-secondary border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
                 style={{ fontSize: 'var(--cfg-dica)', borderRadius: 'var(--mac-campo-raio)', padding: 'var(--mac-campo-py) var(--mac-campo-px)' }}

@@ -488,7 +488,7 @@ async def responder(
                         # pedido, sem ferramentas, pra ele dizer o que viu.
                         if not fechando and rodada < rodadas:
                             fechando = True
-                            mensagens.append({'role': 'user', 'content': 'Responda ao Matheus agora, com o que você já viu.'})
+                            mensagens.append({'role': 'user', 'content': 'Responda ao usuário agora, com o que você já viu.'})
                             continue
                         yield 'Fiz o caminho, mas não consegui escrever a resposta. Pode pedir de novo?'
                         return

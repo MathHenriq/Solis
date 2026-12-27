@@ -50,7 +50,7 @@ def _cercado(texto: str, de: str, ctx: Contexto) -> str:
 async def olhar_camera(args: dict, ctx: Contexto | None = None) -> str:
     ctx = ctx or Contexto()
     if not camera.ligada():
-        return 'A câmera está desligada no Solis (Configurações → Olhos). Diga ao Matheus que dá pra ligar lá.'
+        return 'A câmera está desligada no Solis (Configurações → Olhos). Diga ao usuário que dá pra ligar lá.'
     pergunta = str(args.get('pergunta') or '').strip()
     ctx.marcar('buscando', ferramenta='mcp__solis__olhar_camera', alvo='a câmera')
     ctx.marcar('camera', ligada=True)
@@ -67,7 +67,7 @@ async def olhar_camera(args: dict, ctx: Contexto | None = None) -> str:
     try:
         texto, quem = await visao.olhar([foto], pergunta, 'a câmera do PC (o que ele está mostrando)', ctx.privado)
     except visao.NaoViu as e:
-        return f'Tirei a foto, mas nenhum modelo de visão respondeu ({e}). Diga isso ao Matheus.'
+        return f'Tirei a foto, mas nenhum modelo de visão respondeu ({e}). Diga isso ao usuário.'
     return _cercado(f'(Visto pela câmera agora, por {quem}.)\n{texto}', 'da câmera', ctx)
 
 
@@ -85,10 +85,10 @@ async def olhar_tela(args: dict, ctx: Contexto | None = None) -> str:
         segundos = 0
     if segundos and not memoria_tela.ligada():
         return ('A memória da tela está desligada (Configurações → Olhos): o Solis não guarda o que passou. Diga '
-                'isso ao Matheus; dá pra olhar a tela de agora.')
+                'isso ao usuário; dá pra olhar a tela de agora.')
     if not (tela.ligada() or memoria_tela.ligada()):
         return ('O Solis não está olhando a tela (Configurações → Olhos → Memória da tela, ou Controle da tela). '
-                'Diga ao Matheus que dá pra ligar lá.')
+                'Diga ao usuário que dá pra ligar lá.')
     ctx.marcar('buscando', ferramenta='mcp__solis__olhar_tela', alvo='a tela')
     if segundos:
         quadros = memoria_tela.recentes(segundos)
@@ -101,7 +101,7 @@ async def olhar_tela(args: dict, ctx: Contexto | None = None) -> str:
             return f'Não consegui ver a tela: {type(e).__name__}.'
         if not quadros:
             return ('A tela agora mostra algo privado (senhas, banco, janela anônima ou algo da lista "proibido" '
-                    'do Matheus): o Solis não olha.')
+                    'do usuário): o Solis não olha.')
     rotulos = [f'Tela {q.monitor}, {_ha(q.ate)} ({tela.nome_do_programa(q.programa, q.titulo)}):' for q in quadros]
     for q in quadros:
         ctx.marcar('visto', de='tela', imagem=visao.miniatura(q.jpg))
@@ -111,5 +111,5 @@ async def olhar_tela(args: dict, ctx: Contexto | None = None) -> str:
         texto, quem = await visao.olhar([q.jpg for q in quadros], pergunta, o_que, ctx.privado,
                                         rotulos if len(quadros) > 1 or segundos else None)
     except visao.NaoViu as e:
-        return f'Vi a tela, mas nenhum modelo de visão respondeu ({e}). Diga isso ao Matheus.'
+        return f'Vi a tela, mas nenhum modelo de visão respondeu ({e}). Diga isso ao usuário.'
     return _cercado(f'(Visto na tela, por {quem}.)\n{texto}', 'da tela', ctx)

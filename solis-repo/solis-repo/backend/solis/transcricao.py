@@ -15,7 +15,7 @@ Decisão dele ("só o pedido online", 17/11/2026), medida na gravação dele:
   - **Sem a Groq** (sem chave, sem internet, limite, erro): o turbo daqui, como
     antes (voz.py) — o modo offline. Uma falha deixa a Groq de lado por FORA_S.
 
-Pra Groq vai só o vocabulário fixo (voz.VOCABULARIO_BASE): o local usa também
+Pra Groq vai só o vocabulário fixo (voz.vocabulario_base): o local usa também
 nomes das memórias, que não saem do computador. Números em docs/ESCOPO.md."""
 import asyncio
 import logging
@@ -66,7 +66,7 @@ async def nuvem(audio: bytes) -> str:
             headers={'Authorization': f'Bearer {chave}'},
             files={'file': ('trecho.wav', audio, 'audio/wav')},
             data={'model': MODELO_NUVEM, 'language': voz.LINGUA or 'pt', 'response_format': 'json',
-                  'temperature': '0', 'prompt': ', '.join(voz.VOCABULARIO_BASE) + '.'},
+                  'temperature': '0', 'prompt': ', '.join(voz.vocabulario_base()) + '.'},
             timeout=TEMPO_NUVEM,
         )
     except Exception as e:  # noqa: BLE001 — rede, timeout: o local responde

@@ -318,7 +318,7 @@ def texto_pro_corpo(nome: str, ferramentas: list[str] | None = None) -> str:
         # HTML é melhor, e o Drive como um envio opcional; ela dá sem os dois.
         lista = falta[0] if len(falta) == 1 else ', '.join(falta[:-1]) + ' e ' + falta[-1]
         aviso = (f'ATENÇÃO: esta skill cita {lista}, e você NÃO tem {lista} aqui (nenhuma ferramenta pra isso). '
-                 f'Se este pedido precisar de {lista}, diga ao Matheus na PRIMEIRA frase da resposta que isso não '
+                 f'Se este pedido precisar de {lista}, diga ao usuário na PRIMEIRA frase da resposta que isso não '
                  'está ligado no Solis pra você, e não peça detalhes pra uma parte que você não vai conseguir fazer. '
                  'Se der pra fazer sem (um arquivo, por exemplo), faça sem. Nunca diga que fez o que precisa disso.'
                  '\n\n')

@@ -11,7 +11,7 @@ from solis import banco, estilos, main, roteador
 def test_normal_nao_manda_nota():
     assert estilos.atual()['id'] == 'normal' and estilos.nota() == ''
     estilos.escolher('conciso')
-    assert estilos.nota().startswith('\n\n[Estilo de resposta escolhido pelo Matheus: Conciso.')
+    assert estilos.nota().startswith('\n\n[Estilo de resposta escolhido pelo usuário: Conciso.')
     with pytest.raises(estilos.EstiloInvalido):
         estilos.escolher('poetico')
 

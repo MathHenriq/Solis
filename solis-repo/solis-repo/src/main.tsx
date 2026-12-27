@@ -5,6 +5,7 @@ import { JanelaChamada } from './JanelaChamada';
 import { JanelaLegenda } from './JanelaLegenda';
 import { abrirLink, esperarServidor } from './servidor';
 import { ehJanelaChamada, ehJanelaLegenda, noApp } from './tauri';
+import { Abertura } from './views/PrimeiraAbertura';
 import './styles/index.css';
 
 const raiz = document.getElementById('root');
@@ -30,7 +31,11 @@ const tela = createRoot(raiz);
 const montar = () =>
   tela.render(
     <React.StrictMode>
-      {ehJanelaChamada ? <JanelaChamada /> : ehJanelaLegenda ? <JanelaLegenda /> : <App />}
+      {ehJanelaChamada ? <JanelaChamada /> : ehJanelaLegenda ? <JanelaLegenda /> : (
+        <Abertura>
+          <App />
+        </Abertura>
+      )}
     </React.StrictMode>,
   );
 

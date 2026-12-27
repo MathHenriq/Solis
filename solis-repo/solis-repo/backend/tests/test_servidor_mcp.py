@@ -24,7 +24,7 @@ def chamar(ferramenta: str, **argumentos):
 def test_perfil_nao_mostra_o_que_e_privado():
     banco.adicionar_memoria('Tem asma.', 'Saúde', False, None, privada=True)
     banco.adicionar_memoria('Trabalha na Syngenta.', 'Trabalho', False, None)
-    perfil = chamar('memorias_do_matheus')
+    perfil = chamar('memorias_do_usuario')
     assert [m['texto'] for m in perfil] == ['Trabalha na Syngenta.']
 
 

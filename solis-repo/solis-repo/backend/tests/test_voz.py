@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import main, voz
+from solis import main, pessoa, voz
 
 
 def wav(segundos=1.0, taxa=48000, canais=2) -> bytes:
@@ -93,9 +93,10 @@ def test_vocabulario_vem_dos_dados_do_solis():
     banco.adicionar_memoria('Trabalha na Syngenta como analista de dados.', 'Trabalho', False, None)
     banco.adicionar_memoria('Usa o FastAPI e o qwen3 no projeto.', 'Projeto Solis', False, None)
     conhecimento.adicionar('Anotações do TCC.md', b'texto')
+    pessoa.guardar('Marina')
     vocab = voz.vocabulario(['qwen3:8b', 'llama3.2:3b', 'embeddinggemma:latest'])
     termos = vocab.rstrip('.').split(', ')
-    assert termos[:2] == ['Matheus', 'Solis']
+    assert termos[:2] == ['Marina', 'Solis']
     for t in ('Syngenta', 'FastAPI', 'qwen', 'llama', 'TCC'):
         assert t in termos, t
     # Começo de frase não é nome; modelo de embeddings não é vocabulário de fala.
@@ -108,7 +109,7 @@ def test_vocabulario_vai_pro_whisper(modelo):
     banco.adicionar_memoria('Trabalha na Syngenta.', 'Trabalho', False, None)
     TestClient(main.app).post('/voz', content=wav())
     _, kw = modelo.recebido
-    assert 'Syngenta' in kw['initial_prompt'] and kw['initial_prompt'].startswith('Matheus, Solis')
+    assert 'Syngenta' in kw['initial_prompt'] and kw['initial_prompt'].startswith('Solis, ')
 
 
 def test_gpu_que_falha_na_hora_de_transcrever_cai_pra_cpu(monkeypatch):

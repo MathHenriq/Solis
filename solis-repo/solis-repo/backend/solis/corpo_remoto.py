@@ -202,7 +202,7 @@ async def executar(ferramenta: str, entrada: dict) -> tuple[str, bool]:
     """O que o servidor pediu (já aprovado lá), aqui no PC, com as regras do PC."""
     from . import agente, corpo, pc, tela
     if not deixa():
-        return 'O Matheus não deixou o servidor usar este PC.', False
+        return 'O usuário não deixou o servidor usar este PC.', False
     if ferramenta not in DE_LONGE:
         return f'O PC não faz isso pelo servidor: {ferramenta}.', False
     cap = capacidades()

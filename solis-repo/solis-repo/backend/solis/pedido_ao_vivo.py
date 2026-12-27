@@ -66,7 +66,7 @@ _cotacao: tuple[str, float] | None = None
 _tarefas: set = set()
 
 SISTEMA = (
-    'Você é o Solis, o assistente pessoal do Matheus. Ele te chamou pela voz ("Solis, ...") e a sua resposta '
+    'Você é o Solis, o assistente pessoal do usuário. Ele te chamou pela voz ("Solis, ...") e a sua resposta '
     'vai ser FALADA. Fale em português do Brasil como um assistente competente respondendo em voz alta: direto '
     'ao ponto, natural, em uma a três frases curtas, com a informação que ele pediu. Números em algarismos. O que '
     'você já sabe (fatos, definições, contas) responda direto, sem ferramenta. Use as ferramentas do Solis: '
@@ -278,8 +278,8 @@ class Sessao:
         try:
             # A hora, os dados de agora e a conversa vão junto, marcados como do
             # Solis: a sessão pode ter aberto minutos antes (a sessão quente).
-            pedido = f'[Contexto do Solis, não é o Matheus falando]\n{contexto(self.conversa)}\n\n' \
-                     f'[O que o Matheus pediu]\n{texto}'
+            pedido = f'[Contexto do Solis, não é o usuário falando]\n{contexto(self.conversa)}\n\n' \
+                     f'[O que o usuário pediu]\n{texto}'
             await s.send_client_content(turns=[types.Content(role='user', parts=[types.Part(text=pedido)])],
                                         turn_complete=True)
             fim_fala = time.perf_counter()

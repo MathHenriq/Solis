@@ -1,4 +1,5 @@
 import { ITENS_NAV, type ItemNav } from '../nav-items';
+import { useNome } from '../pessoa';
 import { Icone } from './icons';
 import { ListaConversas, type PropsLista } from './ListaConversas';
 import { SimboloDoLogo } from './SimboloDoLogo';
@@ -27,6 +28,7 @@ export function Sidebar({
   conversas?: PropsLista;
 }) {
   const principais = ITENS_NAV.filter((i) => i.id !== 'configuracoes');
+  const nome = useNome();
   const configuracoes = ITENS_NAV.find((i) => i.id === 'configuracoes');
   return (
     <nav
@@ -102,26 +104,29 @@ export function Sidebar({
         </div>
       )}
 
-      {/* O perfil: a inicial num círculo e o nome, sem caixa. */}
-      <div className="shrink-0 flex items-center" style={{ gap: 10, padding: '8px var(--vn-sb-item-px)' }}>
-        <div
-          aria-hidden
-          className="shrink-0 flex items-center justify-center text-accent"
-          style={{
-            width: 'var(--vn-sb-avatar)',
-            height: 'var(--vn-sb-avatar)',
-            borderRadius: 999,
-            background: 'color-mix(in srgb, var(--accent) 16%, var(--canvas))',
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          M
+      {/* O perfil: a inicial num círculo e o nome, sem caixa. Sem nome (o
+          servidor desligado), a linha não aparece. */}
+      {nome && (
+        <div className="shrink-0 flex items-center" style={{ gap: 10, padding: '8px var(--vn-sb-item-px)' }}>
+          <div
+            aria-hidden
+            className="shrink-0 flex items-center justify-center text-accent"
+            style={{
+              width: 'var(--vn-sb-avatar)',
+              height: 'var(--vn-sb-avatar)',
+              borderRadius: 999,
+              background: 'color-mix(in srgb, var(--accent) 16%, var(--canvas))',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {[...nome][0].toLocaleUpperCase('pt-BR')}
+          </div>
+          <span className="text-text-primary truncate" style={{ fontSize: 'var(--vn-sb-perfil)' }}>
+            {nome}
+          </span>
         </div>
-        <span className="text-text-primary truncate" style={{ fontSize: 'var(--vn-sb-perfil)' }}>
-          Matheus
-        </span>
-      </div>
+      )}
     </nav>
   );
 }

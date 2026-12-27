@@ -129,7 +129,7 @@ def test_trechos_vao_no_prompt_com_data_e_autor():
         ],
     )
     assert '- Trabalha na Syngenta.' in s
-    assert '- [2026-03-14] Matheus: vou fazer a nfe' in s
+    assert '- [2026-03-14] Usuário: vou fazer a nfe' in s
     # A lista da resposta antiga não pode virar itens soltos no prompt.
     assert '- [2026-03-14] Solis: Precisa de: - certificado - XML' in s
     assert '\n- certificado' not in s

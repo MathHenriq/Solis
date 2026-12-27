@@ -742,7 +742,7 @@ def _portugues(lingua: str) -> bool:
 def _vocabulario() -> str:
     """Os nomes que o Whisper erra ("Matheus" virava "Matthias" no teste)."""
     from . import voz
-    return ', '.join(voz.VOCABULARIO_BASE) + '.'
+    return ', '.join(voz.vocabulario_base()) + '.'
 
 
 def _sem_alucinacao(resposta: dict) -> str:
@@ -767,10 +767,10 @@ ATA_VIVE_S = 30 * 60
 _atas: dict[str, dict] = {}
 
 INSTRUCAO_ATA = (
-    'Você escreve a ata do que o Matheus ouviu no PC com a legenda ligada (uma reunião, uma aula, um vídeo), '
+    'Você escreve a ata do que o usuário ouviu no PC com a legenda ligada (uma reunião, uma aula, um vídeo), '
     'a partir da transcrição automática (na língua em que foi dito, com a tradução automática para o '
     'português). Responda em português do Brasil.\n'
-    'As linhas com "Você:" são o que o próprio Matheus disse (o microfone dele); as outras, o que tocou no PC '
+    'As linhas com "Você:" são o que o próprio usuário disse (o microfone dele); as outras, o que tocou no PC '
     '(as outras pessoas da reunião, o vídeo). Uma ação que ele assumiu numa linha "Você:" ("I\'ll send it by '
     'Friday", "eu mando amanhã") é dele.\n'
     '- tipo: "reuniao" (pessoas conversando, combinando coisas), "aula" (alguém explicando para uma turma), '
@@ -779,7 +779,7 @@ INSTRUCAO_ATA = (
     '- resumo: de 3 a 8 tópicos curtos do que foi falado, com números, nomes e datas como foram ditos.\n'
     '- decisoes: o que ficou decidido (vazio se nada).\n'
     '- tarefas: as ações combinadas. texto: a ação no infinitivo, começando com maiúscula. quem: o nome de '
-    'quem vai fazer ("Matheus", um nome, ou "alguém da reunião"). minha: true só quando a ação é do Matheus '
+    'quem vai fazer ("usuário", um nome, ou "alguém da reunião"). minha: true só quando a ação é do usuário '
     '(pediram a ele, ou ele assumiu); num vídeo, o "se inscreva" e o "deixa o like" não são tarefa. quando: o prazo como foi dito, em português ("quinta-feira", "amanhã", '
     '"segunda às 15h", "fim da semana que vem"), ou "" se ninguém disse. prazo: AAAA-MM-DD desse dia, senão "". '
     'hora: HH:MM quando disseram, senão "".\n'
@@ -889,7 +889,7 @@ async def _resumir(ata: dict) -> tuple[dict, str]:
     cadeado, só no PC (o Ollama)."""
     import datetime as dt
 
-    from . import apis, ollama
+    from . import apis, ollama, pessoa
     inicio = ata['inicio']
     # O calendário dos próximos dias, pronto: a conta do dia da semana o modelo
     # erra ("segunda às 15h" saiu num sábado no teste de 02/12/2026).
@@ -906,12 +906,12 @@ async def _resumir(ata: dict) -> tuple[dict, str]:
             if apis._chave_de(nome) is None:
                 continue
             try:
-                return _limpo(await apis.responder_json(nome, INSTRUCAO_ATA, pedido, ESQUEMA_ATA)), nome
+                return _limpo(await apis.responder_json(nome, pessoa.nomear(INSTRUCAO_ATA), pedido, ESQUEMA_ATA)), nome
             except Exception as e:  # noqa: BLE001 — o próximo tenta
                 erros.append(f'{nome}: {type(e).__name__}')
     modelo = os.environ.get('SOLIS_MODELO_FUNDO', 'qwen3:8b')
     try:
-        return _limpo(await ollama.responder_json(modelo, INSTRUCAO_ATA, pedido, ESQUEMA_ATA)), 'local'
+        return _limpo(await ollama.responder_json(modelo, pessoa.nomear(INSTRUCAO_ATA), pedido, ESQUEMA_ATA)), 'local'
     except Exception as e:  # noqa: BLE001
         erros.append(f'local: {type(e).__name__}')
     raise RuntimeError('ninguém resumiu a legenda (' + ', '.join(erros) + ')')

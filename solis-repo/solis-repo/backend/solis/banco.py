@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS memorias (
     id       INTEGER PRIMARY KEY,
     texto    TEXT NOT NULL,
     tema     TEXT NOT NULL,
-    -- 1 quando o Matheus pediu pra guardar; 0 quando o Solis achou relevante.
+    -- 1 quando a pessoa pediu pra guardar; 0 quando o Solis achou relevante.
     pedido   INTEGER NOT NULL DEFAULT 0,
     -- De onde veio. Apagar a conversa não apaga o que foi aprendido nela.
     conversa INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
@@ -503,6 +503,22 @@ MIGRACOES = [
         quando   TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS operacoes_volta_conversa ON operacoes_volta (conversa, mensagem);
+    """,
+    # 28 — quem usa o Solis (pessoa.py, 27/12/2026): o nome saiu do código e veio
+    # pra cá. Um banco que já tem conversa ou memória é de antes de o Solis
+    # perguntar o nome, e o único que existia era o do Matheus: fica com o nome
+    # dele e com o Atlas (pesquisador.py), que pesquisa pelo perfil dele. O banco
+    # novo fica sem nome, e a primeira abertura pergunta.
+    """
+    INSERT OR IGNORE INTO ajustes (chave, valor)
+    SELECT 'pessoa', '{"nome": "Matheus", "artigo": "o"}'
+     WHERE EXISTS (SELECT 1 FROM conversas) OR EXISTS (SELECT 1 FROM memorias);
+    INSERT OR IGNORE INTO ajustes (chave, valor)
+    SELECT 'atlas_ligado', 'true'
+     WHERE EXISTS (SELECT 1 FROM conversas) OR EXISTS (SELECT 1 FROM memorias);
+    INSERT OR IGNORE INTO ajustes (chave, valor)
+    SELECT 'primeira_abertura_feita', 'true'
+     WHERE EXISTS (SELECT 1 FROM conversas) OR EXISTS (SELECT 1 FROM memorias);
     """,
 ]
 

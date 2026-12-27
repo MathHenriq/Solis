@@ -359,7 +359,7 @@ async def ligar(conversa: int | None = None, esperar: bool = True, espera_s: flo
 
 # — A ferramenta (corpo.py) ——————————————————————————————————————————————————————
 
-DESCRICAO = ('Liga o PC do Matheus pela rede (acorda do "suspender") e espera ele voltar, uns 10 a 30 s. Use '
+DESCRICAO = ('Liga o PC do usuário pela rede (acorda do "suspender") e espera ele voltar, uns 10 a 30 s. Use '
              'quando ele pedir pra ligar ou acordar o PC; pra usar o PC (terminal, arquivos, tela) não precisa: as '
              'ferramentas dele já acordam o PC sozinhas.')
 PARAMETROS = {'type': 'object', 'properties': {}, 'required': []}

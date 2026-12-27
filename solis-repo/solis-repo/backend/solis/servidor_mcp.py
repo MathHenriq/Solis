@@ -23,7 +23,7 @@ from . import banco, busca, memoria, ollama
 servidor = MCPServer(
     name='solis',
     instructions=(
-        'Memória pessoal do Matheus, guardada pelo Solis, o assistente dele. Antes de '
+        'Memória pessoal do usuário, guardada pelo Solis, o assistente dele. Antes de '
         'trabalhar em algo que dependa de quem ele é, do que ele faz ou do que já foi '
         'decidido, consulte aqui. Quando ele disser algo duradouro sobre si, ou pedir '
         'pra lembrar, guarde aqui.'
@@ -37,8 +37,8 @@ SO_LE = ToolAnnotations(read_only_hint=True, destructive_hint=False)
 
 
 @servidor.tool(annotations=SO_LE)
-async def memorias_do_matheus() -> list[dict]:
-    """O que o Solis sabe sobre o Matheus: trabalho, estudos, preferências,
+async def memorias_do_usuario() -> list[dict]:
+    """O que o Solis sabe sobre o usuário: trabalho, estudos, preferências,
     projetos e decisões. As mais recentes primeiro."""
     return [_publica(m) for m in banco.memorias() if not m['privada']][:PERFIL_MAX]
 
@@ -46,7 +46,7 @@ async def memorias_do_matheus() -> list[dict]:
 @servidor.tool(annotations=SO_LE)
 async def buscar_na_memoria(assunto: str, quantas: int = 10) -> dict:
     """Memórias, trechos de conversas antigas e trechos dos arquivos que o
-    Matheus deu pro Solis ler (com o nome e a página), ligados a um assunto, por
+    usuário deu pro Solis ler (com o nome e a página), ligados a um assunto, por
     significado (não precisa ser a palavra exata)."""
     quantas = max(1, min(quantas, 30))
     parecidas = await busca.memorias_parecidas(assunto, quantas * 2)
@@ -70,7 +70,7 @@ async def buscar_na_memoria(assunto: str, quantas: int = 10) -> dict:
 
 @servidor.tool()
 async def guardar_memoria(texto: str, tema: str) -> str:
-    """Guarda um fato duradouro sobre o Matheus. `texto`: uma frase curta em
+    """Guarda um fato duradouro sobre o usuário. `texto`: uma frase curta em
     terceira pessoa ("Trabalha na Syngenta."). `tema`: uma palavra ou duas que
     agrupem ("Trabalho")."""
     texto, tema = texto.strip(), tema.strip() or 'Geral'

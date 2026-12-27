@@ -23,10 +23,11 @@ Limites, ditos: apagar não viaja (a identidade fica como lápide: o que foi
 apagado aqui não volta de lá, mas também não some de lá); mensagens de uma mesma
 conversa escritas ao mesmo tempo nos dois lados ficam na ordem em que chegaram.
 """
+import contextlib
 import logging
 import uuid
 
-from . import banco, cofre
+from . import banco, cofre, pessoa
 
 log = logging.getLogger('solis.juntar')
 
@@ -104,7 +105,8 @@ def exportar() -> dict:
                          'dia': a['dia'], 'hora': a['hora'], 'duracao': a['duracao'], 'onde': a['onde'], 'criado': a['criado']}
                         for a in c.execute('SELECT id, titulo, dia, hora, duracao, onde, criado FROM compromissos '
                                            'WHERE privado = 0 ORDER BY id').fetchall()]
-    return {'versao': VERSAO, 'conversas': conversas, 'mensagens': mensagens, 'memorias': memorias,
+    # O nome da pessoa (pessoa.py): o outro lado não pergunta de novo.
+    return {'versao': VERSAO, 'pessoa': banco.ajuste('pessoa'), 'conversas': conversas, 'mensagens': mensagens, 'memorias': memorias,
             'tarefas': tarefas, 'compromissos': compromissos}
 
 
@@ -183,6 +185,12 @@ def importar(pacote: dict) -> dict:
                               (a['titulo'], a['dia'], a.get('hora'), a.get('duracao'), a.get('onde'), a['criado'])).lastrowid
             _marcar(c, 'compromissos', local, a['uid'], a['criado'])
             novos['compromissos'] += 1
+    de_la = pacote.get('pessoa')
+    if isinstance(de_la, dict) and isinstance(de_la.get('nome'), str) and pessoa.nome() is None:
+        with contextlib.suppress(ValueError):  # um nome que aqui não valeria fica de fora
+            quem = pessoa.guardar(de_la['nome'])
+            if de_la.get('artigo') == 'o':
+                banco.guardar_ajuste('pessoa', {'nome': quem, 'artigo': 'o'})
     if any(novos.values()):
         log.info('juntar: entraram %s', novos)
     return novos

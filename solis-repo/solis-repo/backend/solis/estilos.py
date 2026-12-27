@@ -95,4 +95,4 @@ def nota() -> str:
     e = atual()
     if not e['instrucoes']:
         return ''
-    return f'\n\n[Estilo de resposta escolhido pelo Matheus: {e["nome"]}. {e["instrucoes"]}]'
+    return f'\n\n[Estilo de resposta escolhido pelo usuário: {e["nome"]}. {e["instrucoes"]}]'

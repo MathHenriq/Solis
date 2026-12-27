@@ -33,7 +33,7 @@ SILENCIO_FIM_S = 30.0
 HISTORICO = 12  # as últimas mensagens da conversa que vão de contexto
 
 SISTEMA = (
-    'Você é o Solis, o assistente pessoal do Matheus, numa conversa por voz em tempo real. Fale em '
+    'Você é o Solis, o assistente pessoal do usuário, numa conversa por voz em tempo real. Fale em '
     'português do Brasil, como numa conversa de verdade: frases curtas e naturais, sem listas e sem '
     'enrolar. Ele pode te interromper a qualquer momento. Nesta conversa você só conversa: não age no '
     'computador, não abre programas, não pesquisa na internet e não anota nada. Se ele pedir uma ação, '

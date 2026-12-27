@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Interruptor, Segmentado } from '../components/Controles';
+import { Botao, Interruptor, Segmentado } from '../components/Controles';
 import { TelaColuna } from '../components/TelaNova';
+import { mudarNome, useNome } from '../pessoa';
+import { COMO_LIGAR } from '../servidor';
 import { TEMAS, type EstiloNav, type Tema } from '../theme/theme';
 import { CartaoAgendadas } from './CartaoAgendadas';
 import { CartaoAgendasDeFora } from './CartaoAgendasDeFora';
@@ -187,6 +189,42 @@ function Abas({ ativa, aoTrocar }: { ativa: Aba; aoTrocar: (a: Aba) => void }) {
   );
 }
 
+/** O nome dito na primeira abertura (PrimeiraAbertura.tsx), pra corrigir. */
+function SeuNome() {
+  const nome = useNome();
+  const [novo, definirNovo] = useState(nome ?? '');
+  const [falhou, definirFalhou] = useState(false);
+  const mudou = !!novo.trim() && novo.trim() !== nome;
+
+  async function salvar() {
+    if (mudou) definirFalhou(!(await mudarNome(novo)));
+  }
+
+  return (
+    <section className="cfg-cartao">
+      <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>Você</h2>
+      <Linha rotulo="Seu nome" dica={falhou ? `Não guardei: servidor do Solis desligado. ${COMO_LIGAR}` : 'Como o Solis te chama'}>
+        <div className="flex items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
+          <input
+            value={novo}
+            maxLength={40}
+            onChange={(e) => definirNovo(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void salvar()}
+            aria-label="Seu nome"
+            className="min-w-0 bg-transparent outline-none text-text-primary border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
+            style={{
+              fontSize: 'var(--cfg-dica)',
+              borderRadius: 'var(--mac-campo-raio)',
+              padding: 'var(--mac-campo-py) var(--mac-campo-px)',
+            }}
+          />
+          <Botao tipo="destaque" onClick={salvar} disabled={!mudou}>Salvar</Botao>
+        </div>
+      </Linha>
+    </section>
+  );
+}
+
 function Aparencia({
   tema,
   aoTrocarTema,
@@ -263,14 +301,17 @@ export function Configuracoes({
     <TelaColuna titulo="Configurações" topo={<Abas ativa={aba} aoTrocar={trocar} />}>
       <div role="tabpanel" aria-label={ABAS.find((a) => a.id === aba)?.nome} className="cfg-painel">
         {aba === 'geral' && (
-          <Aparencia
-            tema={tema}
-            aoTrocarTema={aoTrocarTema}
-            cena={cena}
-            aoTrocarCena={aoTrocarCena}
-            nav={nav}
-            aoTrocarNav={aoTrocarNav}
-          />
+          <>
+            <SeuNome />
+            <Aparencia
+              tema={tema}
+              aoTrocarTema={aoTrocarTema}
+              cena={cena}
+              aoTrocarCena={aoTrocarCena}
+              nav={nav}
+              aoTrocarNav={aoTrocarNav}
+            />
+          </>
         )}
         {aba === 'cerebros' && (
           <>

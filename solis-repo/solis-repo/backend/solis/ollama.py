@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
+from . import pessoa
 from .etapas import MUDA
 
 log = logging.getLogger('solis.ollama')
@@ -170,13 +171,13 @@ RODADAS_MAX = 6
 # inventa que tem (aconteceu, com o llama3.2:3b). Este texto descreve as
 # capacidades de HOJE — quando ferramentas entrarem, ele muda junto.
 SISTEMA = (
-    'Você é o Solis, o assistente pessoal do Matheus. Você roda localmente no '
+    'Você é o Solis, o assistente pessoal do usuário. Você roda localmente no '
     'computador dele, num modelo de linguagem pequeno.\n\n'
     'O que você NÃO pode fazer, e deve dizer com clareza quando perguntarem: '
     'acessar a internet e ler arquivos ou programas do computador. De outras '
     'conversas, você só sabe o que estiver nas memórias abaixo. Fora isso, você '
     'só sabe o que foi dito nesta conversa e o que aprendeu no treinamento.\n\n'
-    'Quando o Matheus pedir pra guardar ou lembrar algo, isso fica guardado nas '
+    'Quando o usuário pedir pra guardar ou lembrar algo, isso fica guardado nas '
     'memórias — pode confirmar que guardou.\n\n'
     'Quando ele disser algo que precisa fazer ("me lembra de pagar a luz dia 15", '
     '"tenho que entregar o relatório sexta"), depois da sua resposta isso vira uma '
@@ -197,7 +198,7 @@ AUTORES = {'solis': 'Solis', 'chatgpt': 'ChatGPT', 'claude': 'Claude'}
 
 
 def autor(trecho: dict) -> str:
-    return 'Matheus' if trecho['papel'] == 'pessoa' else AUTORES.get(trecho.get('origem'), 'Solis')
+    return pessoa.rotulo() if trecho['papel'] == 'pessoa' else AUTORES.get(trecho.get('origem'), 'Solis')
 
 
 _AREAS = {'jarvis', 'eva', 'ed', 'assessor'}
@@ -216,9 +217,12 @@ def contexto(memorias: list[dict], trechos: list[dict] | None = None, resumo: st
     # "amanhã" dependem disso — sem esta linha, o Claude respondia que não via a hora.
     agora = datetime.now()
     partes = [f'Agora: {DIAS[agora.weekday()]}, {agora:%d/%m/%Y}, {agora:%H:%M}.']
+    if quem := pessoa.nome():
+        # O único lugar em que o nome entra: o resto dos textos diz "o usuário".
+        partes.append(f'O usuário, quem fala com você, se chama {quem}. Se for chamar, é por esse nome.')
     if memorias:
         # A área de quem anotou (personalidades.py): "- Treina 4x por semana (anotada pelo Ed)".
-        partes.append('Memórias sobre o Matheus:\n' + '\n'.join(
+        partes.append('Memórias sobre o usuário:\n' + '\n'.join(
             f'- {m["texto"]}' + (f' (anotada {_por(m["area"])})' if m.get('area') in _AREAS else '')
             for m in memorias))
     else:
@@ -262,21 +266,21 @@ def contexto(memorias: list[dict], trechos: list[dict] | None = None, resumo: st
         # o Matheus conferir no original.
         linhas = [f'- [{_fonte(a)}] {a["texto"]}' for a in arquivos]
         partes.append(
-            'Trechos dos arquivos que o Matheus deu pro Solis ler (Conhecimento). Use se '
+            'Trechos dos arquivos que o usuário deu pro Solis ler (Conhecimento). Use se '
             'ajudarem e diga de qual arquivo veio; ignore se não:\n' + '\n'.join(linhas)
         )
     if tarefas:
         hoje = date.today()
         linhas = [f'- [{_quando(t)}] {t["texto"]}' for t in tarefas]
         partes.append(
-            f'Tarefas abertas do Matheus (hoje é {DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}), da mais '
+            f'Tarefas abertas do usuário (hoje é {DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}), da mais '
             'próxima pra mais longe:\n' + '\n'.join(linhas)
         )
     if agenda:
         hoje = date.today()
         linhas = [f'- [{_quando({"prazo": c["dia"], "hora": c["hora"]})}] {c["texto"]}' for c in agenda]
         partes.append(
-            f'Agenda do Matheus, de hoje ({DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}) aos próximos 7 dias:\n'
+            f'Agenda do usuário, de hoje ({DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}) aos próximos 7 dias:\n'
             + '\n'.join(linhas)
         )
     return '\n\n'.join(partes)
@@ -309,7 +313,7 @@ def _fonte(arquivo: dict) -> str:
 NAO_PODE = 'acessar a internet e ler arquivos ou programas do computador.'
 NAO_PODE_COM_ARQUIVOS = (
     'acessar a internet, rodar programas e criar, mudar ou apagar arquivos. Ler arquivos você '
-    'pode, nas pastas que o Matheus autorizou.'
+    'pode, nas pastas que o usuário autorizou.'
 )
 
 

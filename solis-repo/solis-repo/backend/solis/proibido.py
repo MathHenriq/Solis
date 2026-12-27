@@ -97,7 +97,7 @@ class Recusa:
 
     @property
     def texto(self) -> str:
-        return (f'Proibido pela lista do Matheus ({self.grupo}: {self.o_que}). Nenhum cérebro faz isso, nem com o ok '
+        return (f'Proibido pela lista do usuário ({self.grupo}: {self.o_que}). Nenhum cérebro faz isso, nem com o ok '
                 'dele, e não há outro caminho: não tente pelo terminal, pelo navegador nem pela tela. Diga a ele que '
                 'está na lista "proibido" (Configurações → Proibido).')
 

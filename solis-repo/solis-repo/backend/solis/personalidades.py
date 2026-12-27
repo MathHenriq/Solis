@@ -27,7 +27,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from . import banco
+from . import banco, pessoa
 
 
 @dataclass(frozen=True)
@@ -228,9 +228,9 @@ def voz_gemini(quem: str | None) -> str:
 
 
 def quem_disse(m: dict) -> str:
-    """'Matheus', 'Solis' — ou a personalidade que respondeu ('Ed (do Solis)')."""
+    """O nome da pessoa, 'Solis' — ou a personalidade que respondeu ('Ed (do Solis)')."""
     if m['papel'] == 'pessoa':
-        return 'Matheus'
+        return pessoa.rotulo()
     if m.get('personalidade') in TODAS and m['personalidade'] != 'solis':
         return f'{de(m["personalidade"]).nome} (do Solis)'
     return 'Solis'

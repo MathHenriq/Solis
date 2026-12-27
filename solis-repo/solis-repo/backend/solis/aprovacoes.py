@@ -291,7 +291,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         if programa[0] in tela.SOLIS:
             banco.registrar_acao(conversa, nome, entrada, 'recusado: cai no Solis', False)
             return Decisao(False, 'Isso cai numa janela do próprio Solis: lá nenhum cérebro mexe. '
-                                                'Peça ao Matheus pra trazer o outro programa pra frente.')
+                                                'Peça ao usuário pra trazer o outro programa pra frente.')
         if programa[0] and f'tela:{programa[0]}' in _sempre.get(conversa, set()):
             banco.registrar_acao(conversa, nome, entrada, 'aprovado sempre: ' + resumo(nome, entrada), True)
             return Decisao(True)
@@ -382,4 +382,4 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
             banco.guardar_modo(conversa, 'pedir')
             por('etapa', ('modo', {'modo': 'pedir'}))
         return Decisao(True, sair_do_plano=True)
-    return Decisao(True) if ok else Decisao(False, 'O Matheus recusou.')
+    return Decisao(True) if ok else Decisao(False, 'O usuário recusou.')

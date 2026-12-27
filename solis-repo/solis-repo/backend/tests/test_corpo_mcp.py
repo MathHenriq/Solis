@@ -70,7 +70,7 @@ def test_o_que_muda_pede_o_cartao_de_conector_e_so_roda_aprovado(caderno):
 
     pedido, saida = asyncio.run(tudo(False))
     assert pedido['resumo'] == 'Usar o teste: anotar' and '"comprar pão"' in pedido['entrada']
-    assert pedido['cerebro'] == 'groq' and saida == 'O Matheus recusou.' and not caderno.exists()
+    assert pedido['cerebro'] == 'groq' and saida == 'O usuário recusou.' and not caderno.exists()
     pedido, saida = asyncio.run(tudo(True))
     assert 'Anotado.' in saida and caderno.read_text(encoding='utf-8') == 'comprar pão\n' and c.agiu
 

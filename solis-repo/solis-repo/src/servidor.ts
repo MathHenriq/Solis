@@ -155,6 +155,31 @@ export const CORES_PERSONALIDADE: Record<string, string> = {
   assessor: '#F25F5C',
 };
 
+/** Quem usa este Solis (backend/solis/pessoa.py). `primeira_abertura`: a tela que
+ *  pergunta o nome e liga um cérebro ainda não terminou. */
+export type Pessoa = { nome: string | null; primeira_abertura: boolean };
+
+async function pessoa(caminho: string, init?: RequestInit): Promise<Pessoa | null> {
+  try {
+    const r = await fetch(`${BASE}${caminho}`, init);
+    return r.ok ? ((await r.json()) as Pessoa) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** null: servidor desligado. */
+export const lerPessoa = () => pessoa('/pessoa');
+
+export const guardarPessoa = (nome: string) =>
+  pessoa('/pessoa', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome }),
+  });
+
+export const terminarPrimeiraAbertura = () => pessoa('/pessoa/pronta', { method: 'POST' });
+
 /** Um cérebro em Configurações → Cérebros, na ordem em que é tentado.
  *  `pausa.ate` é epoch em segundos: depois de falhar (cota, login, limite
  *  grátis), o cérebro fica de lado até lá. O local nunca desliga nem pausa.
@@ -1326,12 +1351,12 @@ export async function ajustarFala(campos: { voz?: string; modelo?: string }): Pr
 
 /** Uma amostra de uma voz do Gemini, pra ouvir antes de escolher. 'sem-voz':
  *  o servidor respondeu, mas nenhuma voz da cadeia falou; null: servidor fora. */
-export async function amostraDeVoz(voz: string): Promise<{ audio: Blob; voz: string } | 'sem-voz' | null> {
+export async function amostraDeVoz(voz: string, nome: string | null): Promise<{ audio: Blob; voz: string } | 'sem-voz' | null> {
   try {
     const r = await fetch(`${BASE}/fala`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ texto: 'Oi, Matheus! É assim que eu falo as respostas. Gostou?', voz }),
+      body: JSON.stringify({ texto: `Oi${nome ? `, ${nome}` : ''}! É assim que eu falo as respostas. Gostou?`, voz }),
     });
     if (r.status === 503) return 'sem-voz';
     if (!r.ok) return null;

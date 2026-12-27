@@ -44,7 +44,7 @@ _transporte: httpx.AsyncBaseTransport | None = None  # só os testes trocam
 
 # O que interessa (vai pro cérebro: é o produto, nada privado).
 PERFIL = (
-    'O Matheus trabalha com IA e extração de dados, e constrói o Solis: um assistente pessoal de IA pro desktop '
+    'O usuário trabalha com IA e extração de dados, e constrói o Solis: um assistente pessoal de IA pro desktop '
     '(Tauri, React, Python/FastAPI, SQLite), com voz em português do Brasil (palavra de ativação, transcrição pela '
     'Groq e Whisper local, fala pelo Gemini TTS e Fish Audio, o Gemini Live em tempo real), qualquer cérebro '
     '(Claude, GPT, Groq, Gemini, OpenRouter, modelos locais no Ollama, numa placa de 8 GB), ferramentas e '
@@ -54,7 +54,7 @@ PERFIL = (
 
 SISTEMA = (
     'Você é o Atlas, o pesquisador do Solis. Da lista de novidades da semana abaixo, escolha até 5 que sejam úteis '
-    'DE VERDADE pro Matheus ou pro Solis (o perfil vem junto). Prefira o que dá pra usar já: um modelo, uma '
+    'DE VERDADE pro usuário ou pro Solis (o perfil vem junto). Prefira o que dá pra usar já: um modelo, uma '
     'ferramenta, uma biblioteca, um recurso novo de um provedor, de preferência grátis ou barato, que melhore a '
     'voz (ativação, transcrição, fala em português, tempo real), deixe as respostas mais rápidas ou baratas, rode '
     'bem num PC com 8 GB de vídeo, ou ajude os agentes e o controle do PC. Ignore hype, notícia de empresa sem nada '
@@ -197,7 +197,7 @@ PRE_MAX = 8
 PAGINA_MAX = 1500
 SISTEMA_CONFIRMA = (
     'Você é o Atlas, o pesquisador do Solis. Antes você escolheu estas novidades pelo título; agora vem o começo da '
-    'página de cada uma. Fique com até 5 que a PÁGINA confirma que servem pro Matheus ou pro Solis (o perfil vem '
+    'página de cada uma. Fique com até 5 que a PÁGINA confirma que servem pro usuário ou pro Solis (o perfil vem '
     'junto). Escreva o por que e o que fazer só com o que está no texto da página: um número, um recurso ou uma '
     'compatibilidade só se a página disser. Se a página disser uma limitação que importa (só pra pesquisa, licença '
     'que não deixa usar num produto vendido, só inglês, precisa de placa de vídeo grande, pago), diga no por que: o '
@@ -323,6 +323,12 @@ async def rodar(agora: dt.datetime | None = None, avisar: bool = True) -> dict:
     return {**feito, 'texto': texto}
 
 
+def ligado() -> bool:
+    """O PERFIL é o do Matheus: só roda no Solis dele (a migração 28 liga). Um
+    cliente receberia, toda segunda, novidades do interesse de outra pessoa."""
+    return bool(banco.ajuste('atlas_ligado'))
+
+
 def hora_de_rodar(agora: dt.datetime) -> bool:
     """Já passou a segunda das 9h desta semana e ainda não rodou desde então?"""
     segunda = (agora - dt.timedelta(days=(agora.weekday() - DIA) % 7)).date()
@@ -337,7 +343,7 @@ async def vigiar() -> None:
     """O relógio semanal, dentro do servidor."""
     while True:
         try:
-            if hora_de_rodar(dt.datetime.now()):
+            if ligado() and hora_de_rodar(dt.datetime.now()):
                 await rodar()
         except Exception:  # noqa: BLE001 — tenta de novo na próxima volta
             log.exception('atlas: a pesquisa da semana falhou')

@@ -6,6 +6,7 @@ import { BotaoMicrofone } from '../components/BotaoMicrofone';
 import { BotaoEnviar, CaixaEscrever } from '../components/CaixaEscrever';
 import { Icone, type NomeIcone } from '../components/icons';
 import { falaAutomatica, marcarRespostaFalada } from '../fala';
+import { useNome } from '../pessoa';
 import { useVoz } from '../voz';
 
 /** Tela de Conversa — estado de abertura.
@@ -29,6 +30,7 @@ export function Conversa({
   aoEnviar,
   ouvindo = false,
 }: { aoEnviar?: (texto: string, privada?: boolean) => void; ouvindo?: boolean } = {}) {
+  const nome = useNome();
   const [rascunho, definirRascunho] = useState('');
   const campo = useRef<HTMLInputElement>(null);
   const ditado = useRef(false);
@@ -64,7 +66,7 @@ export function Conversa({
           precisa zerar o topo pra centralizar o bloco na faixa, era silenciosamente
           ignorada. */}
       <div className="conversa-coluna">
-        <h1 className="font-display text-hero text-text-primary leading-none">Olá, Matheus.</h1>
+        <h1 className="font-display text-hero text-text-primary leading-none">{nome ? `Olá, ${nome}.` : 'Olá.'}</h1>
 
         {/* subtítulo a 359px do topo */}
         <p className="text-text-secondary" style={{ marginTop: 'var(--conversa-sub)', fontSize: 20 }}>

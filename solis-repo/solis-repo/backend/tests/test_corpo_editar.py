@@ -122,7 +122,7 @@ def test_edicao_que_vai_falhar_nem_chega_ao_matheus(tmp_path):
 def test_write_recusado_nao_cria_nada_e_aprovado_cria(tmp_path):
     conversa = conversa_no_projeto(tmp_path)
     _, _, devolvido, _ = rodar(conversa, [('Write', {'file_path': 'novo.md', 'content': '# Oi\n'})], aprovar=[False])
-    assert devolvido == ['O Matheus recusou.'] and not (tmp_path / 'novo.md').exists()
+    assert devolvido == ['O usuário recusou.'] and not (tmp_path / 'novo.md').exists()
     _, g, devolvido, _ = rodar(conversa, [('Write', {'file_path': 'sub/novo.md', 'content': '# Oi\n'})],
                                aprovar=[True])
     assert (tmp_path / 'sub' / 'novo.md').read_text(encoding='utf-8') == '# Oi\n'
@@ -150,7 +150,7 @@ def test_ler_fora_das_pastas_pede(tmp_path):
     conversa = conversa_no_projeto(projeto)
     _, g, devolvido, _ = rodar(conversa, [('Read', {'file_path': str(fora / 'segredo.txt')})], aprovar=[False])
     cartao = next(d for e, d in g.lista if e == 'aprovacao')
-    assert cartao['ferramenta'] == 'Read' and devolvido == ['O Matheus recusou.']
+    assert cartao['ferramenta'] == 'Read' and devolvido == ['O usuário recusou.']
 
 
 def test_arquivo_do_windows_com_crlf_edita_e_mantem_o_fim_de_linha(tmp_path):

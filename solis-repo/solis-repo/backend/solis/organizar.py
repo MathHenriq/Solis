@@ -31,15 +31,15 @@ _ITENS = {'type': 'array', 'items': {'type': 'object', 'required': ['de', 'para'
 ESPECIFICACOES = {
     'mover_arquivos': (
         'Move ou renomeia arquivos e pastas do PC (renomear é mover pro mesmo lugar com outro nome). Vários de uma '
-        'vez num pedido só: o Matheus aprova a lista inteira num cartão. Nunca escreve por cima: se o destino já '
+        'vez num pedido só: o usuário aprova a lista inteira num cartão. Nunca escreve por cima: se o destino já '
         'existe, escolha outro nome. Cria as pastas que faltarem no caminho. O voltar atrás desfaz.',
         {'type': 'object', 'required': ['itens'], 'properties': {'itens': _ITENS}}),
     'copiar_arquivos': (
-        'Copia arquivos e pastas do PC (vários de uma vez). Nunca escreve por cima. Pede a aprovação do Matheus.',
+        'Copia arquivos e pastas do PC (vários de uma vez). Nunca escreve por cima. Pede a aprovação do usuário.',
         {'type': 'object', 'required': ['itens'], 'properties': {'itens': _ITENS}}),
     'apagar_arquivos': (
         'Manda arquivos e pastas pra Lixeira do Windows (nunca apaga pra sempre; dá pra restaurar). Vários de uma '
-        'vez. Pede a aprovação do Matheus.',
+        'vez. Pede a aprovação do usuário.',
         {'type': 'object', 'required': ['caminhos'], 'properties': {
             'caminhos': {'type': 'array', 'items': {'type': 'string'},
                          'description': 'Os caminhos (absolutos, ou como listar_pasta mostra).'}}}),
@@ -137,7 +137,7 @@ def conferir(nome: str, entrada: dict, projeto: str | None = None) -> list[tuple
         if nome == 'apagar_arquivos':
             if not _tem_lixeira(o):
                 raise NaoDeu(f'{o.anchor} não tem Lixeira (pendrive ou rede): apagar ali é pra sempre, e o Solis só '
-                             'manda pra Lixeira. Diga ao Matheus que, se quiser, ele apaga.')
+                             'manda pra Lixeira. Diga ao usuário que, se quiser, ele apaga.')
             saida.append((o, None))
             continue
         if not para:

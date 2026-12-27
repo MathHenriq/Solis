@@ -186,7 +186,7 @@ def test_recusado_o_modelo_fica_sabendo_e_nada_acontece(navegador_falso):
 
     assert asyncio.run(tudo()) == 'Tudo bem, não cliquei.'
     assert navegador_falso == []
-    assert pedidos[1]['messages'][-1]['content'] == 'O Matheus recusou.'
+    assert pedidos[1]['messages'][-1]['content'] == 'O usuário recusou.'
     assert [d['ok'] for e, d in g.lista if e == 'ferramenta'] == [False]
 
 
@@ -433,7 +433,7 @@ def test_rodou_ferramenta_e_ficou_calado_pede_a_resposta_sem_ferramentas():
                                  corpo=corpo.Corpo(1, g, navegar=False)))
     assert saida == 'São dez horas.'
     assert 'tools' in pedidos[1] and 'tools' not in pedidos[2]
-    assert pedidos[2]['messages'][-1] == {'role': 'user', 'content': 'Responda ao Matheus agora, com o que você já viu.'}
+    assert pedidos[2]['messages'][-1] == {'role': 'user', 'content': 'Responda ao usuário agora, com o que você já viu.'}
 
 
 def test_o_navegador_vai_enxuto(navegador_falso):
@@ -533,7 +533,7 @@ def test_sempre_este_comando_vale_so_pro_mesmo_comando():
         agente.responder_aprovacao([d for e, d in g.lista if e == 'aprovacao'][-1]['id'], False)
         return await outro
 
-    assert asyncio.run(tudo()) == 'O Matheus recusou.'
+    assert asyncio.run(tudo()) == 'O usuário recusou.'
 
 
 def test_terminal_desligado_nao_vai(monkeypatch):

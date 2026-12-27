@@ -27,19 +27,19 @@ class NaoDeu(Exception):
 ESPECIFICACOES = [
     ('Read', 'Lê um arquivo de texto (código, configuração, nota) com o texto exato, pra responder ou editar '
              'depois. Na pasta do projeto, na de trabalho do Solis e nas autorizadas é livre; fora delas pede a '
-             'aprovação do Matheus. Pra PDF e documentos das pastas dele, use ler_arquivo.',
+             'aprovação do usuário. Pra PDF e documentos das pastas dele, use ler_arquivo.',
      {'type': 'object', 'required': ['file_path'], 'properties': {
          'file_path': {'type': 'string', 'description': 'O caminho do arquivo (absoluto, ou a partir da pasta do '
                                                         'projeto).'},
          'offset': {'type': 'integer', 'description': 'A linha de começo (1 = a primeira). Opcional.'},
          'limit': {'type': 'integer', 'description': f'Quantas linhas (até {LER_LINHAS}). Opcional.'}}}),
-    ('Write', 'Cria um arquivo, ou reescreve um inteiro, com o content. Pede a aprovação do Matheus, que vê o '
+    ('Write', 'Cria um arquivo, ou reescreve um inteiro, com o content. Pede a aprovação do usuário, que vê o '
               'que muda. Pra mudar só um pedaço de um arquivo que já existe, prefira Edit.',
      {'type': 'object', 'required': ['file_path', 'content'], 'properties': {
          'file_path': {'type': 'string', 'description': 'O caminho do arquivo.'},
          'content': {'type': 'string', 'description': 'O texto inteiro do arquivo.'}}}),
     ('Edit', 'Troca um trecho exato de um arquivo: old_string tem que aparecer igual no arquivo (leia antes com '
-             'Read) e uma vez só, a não ser com replace_all. Pede a aprovação do Matheus, que vê o que muda.',
+             'Read) e uma vez só, a não ser com replace_all. Pede a aprovação do usuário, que vê o que muda.',
      {'type': 'object', 'required': ['file_path', 'old_string', 'new_string'], 'properties': {
          'file_path': {'type': 'string', 'description': 'O caminho do arquivo.'},
          'old_string': {'type': 'string', 'description': 'O trecho de hoje, exatamente como está no arquivo.'},

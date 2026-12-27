@@ -12,7 +12,7 @@ uma terceira chamada ao modelo em toda resposta.
 """
 import logging
 
-from . import banco, ollama
+from . import banco, ollama, pessoa
 
 log = logging.getLogger('solis.resumo')
 
@@ -22,7 +22,7 @@ JANELA = 20
 LOTE = 10
 
 INSTRUCAO = (
-    'Você resume o começo de uma conversa entre o Matheus e o Solis, o '
+    'Você resume o começo de uma conversa entre o usuário e o Solis, o '
     'assistente dele, pra servir de memória do que já foi dito.\n'
     'Mantenha o que importa pra continuar a conversa: decisões, fatos, números, '
     'nomes, o que ficou combinado e o que ficou em aberto. Corte cumprimentos e '
@@ -48,7 +48,7 @@ def para_o_modelo(conversa: int) -> tuple[str | None, list[dict], int]:
 # qual modelo estava respondendo — modelo pequeno copia o exemplo (visto no
 # notebook, 08/11/2026).
 INSTRUCAO_TITULO = (
-    'Você dá título a uma conversa entre o Matheus e o Solis, o assistente dele, '
+    'Você dá título a uma conversa entre o usuário e o Solis, o assistente dele, '
     'pra ela aparecer numa lista de conversas.\n'
     'Responda só o título: o assunto principal da conversa em no máximo 5 palavras, '
     'em português do Brasil. Use só o que está na conversa. Sem aspas, sem ponto '
@@ -84,9 +84,10 @@ async def titular(modelo: str, conversa: int) -> str | None:
     falas = banco.mensagens(conversa)[:4]
     if not any(m['papel'] == 'solis' for m in falas):
         return None
-    linhas = '\n'.join(f'{"Matheus" if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in falas)
+    eu = pessoa.rotulo()
+    linhas = '\n'.join(f'{eu if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in falas)
     try:
-        bruto = await ollama.responder_texto(modelo, INSTRUCAO_TITULO, linhas[:TITULO_LE], pensar=False)
+        bruto = await ollama.responder_texto(modelo, pessoa.nomear(INSTRUCAO_TITULO), linhas[:TITULO_LE], pensar=False)
     except Exception:
         log.info('título da conversa %s ficou pra próxima', conversa)
         return None
@@ -106,13 +107,14 @@ async def resumir(modelo: str, conversa: int) -> bool:
     if len(depois) <= JANELA + LOTE:
         return False
     velhas = depois[:-JANELA]
-    linhas = '\n'.join(f'{"Matheus" if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in velhas)
+    eu = pessoa.rotulo()
+    linhas = '\n'.join(f'{eu if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in velhas)
     pedido = f'Resumo anterior:\n{texto or "(nenhum)"}\n\nMensagens a incluir:\n{linhas}'
     try:
         # Sem raciocínio, como o título: medido no qwen3:8b com 6 fatos-chave
         # numa conversa de 34 mensagens, os dois jeitos guardaram os 6, mas
         # pensando levou 20,5 s e sem pensar 2,4 s (08/11/2026).
-        novo = (await ollama.responder_texto(modelo, INSTRUCAO, pedido, pensar=False)).strip()
+        novo = (await ollama.responder_texto(modelo, pessoa.nomear(INSTRUCAO), pedido, pensar=False)).strip()
     except Exception:
         log.exception('resumo da conversa %s falhou', conversa)
         return False

@@ -130,7 +130,7 @@ def test_no_portao_ate_o_que_e_livre_sem_cartao():
     c = banco.nova_conversa()
     d = asyncio.run(aprovacoes.decidir('WebFetch', {'url': 'https://www.itau.com.br'}, lambda t, v=None: etapas.append(v),
                                        conversa=c))
-    assert not d.ok and 'Proibido pela lista do Matheus (Banco e pagamentos: o site itau.com.br)' in d.mensagem
+    assert not d.ok and 'Proibido pela lista do usuário (Banco e pagamentos: o site itau.com.br)' in d.mensagem
     assert 'não há outro caminho' in d.mensagem
     assert etapas == [('proibido', {'ferramenta': 'WebFetch', 'categoria': 'banco', 'grupo': 'Banco e pagamentos',
                                     'o_que': 'o site itau.com.br'})]
@@ -164,7 +164,7 @@ def test_pela_groq_a_recusa_volta_pro_modelo():
     c = banco.nova_conversa()
     banco.adicionar(c, 'pessoa', 'abre o itaú')
     saida, g, devolvido, _ = rodar(c, [('WebFetch', {'url': 'https://www.itau.com.br'})])
-    assert saida == 'Pronto.' and devolvido[0].startswith('Proibido pela lista do Matheus')
+    assert saida == 'Pronto.' and devolvido[0].startswith('Proibido pela lista do usuário')
     assert [d for e, d in g.lista if e == 'proibido'][0]['o_que'] == 'o site itau.com.br'
     assert not [d for e, d in g.lista if e == 'aprovacao']  # sem cartão
 

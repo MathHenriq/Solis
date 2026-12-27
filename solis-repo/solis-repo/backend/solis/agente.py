@@ -229,7 +229,7 @@ def _ferramentas_da_tela(tool, texto):
         await asyncio.sleep(tela.DEPOIS_S)
         return com_print(frase)
 
-    @tool('tela_ver', 'Um print de uma tela do PC do Matheus, como ele vê agora: a principal, ou a escolhida em '
+    @tool('tela_ver', 'Um print de uma tela do PC do usuário, como ele vê agora: a principal, ou a escolhida em '
           'tela (1, 2...; com mais de um monitor, o print diz quais há). As coordenadas das outras ferramentas da '
           'tela são em pixels do último print (0,0 no canto de cima à esquerda). Veja antes de agir.',
           {'type': 'object', 'properties': {'tela': {'type': 'integer'}}})
@@ -243,7 +243,7 @@ def _ferramentas_da_tela(tool, texto):
     xy = {'x': {'type': 'number'}, 'y': {'type': 'number'}}
 
     @tool('tela_clicar', 'Clica num ponto da tela (coordenadas do print). botao: esquerdo (padrão), direito ou meio; '
-          'duplo: clique duplo. O Matheus aprova antes.',
+          'duplo: clique duplo. O usuário aprova antes.',
           {'type': 'object', 'required': ['x', 'y'], 'properties': {
               **xy, 'botao': {'type': 'string', 'enum': list(tela.BOTOES)}, 'duplo': {'type': 'boolean'}}})
     async def tela_clicar(args):
@@ -251,19 +251,19 @@ def _ferramentas_da_tela(tool, texto):
                           bool(args.get('duplo')))
 
     @tool('tela_digitar', 'Digita um texto na janela que está na frente (clique no campo antes). \\n vira Enter. '
-          'Nunca senha, cartão ou documento. O Matheus aprova antes.',
+          'Nunca senha, cartão ou documento. O usuário aprova antes.',
           {'type': 'object', 'required': ['texto'], 'properties': {'texto': {'type': 'string'}}})
     async def tela_digitar(args):
         return await agir(tela.digitar, 'Digitei.', str(args['texto']))
 
     @tool('tela_tecla', 'Aperta uma tecla ou combinação na janela da frente: "enter", "ctrl+s", "alt+tab", '
-          '"ctrl+shift+esc", "f5". O Matheus aprova antes.',
+          '"ctrl+shift+esc", "f5". O usuário aprova antes.',
           {'type': 'object', 'required': ['teclas'], 'properties': {'teclas': {'type': 'string'}}})
     async def tela_tecla(args):
         return await agir(tela.tecla, f'Apertei {args["teclas"]}.', str(args['teclas']))
 
     @tool('tela_rolar', 'Rola a tela no ponto (coordenadas do print). direcao: cima, baixo, esquerda ou direita; '
-          'quantidade: quantos "cliques" da rodinha (padrão 3). O Matheus aprova antes.',
+          'quantidade: quantos "cliques" da rodinha (padrão 3). O usuário aprova antes.',
           {'type': 'object', 'required': ['x', 'y', 'direcao'], 'properties': {
               **xy, 'direcao': {'type': 'string', 'enum': ['cima', 'baixo', 'esquerda', 'direita']},
               'quantidade': {'type': 'integer'}}})
@@ -271,7 +271,7 @@ def _ferramentas_da_tela(tool, texto):
         return await agir(tela.rolar, 'Rolei.', args['x'], args['y'], args['direcao'], int(args.get('quantidade', 3)))
 
     @tool('tela_mover', 'Leva o mouse até um ponto, sem clicar (pra abrir um menu de passar o mouse). '
-          'O Matheus aprova antes.', {'type': 'object', 'required': ['x', 'y'], 'properties': xy})
+          'O usuário aprova antes.', {'type': 'object', 'required': ['x', 'y'], 'properties': xy})
     async def tela_mover(args):
         return await agir(tela.mover, 'Levei o mouse.', args['x'], args['y'])
 
@@ -289,7 +289,7 @@ async def _decidir(nome: str, entrada: dict, por, ids: set | None = None, projet
     d = await aprovacoes.decidir(nome, entrada, por, ids, projeto, modo, conversa, ajudante, so_le, pagina,
                                  pedir=pedir)
     if not d.ok:
-        return PermissionResultDeny(message=d.mensagem or 'O Matheus recusou.')
+        return PermissionResultDeny(message=d.mensagem or 'O usuário recusou.')
     if d.sair_do_plano:
         # Plano aprovado: sai do modo de planejar e executa, pedindo aprovação
         # pro que escreve, como no modo de sempre.
@@ -864,7 +864,7 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
     if nav:
         sistema += navegador.instrucoes(com_webfetch=True)
     if tela.ligada():
-        sistema += ('\n\nVocê pode ver e controlar a tela do PC do Matheus (mcp__solis__tela_*), como o computer '
+        sistema += ('\n\nVocê pode ver e controlar a tela do PC do usuário (mcp__solis__tela_*), como o computer '
                     'use: tela_ver mostra o print; as coordenadas são em pixels desse print. Veja antes de agir, e '
                     'depois de cada ação confira no print que volta. Cada clique, texto ou tecla pede a aprovação '
                     'dele. Prefira as ferramentas próprias quando existirem (arquivos, terminal, navegador): a tela é '

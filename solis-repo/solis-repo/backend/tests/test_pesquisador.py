@@ -110,6 +110,9 @@ def test_rodar_entrega_na_conversa_e_avisa(fontes, monkeypatch):
     # teste quebrou no dia seguinte (26/11/2026).
     banco.guardar_ajuste('pesquisador_ultima', {**p.ultima(), 'quando': dt.datetime.now().isoformat()})
     monkeypatch.setattr(p, 'rodar', None)
+    # O perfil é o do Matheus: no Solis de outra pessoa o Atlas não roda.
+    assert not p.ligado() and 'ainda não está pronta' in asyncio.run(corpo._novidades_da_semana({}))
+    banco.guardar_ajuste('atlas_ligado', True)
     assert asyncio.run(corpo._novidades_da_semana({})) == m['texto']
 
 

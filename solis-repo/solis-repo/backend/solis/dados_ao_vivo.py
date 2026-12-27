@@ -119,7 +119,7 @@ async def clima(cidade: str, transporte: httpx.AsyncBaseTransport | None = None)
     """O tempo de agora e do dia numa cidade."""
     cidade = (cidade or '').strip()
     if not cidade:
-        raise SemDado('faltou a cidade: pergunte ao Matheus ou procure na memória onde ele mora')
+        raise SemDado('faltou a cidade: pergunte ao usuário ou procure na memória onde ele mora')
     try:
         async with _cliente(transporte) as c:
             g = await c.get(GEO_URL, params={'name': cidade, 'count': 1, 'language': 'pt', 'format': 'json'})

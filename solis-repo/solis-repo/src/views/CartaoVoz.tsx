@@ -5,6 +5,7 @@ import { definirEscutaLigada, definirEscutaRapida, escutaLigada, escutaRapida } 
 import { TesteEscuta } from './TesteEscuta';
 import { VozesFish } from './VozesFish';
 import { definirFalaAutomatica, falaAutomatica } from '../fala';
+import { nomeDaPessoa } from '../pessoa';
 import {
   COMO_LIGAR,
   ajustarFala,
@@ -303,7 +304,7 @@ export function CartaoVoz() {
     tocando.current?.pause();
     definirOuvindo(true);
     definirAviso(null);
-    const r = await amostraDeVoz(ajustes.voz);
+    const r = await amostraDeVoz(ajustes.voz, nomeDaPessoa());
     if (!r || r === 'sem-voz') {
       definirOuvindo(false);
       definirAviso(
