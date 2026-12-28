@@ -1,6 +1,6 @@
 // A luz do galpão: o que foi calculado no Blender (por vértice, em sondas e em reflexos) + o sol ao vivo.
 import * as THREE from 'three/webgpu';
-import {Fn,If,uniformArray,vec2,vec3,vec4,float,int,uniform,texture,texture3D,attribute,varying,positionWorld,normalWorld,normalWorldGeometry,cameraPosition,roughness,mix,clamp,max,min,dot,normalize,reflect,select,abs,sqrt,smoothstep,interleavedGradientNoise,screenCoordinate,Loop,step,atan,asin,sin,cos,pow,isolate} from 'three/tsl';
+import {Fn,If,uniformArray,vec2,vec3,vec4,float,int,uniform,texture,texture3D,attribute,varying,positionWorld,normalWorld,normalWorldGeometry,cameraPosition,roughness,mix,clamp,max,min,dot,normalize,reflect,select,abs,sqrt,smoothstep,interleavedGradientNoise,screenCoordinate,Loop,step,atan,asin,sin,cos,pow} from 'three/tsl';
 export const LUZ={};
 export const U={quadro:uniform(0),tempo:uniform(0),solE:uniform(1),amb:uniform(1),refl:uniform(1),esfera:uniform(1),nucleo:uniform(1)};              // esfera: quanto a luz do Solis está acima (ou abaixo) da calculada, que é 1
 export const COR_ESFERA=vec3(1.90,.817,.158);

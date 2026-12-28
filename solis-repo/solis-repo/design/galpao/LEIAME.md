@@ -1,6 +1,6 @@
 # O galpão
 
-O andar 1 do lugar do Solis (`docs/ESCRITORIO.md`): a sala inteira feita por código, o quadro de filme e a versão em que
+O primeiro prédio do lugar do Solis (`docs/ESCRITORIO.md`): a sala inteira feita por código, o quadro de filme e a versão em que
 se anda. Os modelos e as texturas escaneadas são do [Poly Haven](https://polyhaven.com/license) (CC0) e as letras do Google
 Fonts (OFL). Nada disso fica no git: `baixa.py` busca de novo a partir de `lista.txt`.
 
@@ -11,7 +11,7 @@ a placa de vídeo só faz o que muda: o sol e a sombra dele, a poeira no ar, os 
 
 | O que | Onde é calculado | Como chega na placa |
 |---|---|---|
-| Luz que bate e rebate | Blender (Cycles) | um valor em cada um dos 1,9 milhão de vértices |
+| Luz que bate e rebate | Blender (Cycles) | um valor em cada um dos 2 milhões de vértices |
 | A mesma luz no meio do ar, pra poeira e pro relevo | Blender | 55 mil sondas, uma a cada 32 cm, seis direções |
 | O que o latão, o vidro e o piso refletem | Blender | três panoramas da sala, borrados em sete graus |
 | Sol direto e sombra | ao vivo | um mapa de sombra de 4096 |
@@ -21,6 +21,10 @@ a placa de vídeo só faz o que muda: o sol e a sombra dele, a poeira no ar, os 
 
 - **A sala:** `nucleo.py` (formas e materiais), `arq.py` (prédio e cidade), `pecas.py` e `moveis.py` (as peças), `desenhos.py`
   e `letreiro.py` (o que é pintado à mão), `luz.py`, e `cena.py`, que põe cada coisa no lugar.
+- **A área de tecnologia:** `tec.py` (estação de trabalho, computador aberto, rack, impressora 3D, braço robótico, eletrônica).
+- **O que está nos monitores:** `telas.py` tira do próprio repositório o código, a rede de módulos, os números e o registro. É um retrato do
+  dia em que foi gerado, e a data aparece na tela. Ao vivo, por cima: o estado do Solis e a hora, no meio da ultrawide, e o tempo de cada
+  quadro no osciloscópio (`vivo/src/telas.js`). As ventoinhas giram mais depressa quando o Solis pensa.
 - **O quadro:** `prova.py` monta e fotografa; `quadro.py` fotografa uma cena salva. As câmeras estão em `CAM`, no `prova.py`.
 - **Do Blender pro ao vivo:** `exporta.py` (junta, recorta e assa), `panos.py`, `anda.py` (onde dá pra pisar), `lut.py`,
   `medidas.py`, `texturas.py`, `empacota.py`.
@@ -31,6 +35,9 @@ a placa de vídeo só faz o que muda: o sol e a sombra dele, a poeira no ar, os 
   gesto), `solis.js` (a esfera).
 
 ## Quem mora aqui
+
+**O corpo do Atlas está parado:** o Matheus não aprovou o personagem. A página abre só com o Solis na esfera; `?atlas` mostra o que existia,
+e precisa do `atlas.bin` empacotado. O que está abaixo sobre agentes vale pra quando o personagem voltar.
 
 A regra é "nada finge". O servidor do Solis conta em `GET /lugar` o que ele e cada agente estão fazendo, e o galpão pergunta
 uma vez por segundo. Sem servidor, todos descansam. A tecla `E` abre a demonstração, que diz na tela que é demonstração.
@@ -64,12 +71,11 @@ quase toda na luz (`assa alvo`, que pede 7 GB de memória: não rodar mais nada 
 por 2 e empacote com `RUIDO=.9 PASSADAS=30`: a limpeza do `empacota.py` tira quase todas as manchas.
 
 ```bash
-python baixa.py && python medidas.py && python desenhos.py && python letreiro.py
+python baixa.py && python medidas.py && python desenhos.py && python letreiro.py && python telas.py
 python exporta.py malha && python exporta.py base && python anda.py
 python exporta.py assa alvo 1 sol && python exporta.py assa sondas 1 sol
 python exporta.py assa alvo 160 && python exporta.py assa sondas 64
 python exporta.py esfera alvo 64 && python exporta.py esfera sondas 64      # a luz do Solis sozinha, pra ela mudar ao vivo
-python atlas.py 20 && python exporta_agente.py                              # o agente
 python prova.py 0 0 0 out/final2.blend && python panos.py 64 && python lut.py
 python texturas.py
 cd ferramentas && npm install && cd ..
@@ -77,7 +83,6 @@ python empacota.py malha sondas reflexos copia
 cd ferramentas
 node semeval.mjs node_modules/three/examples/jsm/libs/basis/basis_transcoder.js ../vivo/lib/basis_transcoder.js
 node ktx.mjs ../out/vivo/tex ../vivo/dados/tex 0 1 && node pack.mjs ../out/vivo ../vivo/dados
-node pack_agente.mjs ../out/vivo ../vivo/dados atlas
 node tex.mjs ../vivo/dados/tex ../vivo/dados && node monta.mjs
 ```
 

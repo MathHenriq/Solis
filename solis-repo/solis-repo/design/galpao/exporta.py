@@ -33,6 +33,8 @@ def leve(o):
 def junta_tudo():
     import cena; limpa(); cena.monta(); bpy.context.view_layer.update(); print('monta',round(time.time()-T0,1))
     G={}; dig={}; N=0
+    json.dump({m.name:[x*m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value for x in m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value[:3]] for m in bpy.data.materials if m.name.startswith('led#')},open(OUT+'/leds.json','w'))
+    json.dump({o['din']:[list(o.matrix_world.translation),list(o.matrix_world.col[1].xyz.normalized())] for o in bpy.data.objects if str(o.get('din','')).startswith('vent')},open(OUT+'/eixos.json','w'))
     for o in list(bpy.data.objects):
         if o.type!='MESH' or not len(o.data.polygons): continue
         mt=[m.name if m else 'preto' for m in o.data.materials] or ['preto']; m0=mt[0]

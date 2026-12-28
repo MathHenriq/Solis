@@ -6,8 +6,11 @@ from concurrent.futures import ThreadPoolExecutor as T
 AQUI=os.path.dirname(os.path.abspath(__file__)); os.chdir(AQUI); OUT='out/vivo/tex'; os.makedirs(OUT,exist_ok=True)
 src=open('nucleo.py').read(); lin=None; ns={}; exec(src[src.index('def lin(h)'):src.index('# nome: (id')],ns); lin=ns['lin']; exec(src[src.index('CAT={'):src.index('MATS={}')],ns); CAT=ns['CAT']
 CAT.update({'vidrop':(None,1,'#141a1e',.06,0,0,{}),'pedra':(None,1,'#a89a84',.9,0,.1,{}),'miolo':(None,1,'#cdbd97',.9,0,.15,{}),'tijolo3':('red_bricks_04',2.5,'',.9,0,0,{'t':(1.0,.95,.9),'sat':.6}),'tijolo4':('brick_wall_006',3.0,'',.9,0,0,{'t':(1.0,.9,.78),'sat':.55})})
+exec(re.search(r'^CAT\.update\(.*$',open('tec.py').read(),re.M)[0]); CAT['cafe']=(None,1,'#1c0e07',.12,0,0,{})
 LUZ={'lampada':('#ffc58a',38),'sol':('#ffb052',30),'vidroq2':('#ffb45e',1.6),'botao':('#ffb45e',3),'led':('#ff7a30',25)}
 FOTO={'tapete':('tapete.png',.97,1024),'tapete2':('tapete.png',.97,1024),'caderno':('caderno.png',.85,2048),'lousa':('lousa.png',.86,2048),'mostrador':('mostrador.png',.4,1024),'letreiro':('letreiro.png',.95,2048)}
+LEDS=json.load(open('out/vivo/leds.json'))
+TELA={'ultra':2560,'rede':1280,'numeros':1280,'registro':720,'sol2':512,'impr':800}                     # telas com imagem; as outras são desenhadas ao vivo
 GR={'tijolo':2048,'piso':2048,'forro':2048,'tampo':2048,'viga':1024}
 PH={}; dim=json.load(open('dim.json'))
 for a in os.listdir('pm'):
@@ -42,6 +45,10 @@ def mat(n):
     b=n.split('~')[0]; tin=None
     if '|' in b: b,x=b.split('|',1); tin=ast.literal_eval(x)
     if b.startswith('l#'): return {'map':guarda('livro_c',cor('ph/fabric_leather_02/fabric_leather_02_diff_2k.jpg',512,None,0)),'arm':guarda('livro_a',arm('ph/fabric_leather_02/fabric_leather_02_rough_2k.jpg',0,512)),'nor':guarda('livro_n',lambda:abre('ph/fabric_leather_02/fabric_leather_02_nor_2k.jpg',512).convert('RGB')),'cor':[min(3,x*2.6+.02) for x in lin(b[1:])],'uv':[.35,0],'var':.5}
+    if b in LEDS: return {'emite':LEDS[b],'cor':[0,0,0],'rough':1}
+    if b[:2]=='t_' and b[2:] in TELA: return {'tela':b[2:],'map':guarda(b,lambda:abre(f'tex/{b}.png',TELA[b[2:]]).convert('RGB')),'cor':[0,0,0],'rough':.08}
+    if b in('fume','vidroagua'): return {'alfa':'vidro'}
+    if b=='trama': return {'cor':[.012,.012,.013],'rough':.7,'opaco':.72,'liso':1}
     if b in LUZ: return {'emite':[x*LUZ[b][1] for x in lin(LUZ[b][0])],'cor':[0,0,0],'rough':1}
     if b.startswith('t_'): return {'tela':b[2:],'cor':[0,0,0],'rough':.08}
     if b in FOTO: a,r,t=FOTO[b]; d={'map':guarda('f_'+a[:-4],lambda:abre('tex/'+a,t)),'rough':r}; return {**d,'alfa':'mistura'} if b=='letreiro' else d

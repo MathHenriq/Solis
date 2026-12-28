@@ -1,5 +1,5 @@
 """A sala montada: o prédio, o Solis no meio e tudo que ele e os agentes usam. Metros; entrada em y=0, janelão em y=17."""
-from nucleo import *; import arq,luz,pecas as P,moveis as F
+from nucleo import *; import arq,luz,pecas as P,moveis as F,tec
 G=math.radians; D=-math.pi/2; E_=math.pi/2          # D: encostado na direita, E_: na esquerda
 def centro():
     P.bancada((.15,8.7,0)); P.solis((.15,9.0,2.78),4.99,.64)
@@ -40,27 +40,11 @@ def treino():
 def ideias():
     P.lousa((-2.35,14.25,0),G(20)); obj('standing_chalkboard_01',(-4.55,15.4,0),G(38),s=.0001) if 0 else None; obj('wooden_ladder',(-4.75,15.9,0),G(40),s=1.35)
 def monitores():
-    """a bancada das telas, embaixo do mezanino"""
-    x=5.08; Z=(.74,1.32,1.88)
-    for y in (9.15,10.7,12.25):
-        for dx in (-.22,.24): tubo([(x+dx,y,0),(x+dx,y,2.36)],.019,'ferro',14); cil(.045,.012,(x+dx,y,0),'ferro',20)
-        for z in Z: tubo([(x-.22,y,z-.045),(x+.24,y,z-.045)],.016,'ferro',12)
-    for z in Z: caixa(.56,3.26,.04,(x,10.7,z-.02),'tampo',.007)
-    A=[('a',9.62,0,'rede',.06,1),('b',10.18,0,'term',-.04,1),('a',10.78,0,'sol',0,1.06),('b',11.34,0,'onda',.05,1.05),('a',11.88,0,'codigo',-.1,.96),
-       ('b',9.5,1,'barras',.12,1.02),('c',10.12,1,'codigo',.05,.82),('a',10.76,1,'barras',0,1),('b',11.3,1,'rede',-.05,1.06),('b',11.8,1,'term',-.12,1),
-       ('b',10.0,2,'onda',.08,.98),('b',11.1,2,'relogio',-.02,1)]
-    for k,y,n,i,r,s in A: F.tv(k,(x+.02,y,Z[n]+.001),D+r,i,4.2,s,tinta=(.8,.78,.72) if (y*10)%2>1 else None)
-    obj('vintage_spacecraft_instrument',(x,10.55,Z[2]+.001),D+.05); obj('vintage_radio_transceiver',(x+.05,11.72,Z[2]+.001),D,fora='antenna'); obj('cassette_player',(x-.05,9.42,Z[2]+.001),D); obj('cardboard_box_01',(x,9.62,Z[2]+.42) ,1,s=.0001) if 0 else None
-    q=random.Random(8)
-    for k in range(16):
-        y=q.uniform(9.3,12.1); z=q.choice(Z); y2=y+q.uniform(-.5,.5); tubo([(x+.2,y,z+.1),(x+.33,y+.03,z-.02),(x+.36,(y+y2)/2,z*.55),(x+.33,y2,.1),(x+.05,y2+q.uniform(-.2,.2),.012),(x-.4+q.uniform(-.2,.1),y2,.01)],q.choice((.004,.005,.007)),'preto',8,6)
-    # a mesa de trabalho virada pra elas
-    obj('metal_office_desk',(3.95,10.75,0),E_,tinta=(.62,.66,.60)); obj('mid_century_lounge_chair',(3.02,10.8,0),G(82),s=.94); z=.79
-    F.tv('c',(3.98,10.75,z),E_*-1+.0,'term',4.2,.8); obj('desk_lamp_arm_01',(4.1,11.45,z),G(150),tinta=('#04140f','#2d6a55',.0,.75)); obj('office_notepads',(3.75,10.2,z),G(80),parte='yellow_pad'); obj('tea_set_01',(3.7,11.2,z),0,parte='cup_small_02'); obj('clipboard',(3.85,9.98,z),G(-70)); P.pilha((4.15,9.95,z),4,44); obj('portable_cassette_player',(3.72,11.5,z),0,rot=(-math.pi/2,0,1)); luz.mancha((3.98,11.2,1.35),(3.85,10.9,.79),55,'#ffb469',120,.03,.6)
-    F.cabos((4.5,9.4,0),4,3,.24); obj('metal_trash_can',(3.4,9.45,0),0,parte='a',s=.62)
+    """a área de tecnologia, embaixo do mezanino (tec.py)"""
+    tec.monta()
 def fundo():
     P.arquivo((5.04,14.2,0),D); obj('vintage_grandfather_clock_01',(2.75,16.72,0),0); obj('vintage_cabinet_01',(4.2,16.62,0),0,s=.95); obj('wooden_ladder',(4.35,13.1,0),G(-70),s=.0001) if 0 else None
-    obj('ArmChair_01',(3.1,14.9,0),G(38),tinta=('#1a0d08','#7a4a2c',.1,.8)); obj('round_wooden_table_01',(3.75,15.55,0),0,s=.55); obj('brass_candleholders',(3.75,15.6,.55),0,parte='02',s=.8); P.pilha((3.6,15.45,.55),2,51); obj('vintage_suitcase',(2.45,15.9,0),G(70),parte='_01'); P.pilha((4.75,13.05,0),8,61)
+    obj('ArmChair_01',(3.1,14.9,0),G(38),tinta=('#1a0d08','#7a4a2c',.1,.8)); obj('round_wooden_table_01',(3.75,15.55,0),0,s=.55); obj('brass_candleholders',(3.75,15.6,.55),0,parte='02',s=.8); P.pilha((3.6,15.45,.55),2,51); obj('vintage_suitcase',(2.45,15.9,0),G(70),parte='_01'); P.pilha((4.95,13.36,0),1,61) if 0 else None
     obj('antique_estoc',(5.42,12.72,1.1),0,rot=(0,0,D),s=.0001) if 0 else None
 def oficina():
     """perto da entrada, na direita: ferramenta pendurada, furadeira, caixas; embaixo do letreiro velho"""
@@ -94,6 +78,6 @@ def canos():
     tubo([(5.42,-.5,4.25),(5.42,7.1,4.25)],.018,'cobre',12); tubo([(5.42,3.4,4.25),(5.42,3.4,3.0)],.012,'ferro',12) if 0 else None
 PARTES=(centro,viver,janelas,treino,ideias,monitores,fundo,oficina,cima,lampadas,entrada,canos)
 def monta():
-    antes('cena.py','moveis.py','arq.py'); arq.monta()
+    antes('cena.py','moveis.py','arq.py','tec.py'); arq.monta()
     for f in PARTES: f()
     luz.portais([((-.6,17.02,2.85),(math.pi/2,0,math.pi),4.3,4.2)]+[((-5.52,y,2.5),(0,-math.pi/2,0),3.1,2.5) for y,_ in arq.JAN]+[((-3.45,9.8,6.3),(0,G(26),0),2.4,3.6)])

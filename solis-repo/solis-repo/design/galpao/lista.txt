@@ -100,6 +100,7 @@ modelo pachira_aquatica_01:1k
 modelo painted_wooden_cabinet:1k
 modelo periwinkle_plant:1k
 modelo planter_pot_clay:1k
+modelo plastic_crate_01:1k
 modelo pliers:1k
 modelo pocket_watch:1k
 modelo portable_cassette_player:1k
