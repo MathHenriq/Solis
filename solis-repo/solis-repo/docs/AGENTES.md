@@ -69,6 +69,10 @@ nasceram assim em 25/11/2026:
   porquê lendo a página de cada uma; o link vem sempre da fonte. Pela ferramenta
   `novidades_da_semana`.
 
+**Também de 28/12/2026:** o Conselho e a Arena (`mesa.py`), o caderno do projeto (`caderno.py`), o Guardião do
+Sentinel (`guardiao.py`), a oficina do Nexus (`oficina.py`), a linha do tempo com desfazer e aprender com as
+correções (`jeito.py`). Faltam o Model Router por custo e qualidade e o escritório em 3D.
+
 **A equipe, desde 28/12/2026** (`backend/solis/agentes.py`, a tela Agentes): o Gerente, o Atlas, o
 Nexus, a Athena e o Sentinel existem de verdade, com qualquer cérebro. Decidido na construção:
 

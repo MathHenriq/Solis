@@ -280,9 +280,8 @@ O primeiro marco da `VISAO.md`: o Matheus parar de usar o Claude Desktop.
   da tarefa, e um resumo às 8h com as tarefas do dia sem hora e os compromissos de dia inteiro. Sai
   do servidor (o front roda no navegador), pelo PowerShell do sistema; o privado não mostra o
   título. Conferido no notebook: o aviso saiu 1 s depois de o servidor subir, e chega à Central de
-  Notificações em 0,8 s; o Matheus viu o aviso na tela. Enquanto o Solis não for um app instalado, o aviso aparece em nome do
-  "Windows PowerShell" (com "Solis" na linha de baixo): ter nome e ícone próprios pede o app de
-  verdade (Tauri, .msi), que registra a identidade dele no Windows.
+  Notificações em 0,8 s; o Matheus viu o aviso na tela. Desde 28/12/2026 ele sai com o nome
+  e o ícone do Solis, e clicar nele abre a janela.
 - ~~Limite conhecido: compromisso que se repete vira só a próxima vez.~~ Repete desde 28/12/2026 (`repeticao.py`).
 - Limite conhecido: a tarefa (e a memória) sensível é detectada DEPOIS da resposta. Se a mensagem não
   diz "privado" e um cérebro de nuvem está na frente, ela já foi pra nuvem — "quinta tenho consulta

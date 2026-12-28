@@ -1260,7 +1260,10 @@ Codex, `~/.codex/skills/<nome>/SKILL.md`; pros dois, nas duas (o formato é o me
 no Claude Code e no Codex do terminal. Mudar reescreve só o SKILL.md; scripts e arquivos de apoio da
 pasta ficam. Apagar manda a pasta pra lixeira do Solis (`skills-apagadas`, ao lado do banco).
 
-Desligar é só do Claude: o filtro `skills` do SDK recebe a lista de todas as conhecidas menos as
+Desligar vale pros dois (28/12/2026): no Codex, `skills.fora_do_codex()` passa `-c skills.config=[...]`, conferido
+com o codex 0.180 de verdade. "Transforma isso numa skill" escreve uma pela conversa, com o texto inteiro no cartão.
+
+No Claude, o filtro `skills` do SDK recebe a lista de todas as conhecidas menos as
 desligadas (`skills.filtro()`; sem nenhuma desligada, `'all'`). As conhecidas vêm do que o CLI conta
 na abertura de cada sessão (as dele, as de plugin, as da conta como `anthropic-skills:docx`), das
 da conta e das escritas aqui; desligar `docx` tira as duas formas do nome. Na resposta, a etapa diz
@@ -1354,9 +1357,31 @@ python -m pytest
 
 Não precisam do Ollama instalado — as respostas dele são simuladas.
 
+## As funções de 28/12/2026
+
+Cada módulo explica no começo do arquivo o que faz e por quê. Todas são ferramentas do Solis (`corpo.py`): valem com
+qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala delas, pra não pesar nos outros.
+
+| Módulo | O que faz | Onde aparece |
+|---|---|---|
+| `consumo.py` | os tokens que cada serviço contou, por cérebro, função e agente | Configurações → Cérebros |
+| `notas.py`, `avisos.py` | os três níveis de interrupção; a resposta num aviso quando a voz está desligada | o sino |
+| `jeito.py` | aprende com as correções ("da próxima vez, mais curto") | Configurações → Cérebros |
+| `personalidades.py` | o tom de cada personalidade | Configurações → Cérebros |
+| `guardiao.py` | confere a segurança do projeto antes de publicar | o cartão do comando, o Push |
+| `mesa.py` | o Conselho e a Arena | Agentes |
+| `caderno.py` | o caderno do projeto e a passagem de bastão | a barra do projeto |
+| `raiox.py`, `entrevista.py` | explicar uma pasta; perguntar antes de construir | a barra do projeto |
+| `selos.py` | o que o Solis faz e do que cada coisa precisa | Ferramentas |
+| `treino.py` | peso, fichas, carga, alimentação e metas | Treino |
+| `automacoes.py` | quando acontecer isto, faz aquilo | Configurações → Agendadas |
+| `oficina.py` | peças novas com o código aprovado, protótipos, pesquisa no fundo | Agentes |
+| `planos.py`, `trabalhando.py` | planos com passos; o que está rodando agora | Tarefas |
+| `rede.py` | o Conhecimento em rede e o bibliotecário | Conhecimento → Rede |
+
+Testadas com cérebro de mentira. O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
+
 ## O que ainda não existe
 
-- O Tauri não sobe este servidor sozinho. Hoje é `npm run backend` à mão; empacotar como
-  sidecar fica pra quando o app for instalado de verdade.
 - O preview na Vercel não tem servidor — lá a tela de Modelos mostra "Servidor do Solis
   desligado", e é o comportamento certo.

@@ -21,24 +21,31 @@ O que está pronto na frente **O app instalado**, e serve pra ele:
   fechar, `Ctrl + Alt + S` chama de qualquer programa, um Solis só. Testado num Windows do GitHub com
   servidor de mentira (`.github/workflows/janela.yml`, verde); falta o notebook dele.
 
-**28/12/2026: juntar várias coisas e testar depois.** O Matheus decidiu seguir sem o teste do instalador:
-construir uma coisa atrás da outra, e ele testa tudo numa bateria. A lista dela é "Conferir no notebook",
-abaixo; tudo o que for feito entra lá. Prontos na nuvem neste dia:
-- **o compromisso que se repete** (`backend/README.md`, "Compromissos");
-- **os avisos com o nome e o ícone do Solis**, e clicar neles ou na ilha da chamada abre a janela;
-- **os agentes** (`docs/AGENTES.md`, "A equipe, desde 28/12"; a tela Agentes).
+**28/12/2026: juntar tudo e testar depois.** O Matheus pediu pra seguir sem parar nem confirmar: primeiro as funções já
+desenhadas, pulando o que depende da opinião dele, depois os desenhos, depois ideias novas. **As que não dependiam dele
+estão prontas**, na branch `claude/eloquent-bardeen-u1p9v0`: a tabela está em `backend/README.md`, "As funções de 28/12/2026".
+Antes delas, no `main`: o compromisso que se repete, os avisos com o nome do Solis e a equipe de agentes.
+
+Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo de verdade.**
 
 ## O próximo passo
 
-Seguir juntando, nesta ordem (proposta; ele não escolheu a ordem):
+Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-1. **O consumo das IAs**: quanto cada cérebro e cada agente gastou, com o que falta da cota.
-2. **Os três níveis de interrupção**: o que toca na hora, o que espera e o que só aparece na tela.
-3. **O escritório dos agentes**, que ele quer em 3D (biblioteca nova: pede o OK dele).
-4. **A reserva do modo Conversa.**
-
-Dependem dele: a voz até o "pronto quando" do painel (uso real), as câmeras (quais são e o que notar), o
-Telegram (a conta do bot) e o servidor do cérebro na nuvem.
+1. **O escritório dos agentes em 3D**: pede uma biblioteca nova (three.js). É o que falta dos desenhos.
+2. **Juntar a branch no `main`**: antes ou depois da bateria?
+3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
+4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
+5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
+6. **As tarefas agendadas seguirem a ordem dos cérebros dele**: hoje o Claude vem primeiro; as automações já seguem a ordem.
+7. **Teto de gasto**: parar, avisar ou nada? E em que valor?
+8. **Escolher o cérebro sozinho por custo e qualidade**, com os votos da Arena, ou manter a ordem fixa?
+9. **Gmail, Drive e Agenda nos outros cérebros**: pedem uma credencial do Google criada por ele.
+10. **A Eva faz também a análise de soluções?**
+11. **As câmeras**: quais são e o que notar.
+12. **Servidor na nuvem**, **despertador do PC** e **vozes das personalidades**: as opções já estão levantadas.
+13. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
+14. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
@@ -46,8 +53,7 @@ modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada 
 ## Pendências pequenas
 
 - Não disputar a placa de vídeo durante um jogo: só no notebook.
-- No celular (390 px), o nome do cérebro fica por cima dos ícones da caixa de escrever, e o "+" por cima do sol
-  no topo. Já era assim; o visual do celular é provisório.
+- Na rede do Conhecimento, no celular, o desenho fica baixo (o cabeçalho ocupa muito). O visual do celular é provisório.
 
 A lista inteira do que falta e o que espera decisão dele: `docs/progresso.html`.
 
@@ -79,6 +85,21 @@ De 28/12, com cérebros de verdade (na nuvem, só o de mentira):
 - repetir a medição das ferramentas: são três a mais (`desmarcar_compromisso`, `chamar_agente`, `criar_agente`);
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.
+
+Das funções novas de 28/12, também com cérebros de verdade:
+- **os modelos básicos usam as ferramentas novas?** Uma frase de cada: "pesei 82,3", "monta uma ficha de 3 dias", "Eva, monta
+  um plano pra…", "quando cair um PDF em Downloads, move pra Contas", "Ed, seja menos grosseiro", "Jarvis, o que o Claude está
+  fazendo?", "o que está ligado ao Power BI?", "transforma isso numa skill". Repetir com o qwen3:8b e a Groq;
+- **a rede**: as ligações por sentido fazem sentido? Os pisos (`rede.PISO_PARECIDA` 0,55 e `PISO_REPETIDA` 0,93) são chute:
+  acertar com as memórias de verdade;
+- **o Codex**: os passos aparecem, a skill desligada some (pelo `codex.cmd`, no Windows) e a cota é lida;
+- **o consumo**: os números da Groq, do Gemini e da OpenRouter batem com os painéis deles;
+- **Conselho, Arena, Raio-X e entrevista**: as respostas prestam? As calorias do Ed ficam perto?
+- **a oficina**: pedir uma peça simples; ela roda no app instalado? E um protótipo de uma novidade do Atlas;
+- **no Windows**: a automação que vigia uma pasta, a resposta no aviso com "Responder falando" desligado, o aviso urgente
+  falado e as frases novas gravadas;
+- **o caderno** com o Claude e o Codex num projeto de verdade, e o portão: a mesma tarefa só com o Claude Code;
+- **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
 
 De morar no Windows (27/12), que só vale no Solis **instalado** (no `tauri dev`, só o atalho):
 - `npm run instalador`, instalar e abrir. O banco é o mesmo; o tema e a escuta ligada se refazem uma

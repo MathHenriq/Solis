@@ -506,7 +506,7 @@ Conferido no código, não de memória.
 - tarefas agendadas: `agendadas.py`;
 - conectores da conta do claude.ai e servidores MCP próprios: `servidores_mcp.py`.
 
-Falta a "mensagem" (WhatsApp, só pela API oficial da Meta) e a autoexpansão.
+Falta a "mensagem" (WhatsApp, só pela API oficial da Meta). A autoexpansão existe desde 28/12/2026 (`oficina.py`).
 
 **Níveis de permissão** — o "livre / pergunta antes" já é o modelo:
 - ler, abrir e pesquisar são livres;
@@ -543,8 +543,8 @@ local. A Fish Audio está em teste na frente quando há chave (`fala.py`).
 
 **Chaves e privacidade** — as chaves dos cérebros (Groq, Gemini…) ficam no cofre do Windows
 (DPAPI, `cofre.py`), e a memória privada também é criptografada. As variáveis (chaves de API)
-dos servidores MCP também, desde 17/11/2026 (ver o item 5 abaixo). Uma exceção, aberta: o índice
-de busca guarda o texto legível da memória privada (anotado em `banco.py`).
+dos servidores MCP também, desde 17/11/2026 (ver o item 5 abaixo). O índice de busca
+não guarda mais o texto da memória privada (28/12/2026).
 
 **Memória** — a busca por significado e a memória visível em Conhecimento existem (`busca.py`,
 o grafo). A área por personalidade existe desde 25/11/2026 (`personalidades.py`): o que é
