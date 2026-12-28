@@ -127,6 +127,20 @@ def tirar_do_run():
         winreg.DeleteValue(k, 'Solis')
 
 
+def cpu(pid):
+    """Segundos de CPU do Solis e do WebView2 dele até agora."""
+    r = subprocess.run(['powershell', '-NoProfile', '-Command',
+                        '(Get-Process -Name solis,msedgewebview2 | Measure-Object CPU -Sum).Sum'],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip().replace(',', '.') or 0)
+
+
+def gasto(pid, segundos=5):
+    a, t = cpu(pid), time.monotonic()
+    time.sleep(segundos)
+    return round(100 * (cpu(pid) - a) / (time.monotonic() - t), 1)
+
+
 def recebido():
     return RECEBIDO.read_text(encoding='utf-8') if RECEBIDO.exists() else ''
 
@@ -180,6 +194,8 @@ def main():
     (pasta / 'backend' / 'solis' / '__init__.py').write_text('')
     (pasta / 'backend' / 'solis' / 'no_app.py').write_text(SERVIDOR, encoding='utf-8')
     APP_JSON.unlink(missing_ok=True)
+    # Como num usuário novo: a chave Run ainda não existe.
+    subprocess.run(['reg', 'delete', 'HKCU\\' + RUN, '/f'], capture_output=True)
     # Pela política da máquina: o GitHub roda como administrador, e aí o WebView2
     # ignora a variável de ambiente (a que o scripts/app-dev.ps1 usa).
     with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, POLITICA) as k:
@@ -204,15 +220,18 @@ def main():
         print('— na bandeja')
         pag.evaluate("localStorage.setItem('solis.escuta', '1'); window.dispatchEvent(new Event('solis-escuta'))")
         confere('a escuta conectou', espera(lambda: 'conectou' in recebido()))
+        aberta = gasto(p.pid)
         fechar(p.pid)
         confere('fechar esconde a janela', espera(lambda: not visivel(p.pid)))
         time.sleep(1)
         confere('e o Solis segue vivo, com o servidor', p.poll() is None and servidor_de_pe())
         r = pag.evaluate('''async () => { let n = 0; const t = setInterval(() => n++, 100);
             await new Promise((ok) => setTimeout(ok, 3000)); clearInterval(t);
-            return { n, visivel: document.visibilityState, foco: document.hasFocus() }; }''')
+            return { n, visivel: document.visibilityState, foco: document.hasFocus(),
+              guardada: document.documentElement.hasAttribute('data-guardada') }; }''')
         confere('escondido, os relógios da página não param', r['n'] >= 25, r)
-        confere('escondido, a página sabe que não está na frente', not r['foco'], r)
+        confere('escondido, a página sabe', r['guardada'], r)
+        print(f'      % de um núcleo: {aberta} com a janela aberta, {gasto(p.pid)} escondida', flush=True)
 
         print('— o atalho')
         apertar(0x11, 0x12, 0x53)  # Ctrl+Alt+S
@@ -229,6 +248,7 @@ def main():
         confere('o novo vale', espera(lambda: recebido().count('chamar') == antes + 1))
         subprocess.run([str(EXE)], timeout=20)
         confere('abrir de novo traz a janela de volta', espera(lambda: visivel(p.pid)))
+        confere('e a página sabe', espera(lambda: not pag.evaluate("document.documentElement.hasAttribute('data-guardada')"), 3))
         fechar(p.pid)
         espera(lambda: not visivel(p.pid))
         pag.evaluate("localStorage.setItem('solis.escuta', '0'); window.dispatchEvent(new Event('solis-escuta'))")
@@ -256,6 +276,8 @@ def main():
         confere('abre sem janela', not visivel(p.pid))
         confere('com o servidor', espera(servidor_de_pe, 30))
         pag = pagina(pw)
+        confere('a página sabe que nasceu escondida',
+                espera(lambda: pag.evaluate("document.documentElement.hasAttribute('data-guardada')"), 3))
         confere('guardou o atalho', pedir(pag, 'app_estado')['v']['atalho'] == 'Ctrl+Alt+KeyJ')
         subprocess.run(comando, timeout=20)
         time.sleep(1)

@@ -202,7 +202,7 @@ pub fn run() {
             match evento {
                 tauri::WindowEvent::CloseRequested { api, .. } if bandeja::fica_ao_fechar(janela.app_handle()) => {
                     api.prevent_close();
-                    let _ = janela.hide();
+                    bandeja::guardar_janela(janela);
                 }
                 tauri::WindowEvent::Destroyed => janela.app_handle().exit(0),
                 _ => {}

@@ -20,6 +20,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, Shortcut};
 pub const NA_BANDEJA: &str = "--bandeja";
 /// O aviso pra tela (src/tauri.ts, useAtalho).
 pub const EVENTO_ATALHO: &str = "solis://atalho";
+/// A janela foi pra bandeja (true) ou voltou (src/janelaEmFrente.ts).
+const EVENTO_GUARDADA: &str = "solis://guardada";
 /// Ctrl+Alt é o AltGr: no teclado ABNT2 o S não escreve nada com ele, então não
 /// tira caractere nenhum de quem digita.
 const ATALHO_PADRAO: &str = "Ctrl+Alt+KeyS";
@@ -98,7 +100,14 @@ pub fn mostrar(app: &AppHandle) {
         let _ = janela.show();
         let _ = janela.unminimize();
         let _ = janela.set_focus();
+        let _ = app.emit_to("main", EVENTO_GUARDADA, false);
     }
+}
+
+/// O X da janela: some, e a página fica sabendo (sozinha não percebe).
+pub fn guardar_janela(janela: &tauri::Window) {
+    let _ = janela.hide();
+    let _ = janela.emit_to("main", EVENTO_GUARDADA, true);
 }
 
 /// Fechar a janela principal guarda na bandeja? (lib.rs)
@@ -212,29 +221,43 @@ fn ligar_no_inicio(app: &AppHandle) {
     if escolha == Some(false) || ligado || (escolha == Some(true) && tem_entrada()) {
         return;
     }
-    if app.autolaunch().enable().is_ok() && escolha.is_none() {
+    if ligar(app).is_ok() && escolha.is_none() {
         let mut a = estado.ajustes.lock().unwrap();
         a.iniciar = Some(true);
         let _ = guardar(&a);
     }
 }
 
+/// Liga o "iniciar com o Windows". Num usuário novo a chave "Run" pode ainda não
+/// existir, e o plugin não a cria (visto num Windows limpo do GitHub, 27/12/2026).
+fn ligar(app: &AppHandle) -> Result<(), String> {
+    if app.autolaunch().enable().is_ok() {
+        return Ok(());
+    }
+    reg(&["add", RUN, "/f"]);
+    app.autolaunch().enable().map_err(|e| e.to_string())
+}
+
 /// A entrada do Solis existe no "Run" do Windows, ligada ou não?
 fn tem_entrada() -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new("reg")
-            .args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "Solis"])
-            .creation_flags(crate::SEM_JANELA)
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(true)
-    }
-    #[cfg(not(windows))]
-    true
+    reg(&["query", RUN, "/v", "Solis"]).unwrap_or(true)
+}
+
+const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// O `reg` do Windows, sem janela. None: nem rodou.
+#[cfg(windows)]
+fn reg(args: &[&str]) -> Option<bool> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let mut comando = Command::new("reg");
+    comando.args(args).creation_flags(crate::SEM_JANELA).stdout(Stdio::null()).stderr(Stdio::null());
+    comando.status().ok().map(|s| s.success())
+}
+
+#[cfg(not(windows))]
+fn reg(_: &[&str]) -> Option<bool> {
+    None
 }
 
 // — O atalho ———————————————————————————————————————————————————————————————————
@@ -282,7 +305,7 @@ pub fn app_iniciar(app: AppHandle, estado: State<'_, Bandeja>, ligado: bool) -> 
     }
     let auto = app.autolaunch();
     if ligado {
-        auto.enable().map_err(|e| e.to_string())?;
+        ligar(&app)?;
     } else if let Err(e) = auto.disable() {
         // Desligar o que já não existe dá erro nesta versão do plugin.
         if auto.is_enabled().unwrap_or(true) {

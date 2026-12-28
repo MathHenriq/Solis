@@ -643,3 +643,8 @@ main {
 .solis-ponto-camera { width: 8px; height: 8px; border-radius: 999px; background: var(--erro); animation: solis-ponto-camera 1.2s ease-in-out infinite; }
 @keyframes solis-ponto-camera { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .solis-ponto-camera { animation: none; } }
+
+/* Guardada na bandeja (janelaEmFrente.ts): ninguém vê, então nada se mexe. */
+:root[data-guardada] *,
+:root[data-guardada] *::before,
+:root[data-guardada] *::after { animation-play-state: paused !important; }
