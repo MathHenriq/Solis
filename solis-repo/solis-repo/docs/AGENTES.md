@@ -203,7 +203,7 @@ Uma área nova no app, que mostra o ambiente de trabalho dos agentes.
 >   ela souber é privado; onde ela pensa (PC ou nuvem) ele ainda vai decidir.
 > - **As telas de sempre continuam**: o lugar é um jeito a mais de usar o Solis, não o único.
 >
-> Falta decidir o motor (three.js, Babylon, Godot ou Unreal) e montar o primeiro andar.
+> A ideia inteira, com os andares, o motor e a barra de qualidade: `docs/ESCRITORIO.md` (esperando a aprovação dele).
 
 **4.1 Estética.** Isométrica, com:
 

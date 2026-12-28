@@ -33,8 +33,8 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
 1. **O lugar do Solis em primeira pessoa**: ele recusou os sete estilos vistos de cima e trouxe a ideia certa, com
-   andares, o galpão e a sala da PSIA (`docs/AGENTES.md`, seção 4). Falta escolher o motor e montar o primeiro andar
-   pra ele andar. A `three` só entra no projeto depois disso.
+   andares, o galpão e a sala da PSIA. A ideia inteira está em `docs/ESCRITORIO.md`, **esperando a aprovação dele**:
+   nada se constrói antes. Aprovada, começa por um quadro do galpão em qualidade de filme.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
