@@ -191,6 +191,20 @@ gastando tokens o tempo todo.
 
 Uma área nova no app, que mostra o ambiente de trabalho dos agentes.
 
+> **A ideia do Matheus de 28/12/2026 vale sobre o que está abaixo.** Os sete estilos isométricos
+> (`design/escritorio/`) foram recusados: bem feitos, mas "mais do mesmo", "sem sal".
+>
+> - **Um lugar pra entrar, em primeira pessoa**: andar por ele, ir até a mesa de um agente, conversar, e
+>   achar lá dentro tudo que o Solis tem. A visão de cima continua, como segunda câmera do mesmo lugar.
+> - **Andares, cada um com o seu estilo.**
+> - **As referências**: a casa do Peter Parker em *Homem-Aranha: Brand New Day* (um galpão estilizado) e a
+>   ambientação de *Sword Art Online*. São referência de clima: nada de logo, personagem ou arte deles aqui.
+> - **A PSIA**: uma IA pessoal com uma sala só dela, que aprende o jeito dele e age pensando nisso. O que
+>   ela souber é privado; onde ela pensa (PC ou nuvem) ele ainda vai decidir.
+> - **As telas de sempre continuam**: o lugar é um jeito a mais de usar o Solis, não o único.
+>
+> Falta decidir o motor (three.js, Babylon, Godot ou Unreal) e montar o primeiro andar.
+
 **4.1 Estética.** Isométrica, com:
 
 - salas;

@@ -32,8 +32,9 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-1. **O estilo do escritório dos agentes em 3D**: sete exemplos prontos, com um rodando ao vivo e a pesquisa do que já
-   existe (`design/escritorio/LEIAME.md`). Falta ele escolher; só depois a `three` entra no projeto. É o que falta dos desenhos.
+1. **O lugar do Solis em primeira pessoa**: ele recusou os sete estilos vistos de cima e trouxe a ideia certa, com
+   andares, o galpão e a sala da PSIA (`docs/AGENTES.md`, seção 4). Falta escolher o motor e montar o primeiro andar
+   pra ele andar. A `three` só entra no projeto depois disso.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.

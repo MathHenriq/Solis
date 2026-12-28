@@ -1,6 +1,7 @@
 # O escritório dos agentes: os sete exemplos
 
-De 28/12/2026. São **exemplos pra escolher o estilo**, não fazem parte do app: nada aqui é usado pelo
+De 28/12/2026. **Recusados pelo Matheus no mesmo dia** ("mais do mesmo"): o rumo novo está em
+`docs/AGENTES.md`, seção 4. Ficam pela técnica. Não fazem parte do app: nada aqui é usado pelo
 Solis, e a `three` ainda não é dependência dele. A página com as imagens, um escritório ao vivo, as
 referências e a comparação: https://claude.ai/artifact/PQhJkcgqdhAunkyjuKnizV (só o Matheus abre).
 
