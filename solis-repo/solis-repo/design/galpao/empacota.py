@@ -2,6 +2,7 @@
 import json,os,re,sys,struct
 import numpy as np
 AQUI=os.path.dirname(os.path.abspath(__file__)); os.chdir(AQUI); V='out/vivo'; D='vivo/dados'; os.makedirs(D,exist_ok=True); LMAX=64.
+LIMPA={'ruido':float(os.environ.get('RUIDO','.16')),'passadas':int(os.environ.get('PASSADAS','14'))}
 def malha():
     d=np.load(V+'/malha.npz'); nomes=[str(x) for x in d['nomes']]; M=json.load(open(V+'/materiais.json')); A=np.load(V+'/luz_alvo.npy').astype('f4'); f=V+'/luz_alvo_sol.npy'; B=np.load(f).astype('f4') if os.path.exists(f) else A*0; assert len(A)==len(B)
     i0=0; W=open(V+'/bruto.bin','wb'); J=[]; negros=0
@@ -18,6 +19,11 @@ def malha():
         for it in range(3):
             s=np.stack([np.bincount(e[:,0],G[e[:,1],c]*w,ng) for c in range(3)],1); sw=np.bincount(e[:,0],w,ng); me=np.where(sw[:,None]>0,s/np.maximum(sw,1e-9)[:,None],G); lg=G.mean(1); lm=me.mean(1); preto=lg<lm*.18; estouro=lg>lm*3; negros+=preto.sum() if it==0 else 0
             pe=np.where(preto|estouro,1,.42)[:,None]; G=G*(1-pe)+me*pe
+        # limpeza final: média com os vizinhos da mesma superfície, só entre valores que diferem menos que o ruído (sombra de contato fica)
+        PS=LIMPA['passadas'] if len(P)>60 else 0
+        for it in range(PS):
+            lg=G.mean(1)+1e-4; r=(np.log(lg[e[:,0]])-np.log(lg[e[:,1]]))/LIMPA['ruido']; W2=w*np.exp(-np.minimum(r*r,30)); sw=np.bincount(e[:,0],W2,ng)+np.maximum(np.bincount(e[:,0],w,ng)*.25,1e-9)
+            G=(np.stack([np.bincount(e[:,0],G[e[:,1],c]*W2,ng) for c in range(3)],1)+G*(sw-np.bincount(e[:,0],W2,ng))[:,None])/sw[:,None]
         L=G[g]
         if 'uv' in m:                                                                                           # azulejo e giro já entram na coordenada
             U=U/m['uv'][0]

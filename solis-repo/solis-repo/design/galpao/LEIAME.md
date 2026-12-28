@@ -29,8 +29,9 @@ a placa de vídeo só faz o que muda: o sol e a sombra dele, a poeira no ar, os 
 
 ## Refazer do zero
 
-Precisa de Python com `bpy`, `numpy` e `pillow`, e do Node. Em quatro núcleos sem placa de vídeo leva perto de uma hora,
-quase toda na luz.
+Precisa de Python com `bpy`, `numpy` e `pillow`, e do Node. Em quatro núcleos sem placa de vídeo leva mais de uma hora,
+quase toda na luz (`assa alvo`, que pede 7 GB de memória: não rodar mais nada junto). Pra um rascunho em minutos, troque 160
+por 2 e empacote com `RUIDO=.9 PASSADAS=30`: a limpeza do `empacota.py` tira quase todas as manchas.
 
 ```bash
 python baixa.py && python medidas.py && python desenhos.py && python letreiro.py

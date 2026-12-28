@@ -32,9 +32,11 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-1. **O lugar do Solis em primeira pessoa**: ele recusou os sete estilos vistos de cima e trouxe a ideia certa, com
-   andares, o galpão e a sala da PSIA. A ideia inteira está em `docs/ESCRITORIO.md`, **esperando a aprovação dele**:
-   nada se constrói antes. Aprovada, começa por um quadro do galpão em qualidade de filme.
+1. **O lugar do Solis em primeira pessoa** (aprovado em 28/12/2026; ideia em `docs/ESCRITORIO.md`). O galpão já existe
+   em código e dá pra andar nele numa página à parte, só dele: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como
+   refazer: `design/galpao/LEIAME.md`. A malha, a luz e as texturas prontas (135 MB) só existem nessa página, fora do git.
+   **Espera ele andar no PC** e dizer o que mudar, e o número de quadros por segundo que aparece no canto da tela. Depois:
+   o Solis e um agente com estado real, e só então dentro do app.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
@@ -101,6 +103,8 @@ Das funções novas de 28/12, também com cérebros de verdade:
 - **no Windows**: a automação que vigia uma pasta, a resposta no aviso com "Responder falando" desligado, o aviso urgente
   falado e as frases novas gravadas;
 - **o caderno** com o Claude e o Codex num projeto de verdade, e o portão: a mesma tarefa só com o Claude Code;
+- **o galpão**: abrir o link, andar, subir a escada. Quantos quadros por segundo na RTX 4060, com e sem um modelo local
+  ligado? A resolução cai sozinha pra segurar 60: anotar em qual parou;
 - **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
 
 De morar no Windows (27/12), que só vale no Solis **instalado** (no `tauri dev`, só o atalho):

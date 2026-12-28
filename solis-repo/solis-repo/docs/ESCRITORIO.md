@@ -1,7 +1,8 @@
 # O escritório do Solis: a ideia
 
-28/12/2026. **É a ideia, ainda não aprovada e sem nada construído.** Ela troca os sete estilos vistos de cima
-(`design/escritorio/`), que o Matheus recusou por serem "mais do mesmo". A construção começa quando ele aprovar.
+28/12/2026. **Ideia aprovada pelo Matheus, em construção**: o que já existe está em "A ordem", no fim, e em
+`design/galpao/LEIAME.md`. Ela troca os sete estilos vistos de cima (`design/escritorio/`), que ele recusou por serem
+"mais do mesmo".
 
 ## Em uma frase
 
@@ -98,7 +99,7 @@ pra Eva, uma sala de câmeras.
   alcançar o Solis; isso depende da decisão do servidor na nuvem.
 - **Fora do escritório, ele não gasta nada.** A placa (8 GB) é dividida com os modelos locais.
 
-## O motor (proposta)
+## O motor (escolhido)
 
 **three.js dentro do app, com a luz calculada no Blender.** O Unreal tem o maior teto quando tudo muda o tempo todo. Num
 lugar que fica parado, a luz calculada antes é de cinema e não depende da placa. Também pesa que:
@@ -123,8 +124,9 @@ Só é mostrado ao Matheus o que passar em tudo:
 
 ## A ordem
 
-1. **Um quadro** do galpão, em qualidade de filme. Se o clima não estiver ali, não adianta andar.
-2. **Andar no galpão**, com luz, sombra e som.
+1. **Um quadro** do galpão, em qualidade de filme. Feito (28/12/2026).
+2. **Andar no galpão**, com luz, sombra e som, e a visão de cima (tecla `V`). Feito numa página à parte; **falta medir os 60
+   quadros por segundo na placa dele** e corrigir o que ele apontar andando.
 3. **O Solis e um agente** vivos, com estado real.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A Oficina** e, por último, **a PSIA**.
@@ -132,4 +134,3 @@ Só é mostrado ao Matheus o que passar em tudo:
 ## O que ainda falta decidir
 
 - Onde a PSIA pensa: só no PC (mais privado, conversa mais simples) ou também na nuvem. Só quando chegar o andar dela.
-- Os materiais e objetos gratuitos vêm de sites que a sessão na nuvem não alcança hoje. Ele libera num clique.
