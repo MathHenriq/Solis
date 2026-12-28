@@ -40,7 +40,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      falta a pasta no PC dele: a malha, a luz e as texturas (135 MB) só existem na página, fora do git. **Decidir com ele onde
      guardar**; a ideia é uma Release do repositório, baixada uma vez pelo app.
    - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
-     estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.** O
+     estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.**
      Mostradas 4 opções de modelo pronto (grátis, gerado por IA, comprado e encomendado), ele não gostou de nenhuma: pensava em algo
      mais simples. **Proposta à espera dele:** agente sem rosto. Cada um é um instrumento do galpão, da mesma família da esfera do
      Solis, que só se mexe quando trabalha de verdade. Antes de mexer no link, uma imagem parada do Atlas assim.
