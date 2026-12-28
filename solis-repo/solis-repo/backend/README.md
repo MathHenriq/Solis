@@ -914,6 +914,23 @@ Com o Solis fechado não roda nada; a que venceu nesse tempo roda ao abrir se o 
 `allowed_tools`, que passaria por cima do cartão). O cartão mostra o nome, quando e o pedido
 inteiro, e não tem "Sempre": cada agendamento se aprova um a um. Tabela `agendadas`, migração 20.
 
+## Agentes
+
+`solis/agentes.py` (28/12/2026; o desenho e as decisões em `docs/AGENTES.md`). Um agente é um nome, um cargo,
+instruções e, se ele quiser, o cérebro que vai primeiro. Cinco vêm de nascença (migração 30).
+
+- **Trabalhar**: `trabalhar` abre uma conversa e manda o pedido pelo `main.enviar`, com a nota de quem ele é
+  (`nota`) no lugar do estilo e da personalidade. Sem atalho em código e sem aprendizado depois.
+- **Quem chama**: a ferramenta `chamar_agente` (espera o resultado; pela voz, trabalha no fundo e avisa), a tela
+  (`POST /agentes/{id}/chamar`, no fundo) e o relógio (`agendada_agente`).
+- **O laço**: as ferramentas do Claude rodam no laço da thread dele; `chamar` leva o trabalho pro do servidor.
+- **Rotas**: `/agentes` (GET, POST), `/agentes/{id}` (PUT, DELETE), `/agentes/{id}/vezes`,
+  `/agentes/{id}/chamar`. Parar é o de sempre, `/conversas/{id}/parar`.
+- **Peso**: as duas ferramentas somam ~1.270 caracteres aos ~17.700 das outras por pedido escrito (7%); na
+  voz, zero (chegam pelo `mais_ferramentas`).
+
+Provado com cérebro de mentira. Se os modelos escolhem bem o agente e se o Gerente divide bem ainda não foi medido.
+
 ## Controle da tela
 
 `solis/tela.py`: o Claude vê a tela e clica, digita e aperta teclas em qualquer programa, como o

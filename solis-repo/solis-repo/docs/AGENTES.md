@@ -69,7 +69,24 @@ nasceram assim em 25/11/2026:
   porquê lendo a página de cada uma; o link vem sempre da fonte. Pela ferramenta
   `novidades_da_semana`.
 
-Os dois dão a voz pelo Jarvis (a personalidade técnica) e rodam dentro do servidor do Solis: só
+**A equipe, desde 28/12/2026** (`backend/solis/agentes.py`, a tela Agentes): o Gerente, o Atlas, o
+Nexus, a Athena e o Sentinel existem de verdade, com qualquer cérebro. Decidido na construção:
+
+- **Uma vez de um agente é uma conversa**, pelo caminho de uma mensagem: os cartões, o registro, o
+  parar e os cérebros de reserva são os de sempre, e o histórico dele é a lista dessas conversas.
+- **Só o Gerente chama os outros**, até 6 vezes por missão, e nunca outro gerente: sem isso, agente
+  chamando agente não teria fim nem custo previsível.
+- **Os cartões do agente aparecem na conversa que o chamou**, com o nome dele.
+- **O estado é o de verdade** (seção 4.2): trabalhando, esperando você, terminou, falhou, parado,
+  interrompido. Nada simulado.
+- **Criar é pela conversa** ("cria um agente que…"), com um cartão que mostra as instruções inteiras, ou
+  pela tela. Num horário, a tarefa agendada ganhou "quem faz".
+- **O que o agente faz não vira memória**: o pedido pode ter sido escrito pelo Gerente, não por ele.
+- **Ainda não**: o consumo por agente, memória própria de cada um, ferramentas limitadas por agente (hoje
+  todos têm as mesmas, com os mesmos cartões), o escritório. O PC e o servidor ainda não trocam os
+  agentes entre si (`juntar.py`).
+
+O Vigia e o Atlas semanal dão a voz pelo Jarvis (a personalidade técnica) e rodam dentro do servidor do Solis: só
 com o PC ligado, até o cérebro na nuvem.
 
 ---
@@ -570,5 +587,5 @@ essa se faz na hora.
 - **Aprovação humana e registro (5.5, 9):** existe.
   - O cartão de aprovação antes de escrever, editar ou rodar comando.
   - O registro de ações (`banco.acoes`).
-- **Agentes como identidades (3), Council (5), Agent Office (4), R&D (7):** ainda não existem. Os
-  ajudantes de hoje são os subagentes do Claude Code, sem identidade própria nem escritório.
+- **Agentes como identidades (3):** existem desde 28/12/2026 (ver o começo deste documento).
+- **Council (5), Agent Office (4), R&D (7):** ainda não existem.
