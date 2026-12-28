@@ -12,7 +12,7 @@ uma terceira chamada ao modelo em toda resposta.
 """
 import logging
 
-from . import banco, ollama, pessoa
+from . import banco, consumo, ollama, pessoa
 
 log = logging.getLogger('solis.resumo')
 
@@ -74,6 +74,7 @@ def _limpar_titulo(bruto: str) -> str:
     return linha[:TITULO_MAX].rsplit(' ', 1)[0] if len(linha) > TITULO_MAX else linha
 
 
+@consumo.funcao('resumo')
 async def titular(modelo: str, conversa: int) -> str | None:
     """Dá um título curto à conversa que ainda não tem, lendo o começo dela.
     Devolve o título novo, ou None quando já havia um ou o modelo não respondeu
@@ -98,6 +99,7 @@ async def titular(modelo: str, conversa: int) -> str | None:
     return titulo
 
 
+@consumo.funcao('resumo')
 async def resumir(modelo: str, conversa: int) -> bool:
     """Junta ao resumo as mensagens que saíram da janela, se já forem um lote;
     devolve se resumiu. Nunca levanta: roda depois da resposta, sem ninguém pra

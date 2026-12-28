@@ -18,6 +18,7 @@ import {
   type EstadoAgente,
   type Vez,
 } from '../servidor';
+import { tokens } from './CartaoConsumo';
 import { quando } from './CartaoAgendadas';
 
 /** Agentes — a equipe dele (docs/AGENTES.md, backend/solis/agentes.py).
@@ -181,7 +182,9 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
       />
       <div className="flex flex-wrap items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
         <Botao tipo="destaque" onClick={() => void pedir()} disabled={!pedido.trim()}>Mandar</Botao>
-        <span className="text-text-secondary" style={MIUDO}>Ele trabalha no fundo, e o Solis avisa quando acabar.</span>
+        <span className="text-text-secondary" style={MIUDO}>Trabalha no fundo, e o Solis avisa quando acabar.
+          {a.previsao && ` Costuma gastar ${tokens(a.previsao.tokens)} (nas últimas ${a.previsao.vezes} vezes, de ${tokens(a.previsao.de)} a ${tokens(a.previsao.ate)}).`}
+        </span>
       </div>
       {erro && <p role="alert" className="text-[var(--erro)]" style={MIUDO}>{erro}</p>}
       <p className="text-text-secondary whitespace-pre-wrap" style={{ ...MIUDO, textWrap: 'pretty' }}>{a.instrucoes}</p>

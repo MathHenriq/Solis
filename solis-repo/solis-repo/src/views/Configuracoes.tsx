@@ -20,6 +20,7 @@ import { CartaoProibido } from './CartaoProibido';
 import { CartaoAvisosCelular } from './CartaoAvisosCelular';
 import { CartaoServidor } from './CartaoServidor';
 import { CartaoUso } from './CartaoUso';
+import { CartaoConsumo } from './CartaoConsumo';
 import { CartaoQualidade } from './CartaoQualidade';
 import { CartaoDocumentos } from './CartaoDocumentos';
 import { CartaoVoz } from './CartaoVoz';
@@ -320,6 +321,7 @@ export function Configuracoes({
             <CartaoCerebros />
             <CartaoEstilos />
             <CartaoUso />
+            <CartaoConsumo />
             <CartaoQualidade />
           </>
         )}

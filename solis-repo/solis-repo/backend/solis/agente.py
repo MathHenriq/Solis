@@ -36,7 +36,7 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from . import aprovacoes, banco, corpo, documentos, marcacao, navegador, pc, proibido, skills, tela
+from . import aprovacoes, banco, consumo, corpo, documentos, marcacao, navegador, pc, proibido, skills, tela
 from .aprovacoes import (  # noqa: F401 — a aprovação mora em aprovacoes.py; os nomes seguem aqui
     EDICAO, LEITURA, LIVRES, PLANO, SOLIS_LIVRES, SOLIS_PEDEM, TELA_PEDEM, TERMINAL, _alvo, _diff,
     _normalizar_servidor, _pendentes, _regra, _sempre, conector_de, resumo,
@@ -427,7 +427,8 @@ class _Resposta:
             if m.is_error:
                 self.acabar(AgenteFalhou(str(m.result or m.subtype)[:300]))
             else:
-                por('custo', {'usd': m.total_cost_usd, 'turnos': m.num_turns, 'sessao': m.session_id})
+                por('custo', {'usd': m.total_cost_usd, 'turnos': m.num_turns, 'sessao': m.session_id,
+                              'uso': m.usage, 'modelos': m.model_usage, 'retomada': viva.retomada})
                 self.acabar()
 
 
@@ -466,6 +467,7 @@ class _Coletor:
             self.etapas.append({'etapa': etapa, 't': self._t(), **dados})
         elif tipo == 'custo' and self.conversa is not None and valor.get('sessao'):
             banco.guardar_sessao_claude(self.conversa, valor['sessao'])
+            consumo.do_claude(valor, funcao='conversa', conversa=self.conversa)
 
     def agora(self) -> dict:
         return {'texto': ''.join(self.pedacos), 'etapas': list(self.etapas)}
@@ -510,6 +512,7 @@ class _Viva:
         self.pagina: str | None = None
         self.laco: asyncio.AbstractEventLoop | None = None
         self.sessao_id: str | None = None
+        self.retomada = False  # continua uma sessão de antes: o total dela já vem somado
         self.resposta: _Resposta | None = None
         self.sozinha: _Coletor | None = None
         # task_id → {'id', 'tipo' (comando | ajudante), 'comando', 'descricao',
@@ -813,6 +816,7 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
 
     estado = estado if estado is not None else {}
     viva = _Viva(conversa, projeto, modelo, modo)
+    viva.retomada = retomar is not None
 
     async def decidir(nome, entrada, contexto):
         # Quem pede: um ajudante (subagente) diz o id dele; o cartão diz que é
@@ -1260,6 +1264,7 @@ async def _ler(fila: asyncio.Queue, etapas, ao_sessao) -> AsyncIterator[str]:
             etapas.ao_vivo(etapa, **dados)
         elif tipo == 'custo':
             log.info('claude (agente): %s rodadas, US$ %.4f equivalente', valor['turnos'], valor['usd'] or 0)
+            consumo.do_claude(valor)
             if ao_sessao and valor.get('sessao'):
                 ao_sessao(valor['sessao'])
         elif tipo == 'cota':

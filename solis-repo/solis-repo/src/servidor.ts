@@ -1814,6 +1814,48 @@ export async function lerUso(atualizar = false): Promise<Uso | null> {
   }
 }
 
+/** O consumo (backend/solis/consumo.py). `sem_tokens`: pedidos em que o serviço
+ *  não disse os tokens; `usd`: só quando ele disse o custo. */
+export type Gasto = {
+  nome: string;
+  pedidos: number;
+  entrada: number;
+  saida: number;
+  cache: number;
+  usd: number | null;
+  sem_tokens: number;
+};
+export type LimiteCerebro = {
+  cerebro: string;
+  modelo: string;
+  quando: string;
+  requests_limit?: number;
+  requests_remaining?: number;
+  requests_reset?: string;
+  tokens_limit?: number;
+  tokens_remaining?: number;
+  tokens_reset?: string;
+};
+export type Consumo = {
+  dias: number;
+  hoje: Gasto[];
+  cerebros: Gasto[];
+  funcoes: Gasto[];
+  agentes: Gasto[];
+  por_dia: Gasto[];
+  limites: LimiteCerebro[];
+  codex: { cotas: Uso['cotas']; quando: string } | null;
+};
+
+export async function lerConsumo(dias: number): Promise<Consumo | null> {
+  try {
+    const r = await fetch(`${BASE}/consumo?dias=${dias}`);
+    return r.ok ? ((await r.json()) as Consumo) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A taxa de acerto (backend/solis/qualidade.py): por função, quantas vezes
  *  rodou (`usos`) e deu certo (`certos`), os votos e as últimas falhas; e os
  *  testes de qualidade com meta. */
@@ -2343,6 +2385,8 @@ export type Agente = CamposAgente & {
   ultima: Omit<Vez, 'estado'> | null;
   /** As tarefas agendadas que ele faz. */
   horarios: { id: number; nome: string; quando: string; ativa: boolean }[];
+  /** O que ele costuma gastar (a mediana); null com menos de 3 vezes. */
+  previsao: { tokens: number; de: number; ate: number; vezes: number } | null;
 };
 
 export async function listarAgentes(): Promise<Agente[] | null> {

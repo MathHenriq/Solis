@@ -24,7 +24,7 @@ import re
 import threading
 import time
 
-from . import ativacao, conexoes, memoria, voz
+from . import ativacao, conexoes, consumo, memoria, voz
 
 log = logging.getLogger('solis.transcricao')
 
@@ -82,6 +82,8 @@ async def nuvem(audio: bytes) -> str:
     if r.status_code >= 400:
         _deixar_de_lado(FORA_S, f'respondeu {r.status_code}')
         raise NuvemFalhou(f'respondeu {r.status_code}')
+    with consumo.como('transcricao'):
+        consumo.da_resposta('groq', MODELO_NUVEM, r)
     try:
         return (r.json().get('text') or '').strip()
     except ValueError as e:

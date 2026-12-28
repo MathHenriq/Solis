@@ -28,7 +28,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from . import banco, cofre, conexoes
+from . import banco, cofre, conexoes, consumo
 from .cerebros import CerebroFalhou, pausar
 from .etapas import MUDA
 
@@ -126,6 +126,10 @@ LIMITE_POR_MODELO = {'gemini', 'groq'}
 QWEN_VOZ = {'reasoning_effort': 'none', 'max_tokens': 400}
 # O modelo escreveu a chamada da ferramenta fora do formato: pede de novo até este tanto.
 FORMATO_TENTATIVAS = 2
+# Pra saber os tokens no streaming (consumo.py): a Groq e a Mistral mandam sozinhas no
+# último pedaço; estes só se pedir. Quem recusar o pedido por isso fica sem ele.
+PEDIR_USO = {'gemini': {'stream_options': {'include_usage': True}}, 'openrouter': {'usage': {'include': True}}}
+_sem_uso: set[str] = set()
 
 
 class FormatoErrado(CerebroFalhou):
@@ -347,6 +351,7 @@ async def responder_json(
             break
     if r.status_code >= 400:
         raise CerebroFalhou(f'respondeu {r.status_code}: {r.text[:200]}')
+    consumo.da_resposta(nome, escolhido, r)
     try:
         return json.loads(r.json()['choices'][0]['message']['content'])
     except (ValueError, KeyError, IndexError, TypeError) as e:
@@ -597,6 +602,8 @@ async def _fechar(r: httpx.Response):
 async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict, etapas, primeira_rodada: bool):
     """Um pedido ao chat/completions: ('texto', pedaço) e ('chamada', parte de
     um tool_call) conforme chegam."""
+    if nome not in _sem_uso:
+        pedido = {**pedido, **PEDIR_USO.get(nome, {})}
     pedir = c.build_request('POST', f"{PROVEDORES[nome]['base']}/chat/completions",
                             headers={'Authorization': f'Bearer {chave}'}, json=pedido, timeout=TIMEOUT_RESPOSTA)
     try:
@@ -610,6 +617,7 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
     async with _fechar(r):
         if primeira_rodada:
             etapas.marcar('pedido', cerebro=nome)
+        consumo.limites(nome, pedido['model'], r.headers)
         if r.status_code == 429:
             raise Limite('o limite grátis acabou', _espera(r))
         if r.status_code == 503:
@@ -634,45 +642,53 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
             await r.aread()
             if 'tool_use_failed' in r.text:
                 raise FormatoErrado('a chamada da ferramenta veio fora do formato')
+            if nome in PEDIR_USO and nome not in _sem_uso and any(k in r.text for k in PEDIR_USO[nome]):
+                _sem_uso.add(nome)
+                raise FormatoErrado('o serviço não aceita contar os tokens; pedindo de novo sem isso')
             raise CerebroFalhou(f'respondeu {r.status_code}: {r.text[:160]}')
-        pensou = False
-        linhas = r.aiter_lines()
-        primeira = True
-        while True:
-            try:
-                if primeira:
-                    linha = await asyncio.wait_for(anext(linhas), PRIMEIRO_MAX)
-                    primeira = False
-                else:
-                    linha = await anext(linhas)
-            except StopAsyncIteration:
-                return
-            except asyncio.TimeoutError as e:
-                raise CerebroFalhou(f'não começou a responder em {PRIMEIRO_MAX:.0f} s') from e
-            # O erro no meio do streaming (a Groq, 21/11/2026: "event: error" e o
-            # JSON do erro): antes era pulado, e a resposta terminava vazia.
-            if not linha.startswith('data:'):
-                if linha.startswith('{'):
-                    _erro_no_fluxo(linha)
-                continue
-            dado = linha[5:].strip()
-            if dado == '[DONE]':
-                return
-            try:
-                pedaco = json.loads(dado)
-            except json.JSONDecodeError:
-                continue
-            _erro_no_fluxo(pedaco)
-            try:
-                delta = pedaco['choices'][0].get('delta', {})
-            except (KeyError, IndexError, TypeError, AttributeError):
-                continue
-            # Modelos que raciocinam mandam o raciocínio à parte; não vai
-            # pra tela, só o fato de que está pensando.
-            if not pensou and (delta.get('reasoning') or delta.get('reasoning_content')):
-                etapas.marcar('pensando', cerebro=nome)
-                pensou = True
-            for chamada in delta.get('tool_calls') or []:
-                yield 'chamada', chamada
-            if delta.get('content'):
-                yield 'texto', delta['content']
+        uso = None
+        try:
+            pensou = False
+            linhas = r.aiter_lines()
+            primeira = True
+            while True:
+                try:
+                    if primeira:
+                        linha = await asyncio.wait_for(anext(linhas), PRIMEIRO_MAX)
+                        primeira = False
+                    else:
+                        linha = await anext(linhas)
+                except StopAsyncIteration:
+                    return
+                except asyncio.TimeoutError as e:
+                    raise CerebroFalhou(f'não começou a responder em {PRIMEIRO_MAX:.0f} s') from e
+                # O erro no meio do streaming (a Groq, 21/11/2026: "event: error" e o
+                # JSON do erro): antes era pulado, e a resposta terminava vazia.
+                if not linha.startswith('data:'):
+                    if linha.startswith('{'):
+                        _erro_no_fluxo(linha)
+                    continue
+                dado = linha[5:].strip()
+                if dado == '[DONE]':
+                    return
+                try:
+                    pedaco = json.loads(dado)
+                except json.JSONDecodeError:
+                    continue
+                _erro_no_fluxo(pedaco)
+                uso = consumo.do_pedaco(pedaco) or uso
+                try:
+                    delta = pedaco['choices'][0].get('delta', {})
+                except (KeyError, IndexError, TypeError, AttributeError):
+                    continue
+                # Modelos que raciocinam mandam o raciocínio à parte; não vai
+                # pra tela, só o fato de que está pensando.
+                if not pensou and (delta.get('reasoning') or delta.get('reasoning_content')):
+                    etapas.marcar('pensando', cerebro=nome)
+                    pensou = True
+                for chamada in delta.get('tool_calls') or []:
+                    yield 'chamada', chamada
+                if delta.get('content'):
+                    yield 'texto', delta['content']
+        finally:  # também quando ele parou no meio: o pedido foi feito
+            consumo.da_api(nome, pedido['model'], uso)

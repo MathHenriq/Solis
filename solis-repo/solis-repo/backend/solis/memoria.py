@@ -19,7 +19,7 @@ import logging
 import re
 import unicodedata
 
-from . import banco, busca, ollama, pessoa, repeticao
+from . import banco, busca, consumo, ollama, pessoa, repeticao
 
 log = logging.getLogger('solis.memoria')
 
@@ -532,6 +532,7 @@ async def extrair(onde: str, modelo: str, mensagem: str, candidatas: list[dict],
     return await apis.responder_json(onde, instrucao, texto, esquema, qual=modelo)
 
 
+@consumo.funcao('aprendizado')
 async def aprender(
     modelo: str,
     conversa: int,

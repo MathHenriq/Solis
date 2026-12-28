@@ -1,3 +1,4 @@
+import { planoB } from '../etapas';
 import { BotaoCadeado } from '../components/BotaoCadeado';
 import { BotaoLegenda } from '../components/BotaoLegenda';
 import { BotaoMemoriaTela, CameraLigada, OQueViu } from '../components/Olhos';
@@ -494,6 +495,7 @@ function RespostaSolis({
             >
               {t.hora}
               {t.cerebro && t.cerebro !== 'local' && NOMES_CEREBRO[t.cerebro] && ` · ${NOMES_CEREBRO[t.cerebro]}`}
+              {!vivo && planoB(etapas) && ` · ${planoB(etapas)}`}
               {ouvir && !vivo && !t.falha && t.texto && <BotaoOuvir {...ouvir} />}
               {!vivo && !t.falha && t.texto && <BotaoCopiar texto={t.texto} />}
               {!vivo && !t.falha && t.resposta !== undefined && (

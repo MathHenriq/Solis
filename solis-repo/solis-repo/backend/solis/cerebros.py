@@ -27,7 +27,7 @@ import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from . import banco, marcacao
+from . import banco, consumo, marcacao
 from .etapas import MUDA
 
 log = logging.getLogger('solis.cerebros')
@@ -322,6 +322,10 @@ async def codex(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
         item = evento.get('item', {})
         if tipo == 'item.completed' and item.get('type') == 'agent_message':
             ultima = item.get('text')
+        elif tipo == 'turn.completed':
+            uso = evento.get('usage') or {}
+            consumo.anotar('codex', None, uso.get('input_tokens'), uso.get('output_tokens'),
+                           uso.get('cached_input_tokens'))
         elif tipo in ('turn.failed', 'error'):
             raise CerebroFalhou(json.dumps(evento)[:200])
     if ultima:

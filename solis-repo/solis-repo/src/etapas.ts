@@ -303,6 +303,15 @@ export function fontesDe(etapas: Etapa[]): { lidas: Fonte[]; achadas: Fonte[] } 
 }
 
 /** Os pedidos de aprovação que ainda esperam o Matheus. */
+/** O plano B dito na resposta, sem abrir as etapas: quem ficou de fora antes de
+ *  quem respondeu, e por quê. O que passa a vez de propósito não é queda. */
+export function planoB(etapas: Etapa[]): string | null {
+  if (!etapas.some((e) => e.etapa === 'fim' && e.cerebro)) return null;
+  const quedas = etapas.filter((e) => e.etapa === 'queda' && e.motivo !== 'precisa de ferramenta');
+  if (!quedas.length) return null;
+  return quedas.map((e) => `${maiuscula(quem(e.cerebro))} não respondeu (${e.motivo ?? 'sem motivo'})`).join('; ');
+}
+
 export function aprovacoesPendentes(etapas: Etapa[]): Etapa[] {
   const respondidas = new Set(etapas.filter((e) => e.etapa === 'aprovacao_resposta').map((e) => e.id));
   return etapas.filter((e) => e.etapa === 'aprovacao' && !respondidas.has(e.id));

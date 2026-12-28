@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -678,10 +678,13 @@ async def enviar(conversa: int, envio: Envio):
     if envio.pesquisa:
         etapas.marcar('pesquisa')
     parar = _paradas[conversa] = asyncio.Event()
-    tarefa = asyncio.create_task(
-        _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
-                   envio.pesquisa, envio.agendada, agente_)
-    )
+    # A tarefa leva o contexto daqui: o consumo de tudo o que ela pedir sai com esta função.
+    funcao = 'agente' if agente_ else 'voz' if envio.voz else 'agendada' if envio.agendada else 'conversa'
+    with consumo.como(funcao, conversa, agente_['id'] if agente_ else None):
+        tarefa = asyncio.create_task(
+            _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
+                       envio.pesquisa, envio.agendada, agente_)
+        )
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
     tarefa.add_done_callback(lambda _: _paradas.pop(conversa, None) if _paradas.get(conversa) is parar else None)
@@ -1092,7 +1095,7 @@ def _agente_na_tela(a: dict) -> dict:
     from . import agendadas
     ultima = agentes.vez_de_agora(a['id'])
     horarios = [x for x in banco.agendadas() if (banco.agente_da_agendada(x['id']) or {}).get('id') == a['id']]
-    return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima,
+    return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima, 'previsao': consumo.previsao(a['id']),
             'horarios': [{'id': x['id'], 'nome': x['nome'], 'quando': agendadas.descrever(x), 'ativa': x['ativa']}
                          for x in horarios]}
 
@@ -2909,6 +2912,13 @@ async def testar_aprendizado(onde: str = 'groq', modelo: str = '', pausa: float 
 # — Qualidade (qualidade.py): a taxa de acerto por função ———————————————————————
 class Voto(BaseModel):
     voto: Literal[1, -1] | None = None
+
+
+@app.get('/consumo')
+async def ver_consumo(dias: int = 7):
+    """O que cada cérebro, função e agente gastou, por dia, e o que cada serviço
+    disse que resta (consumo.py)."""
+    return await asyncio.to_thread(consumo.relatorio, max(1, min(dias, 365)))
 
 
 @app.get('/qualidade')

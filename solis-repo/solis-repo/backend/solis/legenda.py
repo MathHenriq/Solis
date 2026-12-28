@@ -45,6 +45,8 @@ from collections import deque
 from dataclasses import dataclass
 from typing import AsyncIterator, Awaitable, Callable
 
+from . import consumo
+
 log = logging.getLogger('solis.legenda')
 
 TAXA = 16000
@@ -645,6 +647,8 @@ class Legenda:
                     r.raise_for_status()
                     if contar:
                         self.uso['groq_falas'] += 1
+                    with consumo.como('legenda'):
+                        consumo.da_resposta('groq', MODELO_WHISPER, r)
                     resposta = r.json()
                     return _sem_alucinacao(resposta), resposta.get('language') or '', 'groq'
             except Exception as e:  # noqa: BLE001 — a Groq falhou: o PC tenta
@@ -662,6 +666,7 @@ class Legenda:
             self.uso['local_falas'] += 1
         return r['texto'].strip(), r.get('lingua') or ''
 
+    @consumo.funcao('legenda')
     async def _traduzir(self, dito: str, antes: list[str]) -> str:
         contexto = '\n'.join(antes)
         pedido = (f'Falas anteriores (contexto):\n{contexto}\n\n' if contexto else '') + f'Última fala:\n{dito}'
@@ -678,6 +683,7 @@ class Legenda:
                     self._groq_fora(r)
                 else:
                     r.raise_for_status()
+                    consumo.da_resposta('groq', MODELO_TRADUTOR, r)
                     return (r.json()['choices'][0]['message']['content'] or '').strip()
             except Exception as e:  # noqa: BLE001
                 log.info('legenda: a Groq não traduziu (%s)', type(e).__name__)
@@ -884,6 +890,7 @@ def _data(prazo: str) -> str:
         return prazo.strip()
 
 
+@consumo.funcao('ata')
 async def _resumir(ata: dict) -> tuple[dict, str]:
     """O resumo e as tarefas. Online primeiro (a Groq, depois o Gemini); a do
     cadeado, só no PC (o Ollama)."""

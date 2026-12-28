@@ -61,6 +61,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
+from . import consumo
+
 log = logging.getLogger('solis.legenda_tela')
 
 INTERVALO_S = 1.0           # a tela parada: uma leitura por segundo
@@ -759,6 +761,7 @@ class LegendaDaTela:
         w, h = cap.imagem.size
         await self._olhar(pedido, cap.imagem.crop((max(0, x0), max(0, y0), min(w, x1), min(h, y1))), dobrar=False)
 
+    @consumo.funcao('legenda')
     async def _traduzir(self, original: str) -> tuple[str, str] | None:
         """(a tradução, quem traduziu): '' se já era português, '?' se não faz
         sentido. None: ninguém traduziu."""
@@ -795,6 +798,7 @@ class LegendaDaTela:
             if r.status_code >= 400:
                 log.info('legenda da tela: %s respondeu %s', modelo, r.status_code)
                 continue
+            consumo.da_resposta(nome, modelo, r)
             try:
                 texto = r.json()['choices'][0]['message'].get('content') or ''
             except (ValueError, KeyError, IndexError, TypeError):
@@ -809,6 +813,7 @@ class LegendaDaTela:
             f"{apis.PROVEDORES[nome]['base']}/chat/completions", json=corpo,
             headers={'Authorization': f'Bearer {apis._chave_de(nome)}'}, timeout=10.0)
 
+    @consumo.funcao('legenda')
     async def _olhar(self, pedido: _Pedido, recorte, dobrar: bool = True) -> None:
         """`dobrar`: sem texto na olhada, a próxima espera o dobro (não, quando
         o OCR leu lixo ali: ali tem texto)."""

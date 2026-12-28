@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from . import pessoa
+from . import consumo, pessoa
 from .etapas import MUDA
 
 log = logging.getLogger('solis.ollama')
@@ -532,6 +532,7 @@ async def conversar(
                         falou = True
                         yield texto
                     if parte.get('done'):
+                        consumo.anotar('local', modelo, parte.get('prompt_eval_count'), parte.get('eval_count'))
                         # Os tempos do Ollama, pra achar a próxima demora: o
                         # 9,5 s até a primeira palavra visto em 11/11/2026 não
                         # se repetiu medido de fora.
@@ -649,7 +650,9 @@ async def _perguntar(
         raise ModeloInexistente()
     if not r.is_success:
         raise OllamaIndisponivel()
-    return r.json()['message']['content']
+    dados = r.json()
+    consumo.anotar('local', modelo, dados.get('prompt_eval_count'), dados.get('eval_count'))
+    return dados['message']['content']
 
 
 async def responder_json(
@@ -711,6 +714,7 @@ async def ler_imagem(
     if not r.is_success:
         raise OllamaIndisponivel()
     dados = r.json()
+    consumo.anotar('local', modelo, dados.get('prompt_eval_count'), dados.get('eval_count'))
     return dados['message']['content'], dados.get('done_reason') == 'length'
 
 

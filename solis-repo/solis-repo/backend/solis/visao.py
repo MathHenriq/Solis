@@ -30,7 +30,7 @@ import time
 
 import httpx
 
-from . import apis
+from . import apis, consumo
 
 log = logging.getLogger('solis.visao')
 
@@ -114,6 +114,7 @@ async def _online(nome: str, modelo: str, corpo: dict, transporte) -> str:
         raise NaoViu(f'{modelo}: {r.status_code}')
     if r.status_code >= 400:
         raise NaoViu(f'{modelo}: {r.status_code} {r.text[:120]}')
+    consumo.da_resposta(nome, modelo, r)
     try:
         texto = (r.json()['choices'][0]['message'].get('content') or '').strip()
     except (ValueError, KeyError, IndexError, TypeError) as e:
@@ -138,6 +139,7 @@ async def _local(instrucao: str, pergunta: str, imagens: list[bytes], rotulos: l
     return resposta.strip()
 
 
+@consumo.funcao('olhos')
 async def olhar(imagens: list[bytes], pergunta: str, o_que: str = 'uma imagem', privado: bool = False,
                 rotulos: list[str] | None = None,
                 transporte: httpx.AsyncBaseTransport | None = None) -> tuple[str, str]:

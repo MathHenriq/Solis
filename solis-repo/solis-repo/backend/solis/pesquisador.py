@@ -29,7 +29,7 @@ import re
 
 import httpx
 
-from . import banco
+from . import banco, consumo
 
 log = logging.getLogger('solis.pesquisador')
 
@@ -228,6 +228,7 @@ async def _ler_pagina(c: httpx.AsyncClient, x: dict) -> str:
     return ' '.join(texto.split())[:PAGINA_MAX]
 
 
+@consumo.funcao('novidades')
 async def _perguntar(nome: str, sistema: str, prompt: str) -> dict:
     from . import apis, ollama
     if nome == 'local':

@@ -580,6 +580,33 @@ MIGRACOES = [
      || 'aberta e tabela sem proteção. Entregue uma lista curta, do mais grave pro menos, com a prova de cada um. Se '
      || 'está certo, diga o que conferiu e pare; não invente problema.', NULL, 0);
     """,
+    # 31 — o consumo (consumo.py, 28/12/2026): uma linha por pedido a um modelo, o
+    # último limite que cada serviço disse, e o total acumulado de cada sessão do Claude.
+    """
+    CREATE TABLE IF NOT EXISTS consumo (
+        id       INTEGER PRIMARY KEY,
+        quando   TEXT NOT NULL,
+        cerebro  TEXT NOT NULL,
+        modelo   TEXT NOT NULL,
+        funcao   TEXT NOT NULL,
+        conversa INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
+        agente   INTEGER REFERENCES agentes(id) ON DELETE SET NULL,
+        entrada  INTEGER,
+        saida    INTEGER,
+        cache    INTEGER,
+        usd      REAL
+    );
+    CREATE INDEX IF NOT EXISTS consumo_quando ON consumo (quando);
+    CREATE INDEX IF NOT EXISTS consumo_agente ON consumo (agente);
+    CREATE TABLE IF NOT EXISTS consumo_limites (
+        cerebro TEXT NOT NULL,
+        modelo  TEXT NOT NULL,
+        quando  TEXT NOT NULL,
+        dados   TEXT NOT NULL,
+        PRIMARY KEY (cerebro, modelo)
+    );
+    CREATE TABLE IF NOT EXISTS consumo_sessoes (sessao TEXT PRIMARY KEY, total TEXT NOT NULL);
+    """,
 ]
 
 
@@ -2167,3 +2194,42 @@ def apagar_vetores() -> None:
     with _con() as c:
         c.execute('DELETE FROM vetores')
         c.execute('UPDATE trechos SET vetor = NULL')
+
+
+# — o consumo (consumo.py) ————————————————————————————————————————————————————
+def anotar_consumo(cerebro: str, modelo: str, funcao: str, conversa: int | None, agente: int | None,
+                   entrada: int | None, saida: int | None, cache: int | None, usd: float | None) -> None:
+    with _con() as c:
+        c.execute('INSERT INTO consumo (quando, cerebro, modelo, funcao, conversa, agente, entrada, saida, cache, usd) '
+                  'VALUES (?, ?, ?, ?, (SELECT id FROM conversas WHERE id = ?), (SELECT id FROM agentes WHERE id = ?), '
+                  '?, ?, ?, ?)', (_agora(), cerebro, modelo, funcao, conversa, agente, entrada, saida, cache, usd))
+
+
+def consumo_desde(desde: str) -> list[dict]:
+    return [dict(l) for l in _con().execute('SELECT * FROM consumo WHERE quando >= ? ORDER BY id', (desde,))]
+
+
+def consumo_por_conversa(agente: int, ultimas: int = 10) -> list[dict]:
+    """O gasto de cada uma das últimas vezes de um agente (uma vez = uma conversa)."""
+    return [dict(l) for l in _con().execute(
+        'SELECT conversa, SUM(entrada) entrada, SUM(saida) saida FROM consumo WHERE agente = ? AND conversa IS NOT NULL '
+        'GROUP BY conversa HAVING SUM(entrada) IS NOT NULL ORDER BY MAX(id) DESC LIMIT ?', (agente, ultimas))]
+
+
+def guardar_limite(cerebro: str, modelo: str, dados: str) -> None:
+    with _con() as c:
+        c.execute('INSERT OR REPLACE INTO consumo_limites VALUES (?, ?, ?, ?)', (cerebro, modelo, _agora(), dados))
+
+
+def limites_guardados() -> list[dict]:
+    return [dict(l) for l in _con().execute('SELECT * FROM consumo_limites ORDER BY quando DESC')]
+
+
+def total_da_sessao(sessao: str) -> dict | None:
+    l = _con().execute('SELECT total FROM consumo_sessoes WHERE sessao = ?', (sessao,)).fetchone()
+    return json.loads(l[0]) if l else None
+
+
+def guardar_total_da_sessao(sessao: str, total: str) -> None:
+    with _con() as c:
+        c.execute('INSERT OR REPLACE INTO consumo_sessoes VALUES (?, ?)', (sessao, total))
