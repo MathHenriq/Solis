@@ -41,14 +41,13 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      guardar**; a ideia é uma Release do repositório, baixada uma vez pelo app.
    - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
      estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.**
-     Mostradas 4 opções de modelo pronto (grátis, gerado por IA, comprado e encomendado), ele não gostou de nenhuma: pensava em algo
-     mais simples. Agente como instrumento do galpão (globo, prensa, luminária) também não pegou: ele quer algo **mais vivo**.
-     Também não gostou das seis seguintes: gente de luz, escafandristas, robozinhos de sucata, bichos de verdade, bichos de papel e
-     criaturas mágicas. **Cinco à espera dele**, três em montagem no próprio galpão com a imagem que ele mandou: (1) o personagem mora nas telas
-     dos monitores velhos; (2) o desenho em pé no galpão, como recorte animado; (3) só as sombras; (4) bonecos de madeira; (5) equipe
-     em miniatura. A sugestão é a 1, e a 2 como passo seguinte. Escolhida, levantar 4 opções pra animar a imagem, com custo.
-     O galpão, os gestos e o estado real continuam valendo: troca só o personagem.
-   - Depois: o botão no app, os outros quatro agentes, chegar perto e falar com eles.
+     Também recusados: modelos prontos (grátis, por IA, comprado, encomendado), agentes como instrumentos, gente de luz,
+     escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas, recorte animado, sombras, bonecos de madeira e
+     miniatura. **O personagem está parado: não propor mais por conta própria.** O estado real continua valendo pra quando voltar.
+   - **Agora são os lugares, pensados antes de construir** (pedido dele). A proposta está em `docs/ESCRITORIO.md`, "Os lugares,
+     repensados": Observatório, Dojo, Arquivo e Casa do lago. **Espera o sim dele** pra fazer só o quadro parado do Observatório.
+   - Ao mexer de novo no link, tirar dele o Atlas recusado e deixar só o Solis na esfera.
+   - Depois: o botão no app.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
