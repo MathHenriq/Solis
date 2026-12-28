@@ -8,9 +8,11 @@ escolhe a cadeira e o caminho é o galpão (design/galpao/vivo/src/).
 O privado aparece como trabalho, sem o pedido, sem os passos e sem a conversa."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from . import agentes, banco, trabalhando
 
@@ -28,6 +30,19 @@ _GESTOS = (
     ('ler', re.compile(r'^(read|grep|glob|ls$|ler|buscar|procurar|ver_|raio_x|conferir|gastos|ata_)', re.I)),
     ('conversar', re.compile(r'^(task|agent|chamar_agente|reunir_conselho)', re.I)),
 )
+
+
+def pasta_do_galpao() -> Path:
+    """Onde fica o galpão montado (página, malha, luz e texturas; design/galpao/LEIAME.md).
+    São ~135 MB fora do git: SOLIS_GALPAO, senão a pasta galpao/ ao lado do banco."""
+    return Path(os.environ['SOLIS_GALPAO']) if os.environ.get('SOLIS_GALPAO') else banco.pasta() / 'galpao'
+
+
+def arquivo_do_galpao(caminho: str) -> Path | None:
+    """O arquivo pedido, só de dentro da pasta do galpão. None: não existe."""
+    pasta = pasta_do_galpao().resolve()
+    alvo = (pasta / (caminho or 'index.html')).resolve()
+    return alvo if pasta in alvo.parents and alvo.is_file() else None
 
 
 def gesto(ferramenta: str) -> str:

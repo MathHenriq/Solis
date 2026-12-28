@@ -118,3 +118,19 @@ def test_a_pesquisa_da_semana_mostra_o_atlas_trabalhando(monkeypatch):
         asyncio.run(pesquisador.rodar())
     assert (vistos[0]['estado'], vistos[0]['gesto']) == ('trabalhando', 'pesquisar')
     assert atlas()['estado'] == 'parado'
+
+
+def test_o_galpao_e_servido_daqui(tmp_path, monkeypatch):
+    c = TestClient(main.app)
+    monkeypatch.setenv('SOLIS_GALPAO', str(tmp_path / 'galpao'))
+    r = c.get('/galpao/')
+    assert r.status_code == 404 and r.json()['erro'] == 'galpao_nao_instalado'
+    (tmp_path / 'galpao' / 'dados').mkdir(parents=True)
+    (tmp_path / 'galpao' / 'index.html').write_text('<h1>galpão</h1>', 'utf-8')
+    (tmp_path / 'galpao' / 'dados' / 'malha0.bin').write_bytes(b'\0\1')
+    (tmp_path / 'segredo.txt').write_text('não', 'utf-8')
+    assert 'galpão' in c.get('/galpao').text                                   # leva pra /galpao/
+    assert c.get('/galpao/dados/malha0.bin').content == b'\0\1'
+    assert c.get('/galpao/dados/nada.bin').json() == {'detail': 'Not Found'}
+    assert c.get('/galpao/..%2Fsegredo.txt').status_code == 404                # só de dentro da pasta
+    assert c.get('/galpao/%2e%2e/segredo.txt').status_code == 404

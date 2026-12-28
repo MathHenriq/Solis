@@ -1333,6 +1333,23 @@ async def voz_no_lugar(corpo: VozNoLugar):
     return {'ok': True}
 
 
+@app.get('/galpao', include_in_schema=False)
+async def porta_do_galpao():
+    return RedirectResponse('/galpao/')
+
+
+@app.get('/galpao/{caminho:path}', include_in_schema=False)
+async def ver_galpao(caminho: str):
+    """O galpão em 3D, servido daqui: assim ele alcança o /lugar e mostra o que é de verdade."""
+    arquivo = lugar.arquivo_do_galpao(caminho)
+    if arquivo is None:
+        falta = not (lugar.pasta_do_galpao() / 'index.html').is_file()
+        return JSONResponse({'erro': 'galpao_nao_instalado', 'pasta': str(lugar.pasta_do_galpao())} if falta
+                            else {'detail': 'Not Found'}, status_code=404)
+    return FileResponse(arquivo, media_type=nuvem.tipo_do_arquivo(arquivo) or 'application/octet-stream',
+                        headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/agentes')
 async def listar_agentes():
     return {'agentes': [_agente_na_tela(a) for a in banco.agentes()]}
