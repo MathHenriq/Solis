@@ -1562,6 +1562,40 @@ def apagar_lancamento(id_: int) -> bool:
                          (_agora(), id_)).rowcount > 0
 
 
+# — A linha do tempo (linha.py) ————————————————————————————————————————————————————
+def mudancas(dias: int) -> dict:
+    """O que mudou no computador nos últimos `dias`, das quatro fontes."""
+    desde = (datetime.now(timezone.utc) - timedelta(days=dias)).isoformat(timespec='seconds')
+    c = _con()
+    acoes_ = []
+    for l in c.execute(
+            'SELECT a.quando, a.conversa, a.ferramenta, a.argumentos, a.resultado, (SELECT MAX(m.id) FROM mensagens m WHERE m.conversa = a.conversa '
+            "AND m.papel = 'pessoa' AND m.criada <= a.quando) AS mensagem FROM acoes a WHERE a.quando > ? AND a.ok = 1 AND a.conversa IS NOT NULL "
+            "AND (a.resultado LIKE 'aprovado%' OR a.resultado LIKE 'aceito pelo modo%' OR a.ferramenta LIKE 'git\\_%' ESCAPE '\\') ORDER BY a.id", (desde,)):
+        acoes_.append({**dict(l), 'argumentos': json.loads(l['argumentos']),
+                       'texto': re.sub(r'^(?:aprovado(?: sempre)?|aceito pelo modo): ', '', l['resultado'])[:300]})
+    return {'copias': [dict(l) for l in c.execute('SELECT conversa, mensagem, caminho, existia, quando FROM copias_volta WHERE quando > ? ORDER BY id', (desde,))],
+            'operacoes': [dict(l) for l in c.execute('SELECT conversa, mensagem, tipo, origem, destino, quando FROM operacoes_volta WHERE quando > ? ORDER BY id', (desde,))],
+            'pontos': [dict(l) for l in c.execute('SELECT conversa, mensagem, quando FROM pontos_volta WHERE mudou = 1 AND quando > ?', (desde,))],
+            'acoes': acoes_}
+
+
+def quem_fez(chaves: list[tuple[int, int]]) -> dict[tuple[int, int], dict]:
+    """De cada (conversa, fala): quem respondeu, com qual cérebro, e o pedido."""
+    saida, c = {}, _con()
+    for conversa, mensagem in chaves:
+        p = c.execute('SELECT texto, privada FROM mensagens WHERE id = ?', (mensagem,)).fetchone()
+        r = c.execute("SELECT cerebro, personalidade FROM mensagens WHERE conversa = ? AND id > ? AND papel = 'solis' ORDER BY id LIMIT 1", (conversa, mensagem)).fetchone()
+        a = c.execute('SELECT a.id, a.nome FROM vezes v JOIN agentes a ON a.id = v.agente WHERE v.conversa = ?', (conversa,)).fetchone()
+        auto = c.execute('SELECT nome FROM automacoes WHERE diario = ? UNION SELECT a.nome FROM automacao_vezes v JOIN automacoes a ON a.id = v.automacao '
+                         'WHERE v.conversa = ?', (conversa, conversa)).fetchone()
+        saida[(conversa, mensagem)] = {
+            'agente': a['id'] if a else None, 'quem': a['nome'] if a else f'Automação {auto[0]}' if auto else 'Solis',
+            'cerebro': r['cerebro'] if r and r['cerebro'] != 'solis' else None,
+            'pedido': '' if not p else 'Mensagem privada' if p['privada'] else _titulo(cofre.abrir(p['texto']) or '')}
+    return saida
+
+
 # — As automações (automacoes.py) ——————————————————————————————————————————————————
 def _automacao(l) -> dict:
     return {**dict(l), **{k: json.loads(l[k]) for k in ('gatilho', 'passos', 'estado')}, 'ativa': bool(l['ativa'])}

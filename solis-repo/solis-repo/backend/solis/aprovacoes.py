@@ -346,7 +346,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         banco.registrar_acao(conversa, nome, entrada, 'aprovado sempre: ' + resumo(nome, entrada), True)
         return Decisao(True)
     if modo == 'aceitar' and not fora and nome in EDICAO and agente._no_projeto(caminho, projeto):
-        banco.registrar_acao(None, nome, entrada, 'aceito pelo modo: ' + resumo(nome, entrada), True)
+        banco.registrar_acao(conversa, nome, entrada, 'aceito pelo modo: ' + resumo(nome, entrada), True)
         return Decisao(True)
     id_ = uuid.uuid4().hex[:12]
     fut: concurrent.futures.Future = concurrent.futures.Future()

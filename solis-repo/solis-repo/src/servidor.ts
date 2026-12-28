@@ -2905,3 +2905,31 @@ export const lerAutomacoes = () => dasAutomacoes();
 export const ligarAutomacao = (id: number, ativa: boolean) =>
   dasAutomacoes(`/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ativa }) });
 export const apagarAutomacao = (id: number) => dasAutomacoes(`/${id}`, { method: 'DELETE' });
+
+// — A linha do tempo dos agentes (backend/solis/linha.py) ——————————————————————————————
+export type LinhaDoTempo = {
+  conversa: number;
+  /** A fala que pediu: é dela que o voltar desfaz em diante. */
+  mensagem: number;
+  quando: string;
+  /** "Solis", o nome do agente, ou "Automação …". */
+  quem: string;
+  agente: number | null;
+  cerebro: string | null;
+  pedido: string;
+  arquivos: { tipo: 'criou' | 'mudou' | 'moveu' | 'copiou' | 'apagou'; caminho: string; para: string | null }[];
+  comandos: string[];
+  /** Há arquivo pra voltar. */
+  volta: boolean;
+  /** Quem mexeu nos mesmos arquivos depois, em outra conversa. */
+  depois: string[];
+};
+
+export async function lerLinhaDoTempo(): Promise<LinhaDoTempo[] | null> {
+  try {
+    const r = await fetch(`${BASE}/linha-do-tempo`);
+    return r.ok ? ((await r.json()) as { linhas: LinhaDoTempo[] }).linhas : null;
+  } catch {
+    return null;
+  }
+}

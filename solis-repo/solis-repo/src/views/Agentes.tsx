@@ -20,6 +20,7 @@ import {
 } from '../servidor';
 import { tokens } from './CartaoConsumo';
 import { quando } from './CartaoAgendadas';
+import { LinhaDoTempo } from './LinhaDoTempo';
 import { Mesa } from './Mesa';
 
 /** Agentes — a equipe dele (docs/AGENTES.md, backend/solis/agentes.py).
@@ -235,11 +236,13 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
 
 const ABAS = [
   { id: 'equipe', nome: 'Equipe' },
+  { id: 'mudou', nome: 'O que mudou' },
   { id: 'conselho', nome: 'Conselho' },
   { id: 'arena', nome: 'Arena' },
 ] as const;
 type Aba = (typeof ABAS)[number]['id'];
 const DO_QUE: Record<Exclude<Aba, 'equipe'>, string> = {
+  mudou: 'O que o Solis e os agentes fizeram no computador, nos últimos 14 dias',
   conselho: 'Várias IAs propõem, criticam umas às outras, e você escolhe o que vira o plano',
   arena: 'A mesma tarefa em 2 ou 3 IAs. Você vota sem saber qual é qual',
 };
@@ -268,7 +271,7 @@ export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => 
   if (aba !== 'equipe') {
     return (
       <TelaColuna titulo="Agentes" subtitulo={DO_QUE[aba]} topo={topo}>
-        <Mesa key={aba} tipo={aba} />
+        {aba === 'mudou' ? <LinhaDoTempo aoAbrirConversa={aoAbrirConversa} /> : <Mesa key={aba} tipo={aba} />}
       </TelaColuna>
     );
   }

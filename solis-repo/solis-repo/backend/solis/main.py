@@ -1083,6 +1083,13 @@ async def _vigiar_agendadas() -> None:
         await asyncio.sleep(30)
 
 
+# — A linha do tempo (linha.py) ————————————————————————————————————————————————————
+@app.get('/linha-do-tempo')
+async def linha_do_tempo(dias: int = 14, agente: int | None = None):
+    from . import linha
+    return {'linhas': await asyncio.to_thread(linha.juntar, max(1, min(90, dias)), agente)}
+
+
 # — Automações (automacoes.py) —————————————————————————————————————————————————————
 async def _pedir_da_automacao(nome: str, pedido: str) -> tuple[int, str]:
     """O passo de IA: o pedido numa conversa nova, como a tarefa agendada."""
@@ -2139,6 +2146,7 @@ async def voltar_atras(conversa: int, corpo: Volta):
     if (pontos or copias or operacoes) and not r['erros']:
         banco.limpar_pontos(conversa, corpo.desde)
     if r['arquivos']:
+        automacoes.nao_e_novo(r['arquivos'])
         banco.registrar_acao(conversa, 'voltar_atras', {'desde': corpo.desde, 'arquivos': r['arquivos']},
                              f'voltaram {len(r["arquivos"])} arquivo(s)', not r['erros'])
     if corpo.conversa and not r['erros']:

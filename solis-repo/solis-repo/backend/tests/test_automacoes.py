@@ -58,6 +58,12 @@ def test_arquivo_novo_move_e_da_pra_voltar(pasta, avisados):
     assert (destino / 'boleto (2).pdf').read_text() == 'outro' and (destino / 'boleto.pdf').read_text() == 'metade e o resto'
     diario = banco.automacao(a['id'])['diario']
     assert len(banco.operacoes_desde(diario, 0)) == 2 and len(banco.mensagens(diario)) == 4  # um diário só
+    # Desfazer traz de volta, e a automação não move de novo o que ele acabou de trazer.
+    from fastapi.testclient import TestClient
+    from solis import main
+    desde = max(m['id'] for m in banco.mensagens(diario) if m['papel'] == 'pessoa')
+    assert TestClient(main.app).post(f'/conversas/{diario}/voltar', json={'desde': desde, 'conversa': False}).json()['erros'] == []
+    assert volta() == [] and volta() == [] and (pasta / 'boleto.pdf').read_text() == 'outro'
     banco.apagar_conversa(diario)
     assert banco.automacao(a['id'])['diario'] is None
 

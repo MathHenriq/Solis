@@ -174,6 +174,23 @@ def _na_pasta(g: dict) -> dict[str, list]:
     return saida
 
 
+def nao_e_novo(caminhos: list[str]) -> None:
+    """Estes arquivos voltaram pro lugar porque ele desfez: não disparam. Sem isto, a automação
+    movia de novo o que ele acabou de trazer de volta (visto na tela em 28/12/2026)."""
+    for a in banco.automacoes():
+        if a['gatilho']['quando'] != 'arquivo_novo':
+            continue
+        aqui = os.path.normcase(a['gatilho']['pasta'])
+        nomes = {Path(c).name for c in caminhos if os.path.normcase(str(Path(c).parent)) == aqui}
+        try:
+            ha = {n: v for n, v in _na_pasta(a['gatilho']).items() if n in nomes} if nomes else {}
+        except OSError:
+            continue
+        if ha:
+            e = a['estado']
+            banco.mudar_automacao(a['id'], estado={**e, 'vistos': {**e.get('vistos', {}), **ha}, 'esperando': {n: v for n, v in e.get('esperando', {}).items() if n not in ha}})
+
+
 async def _da_pagina(g: dict) -> dict:
     from . import web
     _, titulo, texto = await web.ler(g['pagina'], _transporte)
