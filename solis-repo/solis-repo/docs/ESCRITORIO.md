@@ -1,7 +1,8 @@
 # O escritório do Solis: a ideia
 
 28/12/2026. **Ideia aprovada pelo Matheus, em construção**: o que já existe está em "A ordem", no fim, e em
-`design/galpao/LEIAME.md`. Ela troca os sete estilos vistos de cima (`design/escritorio/`), que ele recusou por serem
+`design/galpao/LEIAME.md`. Desde 28/12 é uma cidade
+pequena, com o galpão e a casa do lago. Ela troca os sete estilos vistos de cima (`design/escritorio/`), que ele recusou por serem
 "mais do mesmo".
 
 ## Em uma frase
@@ -22,7 +23,7 @@ As referências são de clima: a casa do Peter Parker em *Brand New Day* (sem te
 5. **Nada finge.** Agente só trabalha se estiver trabalhando; monitor só mostra dado de verdade.
 6. **As telas normais continuam.** O lugar é um jeito a mais de usar o Solis, nunca o único.
 
-## Andar 1: o Galpão
+## O Galpão
 
 O último andar de um prédio industrial de tijolo, com mais de cem anos.
 
@@ -37,7 +38,9 @@ apaga e o galpão esfria.
 | No galpão | O que é no Solis |
 |---|---|
 | Bancada do meio, com coisas abertas pela metade | a conversa e o projeto em andamento |
-| Parede de monitores velhos, cada um de um tamanho | as telas do Solis, ao vivo |
+| Estação de trabalho: ultrawide curva, três telas, microfone no braço | as telas do Solis, ao vivo |
+| Computador aberto, com a placa de vídeo à mostra, e o rack | o PC, os modelos locais e o servidor |
+| Impressora 3D, braço robótico, solda, osciloscópio | a oficina: o que ele e o Solis constroem |
 | Quadro-negro com fichas e giz | as missões e as tarefas |
 | Arquivo de gavetinhas, de biblioteca antiga | a memória; a gaveta trancada é o que é privado |
 | Mezanino com livros até o teto | o conhecimento, e a rede dele num mapa na parede |
@@ -48,11 +51,15 @@ apaga e o galpão esfria.
 | Banco de monitores apagados | as câmeras, quando existirem |
 | Cama, cozinha pequena, vitrola, sofá de couro | nada: é onde se mora |
 
+**A área de tecnologia** (28/12/2026). Os monitores de tubo saíram: o Matheus achou o canto do computador velho demais "pra um cara de
+IA", e tinha razão. A sala é antiga; a máquina, não. O contraste é o que diz quem mora ali. A madeira grossa e o ferro continuam na
+mesa, e o que está em cima é de agora, com luz âmbar e nada piscando em arco-íris.
+
 **O tempo é o de fora.** Manhã, fim de tarde e noite seguem o relógio. O fim da tarde é a hora mais bonita.
 
-## Andar 2: a Oficina
+## A Oficina
 
-O andar de baixo do mesmo prédio, onde a equipe trabalha. É uma fábrica pequena, de gente que faz coisas.
+O andar de baixo do galpão, onde a equipe trabalha. Parada: nenhuma ideia de personagem agradou, e os lugares vêm antes. É uma fábrica pequena, de gente que faz coisas.
 
 - **Manager:** a sala de vidro suspensa, de encarregado de fábrica, de onde ele vê todo mundo.
 - **Atlas:** a sala de mapas e recortes, com projetor.
@@ -68,54 +75,61 @@ Os agentes são estilizados, mais perto de *Sword Art Online* que de gente real.
 o lugar inteiro. O letreiro da sala diz "instrumentos de precisão", então eles são **autômatos feitos ali**: máscara de esmalte,
 cabelo entalhado, juntas de latão, olhos de vidro com uma íris de luz, e roupa de aventureiro. O primeiro é o Atlas.
 
-## Andar 3: a PSIA
+## A cidade (28/12/2026)
 
-A grade abre e não tem prédio: é uma casa de madeira na beira de um lago, no fim da tarde. É o contraste do galpão, e a
-herança de *Sword Art Online*: cada andar é um mundo.
+O Matheus quer uma cidade pequena, e ela toma o lugar do prédio de andares e do castelo. **Dá pra fazer, um prédio por vez.** O que
+resolve o peso é que ninguém está em dois lugares ao mesmo tempo:
 
-- **Não é consultório.** Não tem mesa entre vocês nem prancheta. Tem lareira, varanda, chá e silêncio.
-- **O caderno em cima da mesa é o que ela aprendeu.** Dá pra ler, corrigir e arrancar uma página. Arrancou, ela esqueceu.
-- **O que ela faz.** Nota padrões, pergunta na hora certa e age com cuidado: segura um aviso que pode esperar, sugere pausa.
-- **O limite.** Não dá diagnóstico e não substitui um psicólogo. Se a conversa ficar séria, ela diz isso e aponta ajuda
-  humana, como o CVV (188).
-- **A Eva** continua com a carreira. O que for emocional vai pra PSIA.
+- **Só o lugar onde ele está é completo.** Dos outros existe a casca, leve, com a janela acesa se houver trabalho de verdade lá.
+- **O caminho esconde a troca.** O monta-cargas desce até a rua, a trilha entra na mata, e enquanto isso o próximo lugar carrega.
+- **A cidade cresce com a vida dele.** Um prédio só existe quando já existe o que fazer nele. Terreno vazio é terreno vazio, com
+  mato, e não fachada de mentira.
 
-## Os lugares, repensados (28/12/2026)
+Os dois primeiros são o galpão, na rua, e a casa do lago, no fim da trilha. A cidade em volta vem quando os dois estiverem prontos
+pra andar. O desenho das ruas depende dos próximos lugares, e esses saem dele.
 
-Os agentes ficam pra depois (nenhuma ideia de personagem agradou) e os lugares vêm antes. O galpão ele adora. Observatório, Dojo e
-Arquivo, propostos a partir das funções do Solis, **não fizeram sentido pra ele**: quer lugares da vida dele. O exemplo que ele
-deu é a casa do lago de *Sword Art Online* pra PSIA.
-
-**A ordem de pensar se inverte.** Primeiro o lugar que ele ama, depois o que o Solis faz ali. O galpão e a casa do lago deram certo
-assim. A lista de lugares vem dele, não da lista de telas. Pra cada um:
+**Como escolher um lugar.** Observatório, Dojo e Arquivo, propostos a partir das funções do Solis, não fizeram sentido pra ele. O galpão
+e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o lugar que ele ama, depois o que o Solis faz ali:
 
 1. **Por que ele quer estar ali?** O sentimento do lugar.
 2. **O que ele faria lá, na vida de verdade?** Daí sai a função, usando o que já existe no Solis.
 3. **O que estará diferente daqui a um mês?** Se nada muda, é cenário.
 
-**A casa do lago, da PSIA** (o lugar é dele; os detalhes são proposta à espera do sim):
-- Na história, é onde os dois param de lutar pra viver. É o motivo de a PSIA morar ali: o galpão é onde se faz, a casa é onde se para.
-- Casa de troncos, varanda de frente pro lago, lareira, floresta em volta. O clima é o da história, o desenho é próprio.
-- Chega-se pelo monta-cargas: a grade abre e, no lugar da parede, tem uma trilha.
-- **Lá dentro o Solis segura os avisos.** Só passa o urgente. Isso já funciona sem a PSIA.
-- O caderno na mesa começa como diário dele, guardado só no PC. Quando a PSIA existir, é nele que ela escreve o que aprendeu.
-- A hora do dia é a de fora.
+## A casa do lago, da PSIA
 
-Começa por um quadro parado, como o galpão, e só vira lugar de andar depois do sim dele.
+**Pedida por ele em 28/12/2026, "no mesmo nível do escritório".** Construída inteira, por dentro e por fora, com os quadros parados
+prontos (`design/casa/LEIAME.md`). Falta a versão em que se anda.
 
-## Os próximos andares
+Casa de troncos na beira de um lago, no fim da tarde. O clima é o da casa de *Sword Art Online*, o desenho é próprio. O galpão é
+onde se faz; a casa é onde se para. Não tem consultório, prancheta nem mesa entre vocês: tem lareira, varanda, chá e silêncio.
 
-No painel do monta-cargas há botões sem luz. Um andar só acende quando a função dele existe: um dojo pro Ed, um estúdio
-pra Eva, uma sala de câmeras.
+**Tudo o que ela aprendeu sobre a vida dele está ali, e não só pelas conversas na casa.** O Solis já tira memórias de toda conversa e
+dá um tema a cada uma (`backend/solis/memoria.py`). A casa é essa memória com forma, seja qual for o lugar em que ele falou:
 
-**O castelo de andares.** O Matheus perguntou como seria fazer um Aincrad. A ideia, ainda não aprovada: um castelo de desenho
-próprio, com um andar por mundo.
-- Só o andar em que ele está fica carregado. A subida do monta-cargas esconde a troca, e o peso não cresce com o castelo.
-- Por fora, uma vista simples do castelo inteiro, com a janela acesa no andar onde um agente está trabalhando de verdade.
-- A ordem: primeiro o personagem, depois um segundo andar pequeno, só pra provar o elevador, e então os outros.
+| Na casa | O que é |
+|---|---|
+| Parede de cadernos, um assunto por vão | as memórias agrupadas por tema; **a grossura da fileira é o tanto que ela sabe daquilo** |
+| Caderno aberto na mesa da janela | o que ela notou há pouco, pra ler, corrigir ou arrancar a página; arrancou, ela esqueceu |
+| O pedaço "o que você corrigiu" | as correções dele, que valem mais que a dedução dela |
+| Fotos e cartões no varal | os momentos que ele quiser guardar, só os que ele puser |
+| Baú | o que é privado e só abre a pedido |
+| Lareira | a presença dela: baixa quando ouve, sobe quando fala (proposta, à espera dele) |
+
+A parede é um gráfico de barras feito de livros: de longe já se vê do que ela sabe muito e do que não sabe nada. Prateleira vazia
+também informa, e é por ela que a PSIA sabe o que perguntar.
+
+- **O que ela faz.** Nota padrões, pergunta na hora certa e age com cuidado: segura um aviso que pode esperar, sugere pausa. Dentro da
+  casa, só passa o aviso urgente.
+- **O limite.** Não dá diagnóstico e não substitui um psicólogo. Se a conversa ficar séria, ela diz isso e aponta ajuda humana, como o
+  CVV (188).
+- **A Eva** continua com a carreira. O que for emocional vai pra PSIA.
+
+**O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Faltam a PSIA
+(ela lê o conjunto e nota padrões, em vez de guardar fatos soltos), juntar temas parecidos num assunto só, e a rota que diz quanto há em
+cada um. Nos quadros parados as quantidades são **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
 
 **O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
-sem o rosto nem a voz de uma pessoa real. O lugar dele é o dojo.
+sem o rosto nem a voz de uma pessoa real. O lugar dele ainda não foi escolhido.
 
 ## Como se usa
 
@@ -163,7 +177,8 @@ Só é mostrado ao Matheus o que passar em tudo:
 3. **O Solis e um agente** vivos, com estado real. Feito com o Atlas (28/12/2026): o que se vê vem do servidor. A tabela de
    estados está no `design/galpao/LEIAME.md`. Faltam os outros quatro.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
-5. **A Oficina** e, por último, **a PSIA**.
+5. **A casa do lago.** Os quadros estão prontos (28/12/2026); falta a versão de andar e, depois, a PSIA.
+6. **O caminho entre os dois**, que é o começo da cidade.
 
 ## O que ainda falta decidir
 

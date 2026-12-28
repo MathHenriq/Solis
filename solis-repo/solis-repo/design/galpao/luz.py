@@ -15,10 +15,13 @@ def camera(p,a,mm=24,foco=None,f=4):
     c=bpy.data.cameras.new('cam'); c.lens=mm; c.sensor_width=36; o=bpy.data.objects.new('cam',c); o.location=p; o.rotation_euler=(V(a)-V(p)).to_track_quat('-Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o); bpy.context.scene.camera=o
     if foco: c.dof.use_dof=True; c.dof.focus_distance=(V(foco)-V(p)).length; c.dof.aperture_fstop=f
     return o
+WB=0
 def render(arq,W,H,am,exp=0,look='AgX - Medium High Contrast',tempo=0):
     s=bpy.context.scene; s.render.engine='CYCLES'; c=s.cycles; c.samples=am; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'
     c.max_bounces=8; c.diffuse_bounces=5; c.glossy_bounces=3; c.transparent_max_bounces=12; c.volume_bounces=0; c.sample_clamp_indirect=6; c.caustics_reflective=c.caustics_refractive=False; c.time_limit=tempo
-    s.render.resolution_x=W; s.render.resolution_y=H; s.view_settings.view_transform='AgX'; s.view_settings.look=look; s.view_settings.exposure=exp; s.render.filepath=arq; s.render.use_persistent_data=False; bpy.ops.render.render(write_still=True)
+    s.render.resolution_x=W; s.render.resolution_y=H; s.view_settings.view_transform='AgX'; s.view_settings.look=look; s.view_settings.exposure=exp; s.render.filepath=arq; s.render.use_persistent_data=False
+    if WB: s.view_settings.use_white_balance=True; s.view_settings.white_balance_temperature=WB                  # temperatura do branco, como numa câmera (a casa do lago usa)
+    bpy.ops.render.render(write_still=True)
 
 def ceuhdr(n,giro,f=1,sat=1):
     """céu fotografado (Poly Haven); giro em graus alinha o clarão com o sol"""

@@ -1,5 +1,6 @@
-"""Baixa tudo que o galpão usa (Poly Haven, CC0; fontes do Google Fonts, OFL), a partir de lista.txt. Só o que falta."""
-import json,os,time,urllib.request as u
+"""Baixa tudo que o galpão usa (Poly Haven, CC0; fontes do Google Fonts, OFL), a partir de lista.txt. Só o que falta.
+python baixa.py [outra lista, ex.: ../casa/lista.txt]"""
+import json,os,sys,time,urllib.request as u
 from concurrent.futures import ThreadPoolExecutor as T
 os.chdir(os.path.dirname(os.path.abspath(__file__))); UA={'User-Agent':'blender-scene-fetch/1.0'}; PH='https://api.polyhaven.com/files/'
 def pega(url,dst=None):
@@ -32,6 +33,6 @@ def um(l):
     except Exception as e: print('FALHOU',l,e); return 1
     return 0
 if __name__=='__main__':
-    L=open('lista.txt').read().split('\n'); t=time.time()
+    L=open(sys.argv[1] if len(sys.argv)>1 else 'lista.txt').read().split('\n'); t=time.time()
     with T(12) as e: f=sum(e.map(um,[l for l in L if l.strip()]))
     print(len(L)-1,'itens,',f,'falhas,',round(time.time()-t),'s')
