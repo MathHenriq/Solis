@@ -702,6 +702,11 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
           </Botao>
         </div>
       </div>
+      {pedido.da_parte && (
+        <p className="text-[var(--erro)]" style={{ fontSize: 'var(--et-chip-texto)', marginTop: 8 }}>
+          Este arquivo é da parte de {pedido.da_parte.dono}, pela divisão no caderno do projeto.
+        </p>
+      )}
       {pedido.guardiao && <AchadosGuardiao g={pedido.guardiao} />}
       {pedido.diff && <Diff texto={pedido.diff} />}
       {/* Na tela: o print — o pedaço em volta do clique, com o alvo marcado; pra

@@ -287,7 +287,7 @@ async def _decidir(nome: str, entrada: dict, por, ids: set | None = None, projet
     só vira os tipos do SDK."""
     from claude_agent_sdk.types import PermissionResultAllow, PermissionResultDeny, PermissionUpdate
     d = await aprovacoes.decidir(nome, entrada, por, ids, projeto, modo, conversa, ajudante, so_le, pagina,
-                                 pedir=pedir)
+                                 pedir=pedir, cerebro='claude')
     if not d.ok:
         return PermissionResultDeny(message=d.mensagem or 'O usuário recusou.')
     if d.sair_do_plano:

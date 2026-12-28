@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -589,6 +589,8 @@ class Envio(BaseModel):
     agendada: str = ''
     # Interno (agentes.py): o id do agente que faz este pedido.
     agente: int | None = None
+    # Interno: o cérebro pedido pra esta vez do agente (senão, o preferido dele).
+    cerebro: str | None = None
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
     # celular): esta mensagem é privada — guardada selada, respondida só pelo
     # modelo local, e o que ela ensinar vira memória privada. Sem ele, o privado
@@ -646,6 +648,8 @@ async def enviar(conversa: int, envio: Envio):
         # falhava (as funções são do Solis: decisão do Matheus, 18/11/2026).
         ordem = (['claude'] if cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
     agente_ = banco.agente(envio.agente) if envio.agente is not None else None
+    if agente_:
+        agente_ = {**agente_, 'cerebro': envio.cerebro or agente_['cerebro']}
     if agente_ and agente_['cerebro'] and cerebros.disponivel(agente_['cerebro']) and not envio.privada:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
         ordem = [agente_['cerebro']] + [c for c in ordem if c != agente_['cerebro']]
@@ -1068,7 +1072,7 @@ async def _vigiar_agendadas() -> None:
 
 # — Agentes (agentes.py) ——————————————————————————————————————————————————————————
 async def _enviar_do_agente(conversa: int, pedido: str, agente: dict, privada: bool):
-    r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada))
+    r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada, cerebro=agente['cerebro']))
     if not isinstance(r, StreamingResponse):
         raise RuntimeError('a conversa do agente não abriu')
     return agentes.eventos(r.body_iterator)
@@ -1080,6 +1084,43 @@ def _parar_conversa(conversa: int) -> None:
 
 
 agentes.enviar, agentes.parar = _enviar_do_agente, _parar_conversa
+
+
+# — O caderno do projeto (caderno.py) ——————————————————————————————————————————————
+class CadernoDoProjeto(BaseModel):
+    plano: str | None = None
+    partes: list[dict] | None = None
+
+
+async def _caderno(conversa: int) -> dict:
+    pasta = banco.projeto_da_conversa(conversa)['pasta']
+    if not pasta:
+        return {'pasta': None}
+    raiz = await asyncio.to_thread(caderno.chave, pasta)
+    p = banco.caderno_do_projeto(raiz)
+    nome = {**cerebros.NOMES}
+    return {'pasta': raiz, 'plano': p['plano'], 'partes': p['partes'], 'entradas': banco.caderno(raiz, 30),
+            'quem': [{'nome': c, 'rotulo': r} for c, r in nome.items()] + [{'nome': a['nome'], 'rotulo': a['nome']} for a in banco.agentes()]}
+
+
+@app.get('/conversas/{conversa}/caderno')
+async def ler_caderno(conversa: int):
+    return await _caderno(conversa)
+
+
+@app.put('/conversas/{conversa}/caderno')
+async def guardar_caderno(conversa: int, corpo: CadernoDoProjeto):
+    c = await _caderno(conversa)
+    if not c['pasta']:
+        return JSONResponse({'erro': 'sem_pasta'}, status_code=400)
+    banco.guardar_caderno_do_projeto(c['pasta'], None if corpo.plano is None else corpo.plano.strip()[:caderno.PLANO_MAX],
+                                     None if corpo.partes is None else caderno.limpar_partes(corpo.partes))
+    return await _caderno(conversa)
+
+
+@app.delete('/caderno/{id_}')
+async def apagar_do_caderno(id_: int):
+    return {'ok': banco.apagar_do_caderno(id_)}
 
 
 # — A mesa: o Conselho e a Arena (mesa.py) ————————————————————————————————————————
@@ -2073,7 +2114,7 @@ async def _responder(
     agendada: str = '',
     agente_: dict | None = None,
 ) -> None:
-    resposta_id = None
+    resposta_id = antes_de_mexer = None
     parar = _paradas.get(conversa)
 
     def fim(**dados):
@@ -2135,6 +2176,12 @@ async def _responder(
         if not agente_ and not memoria._mensagem_privada(mensagem_id) and not memoria.eh_privado(texto):
             if aprendido := jeito.aprender(texto, conversa, any(m['papel'] == 'solis' for m in historico)):
                 etapas.marcar('jeito', textos=aprendido)
+        # A foto da pasta do projeto, pro caderno (caderno.py) saber o que esta resposta mudou.
+        if pasta := banco.projeto_da_conversa(conversa)['pasta']:
+            try:
+                antes_de_mexer = await asyncio.to_thread(caderno.foto, pasta)
+            except Exception:
+                log.exception('a foto do projeto falhou')
         try:
             aberto, parada = await _ate_parar(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
@@ -2178,6 +2225,14 @@ async def _responder(
                                               personalidade=quem.id)
         fim(cerebro=cerebro, **({'mensagem': resposta_id} if resposta_id else {}),
             **({'cortada': True} if cortada else {}), **({'parada': True} if parada else {}))
+        if antes_de_mexer:
+            try:
+                anotado = await asyncio.to_thread(caderno.fechar, antes_de_mexer, conversa, cerebro,
+                                                  'parou' if parada else 'caiu' if cortada else 'feito', texto, ''.join(resposta))
+                if anotado:
+                    etapas.marcar('caderno', **anotado)
+            except Exception:
+                log.exception('conversa %s: o caderno falhou', conversa)
 
         if agente_:
             # O pedido pode ter sido escrito por um cérebro (o Gerente): não é fala

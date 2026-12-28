@@ -110,7 +110,10 @@ def nota(a: dict) -> str:
     if a['chefe']:
         outros = '\n'.join(f'- {rotulo(x)}: {x["instrucoes"][:200]}' for x in banco.agentes() if not x['chefe'])
         equipe = (f'\nA sua equipe (chame com mcp__solis__chamar_agente, no máximo {CHAMADAS_MAX} chamadas; quem é '
-                  f'chamado não vê esta conversa, então o pedido leva tudo o que ele precisa saber):\n{outros}')
+                  f'chamado não vê esta conversa, então o pedido leva tudo o que ele precisa saber):\n{outros}\nNuma pasta de projeto com '
+                  'mais de uma parte: escreva o plano com mcp__solis__anotar_no_caderno, separe as pastas com '
+                  'mcp__solis__dividir_projeto, e no fim confira você mesmo o todo funcionando (rode os testes, abra o que '
+                  'foi feito): partes prontas não garantem que juntas funcionam.')
     return (f'\n\n[Nesta conversa você é {rotulo(a)}, um agente do Solis. As suas instruções:\n{a["instrucoes"]}'
             f'{equipe}\nVocê trabalha sozinho: o usuário pode não estar olhando agora. Faça o trabalho inteiro com as '
             'suas ferramentas, sem perguntar, e termine com o resultado pronto pra ler. Diga o que não conseguiu fazer '
@@ -133,18 +136,22 @@ def vez_de_agora(agente: int) -> dict | None:
 
 
 async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: bool = False, titulo: str = '',
-                    marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None) -> dict:
+                    marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None,
+                    cerebro: str | None = None) -> dict:
     """Uma vez do agente, do começo ao fim: {'conversa', 'estado', 'texto'}.
     `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`)."""
     conversa = banco.nova_conversa()
     banco.guardar_titulo(conversa, titulo or a['nome'])
     vez = banco.abrir_vez(a['id'], conversa, de)
+    # Quem chamou trabalha numa pasta de projeto: o agente trabalha na mesma, no mesmo modo.
+    if de is not None and (onde := banco.projeto_da_conversa(de))['pasta']:
+        banco.guardar_projeto(conversa, onde['pasta'], onde['modo'], (onde['projeto'] or {}).get('id'))
     _vivas[vez] = False
     if ao_abrir:
         ao_abrir(conversa)
     como, abertos = 'falhou', set()
     try:
-        async for e in await enviar(conversa, pedido[:PEDIDO_MAX], a, privada):
+        async for e in await enviar(conversa, pedido[:PEDIDO_MAX], {**a, 'cerebro': cerebro or a['cerebro']}, privada):
             etapa = e.get('etapa')
             if etapa == 'aprovacao':
                 abertos.add(e.get('id'))
@@ -217,12 +224,15 @@ async def _chamar(args: dict, ctx) -> str:
             return 'Um gerente não chama outro: passe a parte pra um agente da equipe, ou faça você.'
         if banco.chamadas_de(ctx.conversa) >= CHAMADAS_MAX:
             return f'Já foram {CHAMADAS_MAX} chamadas nesta missão: termine com o que você já tem.'
+    from . import cerebros
+    quer = str(args.get('cerebro') or '').strip().lower()
+    cerebro = next((c for c, r in cerebros.NOMES.items() if quer in (c, r.lower())), None) if quer else None
     privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa))
     if ctx.conversa in pela_voz:
-        await mandar(a, pedido, de=ctx.conversa, privada=privada)
+        await mandar(a, pedido, de=ctx.conversa, privada=privada, cerebro=cerebro)
         return (f'{rotulo(a)} começou a trabalhar nisso agora, no fundo. Diga ao usuário, em uma frase, que ele recebe '
                 'um aviso quando acabar e que o resultado fica na tela Agentes. Você ainda não tem o resultado.')
-    r = await trabalhar(a, pedido, de=ctx.conversa, privada=privada, marcar=ctx.marcar)
+    r = await trabalhar(a, pedido, de=ctx.conversa, privada=privada, marcar=ctx.marcar, cerebro=cerebro)
     if r['estado'] == 'feito':
         return f'{rotulo(a)} terminou. O resultado:\n\n{r["texto"]}'
     ate = f' O que ficou pronto antes disso:\n\n{r["texto"]}' if r['texto'] else ''

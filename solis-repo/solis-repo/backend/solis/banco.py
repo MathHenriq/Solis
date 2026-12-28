@@ -641,6 +641,36 @@ MIGRACOES = [
         criada TEXT NOT NULL
     );
     """,
+    # 35 — o caderno do projeto (caderno.py, 28/12/2026). `quando` nulo no fim: uma nota que a
+    # IA escreveu e a resposta ainda não fechou. Apagar a conversa leva o que foi dito nela.
+    """
+    CREATE TABLE IF NOT EXISTS caderno (
+        id       INTEGER PRIMARY KEY,
+        pasta    TEXT NOT NULL,
+        conversa INTEGER,
+        cerebro  TEXT NOT NULL DEFAULT '',
+        agente   TEXT,
+        pedido   TEXT NOT NULL DEFAULT '',
+        resumo   TEXT NOT NULL DEFAULT '',
+        feito    TEXT NOT NULL DEFAULT '',
+        por_que  TEXT NOT NULL DEFAULT '',
+        falta    TEXT NOT NULL DEFAULT '',
+        estado   TEXT NOT NULL DEFAULT 'aberta',
+        arquivos TEXT NOT NULL DEFAULT '[]',
+        fora     TEXT NOT NULL DEFAULT '[]',
+        quando   TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS caderno_pasta ON caderno (pasta, id);
+    CREATE TABLE IF NOT EXISTS caderno_projeto (
+        pasta      TEXT PRIMARY KEY,
+        plano      TEXT NOT NULL DEFAULT '',
+        partes     TEXT NOT NULL DEFAULT '[]',
+        atualizado TEXT NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS caderno_sem_conversa BEFORE DELETE ON conversas BEGIN
+        UPDATE caderno SET conversa = NULL, pedido = '', resumo = '' WHERE conversa = OLD.id;
+    END;
+    """,
 ]
 
 
@@ -2317,3 +2347,66 @@ def mesas(tipo: str, limite: int = 200) -> list[dict]:
 def apagar_mesa(id_: int) -> bool:
     with _con() as c:
         return c.execute('DELETE FROM mesas WHERE id = ?', (id_,)).rowcount > 0
+
+
+# — O caderno do projeto (caderno.py) ——————————————————————————————————————————————
+def caderno(pasta: str, limite: int = 30) -> list[dict]:
+    """As entradas fechadas, da mais nova pra mais velha."""
+    return [{**dict(l), 'arquivos': json.loads(l['arquivos']), 'fora': json.loads(l['fora'])} for l in _con().execute(
+        "SELECT * FROM caderno WHERE pasta = ? AND estado != 'aberta' ORDER BY id DESC LIMIT ?", (pasta, limite))]
+
+
+def ultima_do_caderno(pasta: str) -> int:
+    return _con().execute('SELECT COALESCE(MAX(id), 0) FROM caderno WHERE pasta = ?', (pasta,)).fetchone()[0]
+
+
+def nota_aberta_do_caderno(pasta: str, conversa: int) -> int | None:
+    l = _con().execute("SELECT id FROM caderno WHERE pasta = ? AND conversa = ? AND estado = 'aberta' ORDER BY id DESC",
+                       (pasta, conversa)).fetchone()
+    return l[0] if l else None
+
+
+def anotar_no_caderno(pasta: str, conversa: int, campos: dict) -> None:
+    """A IA pode anotar mais de uma vez na mesma resposta: fica tudo numa entrada."""
+    aberta = nota_aberta_do_caderno(pasta, conversa)
+    with _con() as c:
+        if aberta is None:
+            aberta = c.execute('INSERT INTO caderno (pasta, conversa, quando) VALUES (?, ?, ?)',
+                               (pasta, conversa, _agora())).lastrowid
+        for k in ('feito', 'por_que', 'falta'):
+            if campos.get(k):
+                c.execute(f"UPDATE caderno SET {k} = TRIM({k} || ' ' || ?) WHERE id = ?", (campos[k], aberta))
+
+
+def fechar_no_caderno(pasta: str, conversa: int, aberta: int | None, d: dict) -> int:
+    with _con() as c:
+        if aberta is None:
+            aberta = c.execute('INSERT INTO caderno (pasta, conversa, quando) VALUES (?, ?, ?)',
+                               (pasta, conversa, _agora())).lastrowid
+        c.execute('UPDATE caderno SET cerebro = ?, agente = ?, estado = ?, pedido = ?, resumo = ?, arquivos = ?, fora = ?, '
+                  'quando = ? WHERE id = ?',
+                  (d['cerebro'], d['agente'], d['estado'], d['pedido'], d['resumo'], json.dumps(d['arquivos'], ensure_ascii=False),
+                   json.dumps(d['fora'], ensure_ascii=False), _agora(), aberta))
+    return aberta
+
+
+def apagar_do_caderno(id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM caderno WHERE id = ?', (id_,)).rowcount > 0
+
+
+def caderno_do_projeto(pasta: str) -> dict:
+    l = _con().execute('SELECT plano, partes, atualizado FROM caderno_projeto WHERE pasta = ?', (pasta,)).fetchone()
+    return {'plano': l['plano'], 'partes': json.loads(l['partes']), 'atualizado': l['atualizado']} if l else {
+        'plano': '', 'partes': [], 'atualizado': ''}
+
+
+def guardar_caderno_do_projeto(pasta: str, plano: str | None = None, partes: list | None = None) -> dict:
+    antes = caderno_do_projeto(pasta)
+    with _con() as c:
+        c.execute('INSERT INTO caderno_projeto (pasta, plano, partes, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT (pasta) DO UPDATE '
+                  'SET plano = excluded.plano, partes = excluded.partes, atualizado = excluded.atualizado',
+                  (pasta, antes['plano'] if plano is None else plano,
+                   json.dumps(antes['partes'] if partes is None else partes, ensure_ascii=False),
+                   datetime.now(timezone.utc).isoformat(timespec='microseconds')))
+    return caderno_do_projeto(pasta)

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, editar, escritorio, guardiao, injecao, mesa, navegador, olhos, organizar, pc, repeticao, reuniao, tela
+from . import acordar, aprovacoes, banco, caderno, editar, escritorio, guardiao, injecao, mesa, navegador, olhos, organizar, pc, repeticao, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -59,7 +59,9 @@ class Ferramenta:
     # As de assunto certo (o Guardião, o treino...): só vão no pedido quando a conversa
     # fala daquilo; no resto, ficam atrás do mais_ferramentas. Cada uma pesa em toda
     # mensagem, e a Groq grátis conta os tokens.
+    # `se`: a condição que não está nas palavras (a conversa tem uma pasta de projeto).
     quando: re.Pattern | None = None
+    se: Callable[[int | None], bool] | None = None
     em_poucas: str = ''  # como o mais_ferramentas a chama
 
     @property
@@ -507,7 +509,9 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('chamar_agente', 'Passa um trabalho pra um agente do usuário e devolve o resultado dele. Use quando o '
                'usuário pedir por um agente pelo nome ou pelo cargo. Pra uma missão com várias partes, chame o Gerente. '
                'O agente não vê esta conversa: o pedido leva tudo o que ele precisa saber.',
-               _objeto({'agente': _TEXTO, 'pedido': _TEXTO}), _chamar_agente, contexto=True, agora=_os_agentes),
+               _objeto({'agente': _TEXTO, 'pedido': _TEXTO,
+                        'cerebro': {'type': 'string', 'description': 'Só se o pedido disser qual IA deve fazer: claude, codex, groq, gemini...'}},
+                       ['agente', 'pedido']), _chamar_agente, contexto=True, agora=_os_agentes),
     Ferramenta('criar_agente', 'Cria um agente do usuário (ou muda as instruções do que já tem esse nome). Use só '
                'quando ele pedir um agente. nome: curto, um nome próprio; se ele não disser, escolha. cargo: o que ele '
                'é, em uma ou duas palavras. instrucoes: escritas pro agente ("Você..."): o que ele faz, como faz, o que '
@@ -531,6 +535,9 @@ DO_SOLIS: list[Ferramenta] = [
                quando=guardiao.QUANDO, em_poucas='o Guardião (conferir a segurança de um projeto antes de publicar)'),
     Ferramenta('reunir_conselho', mesa.DESCRICAO, mesa.PARAMETROS, mesa.ferramenta, contexto=True, quando=mesa.QUANDO,
                em_poucas='o Conselho (várias IAs debatem uma decisão)'),
+    Ferramenta('anotar_no_caderno', caderno.ANOTAR, caderno.ANOTAR_P, caderno.anotar, contexto=True, se=caderno.tem_pasta),
+    Ferramenta('dividir_projeto', caderno.DIVIDIR, caderno.DIVIDIR_P, caderno.dividir, contexto=True, se=caderno.tem_pasta,
+               quando=re.compile(r'(?i)divi(d|s)|\bpartes?\b|equipe|agentes?\b|junt[ao]s'), em_poucas='dividir o projeto entre as IAs'),
     # Converter documentos e recalcular planilhas pelo LibreOffice (escritorio.py).
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: escritorio.ferramenta(n, args, ctx))(n),
                  contexto=True) for n, ESPEC in escritorio.ESPECIFICACOES.items()],
@@ -958,7 +965,8 @@ class Corpo:
         if self._assunto is None:
             falas = banco.mensagens(self.conversa)[-4:] if self.conversa is not None else []
             self._assunto = '\n'.join([m['texto'][:2000] for m in falas] + [self.ajudante or ''])
-        return {f.nome for f in DO_SOLIS if f.quando and not f.quando.search(self._assunto)}
+            self._sem = {f.nome for f in DO_SOLIS if f.se and not f.se(self.conversa)}
+        return self._sem | {f.nome for f in DO_SOLIS if f.quando and not f.quando.search(self._assunto)}
 
     def _guardadas(self) -> list[str]:
         """O que o MAIS traz, em palavras (vai na descrição dele)."""
@@ -1174,7 +1182,7 @@ class Corpo:
         do_mcp = self._do_mcp().get(nome)
         decisao = await aprovacoes.decidir(nome, entrada, por, conversa=self.conversa, pagina=pagina,
                                            so_le=bool(do_mcp and do_mcp[1].get('so_le')),
-                                           projeto=info['pasta'], modo=info['modo'], ajudante=self.ajudante,
+                                           projeto=info['pasta'], modo=info['modo'], ajudante=self.ajudante, cerebro=self.cerebro,
                                            tela_de_longe=self._tela_de_longe,
                                            pedir=nome == aprovacoes.CAMERA and self.de_fora)
         if not decisao.ok:

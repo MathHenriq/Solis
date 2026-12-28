@@ -3,6 +3,7 @@ import { guardarProjeto, lerProjeto, listarProjetos, type Projeto, type ProjetoS
 import { Botao } from './Controles';
 import { EditorProjeto } from './EditorProjeto';
 import { Icone } from './icons';
+import { PainelCaderno } from './PainelCaderno';
 import { PainelGit } from './PainelGit';
 
 /** A pasta de projeto e o modo da conversa, acima do campo de digitar — como o
@@ -128,7 +129,7 @@ export function BarraProjeto({ conversa, respondendo = false }: { conversa: numb
 
   return (
     // relative: o painel do git abre pra cima a partir do começo da barra.
-    <div className="relative flex items-center" style={{ gap: 16, marginBottom: 6, paddingLeft: 12 }}>
+    <div className="relative flex flex-wrap items-center" style={{ columnGap: 16, marginBottom: 6, paddingLeft: 12 }}>
       <div className="relative">
         <button
           type="button"
@@ -250,6 +251,7 @@ export function BarraProjeto({ conversa, respondendo = false }: { conversa: numb
       </div>
 
       {projeto.pasta && <PainelGit conversa={conversa} respondendo={respondendo} />}
+      {projeto.pasta && <PainelCaderno key={projeto.pasta} conversa={conversa} respondendo={respondendo} />}
 
       {editando !== null && (
         <EditorProjeto

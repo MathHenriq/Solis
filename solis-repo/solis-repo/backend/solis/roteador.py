@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, banco, cerebros, corpo, injecao, marcacao, memoria, navegador, ollama, pc
+from . import agentes, banco, caderno, cerebros, corpo, injecao, marcacao, memoria, navegador, ollama, pc
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -787,6 +787,9 @@ async def responder(
     # Um agente trabalhando, ou um pedido que fala de um (agentes.py).
     elif agente or agentes.citado(mensagem):
         com_o_corpo = {c for c in fila if com_corpo(c)}
+    # Trabalho de código que parou no meio (caderno.py): "continua" não diz que precisa de arquivo.
+    elif caderno.tem_trabalho(conversa):
+        com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:
         com_o_corpo = {c for c in fila if com_corpo(c)}
@@ -815,6 +818,7 @@ async def responder(
         if nome != de_novo:
             etapas.marcar('cerebro', cerebro=nome)
         de_novo = None
+        do_caderno = caderno.nota(conversa, nome)
         try:
             if nome == 'local':
                 if not modelo_local:
@@ -843,14 +847,14 @@ async def responder(
                     # não cabiam na memória e ele resumia só uma); nenhum
                     # ajudante à toa nos pedidos simples.
                     o_corpo.modelo = modelo_local
-                    o_corpo.sistema = nota_projeto(conversa, le_arquivos=False)
+                    o_corpo.sistema = nota_projeto(conversa, le_arquivos=False) + do_caderno
                     o_corpo.de_fora = bool(lida)  # a ata (um documento) é texto de fora
                 # Sem a chamada de ferramenta escrita como texto, como os outros
                 # cérebros (cerebros.abrir); a primeira palavra é a de verdade.
                 fluxo = await _primeira_palavra(
                     marcacao.sem_marcacao(await ollama.conversar(
                         modelo_local, historico, memorias, trechos, resumo, etapas=etapas,
-                        conversa=conversa, voz=voz, projeto=nota_projeto(conversa, le_arquivos=False) + notas + lida,
+                        conversa=conversa, voz=voz, projeto=nota_projeto(conversa, le_arquivos=False) + do_caderno + notas + lida,
                         o_corpo=o_corpo, **modo,
                     )),
                     etapas,
@@ -892,11 +896,11 @@ async def responder(
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
-                        + lida if nome != 'claude' else com_notas,
+                        + do_caderno + lida if nome != 'claude' else com_notas + do_caderno,
                         voz=voz,
                     ),
                     etapas,
-                    sessao=sessao_claude(conversa, historico, memorias, trechos, com_notas, voz)
+                    sessao=sessao_claude(conversa, historico, memorias, trechos, com_notas + do_caderno, voz)
                     if nome == 'claude' else None,
                     **({'rapido': True} if voz else {}),
                     **({'corpo': proprio} if proprio is not None else {}),
@@ -921,6 +925,7 @@ async def responder(
             fila = [c for c in fila if c in COM_FERRAMENTAS]
         except (ollama.OllamaIndisponivel, ollama.ModeloInexistente, cerebros.CerebroFalhou) as e:
             erros[nome] = e
+            caderno.esquecer(conversa, nome)
             etapas.marcar('queda', cerebro=nome, motivo=_motivo(e))
     raise NinguemRespondeu(ordem, erros)
 

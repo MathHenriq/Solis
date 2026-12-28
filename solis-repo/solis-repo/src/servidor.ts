@@ -337,6 +337,10 @@ export type Etapa = {
   imagem?: string;
   /** Num comando que publica: o que o Guardião achou no projeto (guardiao.py). */
   guardiao?: Guardiao;
+  /** Na aprovação: o arquivo é da parte de outra IA (caderno.py). */
+  da_parte?: { dono: string; caminho: string };
+  /** No caderno: o que a resposta mudou da parte de outra. */
+  fora?: { caminho: string; dono: string }[];
   /** Etapa `camera`: a câmera abriu (true) ou fechou (false). */
   ligada?: boolean;
   /** Etapa `visto`: de onde veio a imagem. */
@@ -2707,4 +2711,55 @@ export async function pararMesa(id: number): Promise<void> {
 
 export async function apagarMesa(id: number): Promise<void> {
   await fetch(`${BASE}/mesas/${id}`, { method: 'DELETE' }).catch(() => null);
+}
+
+// — O caderno do projeto (backend/solis/caderno.py) ————————————————————————————————
+export type ParteDoProjeto = { quem: string; caminhos: string[]; papel: string };
+export type EntradaCaderno = {
+  id: number;
+  cerebro: string;
+  agente: string | null;
+  estado: 'feito' | 'parou' | 'caiu';
+  pedido: string;
+  feito: string;
+  por_que: string;
+  falta: string;
+  arquivos: { caminho: string; mais: number; menos: number }[];
+  /** O que ela mudou da parte de outra. */
+  fora: { caminho: string; dono: string }[];
+  quando: string;
+};
+export type Caderno = {
+  pasta: string | null;
+  plano: string;
+  partes: ParteDoProjeto[];
+  entradas: EntradaCaderno[];
+  /** Quem pode ter uma parte: os cérebros e os agentes. */
+  quem: { nome: string; rotulo: string }[];
+};
+
+export async function lerCaderno(conversa: number): Promise<Caderno | null> {
+  try {
+    const r = await fetch(`${BASE}/conversas/${conversa}/caderno`);
+    return r.ok ? ((await r.json()) as Caderno) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function guardarCaderno(conversa: number, plano: string, partes: ParteDoProjeto[]): Promise<Caderno | null> {
+  try {
+    const r = await fetch(`${BASE}/conversas/${conversa}/caderno`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plano, partes }),
+    });
+    return r.ok ? ((await r.json()) as Caderno) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function apagarDoCaderno(id: number): Promise<void> {
+  await fetch(`${BASE}/caderno/${id}`, { method: 'DELETE' }).catch(() => null);
 }

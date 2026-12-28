@@ -177,6 +177,8 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome == DIVIDIR:
+        return 'Dividir o projeto entre as IAs'
     if nome == CRIAR_AGENTE:
         from . import agentes
         return agentes.resumo_criar(entrada)
@@ -222,7 +224,8 @@ ARQUIVOS = {'mcp__solis__mover_arquivos', 'mcp__solis__copiar_arquivos', 'mcp__s
 ESCRITORIO = {'mcp__solis__converter_documento', 'mcp__solis__recalcular_planilha'}
 APAGAR = 'mcp__solis__apagar_arquivos'
 CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_agente'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE} | TELA_PEDEM
+DIVIDIR = 'mcp__solis__dividir_projeto'
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -256,7 +259,7 @@ def _guarda(nome: str, entrada: dict, projeto: str | None) -> dict | None:
 async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto: str | None = None,
                    modo: str = 'pedir', conversa: int | None = None, ajudante: str | None = None,
                    so_le: bool = False, pagina: str | None = None, tela_de_longe: bool = False,
-                   pedir: bool = False):
+                   pedir: bool = False, cerebro: str | None = None):
     """Livre, ou um cartão na conversa esperando o Matheus — pra qualquer cérebro
     (o can_use_tool do Claude traduz pro SDK em agente._decidir; o corpo usa
     direto). `modo` aceitar: editar arquivo dentro do projeto não pede (fica
@@ -320,10 +323,15 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     # O Guardião antes de publicar (guardiao.py): o que ele achou vai no cartão, e um
     # "sempre" de antes não passa por cima de algo grave.
     guarda = await asyncio.to_thread(_guarda, nome, entrada, projeto)
-    if not (guarda and guarda['graves']) and _regra(nome, entrada, pagina) in _sempre.get(conversa, set()):
+    # O arquivo é da parte de outra IA (caderno.py): o cartão, mesmo com "sempre" ou aceitando edições.
+    fora = None
+    if nome in EDICAO:
+        from . import caderno
+        fora = await asyncio.to_thread(caderno.fora_da_parte, projeto, caminho, cerebro, conversa)
+    if not (guarda and guarda['graves']) and not fora and _regra(nome, entrada, pagina) in _sempre.get(conversa, set()):
         banco.registrar_acao(conversa, nome, entrada, 'aprovado sempre: ' + resumo(nome, entrada), True)
         return Decisao(True)
-    if modo == 'aceitar' and nome in EDICAO and agente._no_projeto(caminho, projeto):
+    if modo == 'aceitar' and not fora and nome in EDICAO and agente._no_projeto(caminho, projeto):
         banco.registrar_acao(None, nome, entrada, 'aceito pelo modo: ' + resumo(nome, entrada), True)
         return Decisao(True)
     id_ = uuid.uuid4().hex[:12]
@@ -388,6 +396,11 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
             pedido['imagem'] = imagem
     if guarda:
         pedido['guardiao'] = guarda
+    if fora:
+        pedido['da_parte'] = fora
+    if nome == DIVIDIR:
+        from . import caderno
+        pedido['alvo'], pedido['entrada'] = pedido['resumo'], caderno.partes_em_texto(entrada.get('partes'))[:3000]
     diff = _diff(nome, entrada, projeto)
     if diff:
         pedido['diff'] = diff

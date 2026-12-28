@@ -457,6 +457,8 @@ export function depois(etapas: Etapa[]): string[] {
   for (const texto of etapas.find((e) => e.etapa === 'jeito')?.textos ?? []) {
     avisos.push(`Vou responder assim: ${texto.charAt(0).toLowerCase()}${texto.slice(1).replace(/\.$/, '')}`);
   }
+  // O caderno do projeto (caderno.py): o que ela mudou da parte de outra IA.
+  for (const f of etapas.find((e) => e.etapa === 'caderno')?.fora ?? []) avisos.push(`Mudou fora da parte dela: ${f.caminho}, que é de ${f.dono}`);
   // O chip da tarefa segue o desenho do de memória (referência 18); aprovado
   // pelo Matheus em 09/11/2026. "Tarefa anotada: pagar a conta de luz · dia 15".
   for (const t of etapas.find((e) => e.etapa === 'aprendizado')?.tarefas ?? []) {
