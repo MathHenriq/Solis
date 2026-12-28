@@ -39,6 +39,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - O estado real já funciona (`GET /lugar`, e o servidor mostra o galpão em `/galpao/`), testado com cérebro de mentira. Só
      falta a pasta no PC dele: a malha, a luz e as texturas (135 MB) só existem na página, fora do git. **Decidir com ele onde
      guardar**; a ideia é uma Release do repositório, baixada uma vez pelo app.
+   - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
+     estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.** O
+     caminho é um modelo 3D pronto, de artista ou gerado a partir de uma imagem, e só começa com o OK dele (4 opções, com custo).
+     O galpão, os gestos e o estado real continuam valendo: troca só o personagem.
    - Depois: o botão no app, os outros quatro agentes, chegar perto e falar com eles.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
