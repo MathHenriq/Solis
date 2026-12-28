@@ -607,6 +607,18 @@ MIGRACOES = [
     );
     CREATE TABLE IF NOT EXISTS consumo_sessoes (sessao TEXT PRIMARY KEY, total TEXT NOT NULL);
     """,
+    # 32 — as notas laterais (notas.py, 28/12/2026). A linha fica depois de vista:
+    # é a chave que impede a mesma observação de voltar.
+    """
+    CREATE TABLE IF NOT EXISTS notas (
+        id     INTEGER PRIMARY KEY,
+        chave  TEXT NOT NULL UNIQUE,
+        quem   TEXT NOT NULL,
+        texto  TEXT NOT NULL,
+        criada TEXT NOT NULL,
+        vista  TEXT
+    );
+    """,
 ]
 
 
@@ -2233,3 +2245,22 @@ def total_da_sessao(sessao: str) -> dict | None:
 def guardar_total_da_sessao(sessao: str, total: str) -> None:
     with _con() as c:
         c.execute('INSERT OR REPLACE INTO consumo_sessoes VALUES (?, ?)', (sessao, total))
+
+
+# — as notas laterais (notas.py) ——————————————————————————————————————————————
+def guardar_nota(chave: str, quem: str, texto: str) -> bool:
+    """True se é nova. A que já existe fica como está, vista ou não."""
+    with _con() as c:
+        return c.execute('INSERT OR IGNORE INTO notas (chave, quem, texto, criada) VALUES (?, ?, ?, ?)',
+                         (chave, quem, texto, _agora())).rowcount > 0
+
+
+def notas_novas() -> list[dict]:
+    return [dict(l) for l in _con().execute('SELECT id, quem, texto, criada FROM notas WHERE vista IS NULL ORDER BY id DESC')]
+
+
+def ver_nota(id_: int | None = None) -> int:
+    """Marca uma como vista (ou todas)."""
+    with _con() as c:
+        return c.execute('UPDATE notas SET vista = ? WHERE vista IS NULL AND (? IS NULL OR id = ?)',
+                         (_agora(), id_, id_)).rowcount

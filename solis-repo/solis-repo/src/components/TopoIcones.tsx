@@ -1,3 +1,5 @@
+import type { Nota } from '../servidor';
+import { Sino } from './Sino';
 import { Icone } from './icons';
 import { SimboloDoLogo } from './SimboloDoLogo';
 
@@ -10,7 +12,17 @@ import { SimboloDoLogo } from './SimboloDoLogo';
  *
  *  `fixed` e não no fluxo: a Conversa centraliza o conteúdo na altura da janela
  *  neste modo, e um cabeçalho no fluxo empurraria esse centro pra baixo. */
-export function TopoIcones({ aoNova, aoAlternarLista }: { aoNova?: () => void; aoAlternarLista?: () => void } = {}) {
+export function TopoIcones({
+  aoNova,
+  aoAlternarLista,
+  notas,
+  aoVerNota,
+}: {
+  aoNova?: () => void;
+  aoAlternarLista?: () => void;
+  notas: Nota[];
+  aoVerNota: (id?: number) => void;
+}) {
   return (
     <header
       aria-label="Marca e atalhos"
@@ -32,7 +44,7 @@ export function TopoIcones({ aoNova, aoAlternarLista }: { aoNova?: () => void; a
           centralizaria a palavra. */}
       <div className="relative mx-auto">
         <SimboloDoLogo
-          className="absolute right-full top-1/2 -translate-y-1/2 mr-lg text-text-primary"
+          className="absolute right-full top-1/2 -translate-y-1/2 mr-lg text-text-primary max-md:hidden"
           style={{ width: 48 }}
         />
         <span
@@ -56,7 +68,7 @@ export function TopoIcones({ aoNova, aoAlternarLista }: { aoNova?: () => void; a
         </div>
       )}
       <div className="absolute right-2xl flex items-center gap-xl text-text-secondary pointer-events-auto">
-        <button type="button" aria-label="Notificações"><Icone nome="sino" tamanho={22} /></button>
+        <Sino notas={notas} aoVer={aoVerNota} abrePara="baixo" tamanho={22} />
         <button type="button" aria-label="Perfil"><Icone nome="perfil" tamanho={22} /></button>
       </div>
     </header>

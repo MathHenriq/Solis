@@ -21,6 +21,8 @@ import {
   listarCerebros,
   type AjustesFala,
   type EstadoAtivacao,
+  lerNotas,
+  mudarFalarUrgente,
 } from '../servidor';
 
 /** Configurações → Voz: como o Solis fala as respostas.
@@ -415,8 +417,30 @@ export function CartaoVoz() {
               }}
             />
           </Linha>
+          <FalarUrgente />
         </div>
       )}
     </section>
+  );
+}
+
+/** O nível urgente (backend/solis/notas.py): o único em que o Solis fala sem ser chamado. */
+function FalarUrgente() {
+  const [ligado, definir] = useState<boolean | null>(null);
+  useEffect(() => {
+    void lerNotas().then((n) => n && definir(n.falando));
+  }, []);
+  if (ligado === null) return null;
+  return (
+    <Linha
+      rotulo="Avisar em voz alta antes de um compromisso"
+      dica="10 minutos antes, das 7h às 22h, com a escuta ligada e sem reunião na legenda. O aviso do Windows sai sempre"
+    >
+      <Interruptor
+        ligado={ligado}
+        rotulo="Avisar em voz alta antes de um compromisso"
+        aoTrocar={(v) => void mudarFalarUrgente(v).then((r) => r !== null && definir(r))}
+      />
+    </Linha>
   );
 }

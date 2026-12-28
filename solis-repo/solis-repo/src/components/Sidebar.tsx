@@ -3,6 +3,8 @@ import { useNome } from '../pessoa';
 import { Icone } from './icons';
 import { ListaConversas, type PropsLista } from './ListaConversas';
 import { SimboloDoLogo } from './SimboloDoLogo';
+import { Sino } from './Sino';
+import type { Nota } from '../servidor';
 
 /** A barra lateral do visual novo.
  *
@@ -21,11 +23,15 @@ export function Sidebar({
   ativo = 'conversa',
   aoTrocar,
   conversas,
+  notas,
+  aoVerNota,
 }: {
   ativo?: string;
   aoTrocar?: (id: string) => void;
   /** A lista de conversas, que vive aqui dentro como no Claude. */
   conversas?: PropsLista;
+  notas: Nota[];
+  aoVerNota: (id?: number) => void;
 }) {
   const principais = ITENS_NAV.filter((i) => i.id !== 'configuracoes');
   const nome = useNome();
@@ -122,9 +128,10 @@ export function Sidebar({
           >
             {[...nome][0].toLocaleUpperCase('pt-BR')}
           </div>
-          <span className="text-text-primary truncate" style={{ fontSize: 'var(--vn-sb-perfil)' }}>
+          <span className="text-text-primary truncate flex-1" style={{ fontSize: 'var(--vn-sb-perfil)' }}>
             {nome}
           </span>
+          <Sino notas={notas} aoVer={aoVerNota} abrePara="cima" tamanho={18} />
         </div>
       )}
     </nav>

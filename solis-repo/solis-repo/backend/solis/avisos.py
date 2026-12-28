@@ -26,7 +26,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from . import banco, push
+from . import banco, notas, push
 
 log = logging.getLogger('solis.avisos')
 
@@ -150,7 +150,10 @@ async def conferir(agora: dt.datetime | None = None) -> int:
     if not ligados():
         return 0
     mostrados = 0
-    for aviso in pendentes(agora or dt.datetime.now()):
+    agora = agora or dt.datetime.now()
+    for aviso in pendentes(agora):
+        if aviso['chave'].startswith('compromisso:'):
+            notas.urgente(aviso, agora)  # a tela também fala, se puder (notas.py)
         # A tag no Windows não pode ter mais que 64 caracteres; a chave é curta.
         if await mostrar(aviso['titulo'], aviso['texto'], base64.urlsafe_b64encode(aviso['chave'].encode()).decode()):
             banco.marcar_aviso(aviso['chave'])

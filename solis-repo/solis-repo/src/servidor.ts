@@ -1814,6 +1814,43 @@ export async function lerUso(atualizar = false): Promise<Uso | null> {
   }
 }
 
+/** As notas laterais e o urgente que espera uma voz (backend/solis/notas.py). */
+export type Nota = { id: number; quem: string; nome: string; texto: string; criada: string };
+export type Notas = { notas: Nota[]; falar: { chave: string; quem: string; texto: string } | null; falando: boolean };
+
+export async function lerNotas(): Promise<Notas | null> {
+  try {
+    const r = await fetch(`${BASE}/notas`);
+    return r.ok ? ((await r.json()) as Notas) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Marca uma como vista; sem o id, todas. */
+export async function verNotas(id?: number): Promise<void> {
+  await fetch(`${BASE}/notas/${id === undefined ? 'vistas' : `${id}/vista`}`, { method: 'POST' }).catch(() => null);
+}
+
+async function mandarNota<T>(metodo: string, caminho: string, corpo: object): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/notas/${caminho}`, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True se esta tela é a que vai falar (só a primeira que pedir). */
+export const pegarFalaUrgente = async (chave: string) =>
+  !!(await mandarNota<{ pode: boolean }>('POST', 'falar', { chave }))?.pode;
+export const mudarFalarUrgente = async (ligado: boolean) =>
+  (await mandarNota<{ falando: boolean }>('PUT', 'ajustes', { ligado }))?.falando ?? null;
+
 /** O consumo (backend/solis/consumo.py). `sem_tokens`: pedidos em que o serviço
  *  não disse os tokens; `usd`: só quando ele disse o custo. */
 export type Gasto = {

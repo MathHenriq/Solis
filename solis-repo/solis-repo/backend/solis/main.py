@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, juntar, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -84,6 +84,8 @@ async def _vida(_app):
     # E os sites do Matheus (vigia.py): avisa quando um cai.
     from . import vigia as vigia_sites
     sites = asyncio.create_task(vigia_sites.vigiar())
+    # As notas laterais (notas.py): o checador em código.
+    observacoes = asyncio.create_task(notas.vigiar())
     # E o Atlas (pesquisador.py): as novidades de IA, toda segunda.
     from . import pesquisador
     atlas = asyncio.create_task(pesquisador.vigiar())
@@ -110,6 +112,7 @@ async def _vida(_app):
     leitura.cancel()
     vigia.cancel()
     sites.cancel()
+    observacoes.cancel()
     atlas.cancel()
     relogio.cancel()
     ligando.cancel()
@@ -2912,6 +2915,43 @@ async def testar_aprendizado(onde: str = 'groq', modelo: str = '', pausa: float 
 # — Qualidade (qualidade.py): a taxa de acerto por função ———————————————————————
 class Voto(BaseModel):
     voto: Literal[1, -1] | None = None
+
+
+@app.get('/notas')
+async def ler_notas():
+    """As observações que ele ainda não viu, e o urgente que espera uma voz."""
+    return {'notas': [{**n, 'nome': personalidades.de(n['quem']).nome} for n in banco.notas_novas()],
+            'falar': notas.pra_falar(), 'falando': notas.falando()}
+
+
+@app.post('/notas/vistas')
+async def ver_todas_as_notas():
+    return {'vistas': banco.ver_nota()}
+
+
+@app.post('/notas/{id_}/vista')
+async def ver_uma_nota(id_: int):
+    return {'vistas': banco.ver_nota(id_)}
+
+
+class PegarFala(BaseModel):
+    chave: str
+
+
+@app.post('/notas/falar')
+async def pegar_fala(corpo: PegarFala):
+    """Uma tela vai falar o urgente: só a primeira que pedir recebe True."""
+    return {'pode': notas.pegar(corpo.chave)}
+
+
+class FalarUrgente(BaseModel):
+    ligado: bool
+
+
+@app.put('/notas/ajustes')
+async def ajustar_notas(corpo: FalarUrgente):
+    banco.guardar_ajuste('falar_urgente', corpo.ligado)
+    return {'falando': notas.falando()}
 
 
 @app.get('/consumo')

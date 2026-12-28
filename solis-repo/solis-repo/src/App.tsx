@@ -28,6 +28,7 @@ import {
   useLegenda,
 } from './legenda';
 import { useConversa } from './conversa';
+import { useNotas } from './notas';
 import { useEscuta } from './escuta';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
 import { aplicarNav } from './theme/theme';
@@ -184,6 +185,10 @@ export default function App() {
     else fecharLegenda();
   }, []);
   useLegendaNoApp(legenda, agirLegenda);
+  // As notas laterais, e o urgente dito em voz alta quando nada mais usa o som.
+  const { notas, vista } = useNotas(
+    conversa.respondendo || voz.fase !== null || chamada.fase !== null || ouvindo || legenda.fase !== null,
+  );
   // A reunião guardada abre na Conversa (o botão Abrir da legenda).
   useEffect(() => {
     const abrir = (e: Event) => {
@@ -275,8 +280,8 @@ export default function App() {
   return (
     <div className="relative flex h-full bg-canvas text-text-primary font-sans">
       <Horizonte />
-      {comSidebar && <Sidebar ativo={tela} aoTrocar={definirTela} conversas={lista} />}
-      {!comSidebar && <TopoIcones aoNova={lista.aoNova} aoAlternarLista={() => definirGaveta((g) => !g)} />}
+      {comSidebar && <Sidebar ativo={tela} aoTrocar={definirTela} conversas={lista} notas={notas} aoVerNota={vista} />}
+      {!comSidebar && <TopoIcones aoNova={lista.aoNova} aoAlternarLista={() => definirGaveta((g) => !g)} notas={notas} aoVerNota={vista} />}
       {!comSidebar && <GavetaConversas {...lista} visivel={gaveta} aoFechar={() => definirGaveta(false)} />}
       {(TELAS[tela] ?? TELAS.conversa)()}
       {!comSidebar && <BarraIcones ativo={tela} aoTrocar={definirTela} />}
