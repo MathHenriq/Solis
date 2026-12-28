@@ -42,8 +42,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
      estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.**
      Mostradas 4 opções de modelo pronto (grátis, gerado por IA, comprado e encomendado), ele não gostou de nenhuma: pensava em algo
-     mais simples. **Proposta à espera dele:** agente sem rosto. Cada um é um instrumento do galpão, da mesma família da esfera do
-     Solis, que só se mexe quando trabalha de verdade. Antes de mexer no link, uma imagem parada do Atlas assim.
+     mais simples. Agente como instrumento do galpão (globo, prensa, luminária) também não pegou: ele quer algo **mais vivo**.
+     **Seis ideias à espera dele**, todas sem rosto humano: gente de luz (nasce do sol do Solis e se desfaz ao terminar),
+     escafandristas, robozinhos de sucata, bichos de verdade, bichos de papel (a ficha da missão se dobra) e criaturas mágicas. A
+     sugestão é a gente de luz. Antes de mexer no link, uma imagem parada do Atlas no caminho escolhido.
      O galpão, os gestos e o estado real continuam valendo: troca só o personagem.
    - Depois: o botão no app, os outros quatro agentes, chegar perto e falar com eles.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
