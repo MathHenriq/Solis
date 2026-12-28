@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, ollama, pc, raiox, treino
+from . import agentes, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, ollama, pc, raiox, treino
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -666,7 +666,7 @@ def nota_agendada(nome: str) -> str:
     """Uma tarefa agendada roda sem ninguém olhando (agendadas.py)."""
     if not nome:
         return ''
-    return (f'\n\n[Esta é a tarefa agendada "{nome}", que roda sozinha no horário marcado: o usuário não está '
+    return (f'\n\n[Esta é a tarefa agendada "{nome}", que roda sozinha: o usuário não está '
             'olhando agora. Faça o que der sem perguntar e entregue o resultado pronto pra ele ler depois. O que '
             'precisar da aprovação dele (escrever, rodar comando) vai esperar até ele ver.]')
 
@@ -792,7 +792,7 @@ async def responder(
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O treino (treino.py), o Conselho e o Raio-X: sem as ferramentas a resposta viria só em texto, sem
     # nada guardado nem lido.
-    elif treino.pede(mensagem) or mesa.QUANDO.search(mensagem) or raiox.pede(mensagem, conversa):
+    elif treino.pede(mensagem) or automacoes.QUANDO.search(mensagem) or automacoes.MARCA in mensagem or mesa.QUANDO.search(mensagem) or raiox.pede(mensagem, conversa):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:

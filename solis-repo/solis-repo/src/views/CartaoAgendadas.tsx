@@ -221,7 +221,7 @@ function Formulario({
   );
 }
 
-function Acao({ children, onClick, perigo }: { children: string; onClick: () => void; perigo?: boolean }) {
+export function Acao({ children, onClick, perigo }: { children: string; onClick: () => void; perigo?: boolean }) {
   return (
     <button
       type="button"

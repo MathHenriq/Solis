@@ -12,6 +12,7 @@ const FUNCOES: Record<string, string> = {
   voz: 'Conversa por voz',
   agente: 'Agentes',
   agendada: 'Tarefas agendadas',
+  automacao: 'Automações',
   aprendizado: 'Aprender com o que você diz',
   resumo: 'Títulos e resumos',
   transcricao: 'Transcrever a sua voz',

@@ -682,6 +682,30 @@ MIGRACOES = [
     );
     CREATE INDEX IF NOT EXISTS treino_tipo_dia ON treino (tipo, dia);
     """,
+    # 37 — as automações (automacoes.py, 28/12/2026). `estado`: o que ela já viu, pra só disparar
+    # com o que é novo. `diario`: a conversa onde os passos sem IA ficam contados.
+    """
+    CREATE TABLE IF NOT EXISTS automacoes (
+        id      INTEGER PRIMARY KEY,
+        nome    TEXT NOT NULL,
+        gatilho TEXT NOT NULL,   -- JSON
+        passos  TEXT NOT NULL,   -- JSON
+        estado  TEXT NOT NULL DEFAULT '{}',
+        ativa   INTEGER NOT NULL DEFAULT 1,
+        diario  INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
+        criada  TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS automacao_vezes (
+        id        INTEGER PRIMARY KEY,
+        automacao INTEGER NOT NULL REFERENCES automacoes(id) ON DELETE CASCADE,
+        o_que     TEXT NOT NULL,
+        resultado TEXT NOT NULL,
+        ok        INTEGER NOT NULL,
+        conversa  INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
+        quando    TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS automacao_vezes_de ON automacao_vezes (automacao, id);
+    """,
 ]
 
 
@@ -1536,6 +1560,56 @@ def apagar_lancamento(id_: int) -> bool:
     with _con() as c:
         return c.execute('UPDATE lancamentos SET apagado = ? WHERE id = ? AND apagado IS NULL',
                          (_agora(), id_)).rowcount > 0
+
+
+# — As automações (automacoes.py) ——————————————————————————————————————————————————
+def _automacao(l) -> dict:
+    return {**dict(l), **{k: json.loads(l[k]) for k in ('gatilho', 'passos', 'estado')}, 'ativa': bool(l['ativa'])}
+
+
+def criar_automacao(a: dict, estado: dict) -> dict:
+    with _con() as c:
+        id_ = c.execute('INSERT INTO automacoes (nome, gatilho, passos, estado, criada) VALUES (?, ?, ?, ?, ?)',
+                        (a['nome'], *(json.dumps(x, ensure_ascii=False) for x in (a['gatilho'], a['passos'], estado)), _agora())).lastrowid
+    return automacao(id_)
+
+
+def automacoes() -> list[dict]:
+    return [_automacao(l) for l in _con().execute('SELECT * FROM automacoes ORDER BY id')]
+
+
+def automacao(id_: int) -> dict | None:
+    l = _con().execute('SELECT * FROM automacoes WHERE id = ?', (id_,)).fetchone()
+    return _automacao(l) if l else None
+
+
+def mudar_automacao(id_: int, **campos) -> None:
+    campos = {k: json.dumps(v, ensure_ascii=False) if k in ('gatilho', 'passos', 'estado') else v for k, v in campos.items()
+              if k in ('nome', 'gatilho', 'passos', 'estado', 'ativa', 'diario')}
+    with _con() as c:
+        c.execute(f'UPDATE automacoes SET {", ".join(f"{k} = ?" for k in campos)} WHERE id = ?', (*campos.values(), id_))
+
+
+def apagar_automacao(id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM automacoes WHERE id = ?', (id_,)).rowcount > 0
+
+
+def registrar_vez_da_automacao(id_: int, o_que: str, resultado: str, ok: bool, conversa: int | None) -> None:
+    with _con() as c:
+        if c.execute('SELECT 1 FROM automacoes WHERE id = ?', (id_,)).fetchone():  # apagada no meio
+            c.execute('INSERT INTO automacao_vezes (automacao, o_que, resultado, ok, conversa, quando) VALUES (?, ?, ?, ?, ?, ?)',
+                      (id_, o_que, resultado, int(ok), conversa, _agora()))
+
+
+def vezes_da_automacao(id_: int, limite: int = 20) -> list[dict]:
+    return [{**dict(l), 'ok': bool(l['ok'])} for l in _con().execute(
+        'SELECT * FROM automacao_vezes WHERE automacao = ? ORDER BY id DESC LIMIT ?', (id_, limite))]
+
+
+def vezes_da_automacao_hoje(id_: int) -> int:
+    desde = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec='seconds')
+    return _con().execute('SELECT COUNT(*) FROM automacao_vezes WHERE automacao = ? AND quando > ?', (id_, desde)).fetchone()[0]
 
 
 # — O treino (treino.py) ——————————————————————————————————————————————————————————

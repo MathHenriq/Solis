@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela, treino
+from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -538,6 +538,9 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('anotar_no_caderno', caderno.ANOTAR, caderno.ANOTAR_P, caderno.anotar, contexto=True, se=caderno.tem_pasta),
     Ferramenta('dividir_projeto', caderno.DIVIDIR, caderno.DIVIDIR_P, caderno.dividir, contexto=True, se=caderno.tem_pasta,
                quando=re.compile(r'(?i)divi(d|s)|\bpartes?\b|equipe|agentes?\b|junt[ao]s'), em_poucas='dividir o projeto entre as IAs'),
+    # As automações: quando acontecer isto, faz aquilo (automacoes.py).
+    *[Ferramenta(n, d, p, f, quando=automacoes.QUANDO, em_poucas='automações (quando acontecer algo, fazer sozinho)')
+      for n, d, p, f in automacoes.FERRAMENTAS],
     # O Ed: peso, treino, fichas, alimentação e metas (treino.py).
     *[Ferramenta(n, d, _objeto(p, o), f, quando=treino.QUANDO, em_poucas='peso, treino e alimentação')
       for n, d, p, o, f in treino.FERRAMENTAS],
@@ -647,7 +650,7 @@ LEITURAS_VOZ = 2   # leituras de página por resposta falada (a busca conta como
 MAIS = SOLIS + 'mais_ferramentas'
 # O Vigia fica fora do kit da voz (cada ferramenta pesa em todo pedido, e a Groq
 # grátis conta os tokens): chega pelo mais_ferramentas quando ele pede.
-FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'chamar_agente', 'criar_agente', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
+FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'chamar_agente', 'criar_agente', 'criar_automacao', 'ver_automacoes', 'mudar_automacao', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
                *organizar.NOMES, *escritorio.NOMES}
 _WEBFETCH_SPEC = ('Lê o texto principal de uma página da internet pra você, sem abrir janela (devolve o título e o '
                   'texto, até 10 mil caracteres). Use pra ler uma fonte, um artigo, uma documentação. Pra abrir um '

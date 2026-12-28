@@ -95,6 +95,9 @@ CATALOGO = [
      'servem pra ver a tendência. Tudo fica cifrado no PC, e uma IA online só lê quando você pergunta.', None),
     ('agendadas', 'Tarefas agendadas', 'Fazer sozinho num horário', 'agenda', [NUVEM, 'O PC precisa estar ligado'],
      'No horário, o Solis abre uma conversa e faz o pedido como se fosse você. Gasta a cota da IA todas as vezes.', _com_cerebro()),
+    ('automacoes', 'Automações', 'Quando acontecer algo, fazer sozinho', 'refazer', [PC, 'IA só nos passos que pedem', 'O PC precisa estar ligado'],
+     'Quem vigia a pasta, a página, os gastos e a agenda é código, a cada 30 segundos, de graça. Avisar, anotar tarefa e mover arquivo também não usam IA. '
+     'Um passo "pedir pra IA" gasta como uma pergunta. Se disparar demais num dia, ela se desliga e avisa.', None),
     ('agentes', 'Agentes', 'Uma equipe que trabalha enquanto você faz outra coisa', 'agentes', [NUVEM],
      'Um agente é a mesma IA com instruções próprias e uma conversa só dele. O Gerente divide a missão e chama os outros: cada um gasta a sua parte de tokens, '
      'então uma missão custa várias conversas.', _com_cerebro()),

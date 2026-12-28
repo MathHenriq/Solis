@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
+from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -96,6 +96,8 @@ async def _vida(_app):
     corpo_de_longe = asyncio.create_task(_nada() if servidor else corpo_remoto.manter())
     # E as tarefas agendadas: o pedido ao Claude na hora marcada.
     relogio = asyncio.create_task(_vigiar_agendadas())
+    automacoes.pedir = _pedir_da_automacao
+    das_automacoes = asyncio.create_task(automacoes.vigiar())
     # E a tirar o Whisper da memória quando ninguém fala há um tempo.
     ouvido = asyncio.create_task(voz.vigiar())
     boca = asyncio.create_task(fala.vigiar())
@@ -115,6 +117,7 @@ async def _vida(_app):
     observacoes.cancel()
     atlas.cancel()
     relogio.cancel()
+    das_automacoes.cancel()
     ligando.cancel()
     corpo_de_longe.cancel()
     ouvido.cancel()
@@ -587,6 +590,8 @@ class Envio(BaseModel):
     # Interno (o relógio das agendadas, não a tela): o nome da tarefa agendada
     # que mandou esta mensagem — vai uma nota pro cérebro, não pra conversa.
     agendada: str = ''
+    # Interno: o passo de uma automação (automacoes.py): segue a ordem dele, sem o Claude na frente.
+    automacao: bool = False
     # Interno (agentes.py): o id do agente que faz este pedido.
     agente: int | None = None
     # Interno: o cérebro pedido pra esta vez do agente (senão, o preferido dele).
@@ -641,7 +646,7 @@ async def enviar(conversa: int, envio: Envio):
             c for c in ordem if c != 'claude' and roteador.com_corpo(c)]
         # Sem nenhum: o Claude mesmo assim, pra falhar com a mensagem certa.
         ordem, forcado = ordem or ['claude'], True
-    if envio.agendada and not forcado:
+    if envio.agendada and not envio.automacao and not forcado:
         # A tarefa agendada vai primeiro pro Claude (é a do Claude Desktop,
         # agendadas.py); sem ele (a cota acabou), segue nos outros, que fazem
         # pelo corpo do Solis. Antes ia só pro Claude, e sem ele a tarefa
@@ -686,7 +691,7 @@ async def enviar(conversa: int, envio: Envio):
         etapas.marcar('pesquisa')
     parar = _paradas[conversa] = asyncio.Event()
     # A tarefa leva o contexto daqui: o consumo de tudo o que ela pedir sai com esta função.
-    funcao = 'agente' if agente_ else 'voz' if envio.voz else 'agendada' if envio.agendada else 'conversa'
+    funcao = 'agente' if agente_ else 'voz' if envio.voz else 'automacao' if envio.automacao else 'agendada' if envio.agendada else 'conversa'
     with consumo.como(funcao, conversa, agente_['id'] if agente_ else None):
         tarefa = asyncio.create_task(
             _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
@@ -1025,14 +1030,22 @@ def _conversa_da_agendada(a: dict) -> int:
     return conversa
 
 
+async def _ate_o_fim(resposta, nome: str, conversa: int) -> None:
+    """Uma resposta que roda sem ninguém olhando. Se ela parar num cartão, ele fica sabendo:
+    antes, esperava calada até ele abrir a conversa por acaso."""
+    if not isinstance(resposta, StreamingResponse):
+        return
+    async for linha in resposta.body_iterator:
+        if '"aprovacao"' in linha and (e := json.loads(linha)).get('etapa') == 'aprovacao':
+            await avisos.esperando(nome, e.get('resumo') or '', conversa)
+
+
 async def _executar_agendada(a: dict, conversa: int) -> None:
     """O pedido da tarefa, como uma mensagem pro Claude na conversa dela; no
     fim, o aviso do Windows com o começo da resposta."""
     try:
         resposta = await enviar(conversa, Envio(texto=a['pedido'], agendada=a['nome']))
-        if isinstance(resposta, StreamingResponse):
-            async for _ in resposta.body_iterator:
-                pass
+        await _ate_o_fim(resposta, a['nome'], conversa)
         ultima = next((m for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'solis'), None)
         texto = (ultima or {}).get('texto') or 'Terminou sem resposta.'
         banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
@@ -1068,6 +1081,35 @@ async def _vigiar_agendadas() -> None:
         except Exception:
             log.exception('a conferida das agendadas falhou')
         await asyncio.sleep(30)
+
+
+# — Automações (automacoes.py) —————————————————————————————————————————————————————
+async def _pedir_da_automacao(nome: str, pedido: str) -> tuple[int, str]:
+    """O passo de IA: o pedido numa conversa nova, como a tarefa agendada."""
+    conversa = _conversa_da_agendada({'nome': nome})
+    await _ate_o_fim(await enviar(conversa, Envio(texto=pedido, agendada=nome, automacao=True)), nome, conversa)
+    ultima = banco.mensagens(conversa)[-1:]
+    return conversa, ultima[0]['texto'].strip() if ultima and ultima[0]['papel'] == 'solis' else ''
+
+
+@app.get('/automacoes')
+async def ler_automacoes():
+    return {'automacoes': automacoes.listar()}
+
+
+@app.put('/automacoes/{id_}')
+async def ligar_automacao(id_: int, corpo: dict):
+    try:
+        a = await automacoes.ligar(id_, bool(corpo.get('ativa')))
+    except automacoes.Invalida as e:
+        return JSONResponse({'erro': 'nao_deu', 'motivo': str(e)}, status_code=400)
+    return {'automacoes': automacoes.listar()} if a else JSONResponse({'erro': 'inexistente', 'motivo': 'Ela já não existe.'}, status_code=404)
+
+
+@app.delete('/automacoes/{id_}')
+async def apagar_automacao(id_: int):
+    banco.apagar_automacao(id_)
+    return {'automacoes': automacoes.listar()}
 
 
 # — Agentes (agentes.py) ——————————————————————————————————————————————————————————

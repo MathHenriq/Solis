@@ -177,6 +177,8 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome == AUTOMACAO:
+        return f'Criar a automação "{entrada.get("nome", "")}"'
     if nome == APROVAR_ESPEC:
         return 'Construir com esta especificação'
     if nome == DIVIDIR:
@@ -227,8 +229,9 @@ ESCRITORIO = {'mcp__solis__converter_documento', 'mcp__solis__recalcular_planilh
 APAGAR = 'mcp__solis__apagar_arquivos'
 CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_agente'
 DIVIDIR = 'mcp__solis__dividir_projeto'
+AUTOMACAO = 'mcp__solis__criar_automacao'
 APROVAR_ESPEC = 'mcp__solis__aprovar_especificacao'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC} | TELA_PEDEM
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC, AUTOMACAO} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -409,6 +412,14 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         pedido['guardiao'] = guarda
     if fora:
         pedido['da_parte'] = fora
+    if nome == AUTOMACAO:
+        # O que vai rodar sozinho, inteiro: quando, os passos, e se gasta IA.
+        from . import automacoes
+        try:
+            pedido['alvo'], pedido['entrada'] = str(entrada.get('nome') or ''), automacoes.descrever(automacoes.montar(entrada))[:6000]
+        except (automacoes.Invalida, TypeError, ValueError, AttributeError) as e:
+            _pendentes.pop(id_, None)
+            return Decisao(False, f'A automação não fecha: {e}')
     if nome == APROVAR_ESPEC:
         pedido['alvo'], pedido['entrada'] = pedido['resumo'], str(entrada.get('especificacao') or '')[:6000]
     if nome == DIVIDIR:

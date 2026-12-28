@@ -2874,3 +2874,34 @@ export const guardarFicha = (f: { nome: string; foco: string; exercicios: string
 export const guardarMetasTreino = (m: Partial<Record<keyof MetasTreino, string>>) => doTreino('/metas', 'PUT', m);
 export const anotarComida = (c: { o_que: string; kcal?: string; proteina?: string }) => doTreino('/comida', 'POST', c);
 export const apagarDoTreino = (id: number) => doTreino(`/${id}`, 'DELETE');
+
+// — Automações (backend/solis/automacoes.py) ————————————————————————————————————————
+export type Automacao = {
+  id: number;
+  nome: string;
+  ativa: boolean;
+  /** "Quando aparecer um arquivo novo "*.pdf" em …" */
+  quando: string;
+  passos: string[];
+  usa_ia: boolean;
+  rodando: boolean;
+  proxima: string | null;
+  /** A página que não abriu na última olhada. */
+  erro: string | null;
+  vezes: { id: number; o_que: string; resultado: string; ok: boolean; conversa: number | null; quando: string }[];
+};
+
+async function dasAutomacoes(caminho = '', init?: RequestInit): Promise<Automacao[] | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/automacoes${caminho}`, init);
+    const d = await r.json();
+    return r.ok ? (d as { automacoes: Automacao[] }).automacoes : { erro: d.motivo ?? 'Não deu.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
+export const lerAutomacoes = () => dasAutomacoes();
+export const ligarAutomacao = (id: number, ativa: boolean) =>
+  dasAutomacoes(`/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ativa }) });
+export const apagarAutomacao = (id: number) => dasAutomacoes(`/${id}`, { method: 'DELETE' });

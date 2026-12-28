@@ -119,6 +119,11 @@ async def mostrar(titulo: str, texto: str, tag: str) -> bool:
     return await _windows(titulo, texto, tag) or no_celular > 0
 
 
+async def esperando(quem: str, o_que: str, conversa: int) -> None:
+    """Algo que roda sozinho parou num cartão de aprovação."""
+    await mostrar(f'{quem} espera o seu ok', ' '.join(o_que.split())[:160], f'ok-{conversa}')
+
+
 async def _windows(titulo: str, texto: str, tag: str) -> bool:
     """A notificação do Windows. False se o PowerShell falhou."""
     corpo = json.dumps({'titulo': titulo, 'texto': texto, 'tag': tag[-64:]}, ensure_ascii=False).encode('utf-8')

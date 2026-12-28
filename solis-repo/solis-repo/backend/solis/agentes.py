@@ -155,6 +155,8 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
             etapa = e.get('etapa')
             if etapa == 'aprovacao':
                 abertos.add(e.get('id'))
+                if marcar is None:  # no fundo: ninguém está vendo o cartão
+                    await avisos.esperando(rotulo(a), e.get('resumo') or '', conversa)
             elif etapa == 'aprovacao_resposta':
                 abertos.discard(e.get('id'))
             elif etapa == 'fim':

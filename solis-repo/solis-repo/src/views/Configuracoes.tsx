@@ -5,6 +5,7 @@ import { mudarNome, useNome } from '../pessoa';
 import { COMO_LIGAR } from '../servidor';
 import { TEMAS, type EstiloNav, type Tema } from '../theme/theme';
 import { CartaoAgendadas } from './CartaoAgendadas';
+import { CartaoAutomacoes } from './CartaoAutomacoes';
 import { CartaoAgendasDeFora } from './CartaoAgendasDeFora';
 import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
@@ -306,6 +307,7 @@ export function Configuracoes({
         )}
         {aba === 'proibido' && <CartaoProibido />}
         {aba === 'agendadas' && <CartaoAgendadas aoAbrirConversa={aoAbrirConversa} />}
+        {aba === 'agendadas' && <CartaoAutomacoes aoAbrirConversa={aoAbrirConversa} />}
         {aba === 'celular' && (
           <>
             <CartaoAvisosCelular />
