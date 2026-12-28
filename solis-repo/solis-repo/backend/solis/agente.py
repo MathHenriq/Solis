@@ -172,7 +172,7 @@ def _no_projeto(caminho: str | None, projeto: str | None) -> bool:
 
 
 # As que trazem texto de fora pra resposta (a câmera passa a pedir o cartão).
-DE_FORA = 'WebFetch|WebSearch|Read|Grep|mcp__navegador__.*|mcp__solis__tela_ver|mcp__solis__olhar_tela|mcp__(?!solis__).*'
+DE_FORA = 'WebFetch|WebSearch|Read|Grep|mcp__navegador__.*|mcp__solis__tela_ver|mcp__solis__olhar_tela|mcp__solis__chamar_agente|mcp__(?!solis__).*'
 
 
 def _ferramentas_solis(viva: '_Viva | None' = None):
@@ -192,7 +192,7 @@ def _ferramentas_solis(viva: '_Viva | None' = None):
 
     # As do corpo do Solis (corpo.py): as mesmas que os outros cérebros usam.
     def embrulhar(f):
-        @tool(f.nome, f.descricao, f.parametros)
+        @tool(f.nome, f.dita, f.parametros)
         async def rodar(args):
             if f.contexto:
                 return texto(await f.rodar(args, olhos.Contexto(

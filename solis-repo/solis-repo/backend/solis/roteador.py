@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import banco, cerebros, corpo, injecao, marcacao, memoria, navegador, ollama, pc
+from . import agentes, banco, cerebros, corpo, injecao, marcacao, memoria, navegador, ollama, pc
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -744,6 +744,7 @@ async def responder(
     etapas=MUDA,
     voz: bool = False,
     notas: str = '',
+    agente: bool = False,
 ) -> tuple[AsyncIterator[str], str]:
     """(texto em pedaços, quem está respondendo). Tenta na ordem até alguém
     começar a responder.
@@ -782,6 +783,9 @@ async def responder(
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Ligar o PC pela rede (acordar.py): só o servidor liga o PC.
     elif quer_ligar_pc(mensagem) and _no_servidor():
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+    # Um agente trabalhando, ou um pedido que fala de um (agentes.py).
+    elif agente or agentes.citado(mensagem):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:

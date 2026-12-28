@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
 import {
+  listarAgentes,
+  type Agente,
   COMO_LIGAR,
   apagarAgendada,
   listarAgendadas,
@@ -72,6 +74,11 @@ function Formulario({
   const [hora, definirHora] = useState(inicial?.hora ?? '08:00');
   const [dia, definirDia] = useState(inicial?.dia_semana ?? 0);
   const [data, definirData] = useState(inicial?.data ?? hoje());
+  const [agente, definirAgente] = useState<number | null>(inicial?.agente?.id ?? null);
+  const [agentes, definirAgentes] = useState<Agente[]>([]);
+  useEffect(() => {
+    void listarAgentes().then((l) => l && definirAgentes(l));
+  }, []);
   const [salvando, definirSalvando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -85,6 +92,7 @@ function Formulario({
       hora,
       dia_semana: frequencia === 'semanal' ? dia : null,
       data: frequencia === 'uma_vez' ? data : null,
+      agente,
       ativa: inicial ? inicial.ativa || frequencia === 'uma_vez' : true,
     };
     const r = await salvarAgendada(dados, inicial?.id);
@@ -187,6 +195,18 @@ function Formulario({
             style={{ ...caixa, width: 'var(--tf-hora-l)' }}
           />
         )}
+        <select
+          value={agente ?? ''}
+          onChange={(e) => definirAgente(e.target.value ? Number(e.target.value) : null)}
+          aria-label="Quem faz"
+          className={`solis-data text-text-secondary bg-canvas ${CAMPO}`}
+          style={{ ...caixa, width: 'var(--agd-freq-l)' }}
+        >
+          <option value="">Solis</option>
+          {agentes.map((a) => (
+            <option key={a.id} value={a.id}>{a.cargo ? `${a.nome} · ${a.cargo}` : a.nome}</option>
+          ))}
+        </select>
         <Botao tipo="destaque" onClick={salvar} disabled={salvando || !nome.trim() || !pedido.trim() || !hora}>
           {salvando ? 'Salvando…' : inicial ? 'Salvar' : 'Agendar'}
         </Botao>
@@ -233,7 +253,8 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
 
   const trocar = async (a: Agendada, ativa: boolean) => {
     definirLista((l) => l?.map((x) => (x.id === a.id ? { ...x, ativa } : x)));
-    const r = await salvarAgendada({ ...a, ativa }, a.id);
+    const { agente: _, ...resto } = a; // sem o campo, o agente dela fica
+    const r = await salvarAgendada({ ...resto, ativa }, a.id);
     if ('erro' in r) ler();
     else definirLista((l) => l?.map((x) => (x.id === a.id ? r : x)));
   };
@@ -289,6 +310,7 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
               </div>
               <div className="text-text-secondary" style={dica}>
                 {a.descricao}
+                {a.agente && ` · ${a.agente.nome}`}
                 {a.ativa && a.proxima && ` · próxima ${quando(a.proxima)}`}
                 {!a.ativa && (a.frequencia === 'uma_vez' && a.ultima ? ' · já rodou' : ' · desligada')}
               </div>

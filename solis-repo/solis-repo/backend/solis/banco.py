@@ -531,6 +531,55 @@ MIGRACOES = [
         sem         TEXT NOT NULL DEFAULT '[]'
     );
     """,
+    # 30 — os agentes (agentes.py, 28/12/2026) e cada vez que um trabalhou. Os
+    # cinco primeiros são os do docs/AGENTES.md; ele muda, apaga e cria outros.
+    # `de`: a conversa que chamou (o Gerente, ou uma conversa comum).
+    """
+    CREATE TABLE IF NOT EXISTS agentes (
+        id         INTEGER PRIMARY KEY,
+        nome       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        cargo      TEXT NOT NULL DEFAULT '',
+        instrucoes TEXT NOT NULL,
+        cerebro    TEXT,
+        chefe      INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS vezes (
+        id       INTEGER PRIMARY KEY,
+        agente   INTEGER NOT NULL REFERENCES agentes(id) ON DELETE CASCADE,
+        conversa INTEGER NOT NULL UNIQUE REFERENCES conversas(id) ON DELETE CASCADE,
+        de       INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
+        inicio   TEXT NOT NULL,
+        fim      TEXT,
+        estado   TEXT
+    );
+    CREATE INDEX IF NOT EXISTS vezes_agente ON vezes (agente);
+    CREATE TABLE IF NOT EXISTS agendada_agente (
+        agendada INTEGER PRIMARY KEY REFERENCES agendadas(id) ON DELETE CASCADE,
+        agente   INTEGER NOT NULL REFERENCES agentes(id) ON DELETE CASCADE
+    );
+    INSERT OR IGNORE INTO agentes (nome, cargo, instrucoes, cerebro, chefe) VALUES
+    ('Manager', 'Gerente', 'Você recebe uma missão e entrega o resultado dela. Divida em poucas partes, só as que '
+     || 'precisam de alguém, e chame o agente certo pra cada uma, com um pedido completo. O que for simples, faça '
+     || 'você. Quando uma parte depende da outra, espere o resultado antes. Se o resultado vai virar decisão ou for '
+     || 'publicado, peça ao Revisor pra conferir antes de entregar. No fim, junte tudo num texto só: a resposta '
+     || 'primeiro, depois como chegou nela, as fontes e o que ficou em aberto ou em conflito.', NULL, 1),
+    ('Atlas', 'Pesquisador', 'Você pesquisa. Busque na internet, abra e leia as fontes antes de citar, e prefira a '
+     || 'fonte original (documentação, repositório, página do produto). Pra escolher uma ferramenta, traga até 4 '
+     || 'opções, com o que cada uma faz melhor, o que falta nela e o custo por mês, e diga qual usaria. Pra validar '
+     || 'uma ideia, comece por: já existe pronto? tem de graça? Cada afirmação importante leva o link. Diga quando as '
+     || 'fontes discordam e o que não achou.', NULL, 0),
+    ('Nexus', 'Desenvolvedor', 'Você escreve código. Leia o que já existe no projeto antes de mudar e siga o jeito '
+     || 'dele. Faça a menor mudança que resolve, rode os testes ou o programa e diga o que rodou e o que saiu. Se não '
+     || 'deu pra testar, diga. Nunca apague nem publique nada por conta própria.', 'claude', 0),
+    ('Athena', 'Documentadora', 'Você lê documentos e escreve. Num documento, separe o que ele diz do que você '
+     || 'conclui, e aponte onde está cada coisa. Ao escrever, comece pelo que o leitor precisa saber, com frases '
+     || 'curtas e português simples, sem repetir. Nunca complete com informação que não está no material: diga que '
+     || 'falta.', NULL, 0),
+    ('Sentinel', 'Revisor', 'Você confere o trabalho dos outros. Tente provar que está errado: refaça as contas, abra '
+     || 'as fontes citadas, procure o caso que quebra. Num projeto, procure também chave exposta, dado pessoal, porta '
+     || 'aberta e tabela sem proteção. Entregue uma lista curta, do mais grave pro menos, com a prova de cada um. Se '
+     || 'está certo, diga o que conferiu e pare; não invente problema.', NULL, 0);
+    """,
 ]
 
 
@@ -799,6 +848,9 @@ def conversas(busca: str = '', limite: int = 200) -> list[dict]:
         'SELECT c.id, c.titulo, MAX(m.criada) AS atualizada, '
         "(SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira "
         "FROM conversas c JOIN mensagens m ON m.conversa = c.id WHERE c.origem = 'solis' "
+        # A parte que um agente fez pra outra conversa não enche os Recentes: o
+        # resultado está na que chamou, e ela abre pela tela Agentes.
+        'AND NOT EXISTS (SELECT 1 FROM vezes v WHERE v.conversa = c.id AND v.de IS NOT NULL) '
         f'{filtro} GROUP BY c.id ORDER BY MAX(m.id) DESC LIMIT ?',
         [*args, limite],
     )
@@ -1940,6 +1992,82 @@ def marcar_agendada(id_: int, proxima: str | None, ativa: bool, ultima: str | No
 def apagar_agendada(id_: int) -> bool:
     with _con() as c:
         return c.execute('DELETE FROM agendadas WHERE id = ?', (id_,)).rowcount > 0
+
+
+# — Agentes (agentes.py) —————————————————————————————————————————————————————————
+def agentes() -> list[dict]:
+    return [{**dict(l), 'chefe': bool(l['chefe'])} for l in _con().execute(
+        'SELECT id, nome, cargo, instrucoes, cerebro, chefe FROM agentes ORDER BY chefe DESC, id')]
+
+
+def agente(id_: int) -> dict | None:
+    return next((a for a in agentes() if a['id'] == id_), None)
+
+
+def criar_agente(nome: str, cargo: str, instrucoes: str, cerebro: str | None = None) -> dict:
+    with _con() as c:
+        id_ = c.execute('INSERT INTO agentes (nome, cargo, instrucoes, cerebro) VALUES (?, ?, ?, ?)',
+                        (nome, cargo, instrucoes, cerebro)).lastrowid
+    return agente(id_)
+
+
+def mudar_agente(id_: int, nome: str, cargo: str, instrucoes: str, cerebro: str | None) -> dict | None:
+    with _con() as c:
+        c.execute('UPDATE agentes SET nome = ?, cargo = ?, instrucoes = ?, cerebro = ? WHERE id = ?',
+                  (nome, cargo, instrucoes, cerebro, id_))
+    return agente(id_)
+
+
+def apagar_agente(id_: int) -> bool:
+    """O agente e o histórico dele. As conversas ficam (e as que ele fez a pedido
+    de outra passam a aparecer nos Recentes); as tarefas agendadas dele param,
+    em vez de rodar com outro."""
+    with _con() as c:
+        c.execute('UPDATE agendadas SET ativa = 0 WHERE id IN (SELECT agendada FROM agendada_agente WHERE agente = ?)',
+                  (id_,))
+        return c.execute('DELETE FROM agentes WHERE id = ?', (id_,)).rowcount > 0
+
+
+def abrir_vez(agente_: int, conversa: int, de: int | None) -> int:
+    with _con() as c:
+        return c.execute('INSERT INTO vezes (agente, conversa, de, inicio) VALUES (?, ?, ?, ?)',
+                         (agente_, conversa, de, _agora())).lastrowid
+
+
+def fechar_vez(id_: int, estado: str) -> None:
+    with _con() as c:
+        c.execute('UPDATE vezes SET fim = ?, estado = ? WHERE id = ?', (_agora(), estado, id_))
+
+
+def vezes(agente_: int, limite: int = 30) -> list[dict]:
+    """As vezes em que ele trabalhou, da mais nova pra mais velha, com o pedido
+    (a primeira fala da conversa; a privada, só com o cofre) e quem respondeu."""
+    return [{**dict(l), 'pedido': _titulo(cofre.abrir(l['pedido']) or '')} for l in _con().execute(
+        'SELECT v.id, v.conversa, v.de, v.inicio, v.fim, v.estado, '
+        "(SELECT texto FROM mensagens m WHERE m.conversa = v.conversa AND m.papel = 'pessoa' ORDER BY m.id LIMIT 1) AS pedido, "
+        "(SELECT cerebro FROM mensagens m WHERE m.conversa = v.conversa AND m.papel = 'solis' ORDER BY m.id LIMIT 1) AS cerebro "
+        'FROM vezes v WHERE v.agente = ? ORDER BY v.id DESC LIMIT ?', (agente_, limite))]
+
+
+def vez_da_conversa(conversa: int) -> dict | None:
+    l = _con().execute('SELECT id, agente, de FROM vezes WHERE conversa = ?', (conversa,)).fetchone()
+    return dict(l) if l else None
+
+
+def chamadas_de(conversa: int) -> int:
+    return _con().execute('SELECT COUNT(*) FROM vezes WHERE de = ?', (conversa,)).fetchone()[0]
+
+
+def agente_da_agendada(agendada_: int) -> dict | None:
+    l = _con().execute('SELECT agente FROM agendada_agente WHERE agendada = ?', (agendada_,)).fetchone()
+    return agente(l[0]) if l else None
+
+
+def dar_agendada(agendada_: int, agente_: int | None) -> None:
+    with _con() as c:
+        c.execute('DELETE FROM agendada_agente WHERE agendada = ?', (agendada_,))
+        if agente_ is not None:
+            c.execute('INSERT INTO agendada_agente (agendada, agente) VALUES (?, ?)', (agendada_, agente_))
 
 
 def acoes(limite: int = 50) -> list[dict]:

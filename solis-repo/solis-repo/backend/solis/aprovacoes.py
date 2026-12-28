@@ -174,6 +174,9 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome == CRIAR_AGENTE:
+        from . import agentes
+        return agentes.resumo_criar(entrada)
     if nome in ESCRITORIO:
         from . import escritorio
         return escritorio.resumo(nome, entrada)
@@ -188,6 +191,8 @@ def resumo(nome: str, entrada: dict) -> str:
 
 
 def _alvo(nome: str, entrada: dict, limite: int = 160) -> str:
+    if nome in (CHAMAR_AGENTE, CRIAR_AGENTE):  # o nome de quem, não o pedido
+        return str(entrada.get('agente') or entrada.get('nome') or '')[:limite]
     if nome in ARQUIVOS:
         from . import organizar
         return organizar.alvo(nome, entrada)[:limite]
@@ -213,7 +218,8 @@ ARQUIVOS = {'mcp__solis__mover_arquivos', 'mcp__solis__copiar_arquivos', 'mcp__s
 # Converter e recalcular pelo LibreOffice (escritorio.py).
 ESCRITORIO = {'mcp__solis__converter_documento', 'mcp__solis__recalcular_planilha'}
 APAGAR = 'mcp__solis__apagar_arquivos'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa'} | TELA_PEDEM
+CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_agente'
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -316,7 +322,13 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         # Agendar: na linha, o nome e quando ("Revisão · Toda sexta às 17:00");
         # o pedido inteiro embaixo, legível — é o que vai rodar sem ninguém olhando.
         pedido['alvo'] = resumo(nome, entrada).removeprefix('Agendar ').replace('": ', '" · ', 1)
-        pedido['entrada'] = str(entrada.get('pedido') or '')[:3000]
+        com = f'Quem faz: {entrada["agente"]}\n\n' if entrada.get('agente') else ''
+        pedido['entrada'] = (com + str(entrada.get('pedido') or ''))[:3000]
+    if nome == CRIAR_AGENTE:
+        # As instruções inteiras: é por elas que ele vai trabalhar sozinho.
+        from . import agentes
+        pedido['alvo'] = pedido['resumo']
+        pedido['entrada'] = str(entrada.get('instrucoes') or '')[:agentes.INSTRUCOES_MAX]
     if navegador.acao(nome):
         # No navegador: o que vai fazer e em qual site; o que vai escrever (ou
         # os campos, o script) inteiro embaixo.

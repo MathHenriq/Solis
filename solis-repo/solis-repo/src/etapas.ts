@@ -113,6 +113,10 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
     case 'mcp__solis__agendar_tarefa':
       // O nome e o horário ficam no cartão de aprovação, logo acima.
       return 'Agendei a tarefa';
+    case 'mcp__solis__chamar_agente':
+      return `Chamei ${alvo || 'um agente'}`;
+    case 'mcp__solis__criar_agente':
+      return `Guardei o agente${em}`;
     case 'mcp__navegador__browser_navigate':
       return `Abri a página ${siteDe(alvo)}`;
     case 'mcp__navegador__browser_navigate_back':

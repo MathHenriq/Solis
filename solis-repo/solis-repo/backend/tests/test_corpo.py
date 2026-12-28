@@ -258,7 +258,7 @@ def test_o_claude_recebe_as_mesmas_do_solis(monkeypatch):
     monkeypatch.setattr(claude_agent_sdk, 'create_sdk_mcp_server', lambda name, tools: capturado.update(tools=tools))
     agente._ferramentas_solis()
     assert [t.name for t in capturado['tools']] == [f.nome for f in corpo.DO_SOLIS]
-    assert [t.description for t in capturado['tools']] == [f.descricao for f in corpo.DO_SOLIS]
+    assert [t.description for t in capturado['tools']] == [f.dita for f in corpo.DO_SOLIS]
 
 
 def test_a_groq_com_corpo_sabe_do_navegador_e_ainda_passa_o_resto(monkeypatch):

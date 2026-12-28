@@ -470,6 +470,7 @@ const QUER: Record<string, string> = {
   LS: 'O Claude quer olhar fora das pastas autorizadas',
   ExitPlanMode: 'O Claude quer seguir com este plano',
   mcp__solis__agendar_tarefa: 'O Claude quer agendar uma tarefa',
+  mcp__solis__criar_agente: 'O Claude quer guardar um agente',
   // O navegador (navegador.PEDEM no backend): agir numa página.
   mcp__navegador__browser_click: 'O Claude quer clicar numa página',
   mcp__navegador__browser_type: 'O Claude quer escrever numa página',
@@ -551,6 +552,7 @@ function rotuloSempre(ferramenta?: string, site?: string): string | null {
   if (
     ferramenta === 'ExitPlanMode' ||
     ferramenta === 'mcp__solis__agendar_tarefa' ||
+    ferramenta === 'mcp__solis__criar_agente' ||
     ferramenta === 'mcp__solis__olhar_camera' ||
     ferramenta === 'mcp__solis__apagar_arquivos'
   )
@@ -586,14 +588,16 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
     : (QUER[pedido.ferramenta ?? ''] ?? `O Claude quer usar ${pedido.ferramenta ?? 'uma ferramenta'}`);
   // Quem pede pode ser um ajudante (subagente), ou outro cérebro pelo corpo do
   // Solis (a Groq, o Gemini... backend/solis/corpo.py): o cartão diz quem é.
-  const titulo =
-    pedido.ajudante !== undefined
+  const titulo = pedido.agente
+    ? doClaude.replace(/^O Claude quer/, `${pedido.agente} quer`)
+    : pedido.ajudante !== undefined
       ? doClaude.replace(/^O Claude quer/, 'O ajudante quer')
       : pedido.cerebro && pedido.cerebro !== 'claude'
         ? doClaude.replace(/^O Claude quer/, `${maiuscula(quem(pedido.cerebro))} quer`)
         : doClaude;
   const sempre = rotuloSempre(pedido.ferramenta, pedido.site);
-  const agendar = pedido.ferramenta === 'mcp__solis__agendar_tarefa';
+  // As duas mostram um texto inteiro embaixo: o pedido, ou as instruções do agente.
+  const agendar = pedido.ferramenta === 'mcp__solis__agendar_tarefa' || pedido.ferramenta === 'mcp__solis__criar_agente';
   // O navegador e a tela mostram igual: o que vai fazer · onde, e o texto embaixo.
   const naTela = pedido.ferramenta?.startsWith('mcp__solis__tela_') ?? false;
   const navegar = (pedido.ferramenta?.startsWith('mcp__navegador__') ?? false) || naTela;

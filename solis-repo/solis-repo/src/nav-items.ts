@@ -8,6 +8,8 @@
  *  Finanças entrou em 02/12/2026 (o Assessor: os lançamentos pela voz já existiam,
  *  faltava onde vê-los), depois da Agenda.
  *
+ *  Agentes entrou em 28/12/2026 (docs/AGENTES.md), antes do Conhecimento.
+ *
  *  ATENÇÃO: as 3 telas da Fase 2 mostram só 7 itens, sem "Modelos locais".
  *  Confirmado com o Matheus como omissão do gerador de imagem, não decisão de
  *  produto — a lista oficial são os 8 abaixo.
@@ -35,6 +37,7 @@ export const ITENS_NAV: readonly ItemNav[] = [
   { id: 'tarefas',       rotulo: 'Tarefas',       rota: '/tarefas', icone: 'tarefas' },
   { id: 'agenda',        rotulo: 'Agenda',        rota: '/agenda', icone: 'agenda' },
   { id: 'financas',      rotulo: 'Finanças',      rota: '/financas', icone: 'financas' },
+  { id: 'agentes',       rotulo: 'Agentes',       rota: '/agentes', icone: 'agentes' },
   { id: 'conhecimento',  rotulo: 'Conhecimento',  rota: '/conhecimento', icone: 'conhecimento' },
   { id: 'configuracoes', rotulo: 'Configurações', rota: '/configuracoes', icone: 'configuracoes' },
 ] as const;

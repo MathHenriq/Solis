@@ -325,6 +325,8 @@ export type Etapa = {
   fundo?: boolean;
   /** Etapa `aprovacao` pedida por um ajudante (subagente): a tarefa dele. */
   ajudante?: string;
+  /** Etapa `aprovacao` pedida por um agente chamado desta conversa: o nome dele. */
+  agente?: string;
   /** Etapa `aprovacao` de um conector: o que vai ser mandado (JSON). */
   entrada?: string;
   /** Etapa `aprovacao` do navegador: o site da página aberta ("loja.com.br");
@@ -1638,9 +1640,13 @@ export type Agendada = {
   ultima_conversa: number | null;
   /** "Todo dia às 8:00", "Toda segunda às 9:30"… */
   descricao: string;
+  /** O agente que faz (Agentes); null: o Solis de sempre. */
+  agente: { id: number; nome: string } | null;
 };
 
 export type NovaAgendada = Pick<Agendada, 'nome' | 'pedido' | 'frequencia' | 'hora' | 'dia_semana' | 'data'> & {
+  /** O id do agente que faz; null: o Solis de sempre; sem o campo, fica o que era. */
+  agente?: number | null;
   ativa?: boolean;
 };
 
@@ -2298,6 +2304,100 @@ export async function apagarAgendada(id: number): Promise<boolean> {
 export async function rodarAgendada(id: number): Promise<number | null> {
   try {
     const r = await fetch(`${BASE}/agendadas/${id}/rodar`, { method: 'POST' });
+    return r.ok ? ((await r.json()) as { conversa: number }).conversa : null;
+  } catch {
+    return null;
+  }
+}
+
+// — Agentes (backend/solis/agentes.py) ———————————————————————————————————————————
+
+export type EstadoAgente = 'parado' | 'trabalhando' | 'esperando' | 'feito' | 'falhou' | 'parou' | 'interrompida';
+
+/** Uma vez em que o agente trabalhou: uma conversa inteira. */
+export type Vez = {
+  id: number;
+  conversa: number;
+  /** A conversa que chamou (o Gerente, ou uma conversa comum); null pela tela ou pelo relógio. */
+  de: number | null;
+  inicio: string;
+  fim: string | null;
+  estado: EstadoAgente;
+  pedido: string;
+  cerebro: string | null;
+};
+
+export type CamposAgente = {
+  nome: string;
+  cargo: string;
+  instrucoes: string;
+  /** O cérebro que vai primeiro (cerebros.NOMES); null: a ordem de sempre. */
+  cerebro: string | null;
+};
+
+export type Agente = CamposAgente & {
+  id: number;
+  /** O Gerente: o único que chama os outros. */
+  chefe: boolean;
+  estado: EstadoAgente;
+  ultima: Omit<Vez, 'estado'> | null;
+  /** As tarefas agendadas que ele faz. */
+  horarios: { id: number; nome: string; quando: string; ativa: boolean }[];
+};
+
+export async function listarAgentes(): Promise<Agente[] | null> {
+  try {
+    const r = await fetch(`${BASE}/agentes`);
+    return r.ok ? ((await r.json()) as { agentes: Agente[] }).agentes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Cria (sem id) ou muda. */
+export async function salvarAgente(dados: CamposAgente, id?: number): Promise<Agente | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/agentes${id ? `/${id}` : ''}`, {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados),
+    });
+    const corpo = await r.json();
+    if (r.ok) return corpo as Agente;
+    if (corpo.motivo === 'nome repetido') return { erro: 'Já existe um agente com esse nome.' };
+    return { erro: 'Confira o nome e as instruções.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
+/** Null se apagou; senão, por que não. */
+export async function apagarAgente(id: number): Promise<string | null> {
+  try {
+    const r = await fetch(`${BASE}/agentes/${id}`, { method: 'DELETE' });
+    return r.ok ? null : r.status === 409 ? 'Ele está trabalhando: pare ou espere acabar.' : 'Não deu pra apagar.';
+  } catch {
+    return 'Não consegui falar com o servidor do Solis.';
+  }
+}
+
+export async function vezesDoAgente(id: number): Promise<Vez[] | null> {
+  try {
+    const r = await fetch(`${BASE}/agentes/${id}/vezes`);
+    return r.ok ? ((await r.json()) as { vezes: Vez[] }).vezes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Põe o agente pra trabalhar no fundo. Devolve a conversa dele, ou null se não deu. */
+export async function pedirAoAgente(id: number, pedido: string): Promise<number | null> {
+  try {
+    const r = await fetch(`${BASE}/agentes/${id}/chamar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pedido }),
+    });
     return r.ok ? ((await r.json()) as { conversa: number }).conversa : null;
   } catch {
     return null;

@@ -1,0 +1,275 @@
+"""Os agentes (agentes.py): o pedido a um agente é uma conversa de verdade, por
+qualquer cérebro, com o histórico, os cartões, o Gerente e o parar."""
+import asyncio
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from solis import agentes, aprovacoes, banco, cerebros, corpo, main, olhos, roteador
+
+
+@pytest.fixture
+def cerebro(monkeypatch):
+    """O cérebro de mentira: guarda o que recebeu e responde pelo nome do agente."""
+    vistos, respostas = [], {}
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq', 'claude', 'local'])
+    monkeypatch.setattr(cerebros, 'disponivel', lambda nome: True)
+
+    async def responder(ordem, modelo, conversa, historico, memorias, trechos, resumo, mensagem, etapas, voz=False,
+                        notas='', agente=False):
+        a = banco.vez_da_conversa(conversa)
+        nome = banco.agente(a['agente'])['nome'] if a else None
+        vistos.append({'ordem': ordem, 'conversa': conversa, 'pedido': mensagem, 'notas': notas, 'agente': agente,
+                       'nome': nome, 'etapas': etapas})
+        r = respostas.get(nome, f'Pronto, de {nome}.')
+
+        async def fluxo():
+            yield (await r(conversa, etapas)) if callable(r) else r
+        return fluxo(), ordem[0]
+    monkeypatch.setattr(roteador, 'responder', responder)
+
+    async def nada(*a, **k):
+        raise AssertionError('o pedido a um agente não vira memória nem tarefa')
+    monkeypatch.setattr(main, '_depois', nada)
+    return type('C', (), {'vistos': vistos, 'respostas': respostas})
+
+
+def ctx(conversa=None, **k):
+    return olhos.Contexto(conversa=conversa, **k)
+
+
+def chamar(agente, pedido='Pesquise X', conversa=None, **k):
+    return asyncio.run(agentes.chamar({'agente': agente, 'pedido': pedido}, ctx(conversa, **k)))
+
+
+def test_a_equipe_de_nascenca():
+    assert [agentes.rotulo(a) for a in banco.agentes()] == [
+        'Manager · Gerente', 'Atlas · Pesquisador', 'Nexus · Desenvolvedor', 'Athena · Documentadora',
+        'Sentinel · Revisor']
+    for dito in ('atlas', 'o pesquisador', 'Atlas · Pesquisador', 'ATLAS'):
+        assert agentes.achar(dito)['nome'] == 'Atlas'
+    assert agentes.achar('') is None and agentes.achar('Fulano') is None
+
+
+def test_chamar_faz_o_trabalho_numa_conversa_dele(cerebro):
+    minha = banco.nova_conversa()
+    banco.adicionar(minha, 'pessoa', 'pede pro Atlas pesquisar X')
+    r = chamar('Atlas', conversa=minha)
+    assert r == 'Atlas · Pesquisador terminou. O resultado:\n\nPronto, de Atlas.'
+    v = cerebro.vistos[0]
+    assert v['agente'] and v['pedido'] == 'Pesquise X' and 'Atlas · Pesquisador' in v['notas']
+    assert v['ordem'] == ['groq', 'claude', 'local']  # sem preferido, a ordem dele
+    vez = banco.vezes(agentes.achar('Atlas')['id'])[0]
+    assert (vez['estado'], vez['pedido'], vez['cerebro'], vez['de']) == ('feito', 'Pesquise X', 'groq', minha)
+    # A parte dele não enche os Recentes: abre pela tela Agentes.
+    assert [c['id'] for c in banco.conversas()] == [minha]
+
+
+def test_o_cerebro_preferido_vai_na_frente_e_os_outros_ficam_de_reserva(cerebro):
+    chamar('Nexus')
+    assert cerebro.vistos[0]['ordem'] == ['claude', 'groq', 'local']
+
+
+def test_gasto_no_pedido_do_agente_nao_e_lancado(cerebro):
+    chamar('Atlas', 'gastei 50 no mercado')
+    assert cerebro.vistos  # foi pro cérebro, e não pro atalho em código
+
+
+def test_o_gerente_chama_a_equipe_e_so_ele(cerebro):
+    async def gerente(conversa, _):
+        a, b = await asyncio.gather(agentes.chamar({'agente': 'Atlas', 'pedido': 'parte 1'}, ctx(conversa)),
+                                    agentes.chamar({'agente': 'Athena', 'pedido': 'parte 2'}, ctx(conversa)))
+        return a + b
+
+    async def atlas(conversa, _):
+        return await agentes.chamar({'agente': 'Athena', 'pedido': 'faz pra mim'}, ctx(conversa))
+    cerebro.respostas.update(Manager=gerente, Atlas=atlas)
+    r = chamar('Gerente', 'a missão')
+    assert 'Pronto, de Athena.' in r and 'Só o Gerente chama outros agentes' in r
+    assert [v['nome'] for v in cerebro.vistos] == ['Manager', 'Atlas', 'Athena']
+    assert 'A sua equipe' in cerebro.vistos[0]['notas'] and 'Sentinel · Revisor' in cerebro.vistos[0]['notas']
+    assert 'A sua equipe' not in cerebro.vistos[1]['notas']
+
+
+def test_a_missao_tem_limite_mesmo_com_tudo_ao_mesmo_tempo(cerebro):
+    async def gerente(conversa, _):
+        rs = await asyncio.gather(*(agentes.chamar({'agente': 'Atlas', 'pedido': f'{i}'}, ctx(conversa)) for i in range(9)))
+        outro = await agentes.chamar({'agente': 'Manager', 'pedido': 'x'}, ctx(conversa))
+        return f'{sum("terminou" in r for r in rs)} feitas; {outro}'
+    cerebro.respostas['Manager'] = gerente
+    r = chamar('Manager')
+    assert f'{agentes.CHAMADAS_MAX} feitas' in r and 'Um gerente não chama outro' in r
+
+
+def test_o_cartao_do_agente_aparece_em_quem_chamou(cerebro):
+    marcados, estados = [], []
+
+    async def atlas(conversa, etapas):
+        etapas.marcar('aprovacao', id='x1', ferramenta='PowerShell', resumo='Rodar', alvo='dir')
+        await asyncio.sleep(0.02)
+        estados.append(agentes.estado(agentes.vez_de_agora(2)))
+        etapas.marcar('aprovacao_resposta', id='x1', aprovado=True)
+        await asyncio.sleep(0.02)
+        estados.append(agentes.estado(agentes.vez_de_agora(2)))
+        return 'ok'
+    cerebro.respostas['Atlas'] = atlas
+    chamar('Atlas', marcar=lambda etapa, **d: marcados.append((etapa, d)))
+    assert [(e, d['id'], d['agente']) for e, d in marcados] == [
+        ('aprovacao', 'x1', 'Atlas'), ('aprovacao_resposta', 'x1', 'Atlas')]
+    assert estados == ['esperando', 'trabalhando'] and agentes.estado(agentes.vez_de_agora(2)) == 'feito'
+
+
+def test_parar_quem_chamou_para_o_agente(cerebro):
+    async def tudo():
+        comecou, parou = asyncio.Event(), []
+
+        async def atlas(conversa, _):
+            comecou.set()
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                parou.append(conversa)
+                raise
+        cerebro.respostas['Atlas'] = atlas
+        t = asyncio.create_task(agentes.chamar({'agente': 'Atlas', 'pedido': 'x'}, ctx()))
+        await asyncio.wait_for(comecou.wait(), 5)
+        t.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await t
+        for _ in range(100):
+            if parou:
+                break
+            await asyncio.sleep(0.01)
+        return parou
+    assert asyncio.run(tudo())
+    assert banco.vezes(2)[0]['estado'] == 'parou'
+
+
+def test_do_laco_do_claude_a_conversa_nasce_no_do_servidor(cerebro):
+    """As ferramentas do Claude rodam noutra thread (agente.py)."""
+    lacos = []
+
+    async def atlas(conversa, _):
+        lacos.append(asyncio.get_running_loop())
+        return 'ok'
+    cerebro.respostas['Atlas'] = atlas
+
+    async def tudo():
+        agentes.laco = asyncio.get_running_loop()
+        r = await asyncio.to_thread(chamar, 'Atlas')
+        return r, lacos == [agentes.laco]
+    r, no_servidor = asyncio.run(tudo())
+    assert 'terminou' in r and no_servidor
+
+
+def test_pela_voz_ele_nao_espera_e_o_aviso_vem_depois(cerebro, monkeypatch):
+    avisados = []
+
+    async def mostrar(titulo, texto, tag=''):
+        avisados.append((titulo, texto))
+    monkeypatch.setattr(agentes.avisos, 'mostrar', mostrar)
+
+    async def tudo():
+        conversa = banco.nova_conversa()
+        agentes.pela_voz.add(conversa)
+        try:
+            r = await agentes.chamar({'agente': 'Atlas', 'pedido': 'x'}, ctx(conversa))
+        finally:
+            agentes.pela_voz.discard(conversa)
+        antes = list(avisados)
+        await asyncio.gather(*agentes._tarefas)
+        return r, antes
+    r, antes = asyncio.run(tudo())
+    assert 'começou a trabalhar' in r and 'ainda não tem o resultado' in r and antes == []
+    assert avisados == [('Atlas · Pesquisador', 'Pronto, de Atlas.')]
+
+
+def test_o_que_falha_diz_que_falhou(cerebro):
+    async def cai(conversa, _):
+        raise RuntimeError('caiu')
+    cerebro.respostas['Atlas'] = cai
+    assert 'não terminou (falhou no meio)' in chamar('Atlas')
+    assert banco.vezes(2)[0]['estado'] == 'falhou'
+
+
+def test_interrompida_quando_o_servidor_caiu_no_meio():
+    banco.abrir_vez(2, banco.nova_conversa(), None)
+    assert agentes.estado(agentes.vez_de_agora(2)) == 'interrompida'
+
+
+def test_criar_pede_o_cartao_com_as_instrucoes_inteiras():
+    entrada = {'nome': 'Caçador', 'cargo': 'Vagas', 'instrucoes': 'Você procura vagas de análise de dados. ' * 20}
+    mandados = []
+
+    def por(tipo, valor=None):
+        mandados.append(valor)
+        if valor[0] == 'aprovacao':
+            asyncio.get_running_loop().call_soon(aprovacoes.responder, valor[1]['id'], True)
+    assert asyncio.run(aprovacoes.decidir('mcp__solis__criar_agente', entrada, por, conversa=None)).ok
+    cartao = mandados[0][1]
+    assert cartao['resumo'] == 'Criar o agente Caçador · Vagas' and cartao['entrada'] == entrada['instrucoes']
+    assert 'Criado: Caçador · Vagas' in asyncio.run(agentes.criar(entrada))
+    # De novo com o mesmo nome: muda, e o cartão diz isso.
+    assert agentes.resumo_criar({'nome': 'caçador'}) == 'Mudar o agente Caçador · Vagas'
+    asyncio.run(agentes.criar({'nome': 'cacador', 'instrucoes': 'Só remotas.'}))
+    a = agentes.achar('Caçador')
+    assert (a['nome'], a['cargo'], a['instrucoes']) == ('Caçador', 'Vagas', 'Só remotas.')
+
+
+def test_as_ferramentas_dizem_quem_existe_agora():
+    banco.criar_agente('Zeca', 'Cozinheiro', 'Você cozinha.')
+    specs = asyncio.run(corpo.Corpo(None, navegar=False, cerebro='groq').especificacoes())
+    f = next(s['function'] for s in specs if s['function']['name'] == 'mcp__solis__chamar_agente')
+    assert 'Zeca · Cozinheiro' in f['description']
+
+
+@pytest.mark.parametrize('texto,vai', [
+    ('pede pro Atlas ver o preço', True), ('cria um agente que procura vagas', True), ('o que a Athena achou?', True),
+    ('quanto é 2 + 2?', False), ('comprei um atlas novo', False), ('ele é agenteado', False),
+])
+def test_o_pedido_que_fala_de_agente_vai_com_as_ferramentas(texto, vai):
+    assert agentes.citado(texto) is vai
+
+
+def test_agendada_com_agente(cerebro):
+    cli = TestClient(main.app)
+    base = {'nome': 'Vagas', 'pedido': 'Procure vagas', 'frequencia': 'diaria', 'hora': '08:00'}
+    a = cli.post('/agendadas', json={**base, 'agente': 2}).json()
+    assert a['agente'] == {'id': 2, 'nome': 'Atlas'}
+    assert cli.post('/agendadas', json={**base, 'agente': 99}).status_code == 404
+    # Mudar o horário sem dizer o agente não tira o agente.
+    assert cli.put(f'/agendadas/{a["id"]}', json={**base, 'hora': '09:00'}).json()['agente']['nome'] == 'Atlas'
+
+    async def tudo():
+        c = await main._agendada_do_agente(banco.agendada(a['id']), banco.agente(2))
+        await asyncio.gather(*agentes._tarefas)
+        return c
+    conversa = asyncio.run(tudo())
+    assert banco.titulo(conversa) == 'Vagas' and banco.vezes(2)[0]['estado'] == 'feito'
+    assert banco.agendada(a['id'])['ultima_conversa'] == conversa
+    assert [c['id'] for c in banco.conversas()] == [conversa]  # essa aparece nos Recentes
+    # Apagar o agente desliga a tarefa dele, em vez de rodar com outro.
+    assert cli.delete('/agentes/2').status_code == 200
+    assert banco.agendada(a['id'])['ativa'] is False
+
+
+def test_rotas():
+    cli = TestClient(main.app)
+    novo = {'nome': ' Caçador ', 'cargo': 'Vagas', 'instrucoes': 'Você procura vagas.', 'cerebro': 'groq'}
+    a = cli.post('/agentes', json=novo).json()
+    assert (a['nome'], a['estado'], a['ultima'], a['horarios']) == ('Caçador', 'parado', None, [])
+    for ruim in ({'nome': 'cacador'}, {'nome': ''}, {'nome': 'X', 'instrucoes': ' '}, {'nome': 'X', 'cerebro': 'hal'}):
+        assert cli.post('/agentes', json={**novo, **ruim}).status_code == 400
+    assert cli.put(f'/agentes/{a["id"]}', json={**novo, 'cerebro': None}).json()['cerebro'] is None
+    assert cli.post(f'/agentes/{a["id"]}/chamar', json={'pedido': ' '}).status_code == 400
+    assert cli.post('/agentes/99/chamar', json={'pedido': 'x'}).status_code == 404
+    assert cli.get(f'/agentes/{a["id"]}/vezes').json() == {'vezes': []}
+    assert cli.delete(f'/agentes/{a["id"]}').status_code == 200 and len(cli.get('/agentes').json()['agentes']) == 5
+
+
+def test_o_que_e_privado_segue_so_no_local(cerebro):
+    minha = banco.nova_conversa()
+    banco.adicionar(minha, 'pessoa', 'isso é privado: ...', privada=True)
+    chamar('Nexus', conversa=minha, privado=True)
+    assert cerebro.vistos[0]['ordem'] == ['local']

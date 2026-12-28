@@ -54,6 +54,12 @@ class Ferramenta:
     parametros: dict
     rodar: Callable[..., Awaitable[str]]
     contexto: bool = False
+    # O que só se sabe na hora (os agentes que existem), no fim da descrição.
+    agora: Callable[[], str] | None = None
+
+    @property
+    def dita(self) -> str:
+        return self.descricao + (self.agora() if self.agora else '')
 
     @property
     def completo(self) -> str:
@@ -373,10 +379,31 @@ async def _agendar_tarefa(args: dict) -> str:
         return f'Não deu pra agendar: {e} inválida.'
     if prox is None:
         return 'Não deu pra agendar: essa data já passou.'
+    from . import agentes
+    quem = agentes.achar(args['agente']) if args.get('agente') else None
+    if args.get('agente') and quem is None:
+        return f'Não deu pra agendar: não há o agente {args["agente"]}. Os que existem: {agentes.quem_ha()}.'
     a = banco.criar_agendada(args['nome'].strip()[:120], args['pedido'].strip()[:4000], args['frequencia'],
                              args['hora'], dia, data, prox.isoformat(timespec='minutes'))
-    return (f'Agendada: {a["nome"]}, {agendadas.descrever(a).lower()}. Próxima vez: '
+    if quem:
+        banco.dar_agendada(a['id'], quem['id'])
+    return (f'Agendada: {a["nome"]}{", com " + agentes.rotulo(quem) if quem else ""}, {agendadas.descrever(a).lower()}. Próxima vez: '
             f'{prox.strftime("%d/%m às %H:%M")}. Fica em Configurações → Tarefas agendadas.')
+
+
+async def _chamar_agente(args: dict, ctx: 'olhos.Contexto') -> str:
+    from . import agentes
+    return await agentes.chamar(args, ctx)
+
+
+async def _criar_agente(args: dict) -> str:
+    from . import agentes
+    return await agentes.criar(args)
+
+
+def _os_agentes() -> str:
+    from . import agentes
+    return f' Os agentes: {agentes.quem_ha()}.'
 
 
 DO_SOLIS: list[Ferramenta] = [
@@ -464,12 +491,23 @@ DO_SOLIS: list[Ferramenta] = [
                'Windows quando acaba. Use quando o usuário pedir pra fazer algo todo dia, toda semana, numa data. '
                'frequencia: uma_vez (com data AAAA-MM-DD), diaria, dias_uteis, semanal (com dia_semana 0 = segunda '
                '... 6 = domingo) ou hora_em_hora (só os minutos da hora contam). hora em HH:MM. pedido: o que fazer, '
-               'escrito pra quem vai fazer sem ninguém olhando. O usuário aprova antes de agendar.',
+               'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. O '
+               'usuário aprova antes de agendar.',
                _objeto({'nome': _TEXTO, 'pedido': _TEXTO,
                         'frequencia': {'type': 'string',
                                        'enum': ['uma_vez', 'diaria', 'dias_uteis', 'semanal', 'hora_em_hora']},
-                        'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO},
+                        'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO, 'agente': _TEXTO},
                        ['nome', 'pedido', 'frequencia', 'hora']), _agendar_tarefa),
+    # Os agentes (agentes.py).
+    Ferramenta('chamar_agente', 'Passa um trabalho pra um agente do usuário e devolve o resultado dele. Use quando o '
+               'usuário pedir por um agente pelo nome ou pelo cargo. Pra uma missão com várias partes, chame o Gerente. '
+               'O agente não vê esta conversa: o pedido leva tudo o que ele precisa saber.',
+               _objeto({'agente': _TEXTO, 'pedido': _TEXTO}), _chamar_agente, contexto=True, agora=_os_agentes),
+    Ferramenta('criar_agente', 'Cria um agente do usuário (ou muda as instruções do que já tem esse nome). Use só '
+               'quando ele pedir um agente. nome: curto, um nome próprio; se ele não disser, escolha. cargo: o que ele '
+               'é, em uma ou duas palavras. instrucoes: escritas pro agente ("Você..."): o que ele faz, como faz, o que '
+               'entrega e o que não deve fazer, só com o que o usuário disse. O usuário lê e aprova antes.',
+               _objeto({'nome': _TEXTO, 'cargo': _TEXTO, 'instrucoes': _TEXTO}), _criar_agente),
     # Os olhos (olhos.py): a câmera e a tela viram texto pelo modelo de visão,
     # pra qualquer cérebro.
     Ferramenta('olhar_camera', olhos.CAMERA_DESCRICAO,
@@ -587,7 +625,7 @@ LEITURAS_VOZ = 2   # leituras de página por resposta falada (a busca conta como
 MAIS = SOLIS + 'mais_ferramentas'
 # O Vigia fica fora do kit da voz (cada ferramenta pesa em todo pedido, e a Groq
 # grátis conta os tokens): chega pelo mais_ferramentas quando ele pede.
-FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
+FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'chamar_agente', 'criar_agente', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
                *organizar.NOMES, *escritorio.NOMES}
 _WEBFETCH_SPEC = ('Lê o texto principal de uma página da internet pra você, sem abrir janela (devolve o título e o '
                   'texto, até 10 mil caracteres). Use pra ler uma fonte, um artigo, uma documentação. Pra abrir um '
@@ -915,7 +953,9 @@ class Corpo:
             coisas.append('converter documentos (pra PDF, Word, Excel) e recalcular planilhas')
         coisas.append('tarefas agendadas (o Solis faz sozinho num horário: todo dia, toda semana)')
         coisas.append('o Vigia (vigiar um site, ver se os sites estão no ar, parar de vigiar)')
-        coisas.append('o Atlas (as novidades de IA da semana)')
+        coisas.append('as novidades de IA da semana')
+        from . import agentes
+        coisas.append(f'chamar ou criar um agente ({agentes.quem_ha()})')
         servidores = sorted({srv['nome'] for srv, _ in self._do_mcp().values()})
         if servidores:
             coisas.append('os conectores (' + ', '.join(servidores) + ')')
@@ -924,7 +964,7 @@ class Corpo:
     async def especificacoes(self) -> list[dict]:
         enxuto = self._kit_da_voz()
         sem_escritorio = not escritorio.oferecer()
-        specs = [_funcao(f.completo, f.descricao, f.parametros) for f in DO_SOLIS
+        specs = [_funcao(f.completo, f.dita, f.parametros) for f in DO_SOLIS
                  if not (enxuto and f.nome in FORA_DA_VOZ) and not (sem_escritorio and f.nome in escritorio.NOMES)]
         if self.liga_pc:
             specs.append(_funcao(LIGAR_PC.completo, LIGAR_PC.descricao, LIGAR_PC.parametros))
@@ -1182,8 +1222,8 @@ class Corpo:
                     saida, ok = await f.rodar(entrada), True
             except (KeyError, TypeError, ValueError) as e:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
-            if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao') and ok:
-                self.de_fora = True  # a tela e a ata (um documento) são texto de fora
+            if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente') and ok:
+                self.de_fora = True  # a tela, a ata (um documento) e o que o agente leu são texto de fora
             if nome not in _SO_OLHAM and not nome.startswith(SOLIS + 'ver_'):
                 self.agiu = self.agiu or ok
             anotadas = getattr(self.etapas, 'anotadas', None)

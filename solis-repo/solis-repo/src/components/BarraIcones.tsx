@@ -51,7 +51,8 @@ export function BarraIcones({
               e.preventDefault();
               aoTrocar(item.id);
             }}
-            className={`flex items-center justify-center shrink-0 ${
+            // Encolhe por igual quando não cabe (dez itens num celular de 390).
+            className={`flex items-center justify-center min-w-0 ${
               ehAtivo ? 'text-accent' : 'text-text-primary'
             }`}
             style={{

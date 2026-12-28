@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -584,6 +584,8 @@ class Envio(BaseModel):
     # Interno (o relógio das agendadas, não a tela): o nome da tarefa agendada
     # que mandou esta mensagem — vai uma nota pro cérebro, não pra conversa.
     agendada: str = ''
+    # Interno (agentes.py): o id do agente que faz este pedido.
+    agente: int | None = None
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
     # celular): esta mensagem é privada — guardada selada, respondida só pelo
     # modelo local, e o que ela ensinar vira memória privada. Sem ele, o privado
@@ -640,6 +642,10 @@ async def enviar(conversa: int, envio: Envio):
         # pelo corpo do Solis. Antes ia só pro Claude, e sem ele a tarefa
         # falhava (as funções são do Solis: decisão do Matheus, 18/11/2026).
         ordem = (['claude'] if cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
+    agente_ = banco.agente(envio.agente) if envio.agente is not None else None
+    if agente_ and agente_['cerebro'] and cerebros.disponivel(agente_['cerebro']) and not envio.privada:
+        # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
+        ordem = [agente_['cerebro']] + [c for c in ordem if c != agente_['cerebro']]
     if anexos and not forcado:
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
         # local não enxerga imagem nem tem a pasta de trabalho.
@@ -674,7 +680,7 @@ async def enviar(conversa: int, envio: Envio):
     parar = _paradas[conversa] = asyncio.Event()
     tarefa = asyncio.create_task(
         _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
-                   envio.pesquisa, envio.agendada)
+                   envio.pesquisa, envio.agendada, agente_)
     )
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
@@ -910,11 +916,15 @@ class Agendada(BaseModel):
     dia_semana: int | None = None
     data: str | None = None
     ativa: bool = True
+    # O agente que faz (agentes.py); null: o Solis de sempre. Sem o campo, fica o que era.
+    agente: int | None = None
 
 
 def _com_descricao(a: dict) -> dict:
     from . import agendadas
-    return {**a, 'descricao': agendadas.descrever(a)}
+    quem = banco.agente_da_agendada(a['id'])
+    return {**a, 'descricao': agendadas.descrever(a),
+            'agente': {'id': quem['id'], 'nome': quem['nome']} if quem else None}
 
 
 def _validar_agendada(corpo: Agendada) -> JSONResponse | None:
@@ -925,6 +935,8 @@ def _validar_agendada(corpo: Agendada) -> JSONResponse | None:
         agendadas.validar(corpo.frequencia, corpo.hora, corpo.dia_semana, corpo.data)
     except agendadas.AgendaInvalida as e:
         return JSONResponse({'erro': 'agenda_invalida', 'motivo': str(e)}, status_code=400)
+    if corpo.agente is not None and not banco.agente(corpo.agente):
+        return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
     return None
 
 
@@ -945,6 +957,7 @@ async def criar_agendada(corpo: Agendada):
         return JSONResponse({'erro': 'agenda_invalida', 'motivo': 'essa data já passou'}, status_code=400)
     a = banco.criar_agendada(corpo.nome.strip()[:120], corpo.pedido.strip()[:4000], corpo.frequencia, corpo.hora,
                              corpo.dia_semana, corpo.data, prox.isoformat(timespec='minutes'))
+    banco.dar_agendada(a['id'], corpo.agente)
     banco.registrar_acao(None, 'agendar_tarefa', {'nome': a['nome']}, agendadas.descrever(a), True)
     return _com_descricao(a)
 
@@ -960,6 +973,8 @@ async def editar_agendada(id_: int, corpo: Agendada):
     a = banco.editar_agendada(id_, corpo.nome.strip()[:120], corpo.pedido.strip()[:4000], corpo.frequencia,
                               corpo.hora, corpo.dia_semana, corpo.data, corpo.ativa and prox is not None,
                               prox.isoformat(timespec='minutes') if prox else None)
+    if 'agente' in corpo.model_fields_set:
+        banco.dar_agendada(id_, corpo.agente)
     return _com_descricao(a)
 
 
@@ -977,11 +992,21 @@ async def rodar_agendada_agora(id_: int):
     a = banco.agendada(id_)
     if not a:
         return JSONResponse({'erro': 'agendada_inexistente'}, status_code=404)
+    if quem := banco.agente_da_agendada(id_):
+        return {'conversa': await _agendada_do_agente(a, quem)}
     conversa = _conversa_da_agendada(a)
     tarefa = asyncio.create_task(_executar_agendada(a, conversa))
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
     return {'conversa': conversa}
+
+
+async def _agendada_do_agente(a: dict, quem: dict) -> int:
+    """A tarefa de um agente: ele trabalha no fundo, com o histórico dele e o aviso no fim."""
+    conversa = await agentes.mandar(quem, a['pedido'], titulo=a['nome'])
+    banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
+                          ultima_conversa=conversa)
+    return conversa
 
 
 def _conversa_da_agendada(a: dict) -> int:
@@ -1023,6 +1048,9 @@ async def _vigiar_agendadas() -> None:
                 # Marca a próxima vez antes de rodar: a conferida seguinte não
                 # pode rodar a mesma de novo enquanto o Claude responde.
                 agendadas.avancar(a, datetime.now())
+                if quem := banco.agente_da_agendada(a['id']):
+                    await _agendada_do_agente(a, quem)
+                    continue
                 conversa = _conversa_da_agendada(a)
                 tarefa = asyncio.create_task(_executar_agendada(a, conversa))
                 _tarefas.add(tarefa)
@@ -1030,6 +1058,97 @@ async def _vigiar_agendadas() -> None:
         except Exception:
             log.exception('a conferida das agendadas falhou')
         await asyncio.sleep(30)
+
+
+# — Agentes (agentes.py) ——————————————————————————————————————————————————————————
+async def _enviar_do_agente(conversa: int, pedido: str, agente: dict, privada: bool):
+    r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada))
+    if not isinstance(r, StreamingResponse):
+        raise RuntimeError('a conversa do agente não abriu')
+    return agentes.eventos(r.body_iterator)
+
+
+def _parar_conversa(conversa: int) -> None:
+    if parada := _paradas.get(conversa):
+        parada.set()
+
+
+agentes.enviar, agentes.parar = _enviar_do_agente, _parar_conversa
+
+
+class Agente(BaseModel):
+    nome: str
+    cargo: str = ''
+    instrucoes: str
+    cerebro: str | None = None
+
+
+class PedidoAoAgente(BaseModel):
+    pedido: str
+    privada: bool = False
+
+
+def _agente_na_tela(a: dict) -> dict:
+    from . import agendadas
+    ultima = agentes.vez_de_agora(a['id'])
+    horarios = [x for x in banco.agendadas() if (banco.agente_da_agendada(x['id']) or {}).get('id') == a['id']]
+    return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima,
+            'horarios': [{'id': x['id'], 'nome': x['nome'], 'quando': agendadas.descrever(x), 'ativa': x['ativa']}
+                         for x in horarios]}
+
+
+def _agente_invalido(e: Exception) -> JSONResponse:
+    return JSONResponse({'erro': 'agente_invalido', 'motivo': str(e)}, status_code=400)
+
+
+@app.get('/agentes')
+async def listar_agentes():
+    return {'agentes': [_agente_na_tela(a) for a in banco.agentes()]}
+
+
+@app.post('/agentes')
+async def criar_agente(corpo: Agente):
+    try:
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro)
+    except agentes.Invalido as e:
+        return _agente_invalido(e)
+    return _agente_na_tela(banco.criar_agente(**campos))
+
+
+@app.put('/agentes/{id_}')
+async def mudar_agente(id_: int, corpo: Agente):
+    if not banco.agente(id_):
+        return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
+    try:
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, id_)
+    except agentes.Invalido as e:
+        return _agente_invalido(e)
+    return _agente_na_tela(banco.mudar_agente(id_, **campos))
+
+
+@app.delete('/agentes/{id_}')
+async def apagar_agente(id_: int):
+    if agentes.estado(agentes.vez_de_agora(id_)) in ('trabalhando', 'esperando'):
+        return JSONResponse({'erro': 'agente_trabalhando'}, status_code=409)
+    if not banco.apagar_agente(id_):
+        return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
+    return {'ok': True}
+
+
+@app.get('/agentes/{id_}/vezes')
+async def vezes_do_agente(id_: int):
+    return {'vezes': [{**v, 'estado': agentes.estado(v)} for v in banco.vezes(id_)]}
+
+
+@app.post('/agentes/{id_}/chamar')
+async def chamar_agente(id_: int, corpo: PedidoAoAgente):
+    """Põe o agente pra trabalhar no fundo; a conversa volta na hora."""
+    a = banco.agente(id_)
+    if not a:
+        return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
+    if not corpo.pedido.strip():
+        return JSONResponse({'erro': 'sem_pedido'}, status_code=400)
+    return {'conversa': await agentes.mandar(a, corpo.pedido.strip(), privada=corpo.privada)}
 
 
 # — Documentos (.docx, .xlsx, .pptx, .pdf) ————————————————————————————————————
@@ -1865,6 +1984,7 @@ async def _responder(
     anexos: list[dict] | None = None,
     pesquisa: bool = False,
     agendada: str = '',
+    agente_: dict | None = None,
 ) -> None:
     resposta_id = None
     parar = _paradas.get(conversa)
@@ -1876,6 +1996,9 @@ async def _responder(
         if _paradas.get(conversa) is parar:
             _paradas.pop(conversa, None)
 
+    agentes.laco = asyncio.get_running_loop()
+    if voz:
+        agentes.pela_voz.add(conversa)
     try:
         # Quem responde (personalidades.py): o chamado pelo nome, o dono do
         # assunto ou quem já estava falando. A tela e a voz sabem por esta etapa.
@@ -1884,7 +2007,8 @@ async def _responder(
         # O básico (hora, data, lembrete, agenda, tarefas) sai em código, antes
         # de tudo: sem busca na memória e sem modelo (rapidas.py). Comando na
         # frente ("/claude que horas são") manda no lugar disso.
-        rapida = None if forcado or anexos else rapidas.responder(texto, datetime.now())
+        # O pedido a um agente é trabalho dele, com as instruções dele.
+        rapida = None if forcado or anexos or agente_ else rapidas.responder(texto, datetime.now())
         if rapida:
             # A mensagem com o cadeado (Envio.privada): a resposta e a tarefa também.
             rapida['privada'] = rapida['privada'] or memoria._mensagem_privada(mensagem_id)
@@ -1925,7 +2049,8 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
-                                   etapas, voz=voz, notas=estilos.nota() + personalidades.nota(quem, entrou)),
+                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + personalidades.nota(quem, entrou),
+                                   agente=agente_ is not None),
                 parar,
             )
             if parada:
@@ -1963,6 +2088,10 @@ async def _responder(
         fim(cerebro=cerebro, **({'mensagem': resposta_id} if resposta_id else {}),
             **({'cortada': True} if cortada else {}), **({'parada': True} if parada else {}))
 
+        if agente_:
+            # O pedido pode ter sido escrito por um cérebro (o Gerente): não é fala
+            # do usuário, e nada dele vira memória, tarefa ou compromisso.
+            return
         try:
             await _depois(etapas, modelo, conversa, texto, historico, mensagem_id, ''.join(resposta), area=quem.id)
         except Exception:
@@ -1973,6 +2102,7 @@ async def _responder(
         log.exception('conversa %s: erro no servidor', conversa)
         etapas.erro('servidor')
     finally:
+        agentes.pela_voz.discard(conversa)
         # As etapas vão pro banco com as de depois da resposta: a tela recolhida
         # conta todas, inclusive "memória guardada".
         if resposta_id is not None:
@@ -2397,7 +2527,9 @@ async def ditado(ws: WebSocket):
     except (WebSocketDisconnect, RuntimeError):
         return
     finally:
-        await asyncio.to_thread(gravador.fechar)
+        # Protegido (28/12/2026): se esta conexão é cancelada com o servidor ocupado,
+        # o fechar era cancelado junto, ainda na fila, e o microfone ficava aberto.
+        await asyncio.shield(asyncio.get_running_loop().run_in_executor(None, gravador.fechar))
     if not pedido.get('parar'):
         await ws.close()
         return
