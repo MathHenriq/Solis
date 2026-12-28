@@ -65,7 +65,8 @@ ferramenta em uso. Quem terminou sobe ao galpão e deixa a pasta na sua bancada.
 olha pra você. Chegar perto e falar é falar com aquele agente.
 
 Os agentes são estilizados, mais perto de *Sword Art Online* que de gente real. Rosto realista que erra por pouco estraga
-o lugar inteiro.
+o lugar inteiro. O letreiro da sala diz "instrumentos de precisão", então eles são **autômatos feitos ali**: máscara de esmalte,
+cabelo entalhado, juntas de latão, olhos de vidro com uma íris de luz, e roupa de aventureiro. O primeiro é o Atlas.
 
 ## Andar 3: a PSIA
 
@@ -127,7 +128,8 @@ Só é mostrado ao Matheus o que passar em tudo:
 1. **Um quadro** do galpão, em qualidade de filme. Feito (28/12/2026).
 2. **Andar no galpão**, com luz, sombra e som, e a visão de cima (tecla `V`). Feito numa página à parte; **falta medir os 60
    quadros por segundo na placa dele** e corrigir o que ele apontar andando.
-3. **O Solis e um agente** vivos, com estado real.
+3. **O Solis e um agente** vivos, com estado real. Feito com o Atlas (28/12/2026): o que se vê vem do servidor. A tabela de
+   estados está no `design/galpao/LEIAME.md`. Faltam os outros quatro.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A Oficina** e, por último, **a PSIA**.
 
