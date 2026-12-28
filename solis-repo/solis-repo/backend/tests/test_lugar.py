@@ -1,0 +1,120 @@
+"""O lugar do Solis (lugar.py): o galpão mostra só o que está acontecendo de verdade."""
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+from test_agentes import cerebro, chamar  # noqa: F401 (o cérebro de mentira)
+
+from solis import agentes, banco, lugar, main
+
+
+@pytest.fixture(autouse=True)
+def sem_voz():
+    lugar.voz(None)
+    lugar.avulsos.clear()
+
+
+def atlas() -> dict:
+    return next(a for a in lugar.agora()['agentes'] if a['nome'] == 'Atlas')
+
+
+def test_parado_ninguem_finge():
+    r = TestClient(main.app).get('/lugar').json()
+    assert r['solis'] == {'estado': 'parado'}
+    assert [a['nome'] for a in r['agentes']] == ['Manager', 'Atlas', 'Nexus', 'Athena', 'Sentinel']
+    assert all(a['estado'] == 'parado' and 'gesto' not in a for a in r['agentes'])
+
+
+def test_o_gesto_e_o_da_ultima_ferramenta(cerebro):  # noqa: F811
+    vistos = []
+
+    async def trabalha(conversa, etapas):
+        vistos.append(atlas())
+        etapas.marcar('cerebro', cerebro='groq')
+        etapas.marcar('ferramenta', ferramenta='WebSearch', alvo='kokoro tts', ok=True, id='1')
+        vistos.append(atlas())
+        etapas.marcar('ferramenta', ferramenta='Read', alvo='notas.md', ok=True, id='2')
+        vistos.append(atlas())
+        etapas.marcar('aprovacao', id='c', ferramenta='Write', resumo='escrever relatorio.md')
+        await asyncio.sleep(0)
+        vistos.append(atlas())
+        etapas.marcar('aprovacao_resposta', id='c', permitido=True)
+        return 'Pronto.'
+    cerebro.respostas['Atlas'] = trabalha
+    chamar('Atlas', 'Compare duas vozes')
+    pensa, busca, le, espera = vistos
+    assert (pensa['estado'], pensa['gesto'], pensa['passos']) == ('trabalhando', 'pensar', 0)
+    assert (busca['gesto'], busca['passo'], busca['cerebro']) == ('pesquisar', 'pesquisou kokoro tts', 'groq')
+    assert le['gesto'] == 'ler' and le['pedido'] == 'Compare duas vozes' and le['conversa']
+    assert espera['passo'].startswith('está esperando a aprovação')
+    # Acabou: ele deixa de trabalhar, e o que fez continua dito.
+    fim = atlas()
+    assert fim['estado'] == 'feito' and 'gesto' not in fim and fim['ha'] < 5 and fim['pedido'] == 'Compare duas vozes'
+
+
+def test_o_privado_aparece_sem_dizer_o_que_e(cerebro):  # noqa: F811
+    vistos = []
+
+    async def trabalha(conversa, etapas):
+        etapas.marcar('ferramenta', ferramenta='Read', alvo='exame.pdf', ok=True, id='1')
+        vistos.append(atlas())
+        return 'Pronto.'
+    cerebro.respostas['Atlas'] = trabalha
+    asyncio.run(agentes.trabalhar(agentes.achar('Atlas'), 'Leia o meu exame', privada=True))
+    assert vistos[0]['estado'] == 'trabalhando' and vistos[0]['gesto'] == 'ler' and vistos[0]['privada']
+    for visto in (vistos[0], atlas()):
+        assert not {'exame', 'Leia'} & set(str(visto).replace("'", ' ').replace('.', ' ').split())
+        assert visto['pedido'] is None and visto['conversa'] is None
+
+
+def test_o_solis_pensa_e_a_voz_vai_por_cima(cerebro, monkeypatch):  # noqa: F811
+    c, vistos = TestClient(main.app), []
+
+    async def depois(*a, **k):
+        pass
+    monkeypatch.setattr(main, '_depois', depois)
+
+    async def trabalha(conversa, etapas):
+        vistos.append(lugar.agora()['solis'])
+        etapas.marcar('ferramenta', ferramenta='mcp__solis__ver_agenda', alvo='', ok=True, id='1')
+        vistos.append(lugar.agora()['solis'])
+        lugar.voz('falando')
+        vistos.append(lugar.agora()['solis'])
+        return 'Oi.'
+    cerebro.respostas[None] = trabalha
+    conversa = banco.nova_conversa()
+    c.post(f'/conversas/{conversa}/mensagens', json={'texto': 'me explica como funciona um relógio de sol'})
+    assert [(v['estado'], v['gesto']) for v in vistos] == [('pensando', 'pensar'), ('trabalhando', 'ler'), ('falando', 'ler')]
+
+
+def test_a_voz_da_tela_vence_sozinha(monkeypatch):
+    c = TestClient(main.app)
+    assert c.post('/lugar/voz', json={'estado': 'ouvindo'}).json() == {'ok': True}
+    assert lugar.agora()['solis']['estado'] == 'ouvindo'
+    agora = lugar.time.time()
+    monkeypatch.setattr(lugar.time, 'time', lambda: agora + lugar.VOZ_VALE + 1)
+    assert lugar.agora()['solis']['estado'] == 'parado'
+    c.post('/lugar/voz', json={'estado': 'dançando'})
+    assert lugar._voz['estado'] is None
+
+
+@pytest.mark.parametrize('ferramenta, gesto', [
+    ('WebFetch', 'pesquisar'), ('mcp__navegador__browser_navigate', 'pesquisar'), ('Grep', 'ler'), ('mcp__solis__buscar_memoria', 'ler'),
+    ('Bash', 'maquina'), ('PowerShell', 'maquina'), ('Edit', 'escrever'), ('mcp__solis__criar_lembrete', 'escrever'),
+    ('mcp__solis__chamar_agente', 'conversar'), ('mcp__github__qualquer', 'pensar'), ('', 'pensar')])
+def test_gestos(ferramenta, gesto):
+    assert lugar.gesto(ferramenta) == gesto
+
+
+def test_a_pesquisa_da_semana_mostra_o_atlas_trabalhando(monkeypatch):
+    from solis import pesquisador
+    vistos = []
+
+    async def coletar(agora=None):
+        vistos.append(atlas())
+        return [], {}
+    monkeypatch.setattr(pesquisador, 'coletar', coletar)
+    with pytest.raises(pesquisador.Falhou):
+        asyncio.run(pesquisador.rodar())
+    assert (vistos[0]['estado'], vistos[0]['gesto']) == ('trabalhando', 'pesquisar')
+    assert atlas()['estado'] == 'parado'

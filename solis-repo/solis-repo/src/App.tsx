@@ -31,6 +31,7 @@ import { useConversa } from './conversa';
 import { useNotas } from './notas';
 import { avisarResposta } from './servidor';
 import { useEscuta } from './escuta';
+import { useVozNoLugar } from './lugar';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
 import { aplicarNav } from './theme/theme';
 import { useTheme } from './theme/useTheme';
@@ -134,6 +135,7 @@ export default function App() {
     },
   );
   const ouvindo = escuta.estado === 'ouvindo';
+  useVozNoLugar();
   // O atalho de qualquer programa: chama como o "Solis" dito; com a escuta
   // desligada, abre a janela já na caixa de escrever.
   useIlhaClicada(() => {

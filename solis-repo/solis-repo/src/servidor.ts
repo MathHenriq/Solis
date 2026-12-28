@@ -28,6 +28,16 @@ export const COMO_LIGAR = import.meta.env.DEV
   ? 'Iniciar com npm run backend.'
   : 'Ele religa sozinho em instantes; se não voltar, feche e abra o Solis.';
 
+/** O que a tela conta pro galpão em 3D: ouvindo, falando ou nada (lugar.ts). Se não
+ *  chegar, só o desenho perde o gesto. */
+export function avisarVozNoLugar(estado: 'ouvindo' | 'falando' | null) {
+  void fetch(`${BASE}/lugar/voz`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado }),
+  }).catch(() => {});
+}
+
 /** Espera o servidor responder (GET /saude), até `ate` ms. No app instalado ele
  *  sobe junto com a janela e leva uns 2,5 s (medido em 06/12/2026): as telas só
  *  montam depois disso, e não mostram "desligado" à toa na abertura. */

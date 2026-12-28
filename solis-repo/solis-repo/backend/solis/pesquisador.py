@@ -26,10 +26,11 @@ import asyncio
 import datetime as dt
 import logging
 import re
+import time
 
 import httpx
 
-from . import banco, consumo
+from . import banco, consumo, lugar
 
 log = logging.getLogger('solis.pesquisador')
 
@@ -303,6 +304,15 @@ def ultima() -> dict | None:
 
 async def rodar(agora: dt.datetime | None = None, avisar: bool = True) -> dict:
     """Coleta, escolhe e entrega. {'conversa', 'texto', 'itens', 'cerebro', 'candidatas'}."""
+    # No galpão, o Atlas aparece pesquisando enquanto isto roda.
+    lugar.avulsos['Atlas'] = {'gesto': 'pesquisar', 'desde': time.time(), 'pedido': TITULO}
+    try:
+        return await _rodar(agora, avisar)
+    finally:
+        lugar.avulsos.pop('Atlas', None)
+
+
+async def _rodar(agora: dt.datetime | None, avisar: bool) -> dict:
     agora = agora or dt.datetime.now().replace(microsecond=0)
     candidatas, contagem = await coletar(agora)
     if not candidatas:

@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1313,6 +1313,24 @@ def _agente_na_tela(a: dict) -> dict:
 
 def _agente_invalido(e: Exception) -> JSONResponse:
     return JSONResponse({'erro': 'agente_invalido', 'motivo': str(e)}, status_code=400)
+
+
+# — O lugar do Solis, em 3D (lugar.py, docs/ESCRITORIO.md) —————————————————————————
+class VozNoLugar(BaseModel):
+    estado: str | None = None
+
+
+@app.get('/lugar')
+async def ver_lugar():
+    """O que o Solis e os agentes fazem agora. O galpão pergunta uma vez por segundo."""
+    return lugar.agora()
+
+
+@app.post('/lugar/voz')
+async def voz_no_lugar(corpo: VozNoLugar):
+    """A tela avisa que está ouvindo ou falando: só ela sabe."""
+    lugar.voz(corpo.estado)
+    return {'ok': True}
 
 
 @app.get('/agentes')

@@ -1,0 +1,100 @@
+"""O que o lugar do Solis mostra (docs/ESCRITORIO.md; 28/12/2026): o que ele e cada agente
+estão fazendo agora, pro galpão em 3D.
+
+A regra do lugar é "nada finge": o boneco só trabalha se houver uma resposta rodando neste
+servidor, e o gesto vem da última ferramenta que ele usou de verdade. Daqui sai o fato; quem
+escolhe a cadeira e o caminho é o galpão (design/galpao/vivo/src/).
+
+O privado aparece como trabalho, sem o pedido, sem os passos e sem a conversa."""
+from __future__ import annotations
+
+import re
+import time
+from datetime import datetime, timezone
+
+from . import agentes, banco, trabalhando
+
+# A tela conta quando está ouvindo ou falando (src/lugar.ts) e repete enquanto dura. Se ela
+# sumir no meio, o Solis não fica falando pra sempre.
+VOZ_VALE = 45
+_voz: dict = {'estado': None, 'ate': 0.0}
+# Quem trabalha sem passar por agentes.trabalhar: a pesquisa da semana do Atlas (pesquisador.py).
+avulsos: dict[str, dict] = {}
+
+_GESTOS = (
+    ('pesquisar', re.compile(r'^(websearch|webfetch|pesquis|busca_na_internet|browser_|novidades|clima|cotacao|jogos)', re.I)),
+    ('maquina', re.compile(r'^(bash|powershell|terminal|rodar|tela_|olhar_|abrir_)', re.I)),
+    ('escrever', re.compile(r'^(edit|write|notebookedit|multiedit|criar_|escrever|editar|anotar|marcar_|agendar|lancar|lembrar)', re.I)),
+    ('ler', re.compile(r'^(read|grep|glob|ls$|ler|buscar|procurar|ver_|raio_x|conferir|gastos|ata_)', re.I)),
+    ('conversar', re.compile(r'^(task|agent|chamar_agente|reunir_conselho)', re.I)),
+)
+
+
+def gesto(ferramenta: str) -> str:
+    """O gesto de uma ferramenta, de qualquer cérebro ("mcp__solis__ler_arquivo" e "Read" são ler)."""
+    curto = re.sub(r'^mcp__[a-z0-9_-]+?__', '', ferramenta or '', flags=re.I)
+    return next((g for g, r in _GESTOS if r.match(curto)), 'pensar')
+
+
+def voz(estado: str | None) -> None:
+    _voz.update(estado=estado if estado in ('ouvindo', 'falando') else None, ate=time.time() + VOZ_VALE)
+
+
+def _da_resposta(t: dict) -> dict:
+    """O que uma resposta em andamento está fazendo."""
+    lista = list(t['etapas'].lista)
+    respondidas = {e.get('id') for e in lista if e.get('etapa') == 'aprovacao_resposta'}
+    cartao = any(e.get('etapa') == 'aprovacao' and e.get('id') not in respondidas for e in lista)
+    ultima = next((e for e in reversed(lista) if e.get('etapa') == 'ferramenta'), None)
+    pediu = any(e.get('etapa') == 'pesquisa' for e in lista)
+    privada = bool(t.get('privada'))
+    passos = [] if privada else trabalhando._passos(lista)
+    return {
+        'estado': 'esperando' if cartao else 'trabalhando',
+        'gesto': gesto(ultima['ferramenta']) if ultima else 'pesquisar' if pediu else 'pensar',
+        'ha': round(time.time() - t['desde']),
+        'cerebro': next((e.get('cerebro') for e in reversed(lista) if e.get('etapa') == 'cerebro'), None),
+        'passo': passos[-1][:160] if passos else None, 'passos': len(passos),
+        'pedido': None if privada else ' '.join(t['pedido'].split())[:160], 'privada': privada,
+    }
+
+
+def _segundos(quando: str | None) -> int | None:
+    try:
+        d = datetime.fromisoformat(quando or '')
+    except ValueError:
+        return None
+    return max(0, round((datetime.now(timezone.utc) - (d if d.tzinfo else d.replace(tzinfo=timezone.utc))).total_seconds()))
+
+
+def _do_agente(a: dict) -> dict:
+    vez = agentes.vez_de_agora(a['id'])
+    base = {'id': a['id'], 'nome': a['nome'], 'cargo': a['cargo'], 'estado': agentes.estado(vez)}
+    if vez and base['estado'] in ('trabalhando', 'esperando'):
+        # Sem a resposta registrada (o instante entre abrir a vez e começar), só se sabe que trabalha.
+        t = trabalhando._agora.get(vez['conversa'])
+        agora = _da_resposta(t) if t else {'gesto': 'pensar', 'ha': _segundos(vez['inicio'])}
+        return {**base, **agora, 'estado': base['estado'], 'conversa': None if agora.get('privada') else vez['conversa']}
+    if avulso := avulsos.get(a['nome']):
+        return {**base, 'estado': 'trabalhando', 'gesto': avulso['gesto'], 'ha': round(time.time() - avulso['desde']),
+                'pedido': avulso['pedido'], 'privada': False}
+    if vez:
+        privada = banco.tem_privada(vez['conversa'])
+        base |= {'ha': _segundos(vez['fim']), 'pedido': None if privada else vez['pedido'][:160], 'privada': privada,
+                 'cerebro': vez['cerebro'], 'conversa': None if privada else vez['conversa']}
+    return base
+
+
+def _do_solis() -> dict:
+    suas = sorted((t for t in list(trabalhando._agora.values()) if not t.get('agente')), key=lambda t: t['desde'])
+    base = _da_resposta(suas[-1]) if suas else {'estado': 'parado'}
+    if base['estado'] == 'trabalhando' and base['gesto'] == 'pensar':
+        base['estado'] = 'pensando'
+    # A voz por cima: enquanto ele ouve ou fala, é isso que se vê.
+    if base['estado'] != 'esperando' and _voz['estado'] and time.time() < _voz['ate']:
+        base['estado'] = _voz['estado']
+    return base
+
+
+def agora() -> dict:
+    return {'solis': _do_solis(), 'agentes': [_do_agente(a) for a in banco.agentes()]}
