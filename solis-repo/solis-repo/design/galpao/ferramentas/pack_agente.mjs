@@ -1,0 +1,5 @@
+// comprime o corpo de um agente: pack_agente.mjs <pasta out/vivo> <pasta dados> <nome>
+import {MeshoptEncoder as E} from 'meshoptimizer/encoder'; import fs from 'fs'; await E.ready;
+const [,,V,D,N]=process.argv,J=JSON.parse(fs.readFileSync(`${V}/${N}.json`)),B=fs.readFileSync(`${V}/${N}.bin`),ab=B.buffer.slice(B.byteOffset,B.byteOffset+B.length),S=[8,4,4,4,4,4]; let o=0; const A=S.map(s=>{const a=new Uint8Array(ab,o,J.v*s); o+=J.v*s; return a}),I=new Uint32Array(ab.slice(o,o+J.t*12)),[r,n]=E.reorderMesh(I,true,false),out=[]; let p=0; J.b=[];
+A.forEach((a,i)=>{const s=S[i],d=new Uint8Array(n*s); for(let k=0;k<r.length;k++) if(r[k]!==0xffffffff) for(let j=0;j<s;j++) d[r[k]*s+j]=a[k*s+j]; const e=E.encodeVertexBuffer(d,n,s); J.b.push([p,e.length]); out.push(e); p+=e.length}); const e=E.encodeIndexBuffer(new Uint8Array(I.buffer),J.t*3,4); J.b.push([p,e.length]); out.push(e); J.v=n; J.total=p+e.length;
+fs.writeFileSync(`${D}/${N}.bin`,Buffer.concat(out.map(x=>Buffer.from(x)))); fs.writeFileSync(`${D}/${N}.json`,JSON.stringify(J)); console.log(N,(J.total/1e6).toFixed(2),'MB',n,'pontos');
