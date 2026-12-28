@@ -1839,8 +1839,15 @@ async def git_commit(conversa: int, corpo: Commit):
 
 
 @app.post('/conversas/{conversa}/git/push')
-async def git_push(conversa: int):
-    from . import git
+async def git_push(conversa: int, mesmo_assim: bool = False):
+    """Antes de enviar, o Guardião (guardiao.py): com algo grave, para e devolve o que
+    achou; `mesmo_assim` é ele tendo lido e escolhido enviar."""
+    from . import git, guardiao
+    pasta = _pasta_git(conversa) if banco.existe(conversa) else None
+    if pasta and not mesmo_assim:
+        r = await asyncio.to_thread(guardiao.conferir, pasta)
+        if r['graves']:
+            return JSONResponse({'erro': 'guardiao', 'motivo': 'O Guardião achou algo grave.', 'guardiao': r}, status_code=409)
     return await _git_acao(conversa, 'push', git.push)
 
 

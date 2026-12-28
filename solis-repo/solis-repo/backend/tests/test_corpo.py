@@ -652,9 +652,10 @@ def test_pela_voz_vao_as_do_dia_a_dia_e_o_resto_fica_a_um_pedido():
         assert dia_a_dia in nomes
     for guardada in ('Read', 'Edit', 'Write', 'Agent', 'mcp__solis__agendar_tarefa', 'mcp__solis__hora'):
         assert guardada not in nomes
-    # Sem a voz, tudo, e sem o pedido de mais.
+    # Sem a voz, tudo; o pedido de mais fica só pelas de assunto certo (28/12/2026).
     c.voz = False
-    assert {'Read', 'Edit', 'Agent', 'mcp__solis__agendar_tarefa'} <= set(_nomes(c)) and corpo.MAIS not in _nomes(c)
+    assert {'Read', 'Edit', 'Agent', 'mcp__solis__agendar_tarefa'} <= set(_nomes(c))
+    assert not {f.completo for f in corpo.DO_SOLIS if f.quando} & set(_nomes(c)) and corpo.MAIS in _nomes(c)
 
 
 def test_pedir_mais_traz_as_outras_com_as_instrucoes_na_rodada_seguinte():

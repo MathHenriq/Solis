@@ -14,12 +14,15 @@ esperando aqui; sem resposta em APROVACAO_MAX_S, é recusado.
 import asyncio
 import concurrent.futures
 import json
+import logging
 import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import banco, navegador, proibido, tela
+
+log = logging.getLogger('solis.aprovacoes')
 
 # Quanto um pedido de aprovação espera o Matheus antes de virar "recusado".
 APROVACAO_MAX_S = 10 * 60
@@ -237,6 +240,19 @@ def proibir(recusa: 'proibido.Recusa', nome: str, por, conversa: int | None) -> 
     return Decisao(False, recusa.texto)
 
 
+def _guarda(nome: str, entrada: dict, projeto: str | None) -> dict | None:
+    """O que o Guardião achou na pasta de um comando que publica; None se não publica."""
+    if nome not in ('Bash', 'PowerShell'):
+        return None
+    from . import agente, guardiao
+    try:
+        pasta = guardiao.onde_publica(str(entrada.get('command') or ''), agente._base(projeto))
+        return pasta and guardiao.conferir(pasta)
+    except Exception:  # noqa: BLE001 — o Guardião quebrado não pode travar o cartão
+        log.exception('o Guardião falhou')
+        return None
+
+
 async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto: str | None = None,
                    modo: str = 'pedir', conversa: int | None = None, ajudante: str | None = None,
                    so_le: bool = False, pagina: str | None = None, tela_de_longe: bool = False,
@@ -301,7 +317,10 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         if programa[0] and f'tela:{programa[0]}' in _sempre.get(conversa, set()):
             banco.registrar_acao(conversa, nome, entrada, 'aprovado sempre: ' + resumo(nome, entrada), True)
             return Decisao(True)
-    if _regra(nome, entrada, pagina) in _sempre.get(conversa, set()):
+    # O Guardião antes de publicar (guardiao.py): o que ele achou vai no cartão, e um
+    # "sempre" de antes não passa por cima de algo grave.
+    guarda = await asyncio.to_thread(_guarda, nome, entrada, projeto)
+    if not (guarda and guarda['graves']) and _regra(nome, entrada, pagina) in _sempre.get(conversa, set()):
         banco.registrar_acao(conversa, nome, entrada, 'aprovado sempre: ' + resumo(nome, entrada), True)
         return Decisao(True)
     if modo == 'aceitar' and nome in EDICAO and agente._no_projeto(caminho, projeto):
@@ -367,6 +386,8 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
                   else await asyncio.to_thread(tela.imagem_do_cartao, acao, entrada))
         if imagem:
             pedido['imagem'] = imagem
+    if guarda:
+        pedido['guardiao'] = guarda
     diff = _diff(nome, entrada, projeto)
     if diff:
         pedido['diff'] = diff

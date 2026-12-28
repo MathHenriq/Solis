@@ -15,6 +15,7 @@ import {
   type Passo,
 } from '../etapas';
 import { abrirArquivo, responderAprovacao, type Etapa } from '../servidor';
+import { AchadosGuardiao } from './AchadosGuardiao';
 import { Botao } from './Controles';
 import { Icone } from './icons';
 
@@ -701,6 +702,7 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
           </Botao>
         </div>
       </div>
+      {pedido.guardiao && <AchadosGuardiao g={pedido.guardiao} />}
       {pedido.diff && <Diff texto={pedido.diff} />}
       {/* Na tela: o print — o pedaço em volta do clique, com o alvo marcado; pra
           digitar e tecla, a tela inteira pequena (tela.imagem_do_cartao). */}

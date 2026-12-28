@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { acaoGit, lerDiffGit, lerGit, type ArquivoGit, type Git } from '../servidor';
+import { acaoGit, lerDiffGit, lerGit, type ArquivoGit, type Git, type Guardiao } from '../servidor';
 import { Botao } from './Controles';
 import { Diff } from './EtapasResposta';
+import { AchadosGuardiao } from './AchadosGuardiao';
 import { Icone } from './icons';
 
 /** O git da pasta de projeto, na barra do projeto — o que o Claude Code
@@ -84,6 +85,7 @@ export function PainelGit({ conversa, respondendo }: { conversa: number | null; 
   const [mensagem, definirMensagem] = useState('');
   const [fazendo, definirFazendo] = useState<'commit' | 'push' | 'pr' | null>(null);
   const [aviso, definirAviso] = useState<{ erro: boolean; texto: string } | null>(null);
+  const [guardiao, definirGuardiao] = useState<Guardiao | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
 
   const ler = useCallback(() => {
@@ -109,11 +111,13 @@ export function PainelGit({ conversa, respondendo }: { conversa: number | null; 
   if (conversa === null || !git || !git.repo) return null;
   const n = git.arquivos.length;
 
-  const fazer = async (acao: 'commit' | 'push' | 'pr') => {
+  const fazer = async (acao: 'commit' | 'push' | 'pr', mesmoAssim = false) => {
     definirFazendo(acao);
     definirAviso(null);
-    const r = await acaoGit(conversa, acao, acao === 'commit' ? mensagem : undefined);
+    definirGuardiao(null);
+    const r = await acaoGit(conversa, acao, acao === 'commit' ? mensagem : undefined, mesmoAssim);
     definirFazendo(null);
+    if (!r.ok && r.guardiao) return definirGuardiao(r.guardiao);
     if (!r.ok) return definirAviso({ erro: true, texto: r.erro });
     if (acao === 'commit') {
       definirMensagem('');
@@ -216,6 +220,15 @@ export function PainelGit({ conversa, respondendo }: { conversa: number | null; 
               {fazendo === 'commit' ? 'Fazendo…' : n === 0 ? 'Commit' : n === 1 ? 'Commit de 1 arquivo' : `Commit de ${n} arquivos`}
             </Botao>
           </form>
+          {guardiao && (
+            <div className="overflow-y-auto" style={{ padding: '4px var(--kn-menu-item-px) 8px', maxHeight: '40vh' }}>
+              <AchadosGuardiao g={guardiao} />
+              <div className="flex" style={{ gap: 'var(--mac-botao-gap)', marginTop: 10 }}>
+                <Botao tipo="destaque" onClick={() => definirGuardiao(null)}>Vou resolver</Botao>
+                <Botao onClick={() => void fazer('push', true)}>Enviar mesmo assim</Botao>
+              </div>
+            </div>
+          )}
           {aviso && (
             <div
               className={aviso.erro ? 'text-[var(--erro)]' : 'text-text-secondary'}

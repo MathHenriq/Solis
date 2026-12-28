@@ -335,6 +335,8 @@ export type Etapa = {
   /** Etapa `aprovacao` na tela: o print marcado (data URL). Etapa `visto`
    *  (backend/solis/olhos.py): o que o Solis viu, pequeno (data URL). */
   imagem?: string;
+  /** Num comando que publica: o que o Guardião achou no projeto (guardiao.py). */
+  guardiao?: Guardiao;
   /** Etapa `camera`: a câmera abriu (true) ou fechou (false). */
   ligada?: boolean;
   /** Etapa `visto`: de onde veio a imagem. */
@@ -625,20 +627,32 @@ export async function lerDiffGit(conversa: number, arquivo: string): Promise<str
   }
 }
 
-/** Commit, push ou PR. Erro do git: `{ erro }` com o que ele disse. */
+/** O que o Guardião achou num projeto (backend/solis/guardiao.py). */
+export type Guardiao = {
+  olhados: number;
+  inteiro: boolean;
+  graves: number;
+  achados: { nivel: 'grave' | 'atencao'; arquivo: string; linha: number | null; commit?: string; o_que: string; por_que: string; como: string }[];
+};
+
+/** Commit, push ou PR. Erro do git: `{ erro }` com o que ele disse. O push com algo
+ *  grave para e devolve o `guardiao`; `mesmoAssim` é ele tendo lido e enviado. */
 export async function acaoGit(
   conversa: number,
   acao: 'commit' | 'push' | 'pr',
   mensagem?: string,
-): Promise<{ ok: true; dados: { hash?: string; mensagem?: string; url?: string } } | { ok: false; erro: string }> {
+  mesmoAssim = false,
+): Promise<
+  { ok: true; dados: { hash?: string; mensagem?: string; url?: string } } | { ok: false; erro: string; guardiao?: Guardiao }
+> {
   try {
-    const r = await fetch(`${BASE}/conversas/${conversa}/git/${acao}`, {
+    const r = await fetch(`${BASE}/conversas/${conversa}/git/${acao}${mesmoAssim ? '?mesmo_assim=true' : ''}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: acao === 'commit' ? JSON.stringify({ mensagem }) : undefined,
     });
     const corpo = await r.json();
-    return r.ok ? { ok: true, dados: corpo } : { ok: false, erro: corpo.motivo ?? 'não deu' };
+    return r.ok ? { ok: true, dados: corpo } : { ok: false, erro: corpo.motivo ?? 'não deu', guardiao: corpo.guardiao };
   } catch {
     return { ok: false, erro: 'Não consegui falar com o servidor do Solis.' };
   }

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, editar, escritorio, injecao, navegador, olhos, organizar, pc, repeticao, reuniao, tela
+from . import acordar, aprovacoes, banco, editar, escritorio, guardiao, injecao, navegador, olhos, organizar, pc, repeticao, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -56,6 +56,11 @@ class Ferramenta:
     contexto: bool = False
     # O que só se sabe na hora (os agentes que existem), no fim da descrição.
     agora: Callable[[], str] | None = None
+    # As de assunto certo (o Guardião, o treino...): só vão no pedido quando a conversa
+    # fala daquilo; no resto, ficam atrás do mais_ferramentas. Cada uma pesa em toda
+    # mensagem, e a Groq grátis conta os tokens.
+    quando: re.Pattern | None = None
+    em_poucas: str = ''  # como o mais_ferramentas a chama
 
     @property
     def dita(self) -> str:
@@ -522,6 +527,8 @@ DO_SOLIS: list[Ferramenta] = [
     # (aprovacoes.ARQUIVOS), apagar pra Lixeira, e o voltar atrás desfaz.
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: _organizar(n, args, ctx))(n), contexto=True)
       for n, ESPEC in organizar.ESPECIFICACOES.items()],
+    Ferramenta('conferir_projeto', guardiao.DESCRICAO, guardiao.PARAMETROS, guardiao.ferramenta, contexto=True,
+               quando=guardiao.QUANDO, em_poucas='o Guardião (conferir a segurança de um projeto antes de publicar)'),
     # Converter documentos e recalcular planilhas pelo LibreOffice (escritorio.py).
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: escritorio.ferramenta(n, args, ctx))(n),
                  contexto=True) for n, ESPEC in escritorio.ESPECIFICACOES.items()],
@@ -897,6 +904,7 @@ class Corpo:
         self.kit_aberto = False
         self.kit_mudou = False
         self.instrucoes_do_kit = ''
+        self._assunto: str | None = None  # as últimas falas (_fora_do_assunto)
         self.transporte = None  # o do pedido do cérebro (apis.responder põe aqui; nos testes, o simulado)
         self._skills: list[dict] | None = None
         # As ordens escondidas tiradas do texto de fora (injecao.py): o Solis
@@ -940,9 +948,22 @@ class Corpo:
         """Pela voz, só as do dia a dia, até o modelo pedir as outras (MAIS)."""
         return self.voz and not self.kit_aberto
 
+    def _fora_do_assunto(self) -> set[str]:
+        """As de assunto certo que esta conversa não pediu (Ferramenta.quando), olhando as
+        últimas mensagens: "e agora, mais curto" ainda é do assunto de antes."""
+        if self.kit_aberto:
+            return set()
+        if self._assunto is None:
+            falas = banco.mensagens(self.conversa)[-4:] if self.conversa is not None else []
+            self._assunto = '\n'.join([m['texto'][:2000] for m in falas] + [self.ajudante or ''])
+        return {f.nome for f in DO_SOLIS if f.quando and not f.quando.search(self._assunto)}
+
     def _guardadas(self) -> list[str]:
         """O que o MAIS traz, em palavras (vai na descrição dele)."""
-        coisas = []
+        fora = self._fora_do_assunto()
+        coisas = [f.em_poucas for f in DO_SOLIS if f.nome in fora and f.em_poucas]
+        if not self.voz:
+            return coisas
         if self.arquivos or self.editar:
             coisas.append('ler, achar, criar, editar, mover, copiar e apagar arquivos do PC')
         if self.lista_skills():
@@ -964,8 +985,9 @@ class Corpo:
     async def especificacoes(self) -> list[dict]:
         enxuto = self._kit_da_voz()
         sem_escritorio = not escritorio.oferecer()
+        fora = self._fora_do_assunto()
         specs = [_funcao(f.completo, f.dita, f.parametros) for f in DO_SOLIS
-                 if not (enxuto and f.nome in FORA_DA_VOZ) and not (sem_escritorio and f.nome in escritorio.NOMES)]
+                 if not (enxuto and f.nome in FORA_DA_VOZ) and f.nome not in fora and not (sem_escritorio and f.nome in escritorio.NOMES)]
         if self.liga_pc:
             specs.append(_funcao(LIGAR_PC.completo, LIGAR_PC.descricao, LIGAR_PC.parametros))
         if self.arquivos and not enxuto:
@@ -986,6 +1008,9 @@ class Corpo:
             if self.navegar:
                 specs += await self._do_navegador()
             return specs
+        if fora:
+            specs.append(_funcao(MAIS, 'Traz outras ferramentas do Solis pra este pedido: ' + '; '.join(self._guardadas())
+                                 + '. Chame antes de dizer que não consegue.', _objeto({})))
         if self._abre_ajudante():
             specs.append(_funcao(AGENTE, *_AGENTE_SPEC))
         if self.lista_skills():
@@ -1033,7 +1058,7 @@ class Corpo:
 
     def tem(self, nome: str) -> bool:
         return (nome in _POR_NOME or (self.terminal and nome == TERMINAL) or self._de_arquivo(nome)
-                or (nome == MAIS and self._kit_da_voz())
+                or (nome == MAIS and not self.kit_aberto)
                 or (self.editar and nome in editar.NOMES) or (nome == SKILL and bool(self.lista_skills()))
                 or (self.web and nome == WEBFETCH) or (nome == AGENTE and self._abre_ajudante())
                 or (self.tela and nome.removeprefix(SOLIS) in self._da_tela())
