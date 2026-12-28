@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, caderno, editar, escritorio, guardiao, injecao, mesa, navegador, olhos, organizar, pc, repeticao, reuniao, tela
+from . import acordar, aprovacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -538,6 +538,9 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('anotar_no_caderno', caderno.ANOTAR, caderno.ANOTAR_P, caderno.anotar, contexto=True, se=caderno.tem_pasta),
     Ferramenta('dividir_projeto', caderno.DIVIDIR, caderno.DIVIDIR_P, caderno.dividir, contexto=True, se=caderno.tem_pasta,
                quando=re.compile(r'(?i)divi(d|s)|\bpartes?\b|equipe|agentes?\b|junt[ao]s'), em_poucas='dividir o projeto entre as IAs'),
+    Ferramenta('raio_x', raiox.DESCRICAO, raiox.PARAMETROS, raiox.ferramenta, contexto=True, quando=raiox.QUANDO,
+               em_poucas='o Raio-X (entender um projeto de código)'),
+    Ferramenta('aprovar_especificacao', entrevista.DESCRICAO, entrevista.PARAMETROS, entrevista.aprovar, contexto=True, se=entrevista.ligada),
     # Converter documentos e recalcular planilhas pelo LibreOffice (escritorio.py).
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: escritorio.ferramenta(n, args, ctx))(n),
                  contexto=True) for n, ESPEC in escritorio.ESPECIFICACOES.items()],

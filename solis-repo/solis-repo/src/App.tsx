@@ -257,7 +257,7 @@ export default function App() {
       ),
     memoria: () => <Memoria />,
     modelos: () => <ModelosLocais />,
-    ferramentas: () => <Ferramentas />,
+    ferramentas: () => <Ferramentas aoIrConfigurar={() => definirTela('configuracoes')} />,
     tarefas: () => <Tarefas />,
     agenda: () => <Agenda />,
     financas: () => <Financas />,

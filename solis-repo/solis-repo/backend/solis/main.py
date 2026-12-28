@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1084,6 +1084,32 @@ def _parar_conversa(conversa: int) -> None:
 
 
 agentes.enviar, agentes.parar = _enviar_do_agente, _parar_conversa
+
+
+# — O Raio-X (raiox.py) e os selos (selos.py) ————————————————————————————————————————
+@app.get('/ferramentas')
+async def ler_ferramentas():
+    return {'ferramentas': await selos.catalogo()}
+
+
+@app.get('/conversas/{conversa}/raiox')
+async def ler_raiox(conversa: int):
+    pasta = banco.projeto_da_conversa(conversa)['pasta']
+    if not pasta or not Path(pasta).is_dir():
+        return JSONResponse({'erro': 'sem_pasta', 'motivo': 'Esta conversa não tem uma pasta de projeto.'}, status_code=400)
+    r = await asyncio.to_thread(raiox.olhar, pasta)
+    return {**r, 'explicacao': raiox.guardada(r['raiz'])}
+
+
+@app.post('/conversas/{conversa}/raiox/explicar')
+async def explicar_raiox(conversa: int):
+    r = await ler_raiox(conversa)
+    if isinstance(r, JSONResponse):
+        return r
+    try:
+        return await raiox.explicar(r)
+    except mesa.Nao as e:
+        return _nao(e)
 
 
 # — O caderno do projeto (caderno.py) ——————————————————————————————————————————————

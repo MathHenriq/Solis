@@ -140,8 +140,19 @@ def _separar(texto: str) -> tuple[str, str]:
     return (texto[:m.start()].strip(), m.group(1).lower()) if m else (texto, 'em parte')
 
 
-def ler_json(texto: str) -> dict | None:
-    """O JSON da síntese, mesmo com cerca de código ou uma frase em volta."""
+async def alguem(funcao: str, sistema: str, prompt: str) -> tuple[str, str]:
+    """(a resposta, quem respondeu): a primeira IA da ordem dele que conseguir. Nao se nenhuma."""
+    with consumo.como(funcao):
+        for l in lugares():
+            try:
+                return await perguntar(l['nome'], sistema, prompt), l['nome']
+            except Exception as e:  # noqa: BLE001 — a próxima tenta
+                log.info('%s: %s não respondeu (%s)', funcao, l['nome'], e)
+    raise Nao('Nenhuma IA respondeu agora. Veja em Configurações → Cérebros.')
+
+
+def so_o_json(texto: str) -> dict | None:
+    """O JSON da resposta, mesmo com cerca de código ou uma frase em volta."""
     ini, fim = texto.find('{'), texto.rfind('}')
     if ini < 0 or fim <= ini:
         return None
@@ -149,7 +160,13 @@ def ler_json(texto: str) -> dict | None:
         d = json.loads(texto[ini:fim + 1])
     except json.JSONDecodeError:
         return None
-    if not isinstance(d, dict):
+    return d if isinstance(d, dict) else None
+
+
+def ler_json(texto: str) -> dict | None:
+    """A síntese, com os campos no lugar."""
+    d = so_o_json(texto)
+    if d is None:
         return None
 
     def lista(k):

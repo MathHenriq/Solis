@@ -15,6 +15,10 @@ PRONTOS = {
                 'dizer em uma frase, diga em uma.'),
     'explicativo': ('Explicativo', 'Explique com calma, como um bom professor: o porquê das coisas, passo a passo, '
                     'com um exemplo quando ajudar a entender.'),
+    'didatico': ('Didático', 'Ele está aprendendo enquanto constrói. Faça o que foi pedido e, a cada peça nova, diga em uma ou '
+                 'duas frases: o que ela é, por que ela e não outra, onde roda (no PC dele ou na nuvem) e quanto custa. '
+                 'Explique o termo técnico na primeira vez que usar. Se ele escolheu um caminho pior, diga qual é o melhor e por quê. '
+                 'Termine com uma coisa que vale ele estudar, se houver. Sem elogio.'),
     'formal': ('Formal', 'Escreva em tom formal e profissional: frases completas, vocabulário cuidado, sem gírias '
                'nem brincadeiras.'),
 }

@@ -21,6 +21,7 @@ const FUNCOES: Record<string, string> = {
   novidades: 'Novidades do Atlas',
   conselho: 'Conselho',
   arena: 'Arena',
+  raiox: 'Raio-X de projeto',
   fundo: 'Outras coisas no fundo',
 };
 

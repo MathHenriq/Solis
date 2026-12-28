@@ -1741,7 +1741,7 @@ def registrar_acao(conversa: int | None, ferramenta: str, argumentos: dict, resu
         c.execute('DELETE FROM acoes WHERE quando < ?', (limite,))
 
 
-MODOS = ('pedir', 'aceitar', 'planejar')
+MODOS = ('pedir', 'aceitar', 'planejar', 'entrevistar')
 
 
 def projeto_da_conversa(conversa: int) -> dict:

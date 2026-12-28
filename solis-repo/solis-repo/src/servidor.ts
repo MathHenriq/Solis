@@ -451,7 +451,7 @@ export function imagemDoAnexo(a: Anexo): string | undefined {
 /** A pasta de projeto da conversa e o modo do Claude nela. */
 export type Projeto = {
   pasta: string | null;
-  modo: 'pedir' | 'aceitar' | 'planejar';
+  modo: 'pedir' | 'aceitar' | 'planejar' | 'entrevistar';
   recentes: string[];
   /** O projeto da conversa (instruções, arquivos fixos, pasta), ou null. */
   projeto: { id: number; nome: string } | null;
@@ -2763,3 +2763,62 @@ export async function guardarCaderno(conversa: number, plano: string, partes: Pa
 export async function apagarDoCaderno(id: number): Promise<void> {
   await fetch(`${BASE}/caderno/${id}`, { method: 'DELETE' }).catch(() => null);
 }
+
+// — Ferramentas e selos (backend/solis/selos.py) ————————————————————————————————————
+export type FerramentaSolis = {
+  id: string;
+  nome: string;
+  faz: string;
+  icone: string;
+  /** Onde roda, quanto pesa, quanto custa. */
+  selos: string[];
+  como: string;
+  pronta: boolean;
+  falta: string | null;
+  /** A aba de Configurações que resolve o que falta. */
+  onde: 'cerebros' | 'voz' | 'ferramentas' | null;
+};
+
+export async function lerFerramentas(): Promise<FerramentaSolis[] | null> {
+  try {
+    const r = await fetch(`${BASE}/ferramentas`);
+    return r.ok ? ((await r.json()) as { ferramentas: FerramentaSolis[] }).ferramentas : null;
+  } catch {
+    return null;
+  }
+}
+
+// — O Raio-X do projeto (backend/solis/raiox.py) ————————————————————————————————————
+export type ExplicacaoRaioX = {
+  resumo: string;
+  caminho: string;
+  partes: Record<string, string>;
+  comece_por: { arquivo: string; por_que: string }[];
+  por: string;
+};
+export type RaioXProjeto = {
+  nome: string;
+  arquivos: number;
+  inteiro: boolean;
+  linhas: number;
+  linhas_de_teste: number;
+  partes: { pasta: string; linhas: number; lingua: string | null; tipo: string | null; usa: { pasta: string; vezes: number }[] }[];
+  pecas: { nome: string; faz: string }[];
+  comandos: { comando: string; roda: string }[];
+  servicos: string[];
+  variaveis: string[];
+  explicacao: ExplicacaoRaioX | null;
+};
+
+async function doRaioX<T>(caminho: string, method: 'GET' | 'POST'): Promise<T | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}${caminho}`, { method });
+    const d = await r.json();
+    return r.ok ? (d as T) : { erro: d.motivo ?? 'Não deu.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
+export const lerRaioX = (conversa: number) => doRaioX<RaioXProjeto>(`/conversas/${conversa}/raiox`, 'GET');
+export const explicarRaioX = (conversa: number) => doRaioX<ExplicacaoRaioX>(`/conversas/${conversa}/raiox/explicar`, 'POST');

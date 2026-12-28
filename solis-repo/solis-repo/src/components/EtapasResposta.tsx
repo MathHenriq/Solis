@@ -472,6 +472,8 @@ const QUER: Record<string, string> = {
   ExitPlanMode: 'O Claude quer seguir com este plano',
   mcp__solis__agendar_tarefa: 'O Claude quer agendar uma tarefa',
   mcp__solis__criar_agente: 'O Claude quer guardar um agente',
+  mcp__solis__aprovar_especificacao: 'O Claude quer construir com esta especificação',
+  mcp__solis__dividir_projeto: 'O Claude quer dividir o projeto entre as IAs',
   // O navegador (navegador.PEDEM no backend): agir numa página.
   mcp__navegador__browser_click: 'O Claude quer clicar numa página',
   mcp__navegador__browser_type: 'O Claude quer escrever numa página',
@@ -554,6 +556,7 @@ function rotuloSempre(ferramenta?: string, site?: string): string | null {
     ferramenta === 'ExitPlanMode' ||
     ferramenta === 'mcp__solis__agendar_tarefa' ||
     ferramenta === 'mcp__solis__criar_agente' ||
+    ferramenta === 'mcp__solis__aprovar_especificacao' ||
     ferramenta === 'mcp__solis__olhar_camera' ||
     ferramenta === 'mcp__solis__apagar_arquivos'
   )
@@ -598,7 +601,7 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
         : doClaude;
   const sempre = rotuloSempre(pedido.ferramenta, pedido.site);
   // As duas mostram um texto inteiro embaixo: o pedido, ou as instruções do agente.
-  const agendar = pedido.ferramenta === 'mcp__solis__agendar_tarefa' || pedido.ferramenta === 'mcp__solis__criar_agente';
+  const agendar = pedido.ferramenta === 'mcp__solis__agendar_tarefa' || pedido.ferramenta === 'mcp__solis__criar_agente' || pedido.ferramenta === 'mcp__solis__aprovar_especificacao';
   // O navegador e a tela mostram igual: o que vai fazer · onde, e o texto embaixo.
   const naTela = pedido.ferramenta?.startsWith('mcp__solis__tela_') ?? false;
   const navegar = (pedido.ferramenta?.startsWith('mcp__navegador__') ?? false) || naTela;

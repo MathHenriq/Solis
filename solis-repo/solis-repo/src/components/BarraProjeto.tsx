@@ -5,6 +5,7 @@ import { EditorProjeto } from './EditorProjeto';
 import { Icone } from './icons';
 import { PainelCaderno } from './PainelCaderno';
 import { PainelGit } from './PainelGit';
+import { RaioX } from './RaioX';
 
 /** A pasta de projeto e o modo da conversa, acima do campo de digitar — como o
  *  Claude Code mostra a pasta e o modo (docs/PARIDADE.md → Trabalhar num
@@ -19,6 +20,7 @@ const MODOS: { id: Projeto['modo']; nome: string; dica: string }[] = [
   { id: 'pedir', nome: 'Pede aprovação', dica: 'Escrever, editar e rodar comando pedem você.' },
   { id: 'aceitar', nome: 'Aceita edições', dica: 'Edita arquivos do projeto sem pedir; comandos ainda pedem.' },
   { id: 'planejar', nome: 'Planeja antes', dica: 'Mostra o plano e só faz depois que você aprovar.' },
+  { id: 'entrevistar', nome: 'Pergunta antes', dica: 'Faz perguntas, escreve a especificação e só constrói se você aprovar.' },
 ];
 
 const nomeDaPasta = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
@@ -91,6 +93,7 @@ export function BarraProjeto({ conversa, respondendo = false }: { conversa: numb
   const [projeto, definirProjeto] = useState<Projeto | null>(null);
   const [aberto, definirAberto] = useState<'pasta' | 'modo' | null>(null);
   const [colado, definirColado] = useState('');
+  const [raiox, definirRaiox] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
   // Os projetos (lidos ao abrir o menu) e o editor aberto: um id, 'novo' ou null.
   const [projetos, definirProjetos] = useState<ProjetoSolis[]>([]);
@@ -178,6 +181,12 @@ export function BarraProjeto({ conversa, respondendo = false }: { conversa: numb
                 definirEditando(projeto.projeto?.id ?? null);
               }} />
             )}
+            {projeto.pasta && (
+              <Item titulo="Raio-X desta pasta…" dica="O que cada parte do código faz e quem usa quem" aoEscolher={() => {
+                definirAberto(null);
+                definirRaiox(true);
+              }} />
+            )}
             <div className="border-t border-divider" style={{ margin: '4px 0' }} />
             <div className="text-text-secondary" style={{ fontSize: 'var(--et-chip-texto)', padding: '6px var(--kn-menu-item-px) 4px' }}>
               Só uma pasta: o Claude trabalha nela e segue o CLAUDE.md dela
@@ -253,6 +262,7 @@ export function BarraProjeto({ conversa, respondendo = false }: { conversa: numb
       {projeto.pasta && <PainelGit conversa={conversa} respondendo={respondendo} />}
       {projeto.pasta && <PainelCaderno key={projeto.pasta} conversa={conversa} respondendo={respondendo} />}
 
+      {raiox && <RaioX conversa={conversa} aoFechar={() => definirRaiox(false)} />}
       {editando !== null && (
         <EditorProjeto
           id={editando === 'novo' ? null : editando}

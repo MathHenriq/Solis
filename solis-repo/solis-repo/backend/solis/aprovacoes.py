@@ -177,6 +177,8 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome == APROVAR_ESPEC:
+        return 'Construir com esta especificação'
     if nome == DIVIDIR:
         return 'Dividir o projeto entre as IAs'
     if nome == CRIAR_AGENTE:
@@ -225,7 +227,8 @@ ESCRITORIO = {'mcp__solis__converter_documento', 'mcp__solis__recalcular_planilh
 APAGAR = 'mcp__solis__apagar_arquivos'
 CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_agente'
 DIVIDIR = 'mcp__solis__dividir_projeto'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR} | TELA_PEDEM
+APROVAR_ESPEC = 'mcp__solis__aprovar_especificacao'
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -279,6 +282,14 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         from . import escritorio
         if await asyncio.to_thread(escritorio.livre, nome, entrada, projeto):
             return Decisao(True)
+    # A entrevista antes de construir (entrevista.py): nada é escrito nem roda até ele aprovar a
+    # especificação. O modo é relido: aprovada no meio da resposta, ela já pode construir.
+    if modo == 'entrevistar':
+        from . import entrevista
+        if not entrevista.ligada(conversa):
+            modo = 'pedir'
+        elif nome in EDICAO or nome in ('Bash', 'PowerShell') or nome in ARQUIVOS or nome in ESCRITORIO:
+            return Decisao(False, entrevista.RECUSA)
     if nome in ARQUIVOS:
         # Conferido antes do cartão (o destino já existe, a pasta do Windows...):
         # o Matheus não aprova o que não vai acontecer.
@@ -398,6 +409,8 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         pedido['guardiao'] = guarda
     if fora:
         pedido['da_parte'] = fora
+    if nome == APROVAR_ESPEC:
+        pedido['alvo'], pedido['entrada'] = pedido['resumo'], str(entrada.get('especificacao') or '')[:6000]
     if nome == DIVIDIR:
         from . import caderno
         pedido['alvo'], pedido['entrada'] = pedido['resumo'], caderno.partes_em_texto(entrada.get('partes'))[:3000]

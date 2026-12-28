@@ -66,7 +66,7 @@ def test_a_nota_vai_pro_cerebro_e_nao_fica_na_conversa(monkeypatch):
 def test_rotas():
     cli = TestClient(main.app)
     r = cli.get('/estilos').json()
-    assert r['atual'] == 'normal' and [e['id'] for e in r['estilos']] == ['normal', 'conciso', 'explicativo', 'formal']
+    assert r['atual'] == 'normal' and [e['id'] for e in r['estilos']] == ['normal', 'conciso', 'explicativo', 'didatico', 'formal']
     novo = cli.post('/estilos', json={'nome': 'Como amigo', 'instrucoes': 'Leve.'}).json()
     assert cli.put('/estilos/atual', json={'id': novo['id']}).json()['atual'] == novo['id']
     assert cli.put('/estilos/atual', json={'id': 'nada'}).status_code == 404
