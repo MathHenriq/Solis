@@ -20,7 +20,6 @@ O que está pronto na frente **O app instalado**, e serve pra ele:
 - **Morar no Windows** (`backend/README.md`, mesmo nome): inicia com o Windows, fica na bandeja ao
   fechar, `Ctrl + Alt + S` chama de qualquer programa, um Solis só. Testado num Windows do GitHub com
   servidor de mentira (`.github/workflows/janela.yml`, verde); falta o notebook dele.
-  **Falta juntar no `main`**: está na branch `claude/eloquent-bardeen-u1p9v0`.
 
 ## O próximo passo
 
