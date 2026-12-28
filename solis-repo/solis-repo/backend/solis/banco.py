@@ -16,10 +16,10 @@ import re
 import sqlite3
 import threading
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import cofre
+from . import cofre, repeticao
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS conversas (
@@ -519,6 +519,17 @@ MIGRACOES = [
     INSERT OR IGNORE INTO ajustes (chave, valor)
     SELECT 'primeira_abertura_feita', 'true'
      WHERE EXISTS (SELECT 1 FROM conversas) OR EXISTS (SELECT 1 FROM memorias);
+    """,
+    # 29 — o compromisso que se repete (repeticao.py, 28/12/2026): a regra em
+    # JSON, o último dia em que vale e os dias pulados ("cancela o treino desta
+    # quinta"). O `dia` do compromisso é o primeiro da série.
+    """
+    CREATE TABLE IF NOT EXISTS repeticoes (
+        compromisso INTEGER PRIMARY KEY REFERENCES compromissos(id) ON DELETE CASCADE,
+        regra       TEXT NOT NULL,
+        ate         TEXT,
+        sem         TEXT NOT NULL DEFAULT '[]'
+    );
     """,
 ]
 
@@ -1431,31 +1442,46 @@ def apagar_tarefa(id_: int) -> bool:
 # — Compromissos ————————————————————————————————————————————————————————————————
 
 _COMPROMISSO = (
-    'SELECT m.id, m.titulo, m.dia, m.hora, m.duracao, m.onde, m.conversa, m.privado, m.criado, c.titulo AS origem '
-    'FROM compromissos m LEFT JOIN conversas c ON c.id = m.conversa '
+    'SELECT m.id, m.titulo, m.dia, m.hora, m.duracao, m.onde, m.conversa, m.privado, m.criado, c.titulo AS origem, '
+    'r.regra, r.ate, r.sem '
+    'FROM compromissos m LEFT JOIN conversas c ON c.id = m.conversa LEFT JOIN repeticoes r ON r.compromisso = m.id '
 )
-# O dia inteiro primeiro, depois pela hora.
-_ORDEM_COMPROMISSOS = 'ORDER BY m.dia, m.hora IS NOT NULL, m.hora, m.id'
 
 
 def _compromisso(l: sqlite3.Row) -> dict:
+    """Com `repete` ("toda terça", None se é uma vez só), `desde` (o primeiro
+    dia da série) e `ate` (o último, None sem fim)."""
     d = {**dict(l), 'privado': bool(l['privado'])}
     for campo in ('titulo', 'onde', 'origem'):
         d[campo] = cofre.abrir(d[campo])
-    return d
+    regra, _ = d.pop('regra'), d.pop('sem')
+    return {**d, 'repete': repeticao.dizer(json.loads(regra)) if regra else None, 'desde': d['dia'] if regra else None}
 
 
 def adicionar_compromisso(
     titulo: str, dia: str, hora: str | None = None, duracao: int | None = None, onde: str | None = None,
-    conversa: int | None = None, privado: bool = False,
+    conversa: int | None = None, privado: bool = False, repete: dict | None = None, ate: str | None = None,
 ) -> int:
-    selar = cofre.selar if privado else (lambda t: t)
+    """`repete`: a regra (repeticao.py); o primeiro dia é o da regra em `dia` ou depois."""
     with _con() as c:
-        return c.execute(
-            'INSERT INTO compromissos (titulo, dia, hora, duracao, onde, conversa, privado, criado) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            (selar(titulo), dia, hora, duracao or None, selar(onde) if onde else None, conversa, int(privado), _agora()),
-        ).lastrowid
+        return _por_compromisso(c, {'titulo': titulo, 'dia': dia, 'hora': hora, 'duracao': duracao, 'onde': onde},
+                                conversa, privado, _agora(), repete, ate)
+
+
+def _por_compromisso(c, campos: dict, conversa, privado: bool, criado: str, regra: dict | None = None,
+                     ate: str | None = None, sem: list[str] | None = None) -> int:
+    selar = cofre.selar if privado else (lambda t: t)
+    dia = repeticao.primeira(regra, campos['dia']) if regra else campos['dia']
+    id_ = c.execute(
+        'INSERT INTO compromissos (titulo, dia, hora, duracao, onde, conversa, privado, criado) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        (selar(campos['titulo']), dia, campos['hora'] or None, campos['duracao'] or None,
+         selar(campos['onde']) if campos['onde'] else None, conversa, int(privado), criado),
+    ).lastrowid
+    if regra:
+        c.execute('INSERT INTO repeticoes (compromisso, regra, ate, sem) VALUES (?, ?, ?, ?)',
+                  (id_, json.dumps(regra), ate, json.dumps(sem or [])))
+    return id_
 
 
 def compromisso(id_: int) -> dict | None:
@@ -1464,38 +1490,84 @@ def compromisso(id_: int) -> dict | None:
 
 
 def compromissos(de: str, ate: str, limite: int = 500) -> list[dict]:
-    """Os compromissos de `de` a `ate` (datas AAAA-MM-DD, as duas inclusas)."""
-    linhas = _con().execute(_COMPROMISSO + 'WHERE m.dia BETWEEN ? AND ? ' + _ORDEM_COMPROMISSOS + ' LIMIT ?', (de, ate, limite))
-    return [_compromisso(l) for l in linhas]
+    """Os compromissos de `de` a `ate` (datas AAAA-MM-DD, as duas inclusas), o
+    dia inteiro primeiro. O que se repete vem uma vez por dia em que cai, com o
+    `dia` dele e o mesmo id."""
+    itens = []
+    for l in _con().execute(_COMPROMISSO + 'WHERE (r.regra IS NULL AND m.dia BETWEEN ? AND ?) OR '
+                            '(r.regra IS NOT NULL AND m.dia <= ? AND (r.ate IS NULL OR r.ate >= ?))', (de, ate, ate, de)):
+        c = _compromisso(l)
+        dias = [c['dia']] if not l['regra'] else repeticao.dias_entre(
+            json.loads(l['regra']), l['dia'], l['ate'], json.loads(l['sem']), de, ate)
+        itens += [{**c, 'dia': d} for d in dias]
+    itens.sort(key=lambda c: (c['dia'], c['hora'] is not None, c['hora'] or '', c['id']))
+    return itens[:limite]
 
 
-def mudar_compromisso(id_: int, **campos) -> dict | None:
-    """Muda título, dia, hora, duração ou lugar. None se não existe."""
-    atual = _con().execute('SELECT privado FROM compromissos WHERE id = ?', (id_,)).fetchone()
-    if atual is None:
-        return None
-    selar = cofre.selar if atual['privado'] else (lambda t: t)
-    novos = {}
-    if 'titulo' in campos:
-        novos['titulo'] = selar(campos['titulo'])
-    if 'dia' in campos:
-        novos['dia'] = campos['dia']
-    if 'hora' in campos:
-        novos['hora'] = campos['hora'] or None
-    if 'duracao' in campos:
-        novos['duracao'] = campos['duracao'] or None
-    if 'onde' in campos:
-        novos['onde'] = selar(campos['onde']) if campos['onde'] else None
-    if novos:
-        with _con() as c:
-            c.execute(
-                f'UPDATE compromissos SET {", ".join(f"{k} = ?" for k in novos)} WHERE id = ?', (*novos.values(), id_)
-            )
-    return compromisso(id_)
+def mudar_compromisso(id_: int, ocorrencia: str | None = None, so_este: bool = False, **campos) -> dict | None:
+    """Muda título, dia, hora, duração, lugar, `repete` (a regra, ou None pra
+    deixar de repetir) ou `ate`. None se não existe.
 
-
-def apagar_compromisso(id_: int) -> bool:
+    Num que se repete, `ocorrencia` é o dia em que ele mexeu. Com `so_este`, só
+    aquele dia muda (sai da série e vira um solto); sem, muda dali pra frente, e
+    os dias que já passaram ficam como foram. Sem `ocorrencia`, a série inteira."""
     with _con() as c:
+        l = c.execute(_COMPROMISSO + 'WHERE m.id = ?', (id_,)).fetchone()
+        if l is None:
+            return None
+        regra = json.loads(l['regra']) if l['regra'] else None
+        sem, desde = json.loads(l['sem'] or '[]'), l['dia']
+        if not regra or ocorrencia is None:
+            ocorrencia = desde
+        elif not repeticao.dias_entre(regra, desde, l['ate'], sem, ocorrencia, ocorrencia):
+            return None
+        novos = {**{k: _compromisso(l)[k] for k in ('titulo', 'hora', 'duracao', 'onde')}, 'dia': ocorrencia,
+                 **{k: v for k, v in campos.items() if k in ('titulo', 'dia', 'hora', 'duracao', 'onde')}}
+        if regra and so_este:
+            c.execute('UPDATE repeticoes SET sem = ? WHERE compromisso = ?', (json.dumps([*sem, ocorrencia]), id_))
+            return _depois(c, _por_compromisso(c, novos, l['conversa'], bool(l['privado']), _agora()))
+        nova = campos['repete'] if 'repete' in campos else regra and repeticao.acompanhar(regra, ocorrencia, novos['dia'])
+        ate = campos.get('ate', l['ate'])
+        if ocorrencia > desde:  # dali pra frente: a série velha para na véspera
+            _parar_antes(c, id_, ocorrencia)
+            return _depois(c, _por_compromisso(c, novos, l['conversa'], bool(l['privado']), _agora(), nova, ate, sem))
+        selar = cofre.selar if l['privado'] else (lambda t: t)
+        c.execute('UPDATE compromissos SET titulo = ?, dia = ?, hora = ?, duracao = ?, onde = ? WHERE id = ?',
+                  (selar(novos['titulo']), repeticao.primeira(nova, novos['dia']) if nova else novos['dia'],
+                   novos['hora'] or None, novos['duracao'] or None, selar(novos['onde']) if novos['onde'] else None, id_))
+        c.execute('DELETE FROM repeticoes WHERE compromisso = ?', (id_,))
+        if nova:
+            c.execute('INSERT INTO repeticoes (compromisso, regra, ate, sem) VALUES (?, ?, ?, ?)',
+                      (id_, json.dumps(nova), ate, json.dumps(sem)))
+        return _depois(c, id_)
+
+
+def _depois(c, id_: int) -> dict:
+    return _compromisso(c.execute(_COMPROMISSO + 'WHERE m.id = ?', (id_,)).fetchone())
+
+
+def _parar_antes(c, id_: int, dia: str) -> None:
+    vespera = (date.fromisoformat(dia) - timedelta(days=1)).isoformat()
+    c.execute('UPDATE repeticoes SET ate = ? WHERE compromisso = ?', (vespera, id_))
+
+
+def apagar_compromisso(id_: int, ocorrencia: str | None = None, so_este: bool = False) -> bool:
+    """Num que se repete, com `ocorrencia`: só aquele dia (`so_este`) ou dali pra
+    frente. Sem ela, tudo."""
+    with _con() as c:
+        l = c.execute(_COMPROMISSO + 'WHERE m.id = ?', (id_,)).fetchone()
+        if l is None:
+            return False
+        if l['regra'] and ocorrencia:
+            sem = json.loads(l['sem'])
+            if not repeticao.dias_entre(json.loads(l['regra']), l['dia'], l['ate'], sem, ocorrencia, ocorrencia):
+                return False
+            if so_este:
+                c.execute('UPDATE repeticoes SET sem = ? WHERE compromisso = ?', (json.dumps([*sem, ocorrencia]), id_))
+                return True
+            if ocorrencia > l['dia']:
+                _parar_antes(c, id_, ocorrencia)
+                return True
         return c.execute('DELETE FROM compromissos WHERE id = ?', (id_,)).rowcount > 0
 
 

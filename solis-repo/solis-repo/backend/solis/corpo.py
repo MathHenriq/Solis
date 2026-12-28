@@ -32,10 +32,10 @@ import re
 import subprocess
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, editar, escritorio, injecao, navegador, olhos, organizar, pc, reuniao, tela
+from . import acordar, aprovacoes, banco, editar, escritorio, injecao, navegador, olhos, organizar, pc, repeticao, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -216,14 +216,54 @@ async def _marcar_compromisso(args: dict) -> str:
     try:
         dia = _dia_iso(args.get('dia'))
         hora = _hora_valida(args.get('hora'))
+        ate = _dia_iso(args.get('ate'))
     except ValueError as e:
         return f'Não marquei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
+    pedida, regra = str(args.get('repete') or '').strip(), None
+    if pedida and pedida.lower() not in ('não', 'nao', 'nunca', 'uma vez'):
+        regra = repeticao.ler(pedida, dia)
+        if not regra:
+            return (f'Não marquei: não entendi a repetição "{pedida}". Mande como "toda terça e quinta", "dias úteis", '
+                    '"todo dia", "a cada 2 semanas na terça", "todo dia 10" ou "todo ano", com o primeiro dia em `dia`.')
+        dia = repeticao.primeira(regra, dia or _hoje().isoformat())
+        if ate and ate < dia:
+            return f'Não marquei: a repetição acabaria em {ate}, antes do primeiro dia ({dia}).'
     if not dia:
         return 'Não marquei: faltou o dia (AAAA-MM-DD).'
-    args = {**args, 'dia': dia, 'hora': hora}
-    banco.adicionar_compromisso(args['titulo'].strip(), args['dia'], (args.get('hora') or None),
-                                None, (args.get('onde') or None))
-    return f'Na agenda: {args["titulo"]}, {args["dia"]}' + (f' às {args["hora"]}' if args.get('hora') else '') + '.'
+    onde = (args.get('onde') or '').strip() or None
+    banco.adicionar_compromisso(args['titulo'].strip(), dia, hora, None, onde, repete=regra, ate=ate if regra else None)
+    return (f'Na agenda: {args["titulo"]}, ' + (f'{repeticao.dizer(regra)}, a partir de {dia}' if regra else dia)
+            + (f' às {hora}' if hora else '') + (f', até {ate}' if regra and ate else '') + '.')
+
+
+DESMARCAR_DIAS = 90
+
+
+async def _desmarcar_compromisso(args: dict) -> str:
+    from . import reuniao
+    try:
+        dia = _dia_iso(args.get('dia'))
+    except ValueError as e:
+        return f'Não desmarquei: "{e}" não é um dia. Mande em AAAA-MM-DD.'
+    hoje = _hoje()
+    itens = [c for c in banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat())
+             if not c['privado']]
+    alvo = reuniao.palavras(args.get('titulo') or '')
+    achados = [c for c in itens if alvo and reuniao._bate(alvo, reuniao.palavras(c['titulo'])) == len(alvo)]
+    if not achados:
+        return ('Não achei esse compromisso na agenda do Solis' + (f' em {dia}' if dia else '')
+                + '. O de uma agenda de fora (Google, Outlook) se desmarca lá. Confira com ver_agenda.')
+    c = achados[0]
+    outros = {o['id'] for o in achados} - {c['id']}
+    if outros and (dia or not c['repete']):
+        return 'Não desmarquei: tem mais de um assim. Pergunte qual: ' + '; '.join(
+            f'{o["titulo"]}, {o["dia"]} {o["hora"] or ""}'.strip() for o in {o['id']: o for o in reversed(achados)}.values()) + '.'
+    todos = args.get('todos') is True or str(args.get('todos')).lower() in ('true', 'sim')
+    banco.apagar_compromisso(c['id'], c['dia'] if c['repete'] else None, so_este=not todos)
+    quando = f'{c["dia"]}' + (f' às {c["hora"]}' if c['hora'] else '')
+    if c['repete'] and todos:
+        return f'Desmarcado: {c["titulo"]} ({c["repete"]}) saiu da agenda de {c["dia"]} em diante.'
+    return f'Desmarcado: {c["titulo"]}, {quando}.' + (f' Os outros ({c["repete"]}) continuam.' if c['repete'] else '')
 
 
 async def _ver_agenda(args: dict) -> str:
@@ -238,7 +278,8 @@ async def _ver_agenda(args: dict) -> str:
         pass
     itens.sort(key=lambda c: (c['dia'], c.get('hora') is not None, c.get('hora') or ''))
     linhas = [f'{c["dia"]} {c.get("hora") or ""} {c["titulo"]}' + (f' ({c["onde"]})' if c.get('onde') else '')
-              + (f' [{c["fonte"]}]' if c.get('fonte') else '') for c in itens[:100]]
+              + (f' [{c["fonte"]}]' if c.get('fonte') else '')
+              + (f' [{c["repete"]}]' if c.get('repete') else '') for c in itens[:100]]
     return '\n'.join(linhas) or 'Nada na agenda nesse período.'
 
 
@@ -372,7 +413,15 @@ DO_SOLIS: list[Ferramenta] = [
                _objeto({'texto': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = sem dia).'},
                         'hora': {'type': 'string', 'description': 'HH:MM (vazio = sem hora).'}}), _criar_lembrete),
     Ferramenta('marcar_compromisso', 'Põe um compromisso na Agenda do usuário. dia em AAAA-MM-DD, hora em HH:MM.',
-               _objeto({'titulo': _TEXTO, 'dia': _TEXTO, 'hora': _TEXTO, 'onde': _TEXTO}), _marcar_compromisso),
+               _objeto({'titulo': _TEXTO, 'dia': _TEXTO, 'hora': _TEXTO, 'onde': _TEXTO,
+                        'repete': {'type': 'string', 'description': 'Só se ele disse que se repete, com as palavras dele: '
+                                                                    '"toda terça e quinta", "dias úteis", "todo dia 10".'},
+                        'ate': {'type': 'string', 'description': 'O último dia da repetição, se ele disse.'}},
+                       ['titulo', 'dia', 'hora', 'onde']), _marcar_compromisso),
+    Ferramenta('desmarcar_compromisso', 'Tira um compromisso da Agenda, quando ele disser que cancelou ou desmarcou. '
+               'Num que se repete, tira só o do dia; com todos=true, dali em diante.',
+               _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o próximo).'},
+                        'todos': {'type': 'boolean'}}, ['titulo']), _desmarcar_compromisso),
     Ferramenta('ver_agenda', 'Os compromissos do usuário entre duas datas (AAAA-MM-DD, as duas inclusas).',
                _objeto({'de': _TEXTO, 'ate': _TEXTO}), _ver_agenda),
     Ferramenta('ver_tarefas', 'As tarefas abertas do usuário, com prazo e hora.', _objeto({}), _ver_tarefas),

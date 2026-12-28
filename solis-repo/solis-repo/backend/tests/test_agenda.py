@@ -5,7 +5,7 @@ import datetime as dt
 
 from fastapi.testclient import TestClient
 
-from solis import banco, cofre, main, memoria, ollama, roteador
+from solis import avisos, banco, cofre, corpo, juntar, main, memoria, ollama, repeticao, roteador
 
 AGORA = dt.datetime(2026, 11, 9, 10, 30)  # segunda-feira
 
@@ -154,3 +154,128 @@ def test_migracao_12_num_banco_antigo(tmp_path):
     banco.usar(caminho)
     assert banco._con().execute('PRAGMA user_version').fetchone()[0] == len(banco.MIGRACOES)
     assert banco.compromissos('2000-01-01', '2100-01-01') == []
+
+
+# --- o que se repete (repeticao.py, 28/12/2026) -----------------------------------
+
+def _dias(de='2026-11-01', ate='2026-11-30'):
+    return [(c['dia'], c['titulo']) for c in banco.compromissos(de, ate)]
+
+
+def _treino(**k):
+    return banco.adicionar_compromisso('Treino', '2026-11-10', '19:00', repete=repeticao.ler('toda terça'), **k)
+
+
+def test_da_conversa_o_que_se_repete(monkeypatch):
+    # O modelo dá só o próximo dia (aqui, a quinta, com a terça antes dela).
+    extrator(monkeypatch, {'compromissos': [{'titulo': 'Inglês', 'dia': '2026-11-12', 'hora': '20:00', 'duracao': 0, 'onde': ''}]})
+    _, [m], _ = aprender('tenho inglês toda terça e quinta às 20h até 20/11')
+    assert (m['dia'], m['repete']) == ('2026-11-10', 'toda terça e quinta')
+    assert _dias() == [('2026-11-10', 'Inglês'), ('2026-11-12', 'Inglês'), ('2026-11-17', 'Inglês'), ('2026-11-19', 'Inglês')]
+    assert aprender('hoje tem inglês às 20h, toda terça')[1] == [] and len(_dias()) == 4  # já está lá
+
+
+def test_dois_na_mesma_fala_cada_um_no_seu_dia(monkeypatch):
+    extrator(monkeypatch, {'compromissos': [
+        {'titulo': 'Treino', 'dia': '2026-11-10', 'hora': '19:00', 'duracao': 0, 'onde': ''},
+        {'titulo': 'Inglês', 'dia': '2026-11-12', 'hora': '20:00', 'duracao': 0, 'onde': ''}]})
+    marcados = aprender('toda terça e quinta: na terça treino às 19h e na quinta inglês às 20h')[1]
+    assert [m['repete'] for m in marcados] == ['toda terça', 'toda quinta']
+
+
+def test_o_que_era_uma_vez_passa_a_repetir(monkeypatch):
+    banco.adicionar_compromisso('Treino', '2026-11-10', '19:00', onde='academia')
+    extrator(monkeypatch, {'compromissos': [{'titulo': 'Treino', 'dia': '2026-11-10', 'hora': '19:00', 'duracao': 0, 'onde': ''}]})
+    [m] = aprender('o treino das 19h é toda terça')[1]
+    assert m['repete'] == 'toda terça' and len(_dias()) == 3
+    assert banco.compromissos('2026-11-17', '2026-11-17')[0]['onde'] == 'academia'
+
+
+def test_mudar_so_um_dia_ou_dali_em_diante():
+    id_ = _treino(privado=True)
+    # Só o dia 17: sai da série e vira um solto, na quarta.
+    solto = banco.mudar_compromisso(id_, '2026-11-17', so_este=True, dia='2026-11-18', hora='20:00')
+    assert (solto['dia'], solto['hora'], solto['repete'], solto['privado'], solto['titulo']) == (
+        '2026-11-18', '20:00', None, True, 'Treino')
+    assert [d for d, _ in _dias()] == ['2026-11-10', '2026-11-18', '2026-11-24']
+    # Do dia 24 em diante, na quinta: o que já passou fica como foi.
+    nova = banco.mudar_compromisso(id_, '2026-11-24', dia='2026-11-26')
+    assert nova['repete'] == 'toda quinta' and nova['privado']
+    assert [d for d, _ in _dias(ate='2026-12-10')] == ['2026-11-10', '2026-11-18', '2026-11-26', '2026-12-03', '2026-12-10']
+    # Um dia que não é da série não muda nada.
+    assert banco.mudar_compromisso(id_, '2026-11-11', titulo='x') is None
+    # Do primeiro: a própria série muda, e deixar de repetir a faz ser uma vez só.
+    assert banco.mudar_compromisso(id_, '2026-11-10', repete=None)['repete'] is None
+    assert '2026-11-10' in [d for d, _ in _dias()]
+
+
+def test_apagar_so_um_dia_ou_dali_em_diante():
+    id_ = _treino()
+    assert banco.apagar_compromisso(id_, '2026-11-17', so_este=True)
+    assert not banco.apagar_compromisso(id_, '2026-11-17', so_este=True)  # já não está lá
+    assert [d for d, _ in _dias()] == ['2026-11-10', '2026-11-24']
+    assert banco.apagar_compromisso(id_, '2026-11-24')
+    assert [d for d, _ in _dias(ate='2027-12-31')] == ['2026-11-10']
+    assert banco.apagar_compromisso(id_, '2026-11-10') and _dias() == []
+    assert banco._con().execute('SELECT count(*) FROM repeticoes').fetchone()[0] == 0
+
+
+def test_as_rotas_do_que_se_repete():
+    c = TestClient(main.app)
+    r = c.post('/agenda', json={'titulo': 'Reunião do time', 'dia': '2026-11-11', 'hora': '09:00', 'repete': 'toda semana'})
+    item = r.json()['compromisso']
+    assert (item['repete'], item['desde'], item['ate']) == ('toda quarta', '2026-11-11', None)
+    url = f'/agenda/{item["id"]}'
+    [v] = c.get('/agenda', params={'de': '2026-11-18'}).json()['compromissos']
+    assert v['id'] == item['id'] and v['dia'] == '2026-11-18'
+    # A tela manda a repetição de volta junto: igual, com a data nova, anda com ela.
+    r = c.patch(url, json={'titulo': 'Reunião do time', 'dia': '2026-11-19', 'repete': 'toda quarta', 'ocorrencia': '2026-11-18'})
+    assert r.json()['compromisso']['repete'] == 'toda quinta'
+    assert [d for d, _ in _dias()] == ['2026-11-11', '2026-11-19', '2026-11-26']
+    assert c.request('DELETE', f'/agenda/{r.json()["compromisso"]["id"]}?ocorrencia=2026-11-26&so_este=true').status_code == 200
+    assert [d for d, _ in _dias()] == ['2026-11-11', '2026-11-19']
+    assert c.post('/agenda', json={'titulo': 'x', 'dia': '2026-11-11', 'repete': 'de vez em quando'}).json() == {'erro': 'repeticao_invalida'}
+    assert c.delete(url + '?ocorrencia=ontem').status_code == 400
+
+
+def test_a_ferramenta_marca_repetindo_e_desmarca(monkeypatch):
+    monkeypatch.setattr(corpo, '_hoje', lambda: AGORA.date())
+    marcar = lambda **a: asyncio.run(corpo._marcar_compromisso({'titulo': 'Treino', 'dia': '', 'hora': '19h', 'onde': '', **a}))  # noqa: E731
+    assert marcar(repete='toda terça') == 'Na agenda: Treino, toda terça, a partir de 2026-11-10 às 19:00.'
+    assert 'não entendi a repetição' in marcar(repete='quando der')
+    assert 'faltou o dia' in marcar()
+    desmarcar = lambda **a: asyncio.run(corpo._desmarcar_compromisso({'titulo': 'treino', **a}))  # noqa: E731
+    assert 'Os outros (toda terça) continuam' in desmarcar(dia='2026-11-17')
+    assert [d for d, _ in _dias()] == ['2026-11-10', '2026-11-24']
+    assert 'Não achei' in desmarcar(dia='2026-11-17') and 'Não achei' in desmarcar(titulo='dentista')
+    banco.adicionar_compromisso('Treino funcional', '2026-11-24', '07:00')
+    assert 'mais de um' in desmarcar(dia='2026-11-24')
+    assert 'em diante' in desmarcar(titulo='treino', todos=True)
+    assert _dias() == [('2026-11-24', 'Treino funcional')]
+    assert '[toda terça]' not in asyncio.run(corpo._ver_agenda({'de': '2026-11-01', 'ate': '2026-11-30'}))
+
+
+def test_o_aviso_vem_em_cada_dia():
+    _treino()
+    for dia in (10, 17):
+        [a] = avisos.pendentes(dt.datetime(2026, 11, dia, 18, 55))
+        assert a['titulo'] == 'Treino'
+        banco.marcar_aviso(a['chave'])
+    assert avisos.pendentes(dt.datetime(2026, 11, 18, 18, 55)) == []
+
+
+def test_a_serie_viaja_e_o_fim_dela_tambem():
+    id_ = _treino()
+    pacote = juntar.exportar()
+    banco.apagar_compromisso(id_, '2026-11-24')
+    parada = juntar.exportar()
+    uid = pacote['compromissos'][0]['uid']
+    # Do outro lado (a mesma série com outro id, ainda sem fim).
+    with banco._con() as c:
+        c.execute('DELETE FROM compromissos')
+        c.execute('DELETE FROM juntados')
+    juntar.importar(pacote)
+    assert len(_dias()) == 3
+    juntar.importar(parada)
+    assert [d for d, _ in _dias()] == ['2026-11-10', '2026-11-17']
+    assert uid == juntar.exportar()['compromissos'][0]['uid']

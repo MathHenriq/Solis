@@ -19,7 +19,7 @@ import logging
 import re
 import unicodedata
 
-from . import banco, busca, ollama, pessoa
+from . import banco, busca, ollama, pessoa, repeticao
 
 log = logging.getLogger('solis.memoria')
 
@@ -102,8 +102,9 @@ INSTRUCAO_TAREFAS = (
 # memórias, em ~13 s. Os dois cortes no código: compromisso numa mensagem que
 # fala em cancelar, desmarcar ou adiar não é criado ("a reunião de amanhã foi
 # cancelada" virava compromisso), e a tarefa que repete um compromisso sai
-# ("reunião com o orientador" saía nos dois). Repetição ("toda terça") ainda não
-# existe: vira só a próxima.
+# ("reunião com o orientador" saía nos dois). A repetição ("toda terça") não está
+# aqui de propósito: o modelo dá o próximo dia, como antes, e a regra é lida em
+# código da mensagem (repeticao.py, 28/12/2026), sem mexer no prompt medido.
 INSTRUCAO_COMPROMISSOS = (
     '\n\nCompromissos: o que tem dia (e quase sempre hora) marcado em que o USUÁRIO vai ESTAR '
     'em algum lugar ou com alguém — reunião, consulta, aula, treino, viagem, evento. Vai em '
@@ -316,9 +317,9 @@ def lembrete_rapido(mensagem: str, agora: dt.datetime) -> dict | None:
 JA_NA_AGENDA_MIN = 30
 
 
-def _ja_na_agenda(titulo: str, dia: str | None, hora: str | None) -> bool:
-    """O compromisso que a mensagem cita já está na agenda (a do Solis ou uma de
-    fora) perto dessa hora, com o mesmo assunto ou sem assunto nenhum ("reunião"):
+def _ja_na_agenda(titulo: str, dia: str | None, hora: str | None) -> dict | None:
+    """O compromisso que a mensagem cita e que já está na agenda (a do Solis ou uma
+    de fora) perto dessa hora, com o mesmo assunto ou sem assunto nenhum ("reunião"):
     não anota de novo. Visto em 03/12/2026 com a Groq: "cheguei, reunião em 20
     minutos, resume a ata" anotava um "Reunião" do lado do "Comitê de dados" que
     já estava na agenda. Um compromisso de outro assunto na mesma hora é anotado.
@@ -326,13 +327,13 @@ def _ja_na_agenda(titulo: str, dia: str | None, hora: str | None) -> bool:
     teste seguinte), vale o dia: o "Reunião" solto não entra num dia que já tem
     compromisso, e um com assunto não entra se o dia já tem um do mesmo assunto."""
     if not dia:
-        return False
+        return None
     from . import agendas_de_fora, reuniao
     try:
         alvo = dt.datetime.fromisoformat(f'{dia}T{hora}') if hora else None
         d = dt.date.fromisoformat(dia)
     except ValueError:
-        return False
+        return None
     itens = banco.compromissos(dia, dia, 200)
     try:
         itens += agendas_de_fora.eventos(d, d, esperar=False)
@@ -350,8 +351,32 @@ def _ja_na_agenda(titulo: str, dia: str | None, hora: str | None) -> bool:
             if perto > dt.timedelta(minutes=JA_NA_AGENDA_MIN):
                 continue
         if not novo or reuniao._bate(novo, reuniao.palavras(c['titulo'])):
-            return True
-    return False
+            return c
+    return None
+
+
+_COMECA = re.compile(r'\b(a partir|come[çc]\w+|semana que vem|m[eê]s que vem|pr[oó]xim[oa]s?)\b', re.IGNORECASE)
+
+
+def _repeticao(mensagem: str, dia: str | None, hora: str | None, sozinho: bool, agora: dt.datetime) -> tuple[dict | None, str | None]:
+    """(a regra, o primeiro dia) do compromisso, lidos da mensagem. Com mais de um
+    na mesma fala ("terça tenho treino e quinta inglês, toda semana"), cada um fica
+    só com o dia da semana dele."""
+    regra = repeticao.ler(mensagem, dia)
+    if not regra:
+        return None, dia
+    semanal = regra['cada'] == 'semana'
+    if not sozinho:
+        do_dia = dia and dt.date.fromisoformat(dia).weekday()
+        if not semanal or do_dia not in regra['dias']:
+            return None, dia
+        return {**regra, 'dias': [do_dia]}, dia
+    # O próximo dia da série a contar de agora: em "toda terça e quinta" o modelo
+    # às vezes dá a quinta, com a terça antes dela.
+    if (not dia or semanal) and not _COMECA.search(mensagem):
+        passou = bool(hora) and hora <= f'{agora:%H:%M}'
+        dia = (agora.date() + dt.timedelta(days=int(passou))).isoformat()
+    return regra, repeticao.primeira(regra, dia) if dia else None
 
 
 def corrigir_data(mensagem: str, prazo: str | None, agora: dt.datetime) -> str | None:
@@ -637,20 +662,31 @@ async def aprender(
         dia, hora = _prazo({'prazo': c.get('dia'), 'hora': c.get('hora')}, agora)
         if len(marcados) == 1:
             dia = corrigir_data(mensagem, dia, agora)
+        regra, dia = _repeticao(mensagem, dia, hora, len(marcados) == 1, agora)
         if not dia:
             continue  # compromisso sem dia não cabe na Agenda
         titulo = c['titulo'].strip().rstrip('.')
-        if _ja_na_agenda(titulo, dia, hora):
-            continue  # "cheguei, reunião em 20 minutos": a reunião já está na agenda
+        ate = repeticao.ate_dito(mensagem, agora.date()) if regra else None
+        dito = {'repete': repeticao.dizer(regra)} if regra else {}
+        if ja := _ja_na_agenda(titulo, dia, hora):
+            # "cheguei, reunião em 20 minutos": a reunião já está na agenda. Se ele
+            # disse que ela se repete e a de lá é uma vez só, ela passa a repetir.
+            if regra and ja.get('id') and not ja.get('repete'):
+                banco.mudar_compromisso(ja['id'], repete=regra, ate=ate)
+                if compromissos is not None:
+                    compromissos.append({'titulo': ja['titulo'], 'dia': dia, 'hora': ja['hora'], 'duracao': ja['duracao'],
+                                         'onde': ja['onde'], **dito})
+            continue
         duracao = c.get('duracao') if isinstance(c.get('duracao'), int) and 0 < c['duracao'] <= 24 * 60 else None
         onde = (c.get('onde') or '').strip() or None
         sensivel = bool(SENSIVEL.search(titulo))
         banco.adicionar_compromisso(
-            titulo, dia, hora, duracao, onde, conversa, privado=privado or memoria_privada or sensivel
+            titulo, dia, hora, duracao, onde, conversa, privado=privado or memoria_privada or sensivel,
+            repete=regra, ate=ate,
         )
         saiu_privada = saiu_privada or sensivel
         if compromissos is not None:
-            compromissos.append({'titulo': titulo, 'dia': dia, 'hora': hora, 'duracao': duracao, 'onde': onde})
+            compromissos.append({'titulo': titulo, 'dia': dia, 'hora': hora, 'duracao': duracao, 'onde': onde, **dito})
 
     # Se saiu algo privado desta mensagem, ela (e a resposta) não vai mais pra
     # nuvem — nem no histórico, nem como trecho antigo.

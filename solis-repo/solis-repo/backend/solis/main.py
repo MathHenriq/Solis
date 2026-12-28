@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, resumo, roteador, transcricao, voz
+from . import apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, corpo_remoto, estilos, fala, juntar, memoria, microfone, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -3582,6 +3582,8 @@ class NovoCompromisso(BaseModel):
     duracao: int | None = None
     onde: str | None = None
     privado: bool = False
+    # Como se diz: "toda terça e quinta", "dias úteis", "todo mês" (repeticao.py). Vazio: uma vez.
+    repete: str | None = None
 
 
 class MudancaCompromisso(BaseModel):
@@ -3590,6 +3592,19 @@ class MudancaCompromisso(BaseModel):
     hora: str | None = None
     duracao: int | None = None
     onde: str | None = None
+    repete: str | None = None
+    # Num que se repete: o dia em que ele mexeu, e se é só aquele. Sem `so_este`, dali em diante.
+    ocorrencia: str | None = None
+    so_este: bool = False
+
+
+def _regra(texto: str | None, dia: str | None) -> dict | None:
+    if not (texto or '').strip():
+        return None
+    regra = repeticao.ler(texto, dia)
+    if not regra:
+        raise ValueError(texto)
+    return regra
 
 
 def _erro_compromisso(campos: dict) -> str | None:
@@ -3633,9 +3648,13 @@ async def criar_compromisso(corpo: NovoCompromisso):
     campos = corpo.model_dump()
     if erro := _erro_compromisso(campos):
         return JSONResponse({'erro': erro}, status_code=400)
+    try:
+        regra = _regra(corpo.repete, corpo.dia)
+    except ValueError:
+        return JSONResponse({'erro': 'repeticao_invalida'}, status_code=400)
     id_ = banco.adicionar_compromisso(
         corpo.titulo.strip(), corpo.dia, corpo.hora or None, corpo.duracao, (corpo.onde or '').strip() or None,
-        privado=corpo.privado,
+        privado=corpo.privado, repete=regra,
     )
     return {'compromisso': banco.compromisso(id_)}
 
@@ -3649,6 +3668,20 @@ async def mudar_compromisso(id_: int, corpo: MudancaCompromisso):
         campos['titulo'] = campos['titulo'].strip()
     if 'onde' in campos:
         campos['onde'] = (campos['onde'] or '').strip()
+    if _prazo_valido(campos.get('ocorrencia'), None):
+        return JSONResponse({'erro': 'dia_invalido'}, status_code=400)
+    if 'repete' in campos:
+        atual = banco.compromisso(id_)
+        dia = campos.get('dia') or campos.get('ocorrencia') or (atual and atual['dia'])
+        # A tela manda a que já estava junto com o resto: igual, não é mudança (e a
+        # data nova leva a repetição com ela: "toda terça" vira "toda quarta").
+        if atual and (campos['repete'] or None) == atual['repete']:
+            del campos['repete']
+        else:
+            try:
+                campos['repete'] = _regra(campos['repete'], dia)
+            except ValueError:
+                return JSONResponse({'erro': 'repeticao_invalida'}, status_code=400)
     compromisso = banco.mudar_compromisso(id_, **campos)
     if compromisso is None:
         return JSONResponse({'erro': 'compromisso_inexistente'}, status_code=404)
@@ -3656,8 +3689,10 @@ async def mudar_compromisso(id_: int, corpo: MudancaCompromisso):
 
 
 @app.delete('/agenda/{id_}')
-async def apagar_compromisso(id_: int):
-    if not banco.apagar_compromisso(id_):
+async def apagar_compromisso(id_: int, ocorrencia: str | None = None, so_este: bool = False):
+    if _prazo_valido(ocorrencia, None):
+        return JSONResponse({'erro': 'dia_invalido'}, status_code=400)
+    if not banco.apagar_compromisso(id_, ocorrencia, so_este):
         return JSONResponse({'erro': 'compromisso_inexistente'}, status_code=404)
     return {'ok': True}
 

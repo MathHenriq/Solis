@@ -24,6 +24,7 @@ apagado aqui não volta de lá, mas também não some de lá); mensagens de uma 
 conversa escritas ao mesmo tempo nos dois lados ficam na ordem em que chegaram.
 """
 import contextlib
+import json
 import logging
 import uuid
 
@@ -102,9 +103,11 @@ def exportar() -> dict:
                     'hora': t['hora'], 'criada': t['criada'], 'feita': t['feita']}
                    for t in c.execute('SELECT id, texto, prazo, hora, criada, feita FROM tarefas WHERE privada = 0 ORDER BY id').fetchall()]
         compromissos = [{'uid': _uid_local(c, 'compromissos', a['id'], a['criado']), 'titulo': a['titulo'],
-                         'dia': a['dia'], 'hora': a['hora'], 'duracao': a['duracao'], 'onde': a['onde'], 'criado': a['criado']}
-                        for a in c.execute('SELECT id, titulo, dia, hora, duracao, onde, criado FROM compromissos '
-                                           'WHERE privado = 0 ORDER BY id').fetchall()]
+                         'dia': a['dia'], 'hora': a['hora'], 'duracao': a['duracao'], 'onde': a['onde'], 'criado': a['criado'],
+                         'repete': {'regra': a['regra'], 'ate': a['ate'], 'sem': a['sem']} if a['regra'] else None}
+                        for a in c.execute('SELECT m.id, titulo, dia, hora, duracao, onde, criado, r.regra, r.ate, r.sem '
+                                           'FROM compromissos m LEFT JOIN repeticoes r ON r.compromisso = m.id '
+                                           'WHERE privado = 0 ORDER BY m.id').fetchall()]
     # O nome da pessoa (pessoa.py): o outro lado não pergunta de novo.
     return {'versao': VERSAO, 'pessoa': banco.ajuste('pessoa'), 'conversas': conversas, 'mensagens': mensagens, 'memorias': memorias,
             'tarefas': tarefas, 'compromissos': compromissos}
@@ -114,6 +117,19 @@ def exportar() -> dict:
 
 class PacoteInvalido(ValueError):
     pass
+
+
+def _juntar_repeticao(c, local: int | None, de_la: dict | None) -> None:
+    """A série que os dois já têm: o dia pulado e o fim marcados lá valem aqui (o
+    contrário não: pôr de volta não viaja). Sem isto, mudar um treino "dali em
+    diante" no PC deixaria a série velha viva no servidor, ao lado da nova."""
+    aqui = local and c.execute('SELECT ate, sem FROM repeticoes WHERE compromisso = ?', (local,)).fetchone()
+    if not aqui or not de_la:
+        return
+    fins = [f for f in (aqui['ate'], de_la['ate']) if f]
+    sem = sorted({*json.loads(aqui['sem']), *json.loads(de_la['sem'])})
+    c.execute('UPDATE repeticoes SET ate = ?, sem = ? WHERE compromisso = ?',
+              (min(fins) if fins else None, json.dumps(sem), local))
 
 
 def importar(pacote: dict) -> dict:
@@ -178,11 +194,16 @@ def importar(pacote: dict) -> dict:
                                              (t['feita'], local)).rowcount
 
         for a in pacote.get('compromissos', []):
+            repete = a.get('repete')
             if _conhecida(c, a['uid']):
+                _juntar_repeticao(c, _local_de(c, 'compromissos', a['uid']), repete)
                 continue
             local = c.execute('INSERT INTO compromissos (titulo, dia, hora, duracao, onde, privado, criado) '
                               'VALUES (?, ?, ?, ?, ?, 0, ?)',
                               (a['titulo'], a['dia'], a.get('hora'), a.get('duracao'), a.get('onde'), a['criado'])).lastrowid
+            if repete:
+                c.execute('INSERT INTO repeticoes (compromisso, regra, ate, sem) VALUES (?, ?, ?, ?)',
+                          (local, repete['regra'], repete['ate'], repete['sem']))
             _marcar(c, 'compromissos', local, a['uid'], a['criado'])
             novos['compromissos'] += 1
     de_la = pacote.get('pessoa')

@@ -282,7 +282,7 @@ export type Etapa = {
   /** As tarefas tiradas da mensagem depois da resposta. */
   tarefas?: { texto: string; prazo: string | null; hora: string | null }[];
   /** Os compromissos tirados da mensagem depois da resposta. */
-  compromissos?: { titulo: string; dia: string; hora: string | null }[];
+  compromissos?: { titulo: string; dia: string; hora: string | null; repete?: string }[];
   vetores?: number;
   resumiu?: boolean;
   /** O título que a conversa ganhou. */
@@ -1217,6 +1217,8 @@ export type Compromisso = {
   origem: string | null;
   privado: boolean;
   criado: string;
+  /** "toda terça e quinta", "dias úteis"; null: uma vez só. O mesmo id vem uma vez por dia em que cai. */
+  repete?: string | null;
   /** De uma agenda de fora (Google, Outlook: "agenda Trabalho"); só se lê, e o id é negativo. */
   fonte?: string;
 };
@@ -1227,7 +1229,12 @@ export type CamposCompromisso = {
   hora?: string | null;
   duracao?: number | null;
   onde?: string | null;
+  /** Como se diz (backend/solis/repeticao.py lê); null: não repete. */
+  repete?: string | null;
 };
+
+/** Num que se repete: o dia em que ele mexeu, e se é só aquele ou dali em diante. */
+export type Alcance = { ocorrencia: string; so_este: boolean };
 
 export async function listarAgenda(de: string, ate = de): Promise<Resultado<Compromisso[]>> {
   try {
@@ -1251,12 +1258,13 @@ async function enviarCompromisso(url: string, metodo: 'POST' | 'PATCH', campos: 
 export const criarCompromisso = (campos: CamposCompromisso & { titulo: string; dia: string }) =>
   enviarCompromisso(`${BASE}/agenda`, 'POST', campos);
 
-export const mudarCompromisso = (id: number, campos: CamposCompromisso) =>
-  enviarCompromisso(`${BASE}/agenda/${id}`, 'PATCH', campos);
+export const mudarCompromisso = (id: number, campos: CamposCompromisso, alcance?: Alcance) =>
+  enviarCompromisso(`${BASE}/agenda/${id}`, 'PATCH', { ...campos, ...alcance });
 
-export async function apagarCompromisso(id: number): Promise<boolean> {
+export async function apagarCompromisso(id: number, alcance?: Alcance): Promise<boolean> {
+  const so = alcance ? `?ocorrencia=${alcance.ocorrencia}&so_este=${alcance.so_este}` : '';
   try {
-    return (await fetch(`${BASE}/agenda/${id}`, { method: 'DELETE' })).ok;
+    return (await fetch(`${BASE}/agenda/${id}${so}`, { method: 'DELETE' })).ok;
   } catch {
     return false;
   }

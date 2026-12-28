@@ -108,6 +108,8 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return `Anotei o lembrete${alvo ? `: ${alvo}` : ''}`;
     case 'mcp__solis__marcar_compromisso':
       return `Pus na agenda${alvo ? `: ${alvo}` : ''}`;
+    case 'mcp__solis__desmarcar_compromisso':
+      return `Tirei da agenda${alvo ? `: ${alvo}` : ''}`;
     case 'mcp__solis__agendar_tarefa':
       // O nome e o horário ficam no cartão de aprovação, logo acima.
       return 'Agendei a tarefa';
@@ -451,7 +453,8 @@ export function depois(etapas: Etapa[]): string[] {
   for (const c of etapas.find((e) => e.etapa === 'aprendizado')?.compromissos ?? []) {
     const corpo = c.titulo.trim().replace(/\.$/, '');
     const minuscula = /^[A-ZÀ-Ú][a-zà-ú]/.test(corpo) ? corpo.charAt(0).toLowerCase() + corpo.slice(1) : corpo;
-    avisos.push(`Na agenda: ${minuscula} · ${rotuloPrazo(c.dia, c.hora)}`);
+    // "Na agenda: treino · toda terça, a partir de amanhã, 19h".
+    avisos.push(`Na agenda: ${minuscula} · ${c.repete ? `${c.repete}, a partir de ` : ''}${rotuloPrazo(c.dia, c.hora)}`);
   }
   // PROVISÓRIO: a referência só mostra o chip de memória. O de resumo segue o
   // mesmo desenho e precisa do aval do Matheus.

@@ -10,6 +10,7 @@ import {
   criarCompromisso,
   listarAgenda,
   mudarCompromisso,
+  type Alcance,
   type CamposCompromisso,
   type Compromisso,
   type Resultado,
@@ -40,6 +41,18 @@ import {
 
 const DESFAZER_MS = 6000;
 const DURACOES = [15, 30, 45, 60, 90, 120, 180, 240];
+/** A repetição vai como se diz: quem lê é o servidor (repeticao.py). "Toda semana"
+ *  volta com o dia ("toda terça"), e as outras ("toda terça e quinta") vêm da conversa. */
+const REPETICOES: [string, string][] = [
+  ['toda semana', 'Toda semana'],
+  ['a cada 2 semanas', 'A cada 2 semanas'],
+  ['dias úteis', 'Dias úteis'],
+  ['todo dia', 'Todo dia'],
+  ['todo mês', 'Todo mês'],
+  ['todo ano', 'Todo ano'],
+];
+type Campos = CamposCompromisso & { titulo: string; dia: string };
+type Salvar = (campos: Campos, soEste: boolean) => Promise<boolean>;
 
 const CAMPO =
   'bg-transparent outline-none text-text-primary border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]';
@@ -66,7 +79,7 @@ function Editor({
 }: {
   inicial?: Compromisso;
   dia: string;
-  aoSalvar: (campos: CamposCompromisso & { titulo: string; dia: string }) => Promise<boolean>;
+  aoSalvar: Salvar;
   aoCancelar: () => void;
 }) {
   const [titulo, definirTitulo] = useState(inicial?.titulo ?? '');
@@ -74,6 +87,7 @@ function Editor({
   const [hora, definirHora] = useState(inicial?.hora ?? '');
   const [duracao, definirDuracao] = useState(inicial?.duracao ?? 0);
   const [onde, definirOnde] = useState(inicial?.onde ?? '');
+  const [repete, definirRepete] = useState(inicial?.repete ?? '');
   const [salvando, definirSalvando] = useState(false);
   const [falhou, definirFalhou] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
@@ -87,10 +101,15 @@ function Editor({
   }, []);
 
   const pronto = !!titulo.trim() && !!data;
-  const salvar = async () => {
+  // Num que se repete, mudar pode ser só neste dia ou dali em diante; trocar a
+  // repetição só faz sentido dali em diante.
+  const deUmaSerie = !!inicial?.repete;
+  const podeSoEste = deUmaSerie && repete === inicial?.repete;
+  const salvar = async (soEste = podeSoEste) => {
     if (!pronto || salvando) return;
     definirSalvando(true);
-    const ok = await aoSalvar({ titulo: titulo.trim(), dia: data, hora: hora || null, duracao: duracao || null, onde: onde.trim() || null });
+    const campos = { titulo: titulo.trim(), dia: data, hora: hora || null, duracao: duracao || null, onde: onde.trim() || null, repete: repete || null };
+    const ok = await aoSalvar(campos, soEste);
     definirSalvando(false);
     definirFalhou(!ok);
   };
@@ -144,9 +163,20 @@ function Editor({
         </select>
         <input value={onde} onChange={(e) => definirOnde(e.target.value)} onKeyDown={teclas} placeholder="Onde" aria-label="Onde"
                className={`placeholder:text-text-placeholder ${CAMPO}`} style={{ ...caixa, width: 'var(--ag-onde-l)' }} />
-        <Botao tipo="destaque" onClick={salvar} disabled={salvando || !pronto}>
-          {salvando ? 'Salvando…' : 'Salvar'}
+        <select value={repete} onChange={(e) => definirRepete(e.target.value)} aria-label="Repetição"
+                className={`solis-data text-text-secondary bg-canvas ${CAMPO}`} style={{ ...caixa, maxWidth: 'var(--ag-onde-l)' }}>
+          <option value="">Não repete</option>
+          {inicial?.repete && !REPETICOES.some(([v]) => v === inicial.repete) && (
+            <option value={inicial.repete}>{inicial.repete.charAt(0).toUpperCase() + inicial.repete.slice(1)}</option>
+          )}
+          {REPETICOES.map(([v, rotulo]) => (
+            <option key={v} value={v}>{rotulo}</option>
+          ))}
+        </select>
+        <Botao tipo="destaque" onClick={() => salvar()} disabled={salvando || !pronto}>
+          {salvando ? 'Salvando…' : podeSoEste ? 'Salvar só este' : deUmaSerie ? 'Salvar deste em diante' : 'Salvar'}
         </Botao>
+        {podeSoEste && <Botao onClick={() => salvar(false)} disabled={salvando || !pronto}>Este e os próximos</Botao>}
         <Botao onClick={aoCancelar}>Cancelar</Botao>
         {falhou && (
           <span className="text-[var(--erro)]" style={{ fontSize: 'var(--mem-origem)' }}>
@@ -179,12 +209,12 @@ function Linha({
   dia: string;
   aoEditar?: () => void;
   aoApagar?: () => void;
-  aoSalvar: (campos: CamposCompromisso & { titulo: string; dia: string }) => Promise<boolean>;
+  aoSalvar: Salvar;
   aoCancelar: () => void;
 }) {
   // Dentro do cartão tudo anda o quanto ele sai pra fora, menos a borda de 1px.
   const desloc = vez ? 'calc(var(--ag-cartao-esq) - 1px)' : '0px';
-  const sub = c ? [c.duracao ? duracaoCurta(c.duracao) : null, c.onde, c.fonte].filter(Boolean).join(' · ') : '';
+  const sub = c ? [c.duracao ? duracaoCurta(c.duracao) : null, c.onde, c.repete, c.fonte].filter(Boolean).join(' · ') : '';
   const estilo: CSSProperties = vez
     ? {
         margin: 'var(--ag-cartao-my) calc(var(--ag-cartao-dir) * -1) var(--ag-cartao-my) calc(var(--ag-cartao-esq) * -1)',
@@ -302,7 +332,9 @@ export function Agenda() {
   const [editando, definirEditando] = useState<number | 'novo' | null>(null);
   const [apagado, definirApagado] = useState<Compromisso | null>(null);
   const [agora, definirAgora] = useState(() => new Date());
-  const pendente = useRef<{ id: number; espera: number } | null>(null);
+  const pendente = useRef<{ id: number; espera: number; alcance?: Alcance } | null>(null);
+  // Num que se repete, a lixeira tira só este dia; o aviso oferece tirar os próximos também.
+  const [todos, definirTodos] = useState(false);
   const hoje = diaLocal(agora);
 
   useEffect(() => {
@@ -326,9 +358,9 @@ export function Agenda() {
   const confirmarApagar = () => {
     if (!pendente.current) return;
     clearTimeout(pendente.current.espera);
-    const id = pendente.current.id;
+    const { id, alcance } = pendente.current;
     pendente.current = null;
-    apagarCompromisso(id);
+    apagarCompromisso(id, alcance);
     trocar((cs) => cs.filter((x) => x.id !== id));
   };
   useEffect(() => () => confirmarApagar(), []);
@@ -337,13 +369,19 @@ export function Agenda() {
     confirmarApagar();
     definirEditando(null);
     definirApagado(c);
+    definirTodos(false);
     pendente.current = {
       id: c.id,
+      alcance: c.repete ? { ocorrencia: c.dia, so_este: true } : undefined,
       espera: window.setTimeout(() => {
         confirmarApagar();
         definirApagado(null);
       }, DESFAZER_MS),
     };
+  };
+  const apagarOsProximos = () => {
+    if (pendente.current?.alcance) pendente.current.alcance.so_este = false;
+    definirTodos(true);
   };
   const desfazer = () => {
     if (pendente.current) clearTimeout(pendente.current.espera);
@@ -353,8 +391,8 @@ export function Agenda() {
 
   // Salvo pra outro dia, ele sai desta lista; a ordem é a do servidor (dia todo
   // primeiro, depois pela hora).
-  const salvar = async (c: Compromisso | null, campos: CamposCompromisso & { titulo: string; dia: string }) => {
-    const novo = c ? await mudarCompromisso(c.id, campos) : await criarCompromisso(campos);
+  const salvar = async (c: Compromisso | null, campos: Campos, soEste: boolean) => {
+    const novo = c ? await mudarCompromisso(c.id, campos, c.repete ? { ocorrencia: c.dia, so_este: soEste } : undefined) : await criarCompromisso(campos);
     if (!novo) return false;
     const r = await listarAgenda(dia);
     definirResultado(r);
@@ -405,7 +443,13 @@ export function Agenda() {
               zIndex: 3,
             }}
           >
-            Compromisso apagado
+            {!apagado.repete ? 'Compromisso apagado' : todos ? 'Este e os próximos apagados' : 'Só este dia foi apagado'}
+            {apagado.repete && !todos && (
+              <button type="button" onClick={apagarOsProximos} className="text-text-secondary hover:text-text-primary whitespace-nowrap"
+                      style={{ fontSize: 'var(--mac-botao-texto)' }}>
+                Apagar os próximos
+              </button>
+            )}
             <button type="button" onClick={desfazer} className="text-accent" style={{ fontSize: 'var(--mac-botao-texto)' }}>
               Desfazer
             </button>
@@ -418,7 +462,7 @@ export function Agenda() {
                        corpo={'Sem ele, a agenda não aparece.\n' + COMO_LIGAR} />
         ) : resultado?.estado === 'ok' && itens.length === 0 && editando !== 'novo' ? (
           <EstadoVazio icone="agenda" titulo="Dia livre"
-                       corpo={'Nada marcado pra este dia. Diga ao Solis —\n"reunião com o orientador quinta às 15h" — ou use Novo compromisso.'} />
+                       corpo={'Nada marcado pra este dia. Diga ao Solis —\n"treino toda terça às 19h" — ou use Novo compromisso.'} />
         ) : undefined
       }
     >
@@ -440,7 +484,7 @@ export function Agenda() {
           />
           {editando === 'novo' && (
             <Linha c={null} vez={false} divisoria editando dia={dia}
-                   aoSalvar={(campos) => salvar(null, campos)} aoCancelar={() => definirEditando(null)} />
+                   aoSalvar={(campos, soEste) => salvar(null, campos, soEste)} aoCancelar={() => definirEditando(null)} />
           )}
           {itens.map((c, i) => (
             <Linha
@@ -454,7 +498,7 @@ export function Agenda() {
               dia={dia}
               aoEditar={() => definirEditando(c.id)}
               aoApagar={() => apagar(c)}
-              aoSalvar={(campos) => salvar(c, campos)}
+              aoSalvar={(campos, soEste) => salvar(c, campos, soEste)}
               aoCancelar={() => definirEditando(null)}
             />
           ))}

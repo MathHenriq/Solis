@@ -663,7 +663,15 @@ qwen3:8b em 22 mensagens (09/11/2026): 18/18 compromissos, 18/18 tarefas, 22/22 
 código: mensagem que cancela, desmarca ou adia não cria compromisso, e a tarefa que repete um
 compromisso sai. Os dos próximos 7 dias (até 20) vão no pedido ao modelo; o privado (pedido de
 sigilo, memória privada da mesma mensagem, ou saúde e dinheiro no título) não vai pra nuvem.
-Repetição ("toda terça") não existe ainda: vira a próxima.
+
+**O que se repete** (28/12/2026, `solis/repeticao.py`): "toda terça e quinta às 20h", "dias úteis",
+"terça sim, terça não", "todo dia 10", "toda primeira segunda do mês", "até junho". O modelo continua
+dando só o próximo dia; a regra é lida em código da frase, então o prompt medido não mudou. A mesma
+leitura serve à ferramenta `marcar_compromisso` (`repete`) e à tela. No banco é uma linha só
+(`repeticoes`: a regra, o fim e os dias pulados), e `banco.compromissos` devolve uma por dia em que
+cai: os avisos, o "o que eu tenho amanhã?" e a ata não precisaram mudar. Mudar ou apagar vale só
+naquele dia ou dali em diante; o que já passou fica como foi. Pela fala, `desmarcar_compromisso`
+("cancela o treino de quinta").
 
 ## O Solis falando
 

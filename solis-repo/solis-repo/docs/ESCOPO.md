@@ -283,7 +283,7 @@ O primeiro marco da `VISAO.md`: o Matheus parar de usar o Claude Desktop.
   Notificações em 0,8 s; o Matheus viu o aviso na tela. Enquanto o Solis não for um app instalado, o aviso aparece em nome do
   "Windows PowerShell" (com "Solis" na linha de baixo): ter nome e ícone próprios pede o app de
   verdade (Tauri, .msi), que registra a identidade dele no Windows.
-- Limite conhecido: compromisso que se repete ("toda terça às 19h") vira só a próxima vez.
+- ~~Limite conhecido: compromisso que se repete vira só a próxima vez.~~ Repete desde 28/12/2026 (`repeticao.py`).
 - Limite conhecido: a tarefa (e a memória) sensível é detectada DEPOIS da resposta. Se a mensagem não
   diz "privado" e um cérebro de nuvem está na frente, ela já foi pra nuvem — "quinta tenho consulta
   com o dentista" foi respondida pelo Claude no teste. O que fica guardado depois é selado e não volta
