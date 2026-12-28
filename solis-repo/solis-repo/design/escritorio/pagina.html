@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O escritório dos agentes</title>
+<meta name="claude:search" content="Galeria com sete estilos de um escritório em 3D onde cinco agentes de IA trabalham: maquete de dia, noite de néon, estação orbital, fábrica, cobertura ao pôr do sol, porcelana e pixel art. Um dos prédios roda ao vivo na página, com dia, noite e modo pixel. Traz também projetos parecidos que já existem, as técnicas de cada estilo e uma comparação para escolher.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161614);--ink:light-dark(#141413,#f1efea);--soft:light-dark(#5d5b56,#a9a69e);--plane:light-dark(#efeeea,#22211f);--line:light-dark(#d8d8d4,#3a3936);--sol:#ff9a2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;line-height:1.08;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:21px}
+p{margin:0;max-width:66ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{width:100%;max-width:1240px;margin-inline:auto}
+.topo{padding-block:26px 20px;display:grid;gap:10px}
+.topo p{margin-top:10px}.topo p,.leve{color:var(--soft)}button:disabled{opacity:.45;cursor:default}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+button:focus-visible,a:focus-visible,.trilho:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.minis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:6px max(5vw,16px) 24px;max-width:calc(1240px + 10vw);margin-inline:auto}
+.minis button{border:0;border-radius:8px;padding:0;min-height:0;display:grid;gap:5px;text-align:start;font-size:14px;color:var(--soft)}
+.minis img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;display:block}
+.minis button[aria-pressed=true]{background:none;color:var(--ink);font-weight:600}
+.minis button[aria-pressed=true] img{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--sol)}
+.trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.trilho::-webkit-scrollbar{display:none}
+.trilho>article{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.palco{background:var(--f)}
+.foto{position:relative;width:min(100%,calc(74vh*1.5));aspect-ratio:3/2;margin-inline:auto;overflow:hidden}
+.foto img{width:100%;height:100%;display:block}@media(min-width:861px){.foto img{mask-image:linear-gradient(90deg,#0000,#000 7%,#000 93%,#0000)}}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#141413;font-size:13px;line-height:1;font-weight:500;padding:6px 10px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 8px #0003}
+.ficha{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);padding-top:24px}
+.ficha h2{margin-bottom:10px}.ficha h3{font-size:16.5px;font-weight:600;margin-bottom:6px}
+.vivo{background:#141413;color:#f1efea}
+.vivo .leve{color:#a9a69e}.vivo button{border-color:#494743}.vivo button[aria-pressed=true]{background:#f1efea;color:#141413;border-color:#f1efea}
+#janela{position:relative;overflow:hidden;aspect-ratio:3/2;max-height:86vh;width:100%;border-radius:14px;margin-top:24px;background:#2a2825 center/cover;touch-action:pan-y}
+#janela canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.placa{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;background:#fff;color:#141413;border:0;font-size:13px;line-height:1;font-weight:500;min-height:0;padding:7px 11px;white-space:nowrap;box-shadow:0 2px 8px #0004}
+.placa i{width:8px;height:8px;border-radius:50%;background:#b6b3ac}
+.placa[data-e=indo] i{background:var(--c)}.placa[data-e=trabalhando]{background:var(--c);color:#111}.placa[data-e=trabalhando] i{background:#111}
+.placa[data-e=feito] i{background:#1f9d63}
+#carga{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#141413b8;text-align:center;padding:16px}
+#barra{width:min(280px,60vw);height:6px;border-radius:9px;background:#ffffff38;overflow:hidden}#barra i{display:block;height:100%;width:0;background:var(--sol)}
+.comandos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+#mandar{background:var(--sol);color:#141413;border-color:var(--sol);font-weight:600}
+#agora{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#agora li{background:#22211f;border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.35}#agora b{display:block;font-weight:600}
+.dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4vw,56px);margin-top:28px}
+.lista{display:grid;gap:0;margin-top:22px}
+.lista>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.5fr);gap:8px 28px;padding:18px 0;border-top:1px solid var(--line)}
+.lista b{font-weight:600}
+.scroll{overflow-x:auto;margin-top:24px}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.4}
+th,td{text-align:start;vertical-align:top;padding:13px 14px 13px 0;border-top:1px solid var(--line)}
+thead th{border-top:0;font-weight:500;color:var(--soft);vertical-align:bottom}tbody th{font-weight:600}
+.voto{background:#ffe600;color:#141413}.voto p{font-size:18px}.voto h2{margin-bottom:16px}
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,40px);margin-top:26px}.passos p{font-size:16.5px}
+@media(max-width:860px){.ficha,.dois,.lista>div,.passos{grid-template-columns:minmax(0,1fr)}#agora{grid-template-columns:repeat(2,minmax(0,1fr))}.minis{display:flex;overflow-x:auto;scrollbar-width:none}.minis button{flex:0 0 104px}.tag{display:none}#janela{aspect-ratio:1/1.05}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-top:1px solid var(--line)}.stack th,.stack td{border:0;padding:3px 0}.stack td{padding-inline-start:8em;display:flow-root}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}}
+</style>
+</head>
+<body>
+<header class="band topo"><div class="in">
+<h1>Sete escritórios pro Solis</h1>
+<p>Os mesmos cinco agentes em sete mundos. Todas as imagens foram modeladas e renderizadas por mim, por código, então dá pra refazer e mudar cada uma. Logo abaixo da galeria, um deles já roda ao vivo.</p>
+</div></header>
+<nav class="minis" id="minis" aria-label="Escolher o estilo">__MINIS__</nav>
+<section class="trilho" id="trilho" tabindex="0" aria-label="Os sete estilos">__ARTIGOS__</section>
+
+<section class="band vivo" id="ao-vivo" style="margin-top:48px"><div class="in">
+<h2>Este aqui já roda ao vivo</h2>
+<p class="leve" style="margin-top:12px">É a mesma maquete, agora desenhada pelo seu navegador. Mande uma missão, troque o dia pela noite ou passe pro pixel no meio do caminho. Arraste pra girar.</p>
+<div id="janela" style="background-image:url(img/maquete.webp)"><div id="carga"><span id="dizer">O escritório tem __MB__ MB</span><div id="barra"><i></i></div><button type="button" id="abrir">Abrir ao vivo</button></div></div>
+<div class="comandos">
+<button type="button" id="mandar" disabled>Mandar uma missão</button>
+<button type="button" id="bdia" aria-pressed="true" disabled>Dia</button><button type="button" id="bnoite" aria-pressed="false" disabled>Noite</button><button type="button" id="bpixel" aria-pressed="false" disabled>Pixel</button>
+<button type="button" id="mais" disabled aria-label="Aproximar">+</button><button type="button" id="menos" disabled aria-label="Afastar">−</button><button type="button" id="volta" disabled>Centralizar</button>
+<span class="leve" id="fps" role="status"></span>
+</div>
+<ul id="agora" aria-label="O que cada agente está fazendo"></ul>
+<p class="leve" style="margin-top:18px">A missão desta página é um exemplo inventado. No Solis, quem moveria cada agente seria o servidor: ninguém anda nem digita se não houver trabalho de verdade.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>O que cada um pede</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Estilo</th><th>Como roda no Solis</th><th>Peso na sua máquina</th><th>O que falta provar</th></tr></thead><tbody>__TABELA__</tbody></table></div>
+<p class="leve" style="margin-top:18px">O peso é a minha estimativa pela quantidade de luz calculada na hora. Aqui eu não tenho placa de vídeo pra medir. O contador do escritório ao vivo mostra o número real no seu computador.</p>
+</div></section>
+
+<section class="band" style="background:var(--plane)"><div class="in">
+<h2>O que já existe por aí</h2>
+<p style="margin-top:12px">Escritório de agentes já é uma categoria, quase toda em volta do Claude Code e do Hermes. Vale copiar as ideias de comportamento. O visual sai melhor feito em casa.</p>
+<div class="lista">
+<div><b><a href="https://github.com/pablodelucca/pixel-agents">Pixel Agents</a></b><span>O mais usado: 10,8 mil estrelas, licença MIT. Cada sessão do Claude Code vira um boneco em pixel art, que digita quando edita e lê quando procura.</span><span>Copiar: o gesto muda conforme a ferramenta que o agente está usando.</span></div>
+<div><b><a href="https://github.com/JuniorXcoder/hermes-virtual-office">Hermes Virtual Office</a></b><span>O mais parecido com o seu desenho: 3D em three.js, três andares, salas por divisão, reuniões e pátio. MIT, 198 estrelas.</span><span>Copiar: a ordem de prioridade (reunião, conversa, mesa, revisão, descanso), e parado não gasta nada.</span></div>
+<div><b><a href="https://github.com/gukosowa/agents-in-the-office">Agents in the Office</a></b><span>Feito em Tauri 2, a mesma base do Solis, em pixel art. Pequeno: 3 estrelas, MIT.</span><span>Copiar: quando alguém espera a sua aprovação, a câmera vai até ele.</span></div>
+<div><b><a href="https://github.com/Mgpixelart/pixel-agent-desk">Pixel Agent Desk</a></b><span>Em Electron, com mapa de calor da atividade e gasto de tokens. O código é MIT, mas os desenhos têm licença que proíbe reutilizar.</span><span>Copiar: o mapa de calor. Não copiar: a arte.</span></div>
+<div><b><a href="https://github.com/yugienugraha/ruang/wiki">Ruang</a></b><span>Sala de controle em 3D que só carrega quando é aberta e cai pro 2D sem placa de vídeo. Li só o resumo da busca.</span><span>Copiar: a versão 2D de reserva.</span></div>
+</div>
+<h3 style="margin-top:44px">As técnicas que chegam mais longe</h3>
+<p class="leve" style="margin-top:8px">O fórum da three.js e o site da Unreal não abriram daqui. Sobre a Zippy Town, o café e o Pixel Streaming, li só o resumo da busca.</p>
+<div class="lista">
+<div><b>Luz pronta</b><span>A luz é calculada uma vez, com qualidade de filme, e guardada como textura. A cidade <a href="https://discourse.threejs.org/t/title-zippy-town-a-toy-city-with-live-traffic-day-night-lighting-and-a-scroll-driven-camera/94955">Zippy Town</a> faz isso com um jogo de dia e outro de noite.</span><span>É a do escritório ao vivo acima. Bonita e leve, mas mudar um móvel de lugar pede recalcular.</span></div>
+<div><b>Luz na hora</b><span>A placa de vídeo calcula os reflexos a cada quadro. O exemplo mais perto de um interior é um <a href="https://discourse.threejs.org/t/threejs-cafe-a-90s-arcade-cafe-you-can-walk-around-in-webgpu-tsl/95127">café dos anos 90 em WebGPU</a>.</span><span>Tudo pode mudar de lugar, mas pesa muito mais. Falta confirmar se a janela do Solis libera o WebGPU.</span></div>
+<div><b>Unreal por vídeo</b><span>O <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-pixel-streaming-in-unreal-engine">Pixel Streaming</a> roda o jogo ao lado e manda a imagem pro app.</span><span>É o teto de realismo. Ocupa a placa de vídeo o tempo todo e vira um segundo programa pra instalar.</span></div>
+<div><b>Foto em 3D</b><span>O <a href="https://github.com/sparkjsdev/spark">Spark</a> mostra um lugar real capturado por fotos ou vídeo, dentro da three.js.</span><span>Realismo de foto, só que o cenário fica congelado. Serviria pra pôr os agentes no seu quarto de verdade.</span></div>
+</div>
+</div></section>
+
+<section class="band voto"><div class="in">
+<h2>Eu começaria pela Maquete, com a Noite junto</h2>
+<p>São o mesmo prédio, então um trabalho rende dois visuais. É também o único par que já provei andando. Ele casa com os temas do Solis: Maquete no claro, Noite no dark e, depois, a Órbita no espacial.</p>
+<div class="passos">
+<div><h3>Primeiro</h3><p>O prédio no Solis com os cinco agentes ligados ao estado real. Agente novo ganha mesa e boneco próprios.</p></div>
+<div><h3>Depois</h3><p>As ideias que faltam: o gesto conforme a ferramenta, a câmera indo até quem espera por você, e a esteira da Fábrica pra mostrar o trabalho passando de mão.</p></div>
+<div><h3>Por fim</h3><p>A Órbita como segundo prédio, no tema espacial. É a que mais impressiona e a que mais trabalho dá.</p></div>
+</div>
+</div></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}</script>
+<script type="module">
+const $=(i)=>document.getElementById(i);
+{const t=$('trilho'),m=[...$('minis').children],marca=(i)=>m.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+let atual=0;const vai=(i)=>{i=Math.max(0,Math.min(m.length-1,i));t.scrollTo({left:i*t.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+m.forEach((b,i)=>{b.onclick=()=>vai(i)});
+t.addEventListener('scroll',()=>{const i=Math.round(t.scrollLeft/t.clientWidth);if(i!==atual){atual=i;marca(i)}},{passive:true});
+t.addEventListener('keydown',(e)=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();vai(atual+d)}});}
+{const ARQ=__ARQ__;let k=null;const lig=['mandar','bdia','bnoite','bpixel','mais','menos','volta'];
+const linhas={};const conta=(a)=>{const l=linhas[a.q]??=(()=>{const x=document.createElement('li');x.append(document.createElement('b'),document.createElement('span'));x.firstChild.textContent=a.nome;$('agora').append(x);return x})();l.lastChild.textContent=a.fala};
+$('abrir').onclick=async()=>{$('abrir').hidden=true;$('dizer').textContent='Carregando o escritório…';
+try{const {abrir}=await import('./vivo.js');k=await abrir($('janela'),{arquivos:ARQ,aoAndar:(f,b)=>{$('barra').firstChild.style.width=f*100+'%';$('dizer').textContent=f<1?`${(b/1048576).toFixed(1)} MB carregados`:'Montando as salas…'},aoMudar:conta,aoMedir:(f,anda)=>{$('fps').textContent=anda?`${f} quadros por segundo`:'Parado: nada sendo desenhado'}});
+Object.values(k.time).forEach(conta);$('carga').remove();$('janela').style.backgroundImage='none';lig.forEach((i)=>{$(i).disabled=false});k.missao();window.escritorio=k}
+catch(e){$('dizer').textContent='Não consegui abrir aqui: '+(/WebGL|context/i.test(e.message)?'este navegador está sem WebGL.':e.message);$('abrir').hidden=false;$('abrir').textContent='Tentar de novo'}};
+$('mandar').onclick=()=>k.missao();
+const luz=(n)=>{k.noite(n);$('bdia').setAttribute('aria-pressed',!n);$('bnoite').setAttribute('aria-pressed',!!n)};$('bdia').onclick=()=>luz(0);$('bnoite').onclick=()=>luz(1);
+$('bpixel').onclick=(e)=>{const v=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',v);k.pixel(v)};
+$('mais').onclick=()=>k.zoom(1.35);$('menos').onclick=()=>k.zoom(1/1.35);$('volta').onclick=()=>k.volta();}
+{for(const c of document.querySelectorAll('.stack td'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent}
+</script>
+</body>
+</html>

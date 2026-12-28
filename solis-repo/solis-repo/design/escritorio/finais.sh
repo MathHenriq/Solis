@@ -1,0 +1,1 @@
+cd $(dirname $0); for n in orbita noite fabrica maquete porcelana cobertura; do t=$(date +%s); v/bin/python $n.py 1920 1280 56 out/$n.png > out/$n.log 2>&1; echo "$n $(( $(date +%s)-t )) s" >> out/tempos.txt; done
