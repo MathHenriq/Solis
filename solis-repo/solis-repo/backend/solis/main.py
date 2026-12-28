@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
+from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1083,6 +1083,20 @@ async def _vigiar_agendadas() -> None:
         await asyncio.sleep(30)
 
 
+# — A oficina (oficina.py) ——————————————————————————————————————————————————————————
+@app.get('/pecas')
+async def ler_pecas():
+    return {'pecas': [{'nome': n, **{k: p[k] for k in ('descricao', 'dados', 'mexe', 'quando')}} for n, p in oficina.instaladas().items()]}
+
+
+@app.delete('/pecas/{nome}')
+async def tirar_peca(nome: str):
+    if not oficina.tirar(nome):
+        return JSONResponse({'erro': 'inexistente'}, status_code=404)
+    banco.registrar_acao(None, 'tirar_peca', {'nome': nome}, 'desinstalada', True)
+    return await ler_pecas()
+
+
 # — A linha do tempo (linha.py) ————————————————————————————————————————————————————
 @app.get('/linha-do-tempo')
 async def linha_do_tempo(dias: int = 14, agente: int | None = None):
@@ -1133,6 +1147,7 @@ def _parar_conversa(conversa: int) -> None:
 
 
 agentes.enviar, agentes.parar = _enviar_do_agente, _parar_conversa
+agentes.respondendo = lambda conversa: conversa in _paradas
 
 
 # — O Raio-X (raiox.py) e os selos (selos.py) ————————————————————————————————————————
@@ -2060,13 +2075,17 @@ async def ler_fundo(conversa: int):
     try:
         from . import agente
     except ImportError:
-        return {'comandos': [], 'resposta': None, 'aprovacoes': []}
-    return await asyncio.to_thread(agente.fundo, conversa)
+        return {'comandos': agentes.no_fundo_de(conversa), 'resposta': None, 'aprovacoes': []}
+    f = await asyncio.to_thread(agente.fundo, conversa)
+    return {**f, 'comandos': f['comandos'] + agentes.no_fundo_de(conversa)}
 
 
 @app.post('/conversas/{conversa}/fundo/{tarefa}/parar')
 async def parar_fundo(conversa: int, tarefa: str):
     from . import agente
+    if tarefa.startswith('agente-') and any(f['id'] == tarefa for f in agentes.no_fundo_de(conversa)):
+        agentes.parar(int(tarefa.removeprefix('agente-')))
+        return {'ok': True}
     if not await agente.parar_fundo(conversa, tarefa):
         return JSONResponse({'erro': 'nada_rodando'}, status_code=404)
     return {'ok': True}

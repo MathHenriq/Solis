@@ -2933,3 +2933,23 @@ export async function lerLinhaDoTempo(): Promise<LinhaDoTempo[] | null> {
     return null;
   }
 }
+
+// — As peças: funções que o Solis criou pra si (backend/solis/oficina.py) ————————————————
+export type Peca = { nome: string; descricao: string; dados: Record<string, string>; mexe: string[]; quando: string };
+
+export async function lerPecas(): Promise<Peca[]> {
+  try {
+    const r = await fetch(`${BASE}/pecas`);
+    return r.ok ? ((await r.json()) as { pecas: Peca[] }).pecas : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function tirarPeca(nome: string): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/pecas/${encodeURIComponent(nome)}`, { method: 'DELETE' })).ok;
+  } catch {
+    return false;
+  }
+}

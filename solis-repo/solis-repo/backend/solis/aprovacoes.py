@@ -20,7 +20,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import banco, navegador, proibido, tela
+from . import banco, navegador, oficina, proibido, tela
 
 log = logging.getLogger('solis.aprovacoes')
 
@@ -68,6 +68,8 @@ def _regra(nome: str, entrada: dict, pagina: str | None = None) -> str:
         return f'{nome}:{(entrada.get("command") or "").strip()}'
     if nome in EDICAO:
         return 'edicao'
+    if nome == oficina.USAR:
+        return f'peca:{entrada.get("nome")}'
     return nome
 
 
@@ -177,6 +179,12 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Agendar "{entrada.get("nome", "")}": {quando}'
     if nome == CAMERA:
         return 'Olhar pela câmera'
+    if nome == oficina.INSTALAR:
+        return f'Instalar a peça {entrada.get("nome", "")}'
+    if nome == oficina.USAR:
+        return f'Usar a peça {entrada.get("nome", "")}'
+    if nome == oficina.PROTOTIPO:
+        return f'Construir um protótipo: {entrada.get("nome") or entrada.get("ideia") or "novidade " + str(entrada.get("novidade", ""))}'[:200]
     if nome == AUTOMACAO:
         return f'Criar a automação "{entrada.get("nome", "")}"'
     if nome == APROVAR_ESPEC:
@@ -231,7 +239,7 @@ CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_ag
 DIVIDIR = 'mcp__solis__dividir_projeto'
 AUTOMACAO = 'mcp__solis__criar_automacao'
 APROVAR_ESPEC = 'mcp__solis__aprovar_especificacao'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC, AUTOMACAO} | TELA_PEDEM
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC, AUTOMACAO, oficina.INSTALAR, oficina.PROTOTIPO} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -276,6 +284,8 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     recusa = await asyncio.to_thread(proibido.conferir, nome, entrada, pagina, None, not tela_de_longe)
     if recusa:
         return proibir(recusa, nome, por, conversa)
+    if nome == oficina.USAR and oficina.instaladas().get(str(entrada.get('nome') or '')) and not oficina.livre(entrada.get('nome')):
+        pedir = True  # a que mexe com arquivo, internet ou programa: um cartão a cada uso
     if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM
                                          and nome not in ARQUIVOS and nome not in ESCRITORIO)):
         return Decisao(True)
@@ -412,6 +422,15 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         pedido['guardiao'] = guarda
     if fora:
         pedido['da_parte'] = fora
+    if nome in (oficina.INSTALAR, oficina.PROTOTIPO):
+        # O código inteiro (e com o que mexe), ou o pedido inteiro.
+        try:
+            pedido['alvo'], pedido['entrada'] = oficina.cartao(entrada) if nome == oficina.INSTALAR else oficina.pedido_do_prototipo(entrada)
+        except oficina.NaoDeu as e:
+            _pendentes.pop(id_, None)
+            return Decisao(False, str(e))
+    if nome == oficina.USAR:
+        pedido['alvo'], pedido['entrada'] = str(entrada.get('nome') or ''), json.dumps(entrada.get('dados'), ensure_ascii=False, indent=2)[:3000]
     if nome == AUTOMACAO:
         # O que vai rodar sozinho, inteiro: quando, os passos, e se gasta IA.
         from . import automacoes

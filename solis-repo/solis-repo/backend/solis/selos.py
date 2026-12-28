@@ -98,6 +98,10 @@ CATALOGO = [
     ('automacoes', 'Automações', 'Quando acontecer algo, fazer sozinho', 'refazer', [PC, 'IA só nos passos que pedem', 'O PC precisa estar ligado'],
      'Quem vigia a pasta, a página, os gastos e a agenda é código, a cada 30 segundos, de graça. Avisar, anotar tarefa e mover arquivo também não usam IA. '
      'Um passo "pedir pra IA" gasta como uma pergunta. Se disparar demais num dia, ela se desliga e avisa.', None),
+    ('oficina', 'Oficina', 'Criar funções novas pra ele mesmo e testar ideias', 'ferramentas', [PC, 'IA na nuvem', 'Você aprova o código'],
+     'Faltou uma função? Peça "cria uma peça que…": o Nexus escreve um programa pequeno, o cartão mostra o código e com o que ele mexe, o Solis testa e instala. '
+     'Sem as chaves do Solis por perto. A que só calcula roda livre; a que mexe com arquivo, internet ou programa pede aprovação a cada uso. '
+     '"Faz um protótipo do 2" constrói uma novidade do Atlas numa pasta separada.', None),
     ('agentes', 'Agentes', 'Uma equipe que trabalha enquanto você faz outra coisa', 'agentes', [NUVEM],
      'Um agente é a mesma IA com instruções próprias e uma conversa só dele. O Gerente divide a missão e chama os outros: cada um gasta a sua parte de tokens, '
      'então uma missão custa várias conversas.', _com_cerebro()),

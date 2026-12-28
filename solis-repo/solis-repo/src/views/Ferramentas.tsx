@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Icone, type NomeIcone } from '../components/icons';
 import { LinhaColuna, TelaColuna } from '../components/TelaNova';
-import { lerFerramentas, type FerramentaSolis } from '../servidor';
+import { lerFerramentas, lerPecas, tirarPeca, type FerramentaSolis, type Peca } from '../servidor';
+import { Acao } from './CartaoAgendadas';
 import { abrirAbaConfiguracoes } from './Configuracoes';
 import { LinhaArquivos, Registro, useArquivos } from './FerramentaArquivos';
 
@@ -60,11 +61,40 @@ function Linha({ f, aberta, aoAbrir, aoIrConfigurar }: {
   );
 }
 
+/** Uma função que o Solis criou pra si, aprovada por ele (backend/solis/oficina.py). */
+function LinhaPeca({ p, aoTirar }: { p: Peca; aoTirar: () => void }) {
+  const [tirando, definirTirando] = useState(false);
+  return (
+    <LinhaColuna fixa>
+      <div className="flex flex-wrap items-baseline justify-between" style={{ columnGap: 12 }}>
+        <span className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>{p.nome}</span>
+        <span className="text-text-secondary" style={MIUDO}>{p.mexe.length ? 'Pede aprovação a cada uso' : 'Só calcula'}</span>
+      </div>
+      <div className="text-text-secondary" style={{ ...MIUDO, marginTop: 'var(--mem-origem-top)' }}>{p.descricao}</div>
+      <div className="flex flex-wrap items-baseline" style={{ columnGap: 'var(--agd-acoes-gap)', marginTop: 6 }}>
+        <span className="text-text-secondary" style={{ fontSize: 'var(--et-chip-texto)' }}>
+          {['Criada pelo Solis', ...(p.mexe.length ? [`Mexe com ${p.mexe.join(', ')}`] : [])].join(' · ')}
+        </span>
+        {tirando ? (
+          <>
+            <Acao perigo onClick={() => void tirarPeca(p.nome).then(aoTirar)}>Desinstalar mesmo</Acao>
+            <Acao onClick={() => definirTirando(false)}>Cancelar</Acao>
+          </>
+        ) : (
+          <Acao onClick={() => definirTirando(true)}>Desinstalar</Acao>
+        )}
+      </div>
+    </LinhaColuna>
+  );
+}
+
 export function Ferramentas({ aoIrConfigurar }: { aoIrConfigurar: () => void }) {
   const arquivos = useArquivos();
   const [lista, definirLista] = useState<FerramentaSolis[] | null | undefined>(undefined);
   const [aberta, definirAberta] = useState<string | null>(null);
+  const [pecas, definirPecas] = useState<Peca[]>([]);
   useEffect(() => {
+    void lerPecas().then(definirPecas);
     void lerFerramentas().then(definirLista);
   }, []);
   const prontas = lista?.filter((f) => f.pronta).length ?? 0;
@@ -77,6 +107,7 @@ export function Ferramentas({ aoIrConfigurar }: { aoIrConfigurar: () => void }) 
       {lista?.map((f) => (
         <Linha key={f.id} f={f} aberta={aberta === f.id} aoAbrir={() => definirAberta((x) => (x === f.id ? null : f.id))} aoIrConfigurar={aoIrConfigurar} />
       ))}
+      {pecas.map((p) => <LinhaPeca key={p.nome} p={p} aoTirar={() => void lerPecas().then(definirPecas)} />)}
       <Registro acoes={arquivos.registro} />
     </TelaColuna>
   );

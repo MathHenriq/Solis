@@ -16,6 +16,7 @@ const VAZIO: Fundo = { comandos: [], resposta: null, aprovacoes: [] };
 export function useFundo(conversa: number | null, respondendo: boolean, aoMudar: () => void): Fundo {
   const [fundo, definirFundo] = useState<Fundo>(VAZIO);
   const tinhaResposta = useRef(false);
+  const agentes = useRef(0);
   const mudou = useRef(aoMudar);
   mudou.current = aoMudar;
 
@@ -24,6 +25,7 @@ export function useFundo(conversa: number | null, respondendo: boolean, aoMudar:
       definirFundo(VAZIO);
       return;
     }
+    agentes.current = 0;
     let vivo = true;
     let espera: ReturnType<typeof setTimeout> | undefined;
     const olhar = async () => {
@@ -33,6 +35,10 @@ export function useFundo(conversa: number | null, respondendo: boolean, aoMudar:
       // A resposta que veio sozinha acabou: ela está no banco agora.
       if (tinhaResposta.current && !f.resposta) mudou.current();
       tinhaResposta.current = !!f.resposta;
+      // Um agente que trabalhava no fundo acabou: o resultado dele entrou na conversa.
+      const agora = f.comandos.filter((c) => c.id.startsWith('agente-')).length;
+      if (agora < agentes.current) mudou.current();
+      agentes.current = agora;
       // Durante uma resposta também: um ajudante (subagente) trabalha enquanto
       // ela espera, e só aparece por aqui.
       if (respondendo || f.comandos.length || f.resposta || f.aprovacoes?.length) espera = setTimeout(olhar, INTERVALO_MS);

@@ -25,6 +25,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 import unicodedata
 from typing import AsyncIterator, Awaitable, Callable
 
@@ -48,6 +49,9 @@ laco: asyncio.AbstractEventLoop | None = None
 # (ele importa este módulo, e não o contrário).
 enviar: Callable[[int, str, dict, bool], Awaitable[AsyncIterator[dict]]] | None = None
 parar: Callable[[int], None] = lambda conversa: None
+respondendo: Callable[[int], bool] = lambda conversa: False
+# Os que trabalham no fundo pra uma conversa (a conversa deles → quem pediu, desde quando).
+_fundo: dict[int, dict] = {}
 
 
 class Invalido(ValueError):
@@ -79,11 +83,16 @@ def quem_ha() -> str:
     return ', '.join(rotulo(a) for a in banco.agentes()) or 'nenhum ainda'
 
 
+# "Pesquisa isso enquanto eu vejo aquilo" (pedido dele em 11/11): vai pro fundo e volta sozinho.
+_FUNDO = r'(?:enquanto (?:isso|eu|a gente)|em paralelo|(?:no|em segundo) (?:fundo|plano)|ao fundo)'
+AO_FUNDO = re.compile(rf'\bpesquis\w*\b.{{0,120}}\b{_FUNDO}\b|\b{_FUNDO}\b.{{0,120}}\bpesquis', re.S)
+
+
 def citado(texto: str) -> bool:
     """O pedido fala de um agente (pelo nome, ou a palavra): vai com as
     ferramentas, senão o cérebro responde "não tenho agentes"."""
     t = _simples(texto)
-    if re.search(r'\bagentes?\b', t):
+    if re.search(r'\bagentes?\b', t) or AO_FUNDO.search(t):
         return True
     return any(re.search(rf'\b(o|a|pro|pra|ao|do|da|com o|com a) {re.escape(_simples(a["nome"]))}\b', t)
                for a in banco.agentes())
@@ -137,15 +146,18 @@ def vez_de_agora(agente: int) -> dict | None:
 
 async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: bool = False, titulo: str = '',
                     marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None,
-                    cerebro: str | None = None) -> dict:
+                    cerebro: str | None = None, onde: tuple[str, str] | None = None) -> dict:
     """Uma vez do agente, do começo ao fim: {'conversa', 'estado', 'texto'}.
-    `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`)."""
+    `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`).
+    `onde`: (a pasta, o modo) dele, em vez da de quem chamou."""
     conversa = banco.nova_conversa()
     banco.guardar_titulo(conversa, titulo or a['nome'])
     vez = banco.abrir_vez(a['id'], conversa, de)
     # Quem chamou trabalha numa pasta de projeto: o agente trabalha na mesma, no mesmo modo.
-    if de is not None and (onde := banco.projeto_da_conversa(de))['pasta']:
-        banco.guardar_projeto(conversa, onde['pasta'], onde['modo'], (onde['projeto'] or {}).get('id'))
+    if onde:
+        banco.guardar_projeto(conversa, *onde)
+    elif de is not None and (la := banco.projeto_da_conversa(de))['pasta']:
+        banco.guardar_projeto(conversa, la['pasta'], la['modo'], (la['projeto'] or {}).get('id'))
     _vivas[vez] = False
     if ao_abrir:
         ao_abrir(conversa)
@@ -180,14 +192,52 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         banco.fechar_vez(vez, como)
 
 
-async def _no_fundo(a: dict, pedido: str, **extra) -> None:
+async def _entregar(de: int, a: dict, r: dict, privada: bool) -> None:
+    """O resultado do que rodou no fundo entra na conversa que pediu, quando ela estiver quieta: no
+    meio de uma resposta, entraria entre a pergunta e a resposta dela."""
+    for _ in range(600):
+        if not respondendo(de):
+            break
+        await asyncio.sleep(1)
+    if not banco.existe(de):
+        return
+    ultima = banco.mensagens(r['conversa'])[-1:] if r['conversa'] else []
+    texto = (f'**{rotulo(a)} terminou.**\n\n{r["texto"]}' if r['estado'] == 'feito'
+             else f'**{rotulo(a)} não conseguiu terminar.** O que ele fez está na tela Agentes.')
+    banco.adicionar(de, 'solis', texto, privada=privada, cerebro=(ultima[0]['cerebro'] if ultima else None) or 'solis')
+
+
+def no_fundo_de(conversa: int) -> list[dict]:
+    """Pra tela da conversa (GET /conversas/{id}/fundo), no formato dos ajudantes do Claude."""
+    return [{'id': f'agente-{c}', 'tipo': 'ajudante', 'comando': '', 'descricao': f['descricao'], 'segundos': int(time.time() - f['inicio']), 'saida': ''}
+            for c, f in list(_fundo.items()) if f['de'] == conversa]
+
+
+async def _no_fundo(a: dict, pedido: str, trazer: bool = False, **extra) -> None:
+    abrir, minha = extra.pop('ao_abrir'), []
+
+    def ao_abrir(conversa: int) -> None:
+        if trazer and extra.get('de') is not None:
+            minha.append(conversa)
+            _fundo[conversa] = {'de': extra['de'], 'inicio': time.time(), 'descricao': f'{rotulo(a)}: {" ".join((extra.get("titulo") or pedido).split())[:80]}'}
+        abrir(conversa)
     try:
-        r = await trabalhar(a, pedido, **extra)
+        await _no_fundo_ate_o_fim(a, pedido, trazer, ao_abrir, extra)
+    finally:
+        for c in minha:
+            _fundo.pop(c, None)
+
+
+async def _no_fundo_ate_o_fim(a: dict, pedido: str, trazer: bool, ao_abrir, extra: dict) -> None:
+    try:
+        r = await trabalhar(a, pedido, ao_abrir=ao_abrir, **extra)
     except Exception:
         log.exception('o agente %s falhou', a['nome'])
         r = {'conversa': 0, 'estado': 'falhou', 'texto': ''}
     if r['estado'] == 'parou':
         return  # foi ele que parou: não precisa contar
+    if trazer and extra.get('de') is not None:
+        await _entregar(extra['de'], a, r, bool(extra.get('privada')))
     # A resposta privada não aparece no aviso (a tela bloqueada mostra).
     texto = ('Terminou. O resultado está na conversa.' if extra.get('privada') and r['texto'] else r['texto']) \
         if r['estado'] == 'feito' else 'Não consegui terminar.'
@@ -230,10 +280,10 @@ async def _chamar(args: dict, ctx) -> str:
     quer = str(args.get('cerebro') or '').strip().lower()
     cerebro = next((c for c, r in cerebros.NOMES.items() if quer in (c, r.lower())), None) if quer else None
     privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa))
-    if ctx.conversa in pela_voz:
-        await mandar(a, pedido, de=ctx.conversa, privada=privada, cerebro=cerebro)
+    if ctx.conversa in pela_voz or (args.get('ao_fundo') is True and not vez):
+        await mandar(a, pedido, de=ctx.conversa, privada=privada, cerebro=cerebro, trazer=True)
         return (f'{rotulo(a)} começou a trabalhar nisso agora, no fundo. Diga ao usuário, em uma frase, que ele recebe '
-                'um aviso quando acabar e que o resultado fica na tela Agentes. Você ainda não tem o resultado.')
+                'um aviso quando acabar e que o resultado chega nesta conversa. Você ainda não tem o resultado.')
     r = await trabalhar(a, pedido, de=ctx.conversa, privada=privada, marcar=ctx.marcar, cerebro=cerebro)
     if r['estado'] == 'feito':
         return f'{rotulo(a)} terminou. O resultado:\n\n{r["texto"]}'

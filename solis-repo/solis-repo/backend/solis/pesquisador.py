@@ -291,7 +291,7 @@ def relatorio(escolhidas: list[dict], candidatas: list[dict], contagem: dict, ag
                       + (f' O que fazer: {x["o_que_fazer"]}' if x['o_que_fazer'] else ''))
         linhas.append(f'   {x["url"]}')
     linhas += ['', f'Escolhi entre {len(candidatas)} novidades de IA da semana ({fontes}). Os links vêm direto das '
-               'fontes. Se não serviu, o 👎 aqui embaixo fica registrado.']
+               'fontes. Quer ver um deles funcionando? Diga "faz um protótipo do 1". Se não serviu, o 👎 aqui embaixo fica registrado.']
     return '\n'.join(linhas)
 
 
@@ -312,7 +312,9 @@ async def rodar(agora: dt.datetime | None = None, avisar: bool = True) -> dict:
     conversa = banco.nova_conversa(titulo=TITULO)
     banco.adicionar(conversa, 'solis', texto, cerebro=cerebro, personalidade='jarvis')
     feito = {'quando': agora.isoformat(), 'conversa': conversa, 'itens': len(escolhidas), 'cerebro': cerebro,
-             'candidatas': len(candidatas), 'contagem': contagem}
+             'candidatas': len(candidatas), 'contagem': contagem,
+             # Pro "faz um protótipo da 2" (oficina.py): o endereço vem daqui, nunca do cérebro.
+             'lista': [{k: x.get(k, '') for k in ('titulo', 'url', 'por_que', 'o_que_fazer')} for x in escolhidas]}
     banco.guardar_ajuste('pesquisador_ultima', feito)
     if avisar:
         from . import avisos

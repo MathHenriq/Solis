@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela, treino
+from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, oficina, olhos, organizar, pc, repeticao, reuniao, tela, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -510,7 +510,8 @@ DO_SOLIS: list[Ferramenta] = [
                'usuário pedir por um agente pelo nome ou pelo cargo. Pra uma missão com várias partes, chame o Gerente. '
                'O agente não vê esta conversa: o pedido leva tudo o que ele precisa saber.',
                _objeto({'agente': _TEXTO, 'pedido': _TEXTO,
-                        'cerebro': {'type': 'string', 'description': 'Só se o pedido disser qual IA deve fazer: claude, codex, groq, gemini...'}},
+                        'cerebro': {'type': 'string', 'description': 'Só se o pedido disser qual IA deve fazer: claude, codex, groq, gemini...'},
+                        'ao_fundo': {'type': 'boolean', 'description': 'true se ele quer seguir com outra coisa enquanto isso ("em paralelo", "enquanto eu…"): o resultado chega sozinho aqui.'}},
                        ['agente', 'pedido']), _chamar_agente, contexto=True, agora=_os_agentes),
     Ferramenta('criar_agente', 'Cria um agente do usuário (ou muda as instruções do que já tem esse nome). Use só '
                'quando ele pedir um agente. nome: curto, um nome próprio; se ele não disser, escolha. cargo: o que ele '
@@ -538,6 +539,8 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('anotar_no_caderno', caderno.ANOTAR, caderno.ANOTAR_P, caderno.anotar, contexto=True, se=caderno.tem_pasta),
     Ferramenta('dividir_projeto', caderno.DIVIDIR, caderno.DIVIDIR_P, caderno.dividir, contexto=True, se=caderno.tem_pasta,
                quando=re.compile(r'(?i)divi(d|s)|\bpartes?\b|equipe|agentes?\b|junt[ao]s'), em_poucas='dividir o projeto entre as IAs'),
+    # A oficina: peças novas e protótipos (oficina.py).
+    *[Ferramenta(n, d, p, f, contexto=c, quando=q, se=s, em_poucas=e, agora=a) for n, d, p, f, c, q, s, e, a in oficina.FERRAMENTAS],
     # As automações: quando acontecer isto, faz aquilo (automacoes.py).
     *[Ferramenta(n, d, p, f, quando=automacoes.QUANDO, em_poucas='automações (quando acontecer algo, fazer sozinho)')
       for n, d, p, f in automacoes.FERRAMENTAS],
@@ -650,7 +653,7 @@ LEITURAS_VOZ = 2   # leituras de página por resposta falada (a busca conta como
 MAIS = SOLIS + 'mais_ferramentas'
 # O Vigia fica fora do kit da voz (cada ferramenta pesa em todo pedido, e a Groq
 # grátis conta os tokens): chega pelo mais_ferramentas quando ele pede.
-FORA_DA_VOZ = {'hora', 'agendar_tarefa', 'chamar_agente', 'criar_agente', 'criar_automacao', 'ver_automacoes', 'mudar_automacao', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
+FORA_DA_VOZ = {'criar_peca', 'instalar_peca', 'tirar_peca', 'construir_prototipo', 'hora', 'agendar_tarefa', 'chamar_agente', 'criar_agente', 'criar_automacao', 'ver_automacoes', 'mudar_automacao', 'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana',
                *organizar.NOMES, *escritorio.NOMES}
 _WEBFETCH_SPEC = ('Lê o texto principal de uma página da internet pra você, sem abrir janela (devolve o título e o '
                   'texto, até 10 mil caracteres). Use pra ler uma fonte, um artigo, uma documentação. Pra abrir um '
@@ -1266,7 +1269,7 @@ class Corpo:
                     saida, ok = await f.rodar(entrada), True
             except (KeyError, TypeError, ValueError) as e:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
-            if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente') and ok:
+            if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:
                 self.de_fora = True  # a tela, a ata (um documento) e o que o agente leu são texto de fora
             if nome not in _SO_OLHAM and not nome.startswith(SOLIS + 'ver_'):
                 self.agiu = self.agiu or ok
