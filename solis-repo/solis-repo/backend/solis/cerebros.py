@@ -19,6 +19,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -310,15 +311,44 @@ async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA) -> Asyn
         Path(f.name).unlink(missing_ok=True)
 
 
+_CASCA = re.compile(r"""^\S*(?:bash|sh|zsh)(?:\.exe)?"?\s+-l?c\s+|^.*?(?:powershell|pwsh)(?:\.exe)?"?\s+(?:-\w+\s+)*?-Command\s+|^\S*cmd(?:\.exe)?"?\s+/c\s+""", re.I)
+
+
+def _passo_do_codex(evento: dict, etapas) -> None:
+    """O que o Codex faz antes de responder, nos passos que a tela já mostra dos outros
+    (formato visto no codex-cli 0.180, 28/12/2026: item.started e item.completed)."""
+    item, acabou = evento.get('item') or {}, evento.get('type') == 'item.completed'
+    tipo, id_ = item.get('type'), f'codex-{item.get("id")}'
+    ok = item.get('status') != 'failed' and not item.get('error')
+    if tipo == 'command_execution':
+        comando = _CASCA.sub('', str(item.get('command') or '')).strip()
+        if len(comando) > 1 and comando[0] == comando[-1] and comando[0] in '\'"':
+            comando = comando[1:-1]
+        saida = str(item.get('aggregated_output') or '')[-4000:]
+        if acabou:
+            etapas.marcar('ferramenta', ferramenta='Bash', alvo=comando[:300], ok=ok and not item.get('exit_code'), id=id_, saida=saida)
+        elif ao_vivo := getattr(etapas, 'ao_vivo', None):
+            ao_vivo('saida', id=id_, comando=comando[:300], saida=saida)
+    elif not acabou:
+        return
+    elif tipo == 'mcp_tool_call':
+        etapas.marcar('ferramenta', ferramenta=f'mcp__{item.get("server")}__{item.get("tool")}', alvo='', ok=ok, id=id_)
+    elif tipo == 'web_search':
+        etapas.marcar('ferramenta', ferramenta='WebSearch', alvo=str(item.get('query') or '')[:200], ok=ok, id=id_)
+    elif tipo == 'file_change':
+        for n, m in enumerate(item.get('changes') or []):
+            etapas.marcar('ferramenta', ferramenta='Write' if m.get('kind') == 'add' else 'Edit', alvo=str(m.get('path') or ''), ok=ok, id=f'{id_}-{n}')
+
+
 async def codex(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
     # O exec não documenta prompt de sistema: as instruções vão no começo do
     # próprio prompt. O texto chega de uma vez, sem pedaços — o Codex não manda
     # deltas; vale a última agent_message do turno.
     # As ferramentas MCP que só leem rodam sem aprovação (não há quem aprove
     # no exec); as que mudam algo falham, e ele diz (servidores_mcp.py).
-    from . import servidores_mcp
+    from . import servidores_mcp, skills
     comando = _comando('codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'read-only',
-                       *servidores_mcp.liberadas_no_codex(), '-')
+                       *servidores_mcp.liberadas_no_codex(), *skills.fora_do_codex(), '-')
     ultima = None
     # A chave dos servidores por endereço (bearer_token_env_var): do cofre, só nesta
     # chamada. Numa thread: o token de um login vencido é renovado pela rede.
@@ -332,6 +362,8 @@ async def codex(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
         item = evento.get('item', {})
         if tipo == 'item.completed' and item.get('type') == 'agent_message':
             ultima = item.get('text')
+        elif tipo in ('item.started', 'item.completed'):
+            _passo_do_codex(evento, etapas)
         elif tipo == 'turn.completed':
             uso = evento.get('usage') or {}
             consumo.anotar('codex', None, uso.get('input_tokens'), uso.get('output_tokens'),

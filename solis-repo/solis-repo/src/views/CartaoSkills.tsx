@@ -194,7 +194,7 @@ export function CartaoSkills() {
       <p className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
         Roteiros que o Claude ou o GPT seguem quando o pedido pede: escreva uma vez como você quer algo feito. As
         suas valem também no Claude Code e no Codex do terminal; as da sua conta do claude.ai chegam sozinhas e
-        mudam lá. Desligar tira a skill do Claude.
+        mudam lá. Desligada, a skill não entra em resposta nenhuma do Solis.
       </p>
 
       {lista === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
@@ -255,9 +255,7 @@ export function CartaoSkills() {
                         </div>
                       )}
                     </div>
-                    {s.para.includes('claude') && (
-                      <Interruptor ligado={s.ligada} rotulo={`Ligar ${s.nome}`} aoTrocar={(v) => void trocar(s, v)} />
-                    )}
+                    <Interruptor ligado={s.ligada} rotulo={`Ligar ${s.nome}`} aoTrocar={(v) => void trocar(s, v)} />
                   </div>
                 ),
               )}

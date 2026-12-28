@@ -122,7 +122,7 @@ def desligadas() -> list[str]:
 
 def listar() -> list[dict]:
     """Todas, as suas primeiro: `nome`, `descricao`, `para` (claude, codex),
-    `origem` (solis, conta, anthropic), `editavel`, `ligada` (só conta pro Claude)."""
+    `origem` (solis, conta, anthropic), `editavel`, `ligada` (no Claude e no Codex do Solis)."""
     claude, codex = _locais('claude'), _locais('codex')
     suas = []
     for nome in sorted(set(claude) | set(codex)):
@@ -133,7 +133,7 @@ def listar() -> list[dict]:
     da_conta = [s for s in _da_conta() if s['nome'] not in claude]
     fora = set(desligadas())
     todas = suas + sorted(da_conta, key=lambda s: (s['origem'] != 'conta', s['nome']))
-    return [{**s, 'ligada': 'claude' not in s['para'] or s['nome'] not in fora} for s in todas]
+    return [{**s, 'ligada': s['nome'] not in fora} for s in todas]
 
 
 def ler(nome: str) -> dict | None:
@@ -218,6 +218,52 @@ def apagar(nome: str) -> bool:
 def ligar(nome: str, ligada: bool) -> None:
     fora = [n for n in desligadas() if n != nome] + ([] if ligada else [nome])
     banco.guardar_ajuste('skills_desligadas', fora)
+
+
+def fora_do_codex() -> list[str]:
+    """O `-c` do `codex exec` que tira as desligadas. Conferido no codex-cli 0.180 (28/12/2026):
+    a skill some das instruções. Aspas simples: o cmd.exe do codex.cmd não mexe nelas, e sem
+    aspa nenhuma o Codex recusaria a configuração inteira."""
+    nomes = [n for n in desligadas() if _NOME.match(n) and n in _locais('codex')]
+    return ['-c', 'skills.config=[' + ','.join(f"{{name='{n}',enabled=false}}" for n in nomes) + ']'] if nomes else []
+
+
+# — Escrita conversando ————————————————————————————————————————————————————————
+QUANDO = re.compile(r'(?i)\b(?:cri|escrev|guard|salv|mont|fa[zç]|mud|atualiz|edit|transform|vir)\w*\b.{0,60}\bskills?\b')
+
+
+def do_pedido(args: dict) -> tuple[str, str, str, list[str], str | None]:
+    """(nome, descrição, instruções, pra quem, antigo) do que o cérebro mandou, já conferido.
+    A mesma que já existe é trocada, e continua valendo pra quem valia."""
+    nome = nome_de(str(args.get('nome') or ''))
+    descricao, instrucoes = ' '.join(str(args.get('descricao') or '').split()), str(args.get('instrucoes') or '').strip()
+    antes = ler(nome) if _NOME.match(nome) else None
+    para = antes['para'] if antes else list(PARA)
+    _validar(nome, descricao, instrucoes, para)
+    if antes is None and nome in {s['nome'] for s in _da_conta()}:
+        raise SkillInvalida('já existe uma skill da sua conta com esse nome')
+    return nome, descricao, instrucoes, para, nome if antes else None
+
+
+async def _escrever(args: dict) -> str:
+    try:
+        nome, descricao, instrucoes, para, antigo = do_pedido(args)
+        salvar(nome, descricao, instrucoes, para, antigo)
+    except SkillInvalida as e:
+        return f'Não guardei a skill: {e}.'
+    except OSError as e:
+        return f'Não consegui gravar a skill: {e}.'
+    return f'A skill "{nome}" está {"trocada" if antigo else "guardada"}. Entra sozinha quando o pedido combinar, e dá pra mudar em Configurações → Skills.'
+
+
+ESCREVER = 'mcp__solis__escrever_skill'
+FERRAMENTA = ('escrever_skill', 'Guarda uma skill: um roteiro que você segue sempre que o pedido combinar. Use quando o usuário pedir pra criar ou mudar uma, '
+              'inclusive "transforma o que a gente fez em skill". O usuário lê o texto inteiro e aprova.',
+              {'type': 'object', 'properties': {
+                  'nome': {'type': 'string', 'description': 'Curto, com hífen: resumo-de-aula.'},
+                  'descricao': {'type': 'string', 'description': 'O que faz e QUANDO usar: é por ela que a skill é escolhida.'},
+                  'instrucoes': {'type': 'string', 'description': 'O roteiro completo em Markdown: passos, regras, o formato do resultado e um exemplo. Quem segue não vê esta conversa.'}},
+               'required': ['nome', 'descricao', 'instrucoes']}, _escrever)
 
 
 # — o filtro do Claude ————————————————————————————————————————————————————————

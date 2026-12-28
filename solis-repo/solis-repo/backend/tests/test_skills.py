@@ -122,3 +122,17 @@ def test_rotas(conta):
     assert nomes == ['minha', 'plano-de-aula-wit', 'docx']
     assert cli.delete('/skills/minha').json() == {'ok': True}
     assert cli.delete('/skills/minha').status_code == 404
+
+
+def test_desligada_sai_tambem_do_codex(tmp_path, monkeypatch):
+    casa = tmp_path / 'codex'
+    (casa / 'resumo').mkdir(parents=True)
+    (casa / 'resumo' / 'SKILL.md').write_text('---\nname: resumo\ndescription: x\n---\n\noi\n', encoding='utf-8')
+    monkeypatch.setattr(skills, 'pasta', lambda para: casa if para == 'codex' else tmp_path / 'claude')
+    assert skills.fora_do_codex() == []
+    skills.ligar('resumo', False)
+    skills.ligar('so-do-claude', False)
+    arg = skills.fora_do_codex()
+    assert arg == ['-c', "skills.config=[{name='resumo',enabled=false}]"]
+    assert '"' not in arg[1] and ' ' not in arg[1]  # passa inteiro pelo cmd.exe do codex.cmd
+    assert next(s for s in skills.listar() if s['nome'] == 'resumo')['ligada'] is False

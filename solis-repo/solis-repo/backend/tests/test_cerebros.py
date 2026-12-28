@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from solis import banco, cerebros, main, memoria, ollama, roteador
+from solis.etapas import Etapas
 
 CLAUDE_REAL = [
     {'type': 'system', 'subtype': 'init'},
@@ -303,3 +304,37 @@ def test_local_marca_pensando_e_primeira_palavra():
         return await juntar(await roteador._primeira_palavra(fluxo, g))
     assert asyncio.run(rodar()) == 'Olá, Matheus.'
     assert [e for e, _ in g.vistas] == ['pensando', 'primeira_palavra']
+
+
+# Copiado do codex-cli 0.180 (28/12/2026), com um servidor de mentira no lugar da OpenAI.
+CODEX_COM_COMANDO = [
+    {'type': 'thread.started', 'thread_id': 't'}, {'type': 'turn.started'},
+    {'type': 'item.started', 'item': {'id': 'item_0', 'type': 'tool_call', 'tool': 'exec'}},
+    {'type': 'item.started', 'item': {'id': 'item_1', 'type': 'command_execution', 'command': "/bin/bash -lc 'echo ola; ls /nao'",
+                                      'aggregated_output': '', 'exit_code': None, 'status': 'in_progress'}},
+    {'type': 'item.completed', 'item': {'id': 'item_1', 'type': 'command_execution', 'command': "/bin/bash -lc 'echo ola; ls /nao'",
+                                        'aggregated_output': "ola\nls: cannot access '/nao'\n", 'exit_code': 2, 'status': 'failed'}},
+    {'type': 'item.completed', 'item': {'id': 'item_0', 'type': 'tool_call', 'tool': 'exec'}},
+    {'type': 'item.completed', 'item': {'id': 'item_2', 'type': 'mcp_tool_call', 'server': 'notion', 'tool': 'buscar', 'status': 'completed'}},
+    {'type': 'item.completed', 'item': {'id': 'item_3', 'type': 'web_search', 'query': 'preço do dólar'}},
+    {'type': 'item.completed', 'item': {'id': 'item_4', 'type': 'agent_message', 'text': 'pronto'}},
+    {'type': 'turn.completed', 'usage': {'input_tokens': 2, 'output_tokens': 2}},
+]
+
+
+def test_os_passos_do_codex_aparecem(monkeypatch):
+    saida(monkeypatch, CODEX_COM_COMANDO)
+    etapas = Etapas(1)
+    assert asyncio.run(juntar(cerebros.codex('s', 'p', etapas))) == 'pronto'
+    feitos = [(e['ferramenta'], e['alvo'], e['ok']) for e in etapas.lista if e['etapa'] == 'ferramenta']
+    assert feitos == [('Bash', 'echo ola; ls /nao', False), ('mcp__notion__buscar', '', True), ('WebSearch', 'preço do dólar', True)]
+
+
+@pytest.mark.parametrize('cru', [
+    r'"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -Command "dir C:\x"',
+    r"C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -Command 'dir C:\x'",
+    r'cmd.exe /c "dir C:\x"', r'dir C:\x'])
+def test_o_comando_do_codex_sem_a_casca(cru):
+    etapas = Etapas(1)
+    cerebros._passo_do_codex({'type': 'item.completed', 'item': {'id': 'i', 'type': 'command_execution', 'command': cru, 'exit_code': 0}}, etapas)
+    assert etapas.lista[0]['alvo'] == r'dir C:\x'
