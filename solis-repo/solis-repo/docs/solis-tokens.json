@@ -722,6 +722,14 @@
       "_topPadding": "298 e nao 295: a Playfair tem metrica diferente da serifada generica que estava antes, e a mesma caixa punha a tinta 3px mais alto."
     },
     "visualNovo": {
+      "rede": {
+        "_status": "PROVISÓRIO — desenho próprio (28/12/2026): o Conhecimento em rede (src/views/Rede.tsx). Usa a largura toda, com um painel de 320 ao lado.",
+        "_cores": "Três matizes e o neutro: o accent do tema (temas), dado (arquivos e projetos) e nome (nomes próprios); memória e conversa ficam no cinza dos itens inativos. Conferidas com um validador de daltonismo nos três fundos: a menor distância entre duas é 8,0 (protan, tema claro) e todas passam de 3:1 no fundo. A forma do ponto também diz o tipo, então a cor nunca é a única pista.",
+        "dadoDark": "#5B8DEF",
+        "dadoClaro": "#3E6FD8",
+        "nomeDark": "#2FA873",
+        "nomeClaro": "#14805A"
+      },
       "_status": "APROVADO pelo Matheus pelos prints, tela por tela, de 27/11 a 29/11/2026 (as folhas em design/visual-novo/) - desenho proprio, 27/11/2026. A refacao do visual (CLAUDE.md, 'Acelerar, sem nada mediano'): o Matheus viu tres direcoes pra Conversa no canvas (https://claude.ai/artifact/CPMbs6dNWqLaHNqyWvT7He) e escolheu 'B com o melhor da C'. B: a barra lateral leve do Claude (Nova conversa com borda no topo, itens de 36 sem indicador, Configuracoes e o perfil embaixo), a fala da pessoa em balao, a resposta sem caixa com o simbolo a esquerda, a caixa de escrever de duas linhas (o campo em cima, os controles embaixo) e o horizonte como faixa no rodape da thread. Da C: o botao grande da voz ao lado da caixa (a voz e a prioridade n. 1) e o nome de quem responde na cor da personalidade. Os valores sao os dos mockups em 1440x900; as cores saem dos papeis do tema por color-mix, pra servir aos 3 temas sem hex novo. Precisam do aval do Matheus pelos prints.",
       "sidebar": {
         "width": "264px",

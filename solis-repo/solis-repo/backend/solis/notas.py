@@ -137,7 +137,17 @@ def dos_planos(agora: dt.datetime) -> list[dict]:
     return planos.notas(agora)
 
 
-CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos)
+def da_memoria(agora: dt.datetime) -> list[dict]:
+    """O bibliotecário avisa só quando juntou bastante, e no máximo uma vez por mês."""
+    from . import rede
+    n = len(rede.propostas())
+    if n < 5:
+        return []
+    return [{'chave': f'bibliotecario:{agora:%Y-%m}', 'quem': 'jarvis', 'texto':
+             f'Tem {n} coisas pra arrumar na memória, entre repetidas e temas em dobro. Estão em Conhecimento, na aba Rede.'}]
+
+
+CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos, da_memoria)
 
 
 def checar(agora: dt.datetime | None = None) -> int:

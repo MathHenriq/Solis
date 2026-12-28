@@ -463,6 +463,8 @@
   --rc-ativo: rgb(0 0 0 / 0.05);
   --vn-caixa-fundo: color-mix(in srgb, var(--canvas) 55%, white);
   --vn-caixa-sombra: 0 8px 28px rgb(60 35 15 / 0.10);
+  --rede-dado: #3E6FD8;
+  --rede-nome: #14805A;
 }
 
 [data-theme="claro"] {
@@ -482,6 +484,8 @@
   --rc-ativo: rgb(0 0 0 / 0.05);
   --vn-caixa-fundo: color-mix(in srgb, var(--canvas) 55%, white);
   --vn-caixa-sombra: 0 8px 28px rgb(60 35 15 / 0.10);
+  --rede-dado: #3E6FD8;
+  --rede-nome: #14805A;
 }
 
 [data-theme="dark"] {
@@ -501,6 +505,8 @@
   --rc-ativo: rgb(255 255 255 / 0.06);
   --vn-caixa-fundo: color-mix(in srgb, var(--canvas) 97%, white);
   --vn-caixa-sombra: 0 12px 40px rgb(0 0 0 / 0.5);
+  --rede-dado: #5B8DEF;
+  --rede-nome: #2FA873;
 }
 
 /* A cena e uma CAMADA sobre --canvas, nao o fundo em si: com "Exibir imagem

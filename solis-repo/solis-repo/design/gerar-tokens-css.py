@@ -417,6 +417,9 @@ for nome in TEMAS:
     vc = T['layout']['visualNovo']['composer']
     w('  --vn-caixa-fundo: %s;' % (vc['fillDark'] if nome == 'dark' else vc['fillClaro']))
     w('  --vn-caixa-sombra: %s;' % (vc['shadowDark'] if nome == 'dark' else vc['shadowClaro']))
+    rd, qual = T['layout']['visualNovo']['rede'], 'Dark' if nome == 'dark' else 'Claro'
+    w('  --rede-dado: %s;' % rd['dado' + qual])
+    w('  --rede-nome: %s;' % rd['nome' + qual])
     w('}')
 w('')
 w('/* A cena e uma CAMADA sobre --canvas, nao o fundo em si: com "Exibir imagem')

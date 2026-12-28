@@ -2586,6 +2586,29 @@ async def apagar_tarefa(id_: int):
     return {'ok': True}
 
 
+# — O Conhecimento em rede e o bibliotecário (rede.py) ————————————————————————————
+@app.get('/rede')
+def ver_rede():
+    """Sem async: com centenas de memórias a conta leva um instante, e o servidor não espera por ela."""
+    from . import rede
+    return {**rede.montar(), 'propostas': rede.propostas()}
+
+
+class Arrumacao(BaseModel):
+    id: str
+    arrumar: bool
+
+
+@app.post('/rede/arrumar')
+def arrumar_rede(a: Arrumacao):
+    from . import rede
+    try:
+        (rede.arrumar if a.arrumar else rede.deixar)(a.id)
+    except rede.Nao as e:
+        return JSONResponse({'erro': str(e)}, status_code=409)
+    return {'propostas': rede.propostas()}
+
+
 # — Os planos (planos.py) ————————————————————————————————————————————————————————
 @app.get('/planos')
 async def listar_planos():

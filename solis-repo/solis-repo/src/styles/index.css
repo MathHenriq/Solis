@@ -650,3 +650,9 @@ main {
 :root[data-guardada] *,
 :root[data-guardada] *::before,
 :root[data-guardada] *::after { animation-play-state: paused !important; }
+
+/* O painel da rede do Conhecimento: ao lado no PC, embaixo no celular. */
+.rede-painel { width: 320px; border-left-width: 1px; }
+@media (max-width: 767px) {
+  .rede-painel { width: auto; height: 38%; border-left-width: 0; border-top-width: 1px; padding-top: 14px !important; padding-bottom: 96px !important; }
+}

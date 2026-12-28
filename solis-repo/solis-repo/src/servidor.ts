@@ -1121,6 +1121,42 @@ export async function lerPlanos(): Promise<Plano[]> {
   }
 }
 
+/** O Conhecimento em rede (backend/solis/rede.py). */
+export type NoRede = {
+  id: string;
+  tipo: 'tema' | 'memoria' | 'nome' | 'arquivo' | 'conversa' | 'projeto';
+  nome: string;
+  quando?: string;
+  privado?: boolean;
+  conversa?: number | null;
+};
+export type LigacaoRede = { de: string; para: string; tipo: 'tema' | 'origem' | 'projeto' | 'nome' | 'parecida'; forca: number };
+export type PropostaRede = { id: string; tipo: 'temas' | 'repetidas' | 'solta'; texto: string; fica?: string; tema?: string };
+export type RedeLida = { nos: NoRede[]; ligacoes: LigacaoRede[]; total: number; com_sentido: boolean; propostas: PropostaRede[] };
+
+export async function lerRede(): Promise<RedeLida | null> {
+  try {
+    const r = await fetch(`${BASE}/rede`);
+    return r.ok ? ((await r.json()) as RedeLida) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Aceita ou dispensa uma proposta do bibliotecário. Devolve o motivo, se não deu. */
+export async function arrumarRede(id: string, arrumar: boolean): Promise<string | null> {
+  try {
+    const r = await fetch(`${BASE}/rede/arrumar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, arrumar }),
+    });
+    return r.ok ? null : (((await r.json()) as { erro?: string }).erro ?? 'Não consegui mudar.');
+  } catch {
+    return 'O servidor do Solis está desligado.';
+  }
+}
+
 export async function fecharPlano(id: number): Promise<boolean> {
   try {
     return (await fetch(`${BASE}/planos/${id}/fechar`, { method: 'POST' })).ok;

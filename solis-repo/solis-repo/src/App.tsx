@@ -277,7 +277,7 @@ export default function App() {
     financas: () => <Financas />,
     treino: () => <Treino />,
     agentes: () => <Agentes aoAbrirConversa={lista.aoAbrir} />,
-    conhecimento: () => <Conhecimento />,
+    conhecimento: () => <Conhecimento aoAbrirConversa={lista.aoAbrir} />,
     configuracoes: () => (
       <Configuracoes
         tema={tema}

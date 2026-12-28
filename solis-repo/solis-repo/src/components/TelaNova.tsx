@@ -18,6 +18,7 @@ export function TelaColuna({
   children,
   estado,
   sobre,
+  larga = false,
 }: {
   titulo: string;
   /** A contagem embaixo do título. Vazio ('') ainda ocupa o lugar dela. */
@@ -33,6 +34,8 @@ export function TelaColuna({
   estado?: ReactNode;
   /** O que flutua sobre a tela (o aviso com Desfazer). */
   sobre?: ReactNode;
+  /** O corpo na largura toda da tela, sem rolagem da moldura (a rede do Conhecimento). */
+  larga?: boolean;
 }) {
   // A calha que a rolagem da lista reserva de cada lado (12 com a barra do app,
   // 0 com a que flutua, a do celular): o cabeçalho anda o mesmo tanto, pra o
@@ -87,8 +90,10 @@ export function TelaColuna({
       {/* A lista rola sozinha e sangra até a base da janela: o corte da última
           linha é o que diz que há mais coisa abaixo, por isso sem padding
           embaixo. A calha dos dois lados mantém a coluna no eixo do título. */}
+      {larga && <div className="flex-1 min-h-0 flex flex-col" style={{ marginTop: 'var(--vn-tela-lista-gap)' }}>{children}</div>}
       <div
         ref={lista}
+        hidden={larga}
         className="flex-1 overflow-y-auto"
         style={{
           marginTop: topo ? 'var(--vn-tela-lista-gap)' : 'var(--vn-tela-lista-gap-contagem)',
@@ -96,7 +101,7 @@ export function TelaColuna({
           scrollbarGutter: 'stable both-edges',
         }}
       >
-        <div style={{ maxWidth: 'var(--vn-coluna)', marginInline: 'auto' }}>{children}</div>
+        <div style={{ maxWidth: 'var(--vn-coluna)', marginInline: 'auto' }}>{!larga && children}</div>
       </div>
 
       {estado}

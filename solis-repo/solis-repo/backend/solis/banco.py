@@ -1250,6 +1250,10 @@ def adicionar_memoria(
 ) -> int:
     """`area`: a personalidade que aprendeu (personalidades.py); None = a do Solis."""
     with _con() as c:
+        # "trabalho" quando já existe "Trabalho": o mesmo tema, escrito como já estava.
+        chave = _sem_acento(tema)
+        tema = next((l['tema'] for l in c.execute('SELECT DISTINCT tema FROM memorias WHERE substituida_por IS NULL')
+                     if _sem_acento(l['tema']) == chave), tema)
         nova = c.execute(
             'INSERT INTO memorias (texto, tema, pedido, privada, conversa, criada, area) VALUES (?, ?, ?, ?, ?, ?, ?)',
             (cofre.selar(texto) if privada else texto, tema, int(pedido), int(privada), conversa, _agora(),
@@ -1261,6 +1265,45 @@ def adicionar_memoria(
                 (nova, substitui),
             )
         return nova
+
+
+# — a rede e o bibliotecário (rede.py) —
+def memorias_com_origem() -> list[dict]:
+    """As que valem, com a conversa de onde vieram."""
+    linhas = _con().execute(
+        'SELECT id, texto, tema, pedido, privada, criada, area, conversa FROM memorias '
+        'WHERE substituida_por IS NULL ORDER BY id DESC'
+    )
+    return [_memoria(l) for l in linhas]
+
+
+def titulos_das_conversas(ids: set[int]) -> list[dict]:
+    """O título de cada conversa (ou a primeira fala, como na lista). `privada`: tem algo selado."""
+    if not ids:
+        return []
+    linhas = _con().execute(
+        'SELECT c.id, c.titulo, c.criada, '
+        "(SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira, "
+        'EXISTS (SELECT 1 FROM mensagens x WHERE x.conversa = c.id AND x.privada = 1) AS privada '
+        f"FROM conversas c WHERE c.id IN ({','.join(str(int(i)) for i in ids)})"
+    )
+    return [{'id': l['id'], 'criada': l['criada'], 'privada': bool(l['privada']),
+             'titulo': cofre.abrir(l['titulo']) or _titulo(cofre.abrir(l['primeira']) or '') or 'Conversa sem título'} for l in linhas]
+
+
+def trocar_tema(de: list[str], para: str) -> None:
+    with _con() as c:
+        c.executemany('UPDATE memorias SET tema = ? WHERE tema = ?', [(para, d) for d in de])
+
+
+def tema_da_memoria(memoria: int, tema: str) -> None:
+    with _con() as c:
+        c.execute('UPDATE memorias SET tema = ? WHERE id = ?', (tema, memoria))
+
+
+def substituir_memoria(velha: int, nova: int) -> None:
+    with _con() as c:
+        c.execute('UPDATE memorias SET substituida_por = ? WHERE id = ? AND substituida_por IS NULL', (nova, velha))
 
 
 def corrigir_memoria(memoria: int, texto: str) -> dict | None:
@@ -2421,6 +2464,10 @@ def trechos_sem_vetor(limite: int) -> list[dict]:
 def guardar_vetores_trechos(pares: list[tuple[int, bytes]]) -> None:
     with _con() as c:
         c.executemany('UPDATE trechos SET vetor = ? WHERE id = ?', [(v, i) for i, v in pares])
+
+
+def vetores_por_documento() -> list[tuple[int, bytes]]:
+    return [(l['documento'], l['vetor']) for l in _con().execute('SELECT documento, vetor FROM trechos WHERE vetor IS NOT NULL')]
 
 
 def vetores_trechos() -> list[tuple[int, bytes]]:

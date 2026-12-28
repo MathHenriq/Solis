@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Botao } from '../components/Controles';
 import { Icone, type NomeIcone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
-import { BotaoBorda, BuscaColuna, TelaColuna } from '../components/TelaNova';
+import { Abas, BotaoBorda, BuscaColuna, TelaColuna } from '../components/TelaNova';
 import { quando } from '../datas';
 import {
   COMO_LIGAR,
@@ -14,6 +14,7 @@ import {
   type Documento,
   type Resultado,
 } from '../servidor';
+import { RedeDoConhecimento } from './Rede';
 
 /** Conhecimento — os arquivos que o Matheus deu pro Solis ler.
  *  Referência: referencias/telas/17-conhecimento.png (a grade e os cartões).
@@ -318,7 +319,47 @@ function Cartao({
   );
 }
 
-export function Conhecimento() {
+type Aba = 'fontes' | 'rede';
+const ABAS: { id: Aba; nome: string }[] = [
+  { id: 'fontes', nome: 'Fontes' },
+  { id: 'rede', nome: 'Rede' },
+];
+
+/** As fontes que ele entregou e a rede do que o Solis sabe (Rede.tsx). Volta na última aberta. */
+export function Conhecimento({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => void }) {
+  const [aba, definirAba] = useState<Aba>(() => (localStorage.getItem('solis-conhecimento') === 'rede' ? 'rede' : 'fontes'));
+  const [busca, definirBusca] = useState('');
+  const [contagem, definirContagem] = useState('');
+  const abas = (
+    <Abas
+      abas={ABAS}
+      ativa={aba}
+      rotulo="Conhecimento"
+      aoTrocar={(a) => {
+        localStorage.setItem('solis-conhecimento', a);
+        definirAba(a);
+      }}
+    />
+  );
+  if (aba === 'fontes') return <Fontes abas={abas} />;
+  return (
+    <TelaColuna
+      titulo="Conhecimento"
+      subtitulo={contagem}
+      larga
+      topo={
+        <>
+          {abas}
+          <BuscaColuna valor={busca} aoMudar={definirBusca} placeholder="Achar na rede…" rotulo="Achar na rede" />
+        </>
+      }
+    >
+      <RedeDoConhecimento busca={busca} aoAbrirConversa={aoAbrirConversa} aoContar={definirContagem} />
+    </TelaColuna>
+  );
+}
+
+function Fontes({ abas }: { abas: ReactNode }) {
   const [resultado, definirResultado] = useState<Resultado<Documento[]> | null>(null);
   const [busca, definirBusca] = useState('');
   const [achados, definirAchados] = useState<Documento[] | null>(null);
@@ -516,14 +557,17 @@ export function Conhecimento() {
       subtitulo={subtitulo}
       acao={botao}
       topo={
-        !vazio && (
-          <BuscaColuna
-            valor={busca}
-            aoMudar={definirBusca}
-            placeholder="Buscar no conhecimento…"
-            rotulo="Buscar no conhecimento"
-          />
-        )
+        <>
+          {abas}
+          {!vazio && (
+            <BuscaColuna
+              valor={busca}
+              aoMudar={definirBusca}
+              placeholder="Buscar no conhecimento…"
+              rotulo="Buscar no conhecimento"
+            />
+          )}
+        </>
       }
       sobre={
         aviso && (
