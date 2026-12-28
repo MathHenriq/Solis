@@ -199,7 +199,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">O app instalado</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Faltam iniciar com o Windows, bandeja, atalho e avisos com o nome do Solis. É o que faz o Solis estar sempre à mão pra você. 6 itens.</div>
+        <div class="det">O instalador com o servidor dentro está pronto (27/12): instala, abre e funciona sem ligar nada à mão. Ele também mora no Windows (27/12): inicia sozinho, fica perto do relógio e Ctrl + Alt + S chama de qualquer programa; falta testar no seu PC. Faltam os avisos com o nome do Solis e a ilha que abre o app. É o que faz o Solis estar sempre à mão pra você. 6 itens.</div>
       </div>
       <div class="frente">
         <div class="nome">Orquestrador de IAs no código</div><div><span class="pill no">Não começou</span></div>
@@ -407,10 +407,10 @@ code { font-family: var(--mono); font-size: 13px; }
 
       <div class="grupo">
         <div class="cab"><h3>O app instalado</h3><span class="nova">frente nova</span><span class="qtd">6</span></div>
-        <p>O Solis já instala e abre como um programa; falta morar no Windows como um.</p>
+        <p>O Solis já instala, abre e mora no Windows como um programa; falta o acabamento.</p>
         <ul class="itens">
           <li class="feito"><span>Instalador com o servidor dentro: abrir o Solis sem ligar nada à mão (27/12). Um arquivo de ~310 MB, sem pedir administrador, instala em ~40 s.</span><span class="de">PLANO · ESCOPO</span></li>
-          <li><span>Iniciar com o Windows, ícone na bandeja e atalho de teclado global.</span><span class="de">PLANO</span></li>
+          <li class="feito"><span>Iniciar com o Windows, ícone perto do relógio e atalho de teclado (27/12). Testado num Windows do GitHub; no seu, ainda não.</span><span class="de">PLANO</span></li>
           <li><span>Os avisos com o nome e o ícone do Solis (hoje saem como "Windows PowerShell").</span><span class="de">ESCOPO</span></li>
           <li><span>Clicar na ilha da chamada abre o app.</span><span class="de">PLANO</span></li>
           <li><span>Na instalação, baixar sozinho o melhor modelo local já escolhido.</span><span class="de">você, 11/11</span></li>
@@ -542,6 +542,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">27/12</span><span>O Solis mora no Windows: inicia com ele, fica perto do relógio quando você fecha a janela, e Ctrl + Alt + S chama de qualquer programa. Num Windows limpo do GitHub, as 39 conferências passaram; elas acharam 3 defeitos antes de chegar em você.</span></li>
         <li><span class="d">27/12</span><span>O rumo mudou: o Solis é só pra você. Os documentos e este painel foram revistos: o que era só pra vender saiu da fila, e o que a venda travava voltou (o despertador do PC, as vozes e os modelos de uso não comercial, a palavra "Solis" treinada só na sua voz). O Atlas parou de contar contra uma ferramenta por ela não poder ser vendida.</span></li>
         <li><span class="d">27/12</span><span>A primeira abertura do cliente: o Solis pergunta o nome e liga a Groq ou o Gemini com uma chave grátis, numa tela só; o nome muda depois em Configurações. O seu nome saiu de ~120 textos que iam pros modelos. Achado no caminho: a chave recém-colada entrava atrás do modelo local, e quem tem Ollama seguiria ouvindo o modelo pequeno; agora entra na frente. Testado no navegador com um banco vazio; falta ver no app instalado.</span></li>
         <li><span class="d">27/12</span><span>O instalador do Solis: um arquivo só, com o servidor, o Python e o navegador dele dentro. Quem instala abre o Solis e pronto. Testado aqui de ponta a ponta, como um cliente novo: instalou em ~40 s, a primeira abertura ficou pronta em 8,5 s e as seguintes em ~2 s; se o servidor cai, volta em ~3 s; fechar o Solis (ou o app travar) não deixa nada rodando; reinstalar por cima e desinstalar não tocam nos seus dados nem nos modelos de voz. Achado no caminho: a pasta padrão era a mesma dos modelos de voz (5,5 GB), e num Windows limpo faltariam duas peças pra voz local; acertados. Falta testar num PC limpo de verdade.</span></li>
@@ -599,7 +600,7 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-voce">
       <h2 id="t-voce">Esperando você</h2>
       <ul class="lista voce">
-        <li><div><strong>Dizer sim ou não pra nova ordem</strong><br><span>A proposta, pensando só em você: 1) o Solis ligar com o Windows, com ícone na bandeja e atalho; 2) uma semana de uso seu, com os testes desta lista; 3) a voz, treinada só pra você; 4) as câmeras; 5) os agentes; 6) o cérebro na nuvem. O motivo: há mais coisa pronta que você ainda não usou do que coisa faltando.</span></div></li>
+        <li><div><strong>Instalar o Solis e usar uma semana</strong><br><span>No notebook, com o código novo: npm run instalador (uns 14 min) e abra o arquivo que sair em src-tauri/target/release/bundle/nsis. As conversas e a memória são as mesmas; o tema e a escuta do "Solis" você liga de novo uma vez. Depois: feche no X e diga "Solis" com outro programa na frente; aperte Ctrl + Alt + S e fale direto; reinicie o PC e veja se ele responde sem você abrir nada. Muda em Configurações → Geral → No Windows. Uma semana assim mostra o que vale construir depois: a voz treinada só pra você, as câmeras, os agentes ou o cérebro na nuvem.</span></div></li>
         <li><div><strong>Contar das câmeras</strong><br><span>Quais são (webcam, câmera de segurança pela rede, celular; marca e modelo) e o que o Solis deve notar nelas. Hoje ele só tira uma foto da webcam quando você pede.</span></div></li>
         <li><div><strong>Um aparelho sempre ligado, pra acordar o PC (sem pressa)</strong><br><span>Um celular velho ou um Raspberry na sua casa roda o despertador, instalado uma vez. Só faz falta quando o servidor na nuvem existir. Sem aparelho: o Windows segurar o PC acordado só com a tela apagada (uns R$ 5 a 10/mês de luz, estimativa), ou testar o sinal pelo IPv6 direto do servidor.</span></div></li>
         <li><div><strong>Pôr a sua agenda e a pasta das atas</strong><br><span>Em Configurações → Ferramentas → Agendas de fora, cole o link secreto (iCal) do Google Agenda ou do Outlook; o "Onde acho o link?" mostra o caminho. No Outlook do trabalho, a empresa pode ter desligado isso. Se as atas ficam no Drive ou numa pasta, autorize a pasta em Ferramentas → Arquivos. Depois: "Solis, cheguei, reunião em 20 minutos, resume a ata".</span></div></li>

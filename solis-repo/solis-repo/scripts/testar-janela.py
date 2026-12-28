@@ -127,20 +127,6 @@ def tirar_do_run():
         winreg.DeleteValue(k, 'Solis')
 
 
-def cpu(pid):
-    """Segundos de CPU do Solis e do WebView2 dele até agora."""
-    r = subprocess.run(['powershell', '-NoProfile', '-Command',
-                        '(Get-Process -Name solis,msedgewebview2 | Measure-Object CPU -Sum).Sum'],
-                       capture_output=True, text=True)
-    return float(r.stdout.strip().replace(',', '.') or 0)
-
-
-def gasto(pid, segundos=5):
-    a, t = cpu(pid), time.monotonic()
-    time.sleep(segundos)
-    return round(100 * (cpu(pid) - a) / (time.monotonic() - t), 1)
-
-
 def recebido():
     return RECEBIDO.read_text(encoding='utf-8') if RECEBIDO.exists() else ''
 
@@ -220,7 +206,6 @@ def main():
         print('— na bandeja')
         pag.evaluate("localStorage.setItem('solis.escuta', '1'); window.dispatchEvent(new Event('solis-escuta'))")
         confere('a escuta conectou', espera(lambda: 'conectou' in recebido()))
-        aberta = gasto(p.pid)
         fechar(p.pid)
         confere('fechar esconde a janela', espera(lambda: not visivel(p.pid)))
         time.sleep(1)
@@ -231,7 +216,6 @@ def main():
               guardada: document.documentElement.hasAttribute('data-guardada') }; }''')
         confere('escondido, os relógios da página não param', r['n'] >= 25, r)
         confere('escondido, a página sabe', r['guardada'], r)
-        print(f'      % de um núcleo: {aberta} com a janela aberta, {gasto(p.pid)} escondida', flush=True)
 
         print('— o atalho')
         apertar(0x11, 0x12, 0x53)  # Ctrl+Alt+S

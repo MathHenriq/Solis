@@ -17,18 +17,18 @@ O que está pronto na frente **O app instalado**, e serve pra ele:
 - `npm run instalador` gera um `.exe` de ~310 MB (no `main`). O app liga o servidor escondido, religa
   se ele cair e o desliga com calma ao fechar. Testado no notebook de ponta a ponta. Como funciona:
   `backend/README.md`, "O app instalado".
-- A branch `claude/eloquent-bardeen-u1p9v0` **falta juntar no `main`**: o nome fora do código
-  (`backend/README.md`, "Quem usa"), a chave recém-colada na frente do modelo local, a tela da
-  primeira abertura (que não aparece no Solis dele) e a mudança de rumo.
+- **Morar no Windows** (`backend/README.md`, mesmo nome): inicia com o Windows, fica na bandeja ao
+  fechar, `Ctrl + Alt + S` chama de qualquer programa, um Solis só. Testado num Windows do GitHub com
+  servidor de mentira (`.github/workflows/janela.yml`, verde); falta o notebook dele.
+  **Falta juntar no `main`**: está na branch `claude/eloquent-bardeen-u1p9v0`.
 
 ## O próximo passo
 
-A ordem abaixo é **proposta, esperando o sim do Matheus**. O raciocínio: há mais coisa pronta que ele
-nunca usou do que coisa faltando, então primeiro o que faz o Solis entrar no dia dele.
+O Matheus mandou começar pelo item 1 em 27/12 ("Juntar e começar"); a ordem do resto é proposta. O
+raciocínio: há mais coisa pronta que ele nunca usou do que coisa faltando, então primeiro o que faz o
+Solis entrar no dia dele.
 
-1. **Morar no Windows**: iniciar com ele, ícone na bandeja, atalho global. Sem isso ele precisa
-   lembrar de abrir o Solis, e "Solis, ..." não responde. Os plugins do Tauri são dependência nova:
-   pedir o OK. Escreve-se na nuvem; só se testa no Windows.
+1. ~~Morar no Windows~~: feito; falta ele instalar e usar ("Conferir no notebook").
 2. **Uma semana de uso dele**, com os testes de "Esperando você" no painel. É o que falta pra voz
    (só 2 chamadas reais guardadas até hoje) e diz o que construir depois.
 3. **A voz** até o "pronto quando" do painel, agora treinada só pra voz e a casa dele.
@@ -75,6 +75,16 @@ cd backend && python3 -m venv .venv
 - O que for escrito sem testar no Windows sai marcado aqui, em "Conferir no notebook".
 
 ## Conferir no notebook
+
+De morar no Windows (27/12), que só vale no Solis **instalado** (no `tauri dev`, só o atalho):
+- `npm run instalador`, instalar e abrir. O banco é o mesmo; o tema e a escuta ligada se refazem uma
+  vez na tela;
+- fechar no X, usar outro programa e dizer "Solis": responde pela ilha. Depois `Ctrl + Alt + S`,
+  sem dizer nada;
+- reiniciar o PC: o ícone aparece perto do relógio, sem janela, e o "Solis" responde. Medir quanto
+  demora do login até responder;
+- deixar na bandeja por horas e chamar de novo (no GitHub, só segundos escondido); olhar o consumo de
+  CPU no Gerenciador de Tarefas, que não consegui medir lá.
 
 Da primeira abertura (27/12):
 - abrir o Solis de sempre: continua "Olá, Matheus.", com as conversas e a ordem dos cérebros;

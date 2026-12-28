@@ -71,6 +71,10 @@ assinado (o Windows avisa "editor desconhecido"), atualização automática.
 - As escolhas ficam em `%APPDATA%\Solis\app.json`, porque valem antes de o servidor subir.
 - **Teste:** `scripts/testar-janela.py`, num Windows do GitHub a cada mudança no app
   (`.github/workflows/janela.yml`), com um servidor de mentira.
+- **Guardada na bandeja**, a página continua se achando visível e na frente: o app avisa
+  (`solis://guardada`), a voz vai pra ilha e as animações param. Os relógios dela seguem no ritmo.
+- **Do `tauri dev` pro instalado:** o banco é o mesmo (`%APPDATA%\Solis`), mas o que a tela guarda no
+  `localStorage` (o tema, a escuta ligada...) é por endereço e se refaz uma vez.
 
 ## Quem usa: o nome e a primeira abertura
 

@@ -18,7 +18,7 @@ Legenda: ✅ feito · 🟡 em andamento · ⬜ não começou · 🔒 depende de 
 | ✅ | **App Tauri compilado** — em desenvolvimento (`scripts/app-dev.ps1`) | Rust e Build Tools instalados (10/11/2026). O Controle Inteligente de Aplicativos barrava o build (os error 4551); o Matheus desligou (11/11/2026). Falta o instalador `.msi`. |
 | ✅ | **Aparecer quando chamado**: a ilha preta desce no alto da tela, por cima de tudo | Janela `chamada` (transparente, sem moldura, por cima de tudo, fora da barra de tarefas), testada no app em 11/11/2026 com uma chamada de ensaio (`__ensaioChamada`, só em desenvolvimento). Falta: com a voz de verdade; um clique na ilha abrir o app. |
 | 🟡 | **Animação de chamada**: a lógica da ilha do iPhone (pedido do Matheus) — a cápsula desce e abre com mola ouvindo, vira pílula pensando, abre larga respondendo, recolhe e sobe | Feita no app web, PROVISÓRIA (`design/chamada-validacao.png`) |
-| ⬜ | Servidor sobe junto com o app (sidecar), ícone na bandeja, inicia com o Windows, instalador `.msi` | App Tauri |
+| ✅ | Servidor sobe junto com o app, ícone na bandeja, inicia com o Windows, atalho global, instalador `.exe` (27/12/2026) | App Tauri |
 | ⬜ | Atalho de teclado global pra chamar (além da voz) | App Tauri (`global-shortcut`) |
 
 ## 2. Ferramentas — no mínimo as do Claude Code / Desktop / Cowork, e além
