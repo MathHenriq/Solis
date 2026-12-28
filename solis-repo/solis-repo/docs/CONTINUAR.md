@@ -43,9 +43,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.**
      Mostradas 4 opções de modelo pronto (grátis, gerado por IA, comprado e encomendado), ele não gostou de nenhuma: pensava em algo
      mais simples. Agente como instrumento do galpão (globo, prensa, luminária) também não pegou: ele quer algo **mais vivo**.
-     **Seis ideias à espera dele**, todas sem rosto humano: gente de luz (nasce do sol do Solis e se desfaz ao terminar),
-     escafandristas, robozinhos de sucata, bichos de verdade, bichos de papel (a ficha da missão se dobra) e criaturas mágicas. A
-     sugestão é a gente de luz. Antes de mexer no link, uma imagem parada do Atlas no caminho escolhido.
+     Também não gostou das seis seguintes: gente de luz, escafandristas, robozinhos de sucata, bichos de verdade, bichos de papel e
+     criaturas mágicas. **Cinco à espera dele**, três em montagem no próprio galpão com a imagem que ele mandou: (1) o personagem mora nas telas
+     dos monitores velhos; (2) o desenho em pé no galpão, como recorte animado; (3) só as sombras; (4) bonecos de madeira; (5) equipe
+     em miniatura. A sugestão é a 1, e a 2 como passo seguinte. Escolhida, levantar 4 opções pra animar a imagem, com custo.
      O galpão, os gestos e o estado real continuam valendo: troca só o personagem.
    - Depois: o botão no app, os outros quatro agentes, chegar perto e falar com eles.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
