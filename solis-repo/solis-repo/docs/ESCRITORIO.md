@@ -80,35 +80,28 @@ herança de *Sword Art Online*: cada andar é um mundo.
   humana, como o CVV (188).
 - **A Eva** continua com a carreira. O que for emocional vai pra PSIA.
 
-## Os lugares, repensados (28/12/2026, proposta à espera do Matheus)
+## Os lugares, repensados (28/12/2026)
 
-Nenhuma ideia de personagem agradou, então os agentes ficam pra depois e os lugares vêm antes. Sem gente, **o que dá vida é o
-lugar mudar com a vida dele**. Abrir uma tela é sempre mais rápido que andar até uma sala; um lugar só vale a pena pelo que a
-tela não dá. Por isso, todo lugar responde a três perguntas antes de ser desenhado:
+Os agentes ficam pra depois (nenhuma ideia de personagem agradou) e os lugares vêm antes. O galpão ele adora. Observatório, Dojo e
+Arquivo, propostos a partir das funções do Solis, **não fizeram sentido pra ele**: quer lugares da vida dele. O exemplo que ele
+deu é a casa do lago de *Sword Art Online* pra PSIA.
 
-1. **Que estado de espírito é este?** Um por lugar. Ir até lá já é a virada de chave.
-2. **O que ali é dado de verdade?** A função tem que existir no Solis.
+**A ordem de pensar se inverte.** Primeiro o lugar que ele ama, depois o que o Solis faz ali. O galpão e a casa do lago deram certo
+assim. A lista de lugares vem dele, não da lista de telas. Pra cada um:
+
+1. **Por que ele quer estar ali?** O sentimento do lugar.
+2. **O que ele faria lá, na vida de verdade?** Daí sai a função, usando o que já existe no Solis.
 3. **O que estará diferente daqui a um mês?** Se nada muda, é cenário.
 
-O prédio tem um sentido: quanto mais fundo, mais íntimo; quanto mais alto, mais longe se enxerga.
+**A casa do lago, da PSIA** (o lugar é dele; os detalhes são proposta à espera do sim):
+- Na história, é onde os dois param de lutar pra viver. É o motivo de a PSIA morar ali: o galpão é onde se faz, a casa é onde se para.
+- Casa de troncos, varanda de frente pro lago, lareira, floresta em volta. O clima é o da história, o desenho é próprio.
+- Chega-se pelo monta-cargas: a grade abre e, no lugar da parede, tem uma trilha.
+- **Lá dentro o Solis segura os avisos.** Só passa o urgente. Isso já funciona sem a PSIA.
+- O caderno na mesa começa como diário dele, guardado só no PC. Quando a PSIA existir, é nele que ela escreve o que aprendeu.
+- A hora do dia é a de fora.
 
-| Onde | Lugar | Pra que ele vai lá | De onde vem | O que muda com o tempo |
-|---|---|---|---|---|
-| Topo | **Observatório** | estudar e ligar ideias | Conhecimento → Rede | cada coisa aprendida é uma estrela, cada tema uma constelação |
-| Meio | **Galpão** | trabalhar | conversa, tarefas, agenda | a bancada tem o projeto do momento; o que terminou vai pra prateleira |
-| Térreo | **Dojo** | manter a constância | Treino | a barra tem a carga real; a parede guarda a marca de cada treino |
-| Subsolo | **Arquivo** | cuidar do que é só dele | Finanças e memória privada | gavetas que se enchem; fica embaixo da terra porque não sai do PC |
-| Fora do prédio | **Casa do lago** | parar | PSIA, que ainda não existe | o caderno dela |
-
-- **A ordem:** Observatório, Dojo, Arquivo e, quando a PSIA existir, a Casa do lago. Cada um começa por um quadro parado, como o
-  galpão, e só vira lugar depois do sim dele.
-- **O que espera:** a Oficina (é dos agentes), o estúdio da Eva e a sala de câmeras (as câmeras não estão ligadas).
-- **O treinador** cabe no dojo sem corpo: a voz e o que está escrito na lousa.
-- **O castelo** vira a casca vista de fora, por último: os andares são os mesmos.
-- O canto de treino, o mezanino e as gavetas do galpão continuam, como o resumo do dia de cada lugar.
-- **Risco do Observatório:** com poucas memórias, o céu fica vazio, e as ligações por sentido ainda não foram medidas com as dele.
-
-As seções dos andares, acima e abaixo, são da ideia original e valem até ele aprovar esta.
+Começa por um quadro parado, como o galpão, e só vira lugar de andar depois do sim dele.
 
 ## Os próximos andares
 

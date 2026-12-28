@@ -44,8 +44,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      Também recusados: modelos prontos (grátis, por IA, comprado, encomendado), agentes como instrumentos, gente de luz,
      escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas, recorte animado, sombras, bonecos de madeira e
      miniatura. **O personagem está parado: não propor mais por conta própria.** O estado real continua valendo pra quando voltar.
-   - **Agora são os lugares, pensados antes de construir** (pedido dele). A proposta está em `docs/ESCRITORIO.md`, "Os lugares,
-     repensados": Observatório, Dojo, Arquivo e Casa do lago. **Espera o sim dele** pra fazer só o quadro parado do Observatório.
+   - **Agora são os lugares, pensados antes de construir** (pedido dele). Observatório, Dojo e Arquivo não fizeram sentido: ele
+     quer lugares da vida dele, e deu o exemplo da casa do lago pra PSIA. Tudo em `docs/ESCRITORIO.md`, "Os lugares, repensados".
+     **Espera dele:** o sim pro quadro parado da casa do lago, e os outros lugares que ele ama (perguntar, não inventar).
    - Ao mexer de novo no link, tirar dele o Atlas recusado e deixar só o Solis na esfera.
    - Depois: o botão no app.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
