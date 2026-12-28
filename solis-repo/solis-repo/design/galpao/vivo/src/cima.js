@@ -1,0 +1,24 @@
+// Visão de cima: a mesma sala, na mesma hora, com o telhado cortado pelo plano da frente da câmera (nada muda nos materiais).
+import * as THREE from 'three/webgpu'; import {frontFacing,mix,positionWorld,select,smoothstep,vec3} from 'three/tsl';
+export const ALT=4.6;
+const pl=new THREE.Plane(),C=new THREE.Vector4(),q=new THREE.Vector4(),inv=new THREE.Matrix4();
+export function corta(cam,gl){ // o plano "perto" passa a ser o corte horizontal na altura ALT (Lengyel, frusto oblíquo)
+  if(cam.position.y<ALT+.15) return false; pl.set(new THREE.Vector3(0,-1,0),ALT).applyMatrix4(cam.matrixWorldInverse); C.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant); inv.copy(cam.projectionMatrix).invert(); q.set(Math.sign(C.x),Math.sign(C.y),1,1).applyMatrix4(inv); const e=cam.projectionMatrix.elements,k=(gl?2:1)/C.dot(q); e[2]=C.x*k-(gl?e[3]:0); e[6]=C.y*k-(gl?e[7]:0); e[10]=C.z*k-(gl?e[11]:0); e[14]=C.w*k-(gl?e[15]:0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); return true }
+export function tampa(){ // o topo das paredes cortadas e, por fora, a base escura da maquete; visto de dentro, pelas janelas, o mesmo lado é o fim de tarde
+  const P=[],I=[],q=(...p)=>{ const i=P.length/3; for(const [x,y,z] of p) P.push(x,z,-y); I.push(i,i+1,i+2,i,i+2,i+3) },T=ALT-.004,X=6.04,A=-1.56,B=17.56,F=-1.1;
+  for(const [x0,x1,y0,y1] of [[-6.04,-5.5,A,B],[5.5,6.04,A,B],[-5.5,-2.5,17,B],[1.3,5.5,17,B],[-6.04,6.04,A,-.94]]) q([x0,y0,T],[x1,y0,T],[x1,y1,T],[x0,y1,T]);
+  q([-X,A,F],[X,A,F],[X,A,T],[-X,A,T]); q([X,A,F],[X,B,F],[X,B,T],[X,A,T]); q([X,B,F],[-X,B,F],[-X,B,T],[X,B,T]); q([-X,B,F],[-X,A,F],[-X,A,T],[-X,B,T]);
+  const cx=(x0,x1,y0,y1,z0,z1)=>{ q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]); q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]); q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]); q([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]) }; cx(-6.14,6.14,-2.12,A,F,.03); cx(-1.72,1.72,-4.02,A,F,3.35);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); const t=new THREE.MeshBasicNodeMaterial({side:THREE.DoubleSide}),h=positionWorld.y; t.colorNode=select(frontFacing,mix(vec3(.004,.0028,.002),vec3(.016,.0095,.006),smoothstep(-1.1,ALT,h)),mix(vec3(1.9,1.02,.45),vec3(.95,.86,.8),smoothstep(.5,ALT,h))); const m=new THREE.Mesh(g,t); m.frustumCulled=false; m.visible=false; return m }
+export function cima(cam,tela,corpo){
+  const v={on:false,t:0,az:.72,el:.92,d:29,ax:.2,ay:7,fov0:0}; const p0=new THREE.Vector3(),q0=new THREE.Quaternion(),p1=new THREE.Vector3(),q1=new THREE.Quaternion(),m=new THREE.Matrix4(),alvo=new THREE.Vector3(),sobe=new THREE.Vector3(0,1,0); let dedo=null,moveu=0;
+  const ponto=()=>{ alvo.set(v.ax,1,-v.ay); p1.set(Math.sin(v.az)*Math.cos(v.el),Math.sin(v.el),Math.cos(v.az)*Math.cos(v.el)).multiplyScalar(v.d*Math.max(1,1.5/cam.aspect)).add(alvo); m.lookAt(p1,alvo,sobe); q1.setFromRotationMatrix(m) };
+  v.troca=()=>{ v.on=!v.on; if(v.on){ document.exitPointerLock?.(); p0.copy(cam.position); q0.copy(cam.quaternion); v.fov0=cam.fov } document.body.classList.toggle('decima',v.on); v.aoTrocar?.(v.on) };
+  tela.addEventListener('pointerdown',e=>{ if(!v.on) return; dedo=[e.clientX,e.clientY,e.button]; moveu=0; e.stopImmediatePropagation(); tela.setPointerCapture?.(e.pointerId) },true);
+  tela.addEventListener('pointermove',e=>{ if(!v.on||!dedo) return; const dx=e.clientX-dedo[0],dy=e.clientY-dedo[1]; moveu+=Math.abs(dx)+Math.abs(dy); if(dedo[2]===2||e.shiftKey){ const k=v.d*.0011; v.ax-=(Math.cos(v.az)*dx-Math.sin(v.az)*-dy)*k; v.ay-=(-Math.sin(v.az)*-dx-Math.cos(v.az)*dy)*k; v.ax=Math.max(-5,Math.min(5,v.ax)); v.ay=Math.max(0,Math.min(16,v.ay)) } else { v.az-=dx*.0045; v.el=Math.max(.5,Math.min(1.52,v.el+dy*.004)) } dedo[0]=e.clientX; dedo[1]=e.clientY });
+  tela.addEventListener('pointerup',e=>{ if(!v.on||!dedo) return; dedo=null; if(moveu<6&&v.t>.98){ const r=new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam); for(const [h,nome] of [[2.78,'mez'],[0,'chao']]){ const k=(h-r.ray.origin.y)/r.ray.direction.y,x=r.ray.origin.x+r.ray.direction.x*k,y=-(r.ray.origin.z+r.ray.direction.z*k); if(corpo.poe(nome,x,y,h)){ v.troca(); return } } } });
+  tela.addEventListener('wheel',e=>{ if(v.on){ v.d=Math.max(7,Math.min(34,v.d*Math.exp(e.deltaY*.001))); e.preventDefault() } },{passive:false}); tela.addEventListener('contextmenu',e=>e.preventDefault());
+  // depois que o corpo pôs a câmera nos olhos, mistura com a de cima
+  v.passo=dt=>{ v.t=Math.max(0,Math.min(1,v.t+(v.on?dt:-dt)/1.25)); if(!v.t) return false; const k=v.t*v.t*v.t*(v.t*(v.t*6-15)+10); ponto(); cam.position.lerp(p1,k); cam.position.y+=Math.sin(k*Math.PI)*1.2; cam.quaternion.slerp(q1,k); cam.fov=cam.userData.fov+(34-cam.userData.fov)*k; cam.updateProjectionMatrix(); if(v.t<.001) cam.fov=cam.userData.fov; return true };
+  return v;
+}
