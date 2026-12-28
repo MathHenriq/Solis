@@ -72,6 +72,6 @@ def sondas():
 def copia():
     import shutil,glob
     shutil.copy(V+'/lut.bin',D+'/lut.bin'); shutil.copy('hd/industrial_sunset_puresky.hdr',D+'/ceu.hdr'); os.makedirs('vivo/lib',exist_ok=True)
-    for f in glob.glob('ferramentas/node_modules/three/examples/jsm/libs/basis/basis_transcoder.*'): shutil.copy(f,'vivo/lib/')
+    for f in glob.glob('ferramentas/node_modules/three/examples/jsm/libs/basis/*.wasm'): shutil.copy(f,'vivo/lib/')
 if __name__=='__main__':
     for x in sys.argv[1:]: globals()[x]()

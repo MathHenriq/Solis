@@ -38,8 +38,11 @@ python exporta.py malha && python exporta.py base && python anda.py
 python exporta.py assa alvo 1 sol && python exporta.py assa sondas 1 sol
 python exporta.py assa alvo 160 && python exporta.py assa sondas 64
 python prova.py 0 0 0 out/final2.blend && python panos.py 64 && python lut.py
-python texturas.py && python empacota.py malha sondas reflexos copia
-cd ferramentas && npm install
+python texturas.py
+cd ferramentas && npm install && cd ..
+python empacota.py malha sondas reflexos copia
+cd ferramentas
+node semeval.mjs node_modules/three/examples/jsm/libs/basis/basis_transcoder.js ../vivo/lib/basis_transcoder.js
 node ktx.mjs ../out/vivo/tex ../vivo/dados/tex 0 1 && node pack.mjs ../out/vivo ../vivo/dados
 node tex.mjs ../vivo/dados/tex ../vivo/dados && node monta.mjs
 ```
