@@ -266,3 +266,45 @@ export function BotaoBorda({
     </button>
   );
 }
+
+/** As abas: linhas como as da barra lateral (36, raio 9, o véu na ativa). No
+ *  celular rolam pro lado, sem quebrar. Em Configurações e nos Agentes. */
+export function Abas<T extends string>({ abas, ativa, aoTrocar, rotulo }: {
+  abas: readonly { id: T; nome: string }[];
+  ativa: T;
+  aoTrocar: (a: T) => void;
+  rotulo: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={rotulo}
+      className="vn-abas flex overflow-x-auto"
+      style={{ marginTop: 'var(--vn-cfg-abas-top)', gap: 'var(--vn-cfg-aba-gap)' }}
+    >
+      {abas.map((a) => {
+        const esta = a.id === ativa;
+        return (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={esta}
+            onClick={() => aoTrocar(a.id)}
+            className={`shrink-0 whitespace-nowrap ${esta ? 'text-text-primary' : 'text-[var(--vn-inativo)] hover:text-text-primary hover:bg-[var(--mem-hover)]'}`}
+            style={{
+              height: 'var(--vn-sb-item-h)',
+              padding: '0 var(--vn-cfg-aba-px)',
+              borderRadius: 'var(--vn-sb-item-raio)',
+              fontSize: 'var(--vn-sb-rotulo)',
+              fontWeight: esta ? 500 : undefined,
+              background: esta ? 'var(--vn-ativo)' : undefined,
+            }}
+          >
+            {a.nome}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

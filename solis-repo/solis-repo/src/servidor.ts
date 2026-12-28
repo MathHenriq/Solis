@@ -2626,3 +2626,85 @@ export async function lerJeito(): Promise<Jeito[]> {
 export async function esquecerJeito(id: number): Promise<void> {
   await fetch(`${BASE}/jeito/${id}`, { method: 'DELETE' }).catch(() => null);
 }
+
+// — A mesa: o Conselho e a Arena (backend/solis/mesa.py) ————————————————————————————
+export type TipoMesa = 'conselho' | 'arena';
+export type FalaMesa = { letra: string; texto?: string; erro?: string; veredito?: string; segundos?: number };
+export type Cadeira = FalaMesa & {
+  /** Na Arena, só depois do voto. */
+  nome?: string;
+  fora?: string;
+  entrada?: number | null;
+  saida?: number | null;
+  usd?: number | null;
+};
+export type Mesa = {
+  id: number;
+  tipo: TipoMesa;
+  pedido: string;
+  estado: 'rodando' | 'feito' | 'falhou' | 'parou' | 'interrompida';
+  criada: string;
+  dados: {
+    quem: Cadeira[];
+    fase?: string;
+    motivo?: string;
+    rodadas?: FalaMesa[][];
+    consenso?: 'consenso' | 'parcial' | 'nenhum' | 'sozinha';
+    sintese?: {
+      convergem: string[];
+      ideias: { de: string; texto: string }[];
+      divergencias: string[];
+      riscos: string[];
+      recomendacao: string;
+      decisao_dele: string;
+    };
+    plano?: { texto: string };
+    voto?: string;
+  };
+};
+export type PlacarMesa = { nome: string; jogos: number; vitorias: number; empates: number; taxa: number | null; segundos: number; tokens: number | null };
+export type Mesas = { mesas: Mesa[]; lugares: { nome: string; rotulo: string; online: boolean }[]; placar: PlacarMesa[] };
+
+export async function lerMesas(tipo: TipoMesa): Promise<Mesas | null> {
+  try {
+    const r = await fetch(`${BASE}/mesas?tipo=${tipo}`);
+    return r.ok ? ((await r.json()) as Mesas) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function preverMesa(tipo: TipoMesa, quantas: number, rodadas: number, letras: number): Promise<{ pedidos: number; tokens: number; base: string } | null> {
+  try {
+    const r = await fetch(`${BASE}/mesas/previsao?tipo=${tipo}&quantas=${quantas}&rodadas=${rodadas}&letras=${letras}`);
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function naMesa(caminho: string, corpo: unknown): Promise<Mesa | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/mesas${caminho}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+    const d = await r.json();
+    return r.ok ? (d as Mesa) : { erro: d.motivo ?? 'Não deu.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
+export const abrirMesa = (tipo: TipoMesa, pedido: string, quem: string[], rodadas: number) => naMesa('', { tipo, pedido, quem, rodadas });
+export const votarNaMesa = (id: number, voto: string) => naMesa(`/${id}/voto`, { voto });
+export const planoDaMesa = (id: number, escolhas: string[], nota: string) => naMesa(`/${id}/plano`, { escolhas, nota });
+
+export async function pararMesa(id: number): Promise<void> {
+  await fetch(`${BASE}/mesas/${id}/parar`, { method: 'POST' }).catch(() => null);
+}
+
+export async function apagarMesa(id: number): Promise<void> {
+  await fetch(`${BASE}/mesas/${id}`, { method: 'DELETE' }).catch(() => null);
+}

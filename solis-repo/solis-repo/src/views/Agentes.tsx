@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type KeyboardEven
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
-import { BotaoBorda, LinhaColuna, TelaColuna } from '../components/TelaNova';
+import { Abas, BotaoBorda, LinhaColuna, TelaColuna } from '../components/TelaNova';
 import {
   COMO_LIGAR,
   apagarAgente,
@@ -20,6 +20,7 @@ import {
 } from '../servidor';
 import { tokens } from './CartaoConsumo';
 import { quando } from './CartaoAgendadas';
+import { Mesa } from './Mesa';
 
 /** Agentes — a equipe dele (docs/AGENTES.md, backend/solis/agentes.py).
  *
@@ -232,11 +233,23 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
   );
 }
 
+const ABAS = [
+  { id: 'equipe', nome: 'Equipe' },
+  { id: 'conselho', nome: 'Conselho' },
+  { id: 'arena', nome: 'Arena' },
+] as const;
+type Aba = (typeof ABAS)[number]['id'];
+const DO_QUE: Record<Exclude<Aba, 'equipe'>, string> = {
+  conselho: 'Várias IAs propõem, criticam umas às outras, e você escolhe o que vira o plano',
+  arena: 'A mesma tarefa em 2 ou 3 IAs. Você vota sem saber qual é qual',
+};
+
 export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => void }) {
   // undefined = lendo; null = servidor fora.
   const [lista, definirLista] = useState<Agente[] | null | undefined>(undefined);
   const [aberto, definirAberto] = useState<number | null>(null);
   const [editando, definirEditando] = useState<number | 'novo' | null>(null);
+  const [aba, definirAba] = useState<Aba>('equipe');
   const ler = useCallback(() => void listarAgentes().then(definirLista), []);
   const trabalhando = lista?.filter((a) => VIVO.includes(a.estado)).length ?? 0;
   useEffect(() => {
@@ -251,9 +264,19 @@ export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => 
     ler();
   };
 
+  const topo = <Abas abas={ABAS} ativa={aba} aoTrocar={definirAba} rotulo="Seções de Agentes" />;
+  if (aba !== 'equipe') {
+    return (
+      <TelaColuna titulo="Agentes" subtitulo={DO_QUE[aba]} topo={topo}>
+        <Mesa key={aba} tipo={aba} />
+      </TelaColuna>
+    );
+  }
+
   return (
     <TelaColuna
       titulo="Agentes"
+      topo={topo}
       subtitulo={!lista ? '' : trabalhando ? `${trabalhando} trabalhando agora` : 'Crie aqui, ou peça na conversa: "cria um agente que…"'}
       acao={lista && (
         <BotaoBorda onClick={() => definirEditando('novo')}>

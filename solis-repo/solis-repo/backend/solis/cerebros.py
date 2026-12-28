@@ -263,7 +263,7 @@ async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA) -> Asyn
             '--no-session-persistence',
             '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
         )
-        pensou = False
+        pensou, uso, modelo = False, {}, None
         linhas = _linhas(comando, prompt, etapas, 'claude')
         async for linha in linhas:
             try:
@@ -272,7 +272,17 @@ async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA) -> Asyn
                 continue
             tipo = evento.get('type')
             if tipo == 'stream_event':
-                if evento.get('event', {}).get('type') == 'message_stop':
+                qual = evento.get('event', {}).get('type')
+                if qual == 'message_start':
+                    m = evento['event'].get('message') or {}
+                    modelo, uso = m.get('model'), {**(m.get('usage') or {})}
+                elif qual == 'message_delta':
+                    uso.update({k: v for k, v in (evento['event'].get('usage') or {}).items() if v is not None})
+                elif qual == 'message_stop':
+                    # O custo em dólar só vem no `result`, que não se espera: ficam os tokens.
+                    lidos = [uso.get(k) for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')]
+                    consumo.anotar('claude', modelo, sum(x or 0 for x in lidos) if any(x is not None for x in lidos) else None,
+                                   uso.get('output_tokens'), uso.get('cache_read_input_tokens'))
                     # Fim da resposta. Sem ferramentas há uma mensagem só, e o
                     # CLI ainda leva de 2 a 3,9 s pra mandar o `result` e sair
                     # (medido) — tempo que a tela passava esperando à toa.

@@ -31,11 +31,13 @@ _agora_em: ContextVar[dict] = ContextVar('solis_consumo', default=FUNDO)
 
 
 @contextmanager
-def como(funcao: str, conversa: int | None = None, agente: int | None = None):
+def como(funcao: str, conversa: int | None = None, agente: int | None = None, contar: list | None = None):
     """Tudo o que for pedido a um modelo aqui dentro conta como `funcao`. Sem a
     conversa ou o agente, valem os de fora (o aprendizado de uma conversa)."""
     fora = _agora_em.get()
-    marca = _agora_em.set({'funcao': funcao, 'conversa': conversa if conversa is not None else fora['conversa'],
+    # `contar`: cada pedido feito aqui dentro entra também nesta lista (a Arena mostra
+    # o gasto de cada resposta).
+    marca = _agora_em.set({'contar': contar if contar is not None else fora.get('contar'), 'funcao': funcao, 'conversa': conversa if conversa is not None else fora['conversa'],
                            'agente': agente if agente is not None else fora['agente']})
     try:
         yield
@@ -59,6 +61,8 @@ def anotar(cerebro: str, modelo: str | None, entrada: int | None = None, saida: 
     """Uma linha. Nunca derruba a resposta: medir é menos importante que responder."""
     try:
         c = {**_agora_em.get(), **contexto}
+        if c.get('contar') is not None:
+            c['contar'].append({'modelo': modelo, 'entrada': entrada, 'saida': saida, 'usd': usd})
         banco.anotar_consumo(cerebro, modelo or '', c['funcao'], c['conversa'], c['agente'], entrada, saida, cache, usd)
     except Exception:  # noqa: BLE001
         log.exception('não consegui anotar o consumo')

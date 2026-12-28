@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1080,6 +1080,80 @@ def _parar_conversa(conversa: int) -> None:
 
 
 agentes.enviar, agentes.parar = _enviar_do_agente, _parar_conversa
+
+
+# — A mesa: o Conselho e a Arena (mesa.py) ————————————————————————————————————————
+async def _local_da_mesa() -> str:
+    return await _modelo_de_fundo('')
+
+
+mesa.modelo_local = _local_da_mesa
+
+
+class Mesa(BaseModel):
+    tipo: Literal['conselho', 'arena']
+    pedido: str
+    quem: list[str] | None = None
+    rodadas: int = 1
+
+
+class Voto(BaseModel):
+    voto: str
+
+
+class PedidoDePlano(BaseModel):
+    escolhas: list[str] = []
+    nota: str = ''
+
+
+def _nao(e: mesa.Nao) -> JSONResponse:
+    return JSONResponse({'erro': 'mesa', 'motivo': str(e)}, status_code=400)
+
+
+@app.get('/mesas')
+async def ler_mesas(tipo: Literal['conselho', 'arena']):
+    return {'mesas': [mesa.na_tela(m) for m in banco.mesas(tipo, 30)], 'lugares': mesa.lugares(),
+            'placar': mesa.placar() if tipo == 'arena' else []}
+
+
+@app.get('/mesas/previsao')
+async def prever_mesa(tipo: Literal['conselho', 'arena'], quantas: int = 3, rodadas: int = 1, letras: int = 0):
+    return mesa.previsao(tipo, max(2, min(mesa.LUGARES, quantas)), max(0, min(mesa.RODADAS_MAX, rodadas)), max(0, letras))
+
+
+@app.post('/mesas')
+async def abrir_mesa(corpo: Mesa):
+    try:
+        return mesa.na_tela(mesa.abrir(corpo.tipo, corpo.pedido, corpo.quem, corpo.rodadas))
+    except mesa.Nao as e:
+        return _nao(e)
+
+
+@app.post('/mesas/{id_}/parar')
+async def parar_mesa(id_: int):
+    return {'parou': mesa.parar(id_)}
+
+
+@app.post('/mesas/{id_}/voto')
+async def votar_na_mesa(id_: int, corpo: Voto):
+    try:
+        return mesa.votar(id_, corpo.voto)
+    except mesa.Nao as e:
+        return _nao(e)
+
+
+@app.post('/mesas/{id_}/plano')
+async def plano_da_mesa(id_: int, corpo: PedidoDePlano):
+    try:
+        return await mesa.plano(id_, corpo.escolhas, corpo.nota)
+    except mesa.Nao as e:
+        return _nao(e)
+
+
+@app.delete('/mesas/{id_}')
+async def apagar_mesa(id_: int):
+    mesa.parar(id_)
+    return {'ok': banco.apagar_mesa(id_)}
 
 
 class Agente(BaseModel):

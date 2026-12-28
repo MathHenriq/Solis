@@ -630,6 +630,17 @@ MIGRACOES = [
     INSERT INTO trechos_fts(trechos_fts) VALUES ('optimize');
     INSERT INTO trechos_fts(trechos_fts, rank) VALUES ('secure-delete', 1);
     """,
+    # 34 — a mesa: o Conselho e a Arena (mesa.py, 28/12/2026).
+    """
+    CREATE TABLE IF NOT EXISTS mesas (
+        id     INTEGER PRIMARY KEY,
+        tipo   TEXT NOT NULL,   -- 'conselho' ou 'arena'
+        pedido TEXT NOT NULL,
+        estado TEXT NOT NULL,   -- 'rodando', 'feito', 'falhou', 'parou'
+        dados  TEXT NOT NULL,   -- JSON: as falas de cada um, a síntese, o voto
+        criada TEXT NOT NULL
+    );
+    """,
 ]
 
 
@@ -2275,3 +2286,34 @@ def ver_nota(id_: int | None = None) -> int:
     with _con() as c:
         return c.execute('UPDATE notas SET vista = ? WHERE vista IS NULL AND (? IS NULL OR id = ?)',
                          (_agora(), id_, id_)).rowcount
+
+
+# — A mesa: o Conselho e a Arena (mesa.py) —————————————————————————————————————————
+def _mesa(l) -> dict:
+    return {**dict(l), 'dados': json.loads(l['dados'])}
+
+
+def abrir_mesa(tipo: str, pedido: str, dados: dict) -> dict:
+    with _con() as c:
+        id_ = c.execute('INSERT INTO mesas (tipo, pedido, estado, dados, criada) VALUES (?, ?, ?, ?, ?)',
+                        (tipo, pedido, 'rodando', json.dumps(dados, ensure_ascii=False), _agora())).lastrowid
+    return mesa(id_)
+
+
+def guardar_mesa(id_: int, estado: str, dados: dict) -> None:
+    with _con() as c:
+        c.execute('UPDATE mesas SET estado = ?, dados = ? WHERE id = ?', (estado, json.dumps(dados, ensure_ascii=False), id_))
+
+
+def mesa(id_: int) -> dict | None:
+    l = _con().execute('SELECT * FROM mesas WHERE id = ?', (id_,)).fetchone()
+    return _mesa(l) if l else None
+
+
+def mesas(tipo: str, limite: int = 200) -> list[dict]:
+    return [_mesa(l) for l in _con().execute('SELECT * FROM mesas WHERE tipo = ? ORDER BY id DESC LIMIT ?', (tipo, limite))]
+
+
+def apagar_mesa(id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM mesas WHERE id = ?', (id_,)).rowcount > 0

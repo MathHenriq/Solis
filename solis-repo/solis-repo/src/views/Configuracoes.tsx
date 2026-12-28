@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Botao, Interruptor, Segmentado } from '../components/Controles';
-import { TelaColuna } from '../components/TelaNova';
+import { Abas, TelaColuna } from '../components/TelaNova';
 import { mudarNome, useNome } from '../pessoa';
 import { COMO_LIGAR } from '../servidor';
 import { TEMAS, type EstiloNav, type Tema } from '../theme/theme';
@@ -155,43 +155,6 @@ function Miniatura({ tema, ativo, aoEscolher }: { tema: Tema; ativo: boolean; ao
   );
 }
 
-/** As abas: linhas como as da barra lateral (36, raio 9, o véu na ativa). No
- *  celular rolam pro lado, sem quebrar. */
-function Abas({ ativa, aoTrocar }: { ativa: Aba; aoTrocar: (a: Aba) => void }) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Seções de Configurações"
-      className="vn-abas flex overflow-x-auto"
-      style={{ marginTop: 'var(--vn-cfg-abas-top)', gap: 'var(--vn-cfg-aba-gap)' }}
-    >
-      {ABAS.map((a) => {
-        const esta = a.id === ativa;
-        return (
-          <button
-            key={a.id}
-            type="button"
-            role="tab"
-            aria-selected={esta}
-            onClick={() => aoTrocar(a.id)}
-            className={`shrink-0 whitespace-nowrap ${esta ? 'text-text-primary' : 'text-[var(--vn-inativo)] hover:text-text-primary hover:bg-[var(--mem-hover)]'}`}
-            style={{
-              height: 'var(--vn-sb-item-h)',
-              padding: '0 var(--vn-cfg-aba-px)',
-              borderRadius: 'var(--vn-sb-item-raio)',
-              fontSize: 'var(--vn-sb-rotulo)',
-              fontWeight: esta ? 500 : undefined,
-              background: esta ? 'var(--vn-ativo)' : undefined,
-            }}
-          >
-            {a.nome}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** O nome dito na primeira abertura (PrimeiraAbertura.tsx), pra corrigir. */
 function SeuNome() {
   const nome = useNome();
@@ -301,7 +264,7 @@ export function Configuracoes({
   };
 
   return (
-    <TelaColuna titulo="Configurações" topo={<Abas ativa={aba} aoTrocar={trocar} />}>
+    <TelaColuna titulo="Configurações" topo={<Abas abas={ABAS} ativa={aba} aoTrocar={trocar} rotulo="Seções de Configurações" />}>
       <div role="tabpanel" aria-label={ABAS.find((a) => a.id === aba)?.nome} className="cfg-painel">
         {aba === 'geral' && (
           <>

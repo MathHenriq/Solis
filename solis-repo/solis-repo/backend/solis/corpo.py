@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, editar, escritorio, guardiao, injecao, navegador, olhos, organizar, pc, repeticao, reuniao, tela
+from . import acordar, aprovacoes, banco, editar, escritorio, guardiao, injecao, mesa, navegador, olhos, organizar, pc, repeticao, reuniao, tela
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -529,6 +529,8 @@ DO_SOLIS: list[Ferramenta] = [
       for n, ESPEC in organizar.ESPECIFICACOES.items()],
     Ferramenta('conferir_projeto', guardiao.DESCRICAO, guardiao.PARAMETROS, guardiao.ferramenta, contexto=True,
                quando=guardiao.QUANDO, em_poucas='o Guardião (conferir a segurança de um projeto antes de publicar)'),
+    Ferramenta('reunir_conselho', mesa.DESCRICAO, mesa.PARAMETROS, mesa.ferramenta, contexto=True, quando=mesa.QUANDO,
+               em_poucas='o Conselho (várias IAs debatem uma decisão)'),
     # Converter documentos e recalcular planilhas pelo LibreOffice (escritorio.py).
     *[Ferramenta(n, ESPEC[0], ESPEC[1], (lambda n: lambda args, ctx: escritorio.ferramenta(n, args, ctx))(n),
                  contexto=True) for n, ESPEC in escritorio.ESPECIFICACOES.items()],
