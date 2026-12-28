@@ -48,6 +48,8 @@ export function useConversaVoz(aoTurno: (conversa: number) => void) {
   const [ouviu, definirOuviu] = useState('');
   const [disse, definirDisse] = useState('');
   const [erro, definirErro] = useState<string | null>(null);
+  // Sem o Gemini, a conversa segue pela Groq, e nela não dá pra interromper: a tela avisa.
+  const [reserva, definirReserva] = useState(false);
   const aoTurnoAtual = useRef(aoTurno);
   aoTurnoAtual.current = aoTurno;
   const encerrarRef = useRef<() => void>(() => {});
@@ -57,6 +59,7 @@ export function useConversaVoz(aoTurno: (conversa: number) => void) {
     definirErro(null);
     definirOuviu('');
     definirDisse('');
+    definirReserva(false);
     definirFase('conectando');
     let ws: WebSocket | null = new WebSocket(urlConversaVoz(conversa));
     ws.binaryType = 'arraybuffer';
@@ -173,6 +176,8 @@ export function useConversaVoz(aoTurno: (conversa: number) => void) {
         definirDisse('');
       } else if (msg.tipo === 'disse') {
         definirDisse(msg.texto ?? '');
+      } else if (msg.tipo === 'reserva') {
+        definirReserva(true);
       } else if (msg.tipo === 'interrompido') {
         pararDeTocar();
         definirFase('ouvindo');
@@ -193,7 +198,7 @@ export function useConversaVoz(aoTurno: (conversa: number) => void) {
   useEffect(() => () => encerrarRef.current(), []);
   useEffect(() => marcarAtiva(fase !== null), [fase]);
 
-  return { fase, ouviu, disse, erro, iniciar, encerrar: () => encerrarRef.current() };
+  return { fase, ouviu, disse, erro, reserva, iniciar, encerrar: () => encerrarRef.current() };
 }
 
 /** "Solis, vamos conversar" (e parecidos): entra no modo Conversa em vez de virar mensagem. */

@@ -1096,7 +1096,38 @@ export type Tarefa = {
   criada: string;
   /** Quando foi marcada (UTC). Null enquanto aberta; a feita antes de hoje não vem. */
   feita: string | null;
+  /** O plano de que ela é um passo (backend/solis/planos.py). */
+  plano?: number | null;
 };
+
+export type Plano = {
+  id: number;
+  titulo: string;
+  medida: string;
+  prazo: string | null;
+  quem: string;
+  passos: Tarefa[];
+  feitos: number;
+  atrasados: number;
+  proximo: Tarefa | null;
+};
+
+export async function lerPlanos(): Promise<Plano[]> {
+  try {
+    const r = await fetch(`${BASE}/planos`);
+    return r.ok ? ((await r.json()) as { planos: Plano[] }).planos : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fecharPlano(id: number): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/planos/${id}/fechar`, { method: 'POST' })).ok;
+  } catch {
+    return false;
+  }
+}
 
 /** O que a tela manda ao criar ou mudar. */
 export type CamposTarefa = { texto?: string; prazo?: string | null; hora?: string | null; feita?: boolean };
@@ -2629,6 +2660,40 @@ export async function lerJeito(): Promise<Jeito[]> {
 
 export async function esquecerJeito(id: number): Promise<void> {
   await fetch(`${BASE}/jeito/${id}`, { method: 'DELETE' }).catch(() => null);
+}
+
+// — O tom das personalidades (backend/solis/personalidades.py) ————————————————————
+export type Personalidade = { id: string; nome: string; nicho: string; tom: string };
+
+export async function lerPersonalidades(): Promise<Personalidade[]> {
+  try {
+    const r = await fetch(`${BASE}/personalidades`);
+    return r.ok ? ((await r.json()) as { personalidades: Personalidade[] }).personalidades : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function ajustarTom(id: string, tom: string): Promise<boolean> {
+  try {
+    const r = await fetch(`${BASE}/personalidades/${id}/tom`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tom }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** A última resposta da conversa num aviso do Windows (backend/solis/avisos.py). */
+export async function avisarResposta(conversa: number): Promise<void> {
+  await fetch(`${BASE}/avisos/resposta`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ conversa }),
+  }).catch(() => null);
 }
 
 // — A mesa: o Conselho e a Arena (backend/solis/mesa.py) ————————————————————————————

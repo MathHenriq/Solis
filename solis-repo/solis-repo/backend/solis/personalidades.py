@@ -209,13 +209,60 @@ def escolher(conversa: int | None, texto: str) -> tuple[Personalidade, bool]:
     return de(agora), agora != antes
 
 
+TOM_MAX = 200
+
+
+def tons() -> dict[str, str]:
+    """O ajuste de tom que ele fez em cada uma: {id: "menos formal"}."""
+    return {k: v for k, v in (banco.ajuste('personalidades_tom') or {}).items() if k in TODAS and v}
+
+
+def ajustar_tom(id_: str, tom: str) -> str:
+    """Guarda (ou, vazio, tira) o ajuste. Entra por cima do jeito dela, que continua inteiro."""
+    if id_ not in TODAS or id_ == 'solis':
+        raise KeyError(id_)
+    tom = ' '.join(str(tom or '').split())[:TOM_MAX]
+    banco.guardar_ajuste('personalidades_tom', {**{k: v for k, v in tons().items() if k != id_}, **({id_: tom} if tom else {})})
+    return tom
+
+
+# "Ed, fala mais leve", "deixa o Jarvis menos formal": pro cérebro com as ferramentas.
+_TOM = (r'(?:mais|menos)\s+(?:leve|formal|informal|seri[oa]|direto|direta|bravo|brava|animad[oa]|calm[oa]|engracad[oa]|carinhos[oa]|dur[oa]|'
+        r'grosseir[oa]|exigente|tecnic[oa]|brincalh\w+|simpatic[oa]|frio|fria|paciente|motivador\w*)')
+PEDE_TOM = re.compile(rf'\b(?:ed|eva|jarvis|assessor)\b.*\b{_TOM}|\b{_TOM}.*\b(?:ed|eva|jarvis|assessor)\b|\btom d[aoe]s? (?:ed|eva|jarvis|assessor|personalidades?)\b')
+
+
+QUANDO_TOM = re.compile(r'(?i)\b(?:ed|eva|jarvis|assessor|personalidades?|tom)\b')
+
+
+def pede_tom(mensagem: str) -> bool:
+    return bool(PEDE_TOM.search(_simples(mensagem)))
+
+
+async def ferramenta_do_tom(args: dict) -> str:
+    id_ = next((k for k in TODAS if k == _simples(str(args.get('quem') or '')).strip()), '')
+    try:
+        tom = ajustar_tom(id_, args.get('tom'))
+    except KeyError:
+        return 'Não achei essa personalidade. São: Jarvis, Eva, Ed e Assessor.'
+    return f'{de(id_).nome}: o tom agora é "{tom}". Vale da próxima resposta em diante.' if tom else f'{de(id_).nome}: voltou ao tom de sempre.'
+
+
+FERRAMENTA_TOM = ('ajustar_tom', 'Ajusta o tom de uma das personalidades (Jarvis, Eva, Ed, Assessor), quando o usuário pedir. '
+                  'O tom novo troca o ajuste de antes, então junte os dois se os dois valem. Vazio volta ao de sempre.',
+                  {'type': 'object', 'properties': {'quem': {'type': 'string', 'enum': ['jarvis', 'eva', 'ed', 'assessor']},
+                                                    'tom': {'type': 'string', 'description': 'Curto: "menos formal, com mais humor".'}},
+                   'required': ['quem', 'tom']}, ferramenta_do_tom)
+
+
 def nota(p: Personalidade, entrou: bool = False) -> str:
     """O jeito dela, como nota pro cérebro (vazia pro Solis de sempre)."""
     if p.id == 'solis':
         return ''
     apresentar = (f' É a sua primeira resposta agora: comece dizendo, em poucas palavras, que é {p.chamado} '
                   f'("Aqui é {p.chamado}." ou parecido).' if entrou else '')
-    return (f'\n\n[Quem responde agora é {p.chamado}, a personalidade do Solis pra {p.nicho}. O jeito: {p.jeito} '
+    tom = f' O usuário ajustou o seu tom: {t}. Siga o ajuste sem deixar de ser {p.chamado}.' if (t := tons().get(p.id)) else ''
+    return (f'\n\n[Quem responde agora é {p.chamado}, a personalidade do Solis pra {p.nicho}. O jeito: {p.jeito}{tom} '
             f'Responda como {p.chamado}, em primeira pessoa, com esse jeito; as ferramentas e a memória são as do '
             f'Solis, as mesmas de sempre.{apresentar}]')
 
@@ -237,6 +284,7 @@ def quem_disse(m: dict) -> str:
 
 
 def lista() -> list[dict]:
-    """Pra tela e pra API: quem são, o nicho e as vozes."""
-    return [{'id': p.id, 'nome': p.nome, 'nicho': p.nicho, 'gemini': p.gemini, 'edge': p.edge, 'cor': p.cor}
+    """Pra tela e pra API: quem são, o nicho, as vozes e o tom que ele ajustou."""
+    meus = tons()
+    return [{'id': p.id, 'nome': p.nome, 'nicho': p.nicho, 'gemini': p.gemini, 'edge': p.edge, 'cor': p.cor, 'tom': meus.get(p.id, '')}
             for p in TODAS.values()]

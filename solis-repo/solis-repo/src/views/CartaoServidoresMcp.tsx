@@ -66,6 +66,17 @@ function estadoDe(f: FerramentasMcp | null | undefined, conferindo: boolean): st
   return f.so_leem ? `${n}, ${f.so_leem} só ${f.so_leem === 1 ? 'lê' : 'leem'}` : n;
 }
 
+/** Os endereços oficiais dos serviços que ele usa: ligados por aqui, valem pra qualquer cérebro,
+ *  e não só pro Claude (os Conectores vêm da conta do claude.ai). Preenchem o formulário; o login
+ *  é na página do serviço. Conferir no notebook: a nuvem não alcança esses endereços. */
+const PRONTOS: [string, string, string][] = [
+  ['Notion', 'notion', 'https://mcp.notion.com/mcp'],
+  ['Canva', 'canva', 'https://mcp.canva.com/mcp'],
+  ['Supabase', 'supabase', 'https://mcp.supabase.com/mcp'],
+  ['Vercel', 'vercel', 'https://mcp.vercel.com'],
+  ['Figma', 'figma', 'https://mcp.figma.com/mcp'],
+];
+
 function Formulario({
   inicial,
   aoSalvar,
@@ -111,6 +122,25 @@ function Formulario({
 
   return (
     <div className="border-t border-divider" style={{ marginTop: 'var(--cer-linha-pad)', paddingTop: 'var(--cer-linha-pad)' }}>
+      {!inicial && (
+        <div className="flex items-center flex-wrap text-text-secondary" style={{ gap: 'var(--mac-botao-gap)', fontSize: 'var(--cfg-dica)', marginBottom: 'var(--agd-campo-gap)' }}>
+          <span>Preencher com:</span>
+          {PRONTOS.map(([rotulo, id, endereco]) => (
+            <button
+              key={id}
+              type="button"
+              className="hover:text-text-primary hover:underline"
+              onClick={() => {
+                definirNome(id);
+                definirTipo('endereco');
+                definirUrl(endereco);
+              }}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
       <input
         value={nome}
         onChange={(e) => definirNome(e.target.value)}

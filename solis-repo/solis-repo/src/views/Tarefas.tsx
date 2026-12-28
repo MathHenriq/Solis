@@ -9,8 +9,11 @@ import {
   apagarTarefa,
   criarTarefa,
   listarTarefas,
+  fecharPlano,
+  lerPlanos,
   mudarTarefa,
   type CamposTarefa,
+  type Plano,
   type Resultado,
   type Tarefa,
 } from '../servidor';
@@ -179,6 +182,7 @@ function ItemTarefa({
   t,
   hoje,
   editando,
+  plano,
   aoMarcar,
   aoEditar,
   aoSalvar,
@@ -186,6 +190,8 @@ function ItemTarefa({
   aoCancelar,
 }: {
   t: Tarefa;
+  /** O título do plano de que ela é um passo. */
+  plano?: string;
   hoje: string;
   editando: boolean;
   aoMarcar: () => void;
@@ -224,7 +230,7 @@ function ItemTarefa({
             >
               {t.texto}
             </p>
-            {(t.origem || t.conversa || t.privada) && (
+            {(t.origem || t.conversa || t.privada || plano) && (
               <p
                 className="text-text-secondary flex items-center"
                 style={{ fontSize: 'var(--mem-origem)', marginTop: 'var(--mem-origem-top)', gap: 6 }}
@@ -236,7 +242,7 @@ function ItemTarefa({
                     <span>privada{t.conversa ? ' ·' : ''}</span>
                   </>
                 )}
-                {t.conversa && <span>de: {t.origem ?? 'uma conversa'}</span>}
+                {plano ? <span>plano: {plano}</span> : t.conversa && <span>de: {t.origem ?? 'uma conversa'}</span>}
               </p>
             )}
           </div>
@@ -295,12 +301,72 @@ function ItemTarefa({
   );
 }
 
+/** Os planos abertos (backend/solis/planos.py), em cima dos grupos: o objetivo, quanto andou e o
+ *  próximo passo. Os passos em si são tarefas e aparecem nos grupos por data. Fechar pede uma
+ *  confirmação na própria linha; o que sobrou continua como tarefa. Desenho próprio, na linha das tarefas. */
+function Planos({ planos, hoje, aoFechar }: { planos: Plano[]; hoje: string; aoFechar: (id: number) => void }) {
+  const [fechando, definirFechando] = useState<number | null>(null);
+  const dica = { fontSize: 'var(--mem-origem)', marginTop: 'var(--mem-origem-top)' } as const;
+  return (
+    <section aria-label="Planos">
+      <GrupoColuna primeiro>Planos</GrupoColuna>
+      <ul>
+        {planos.map((p) => (
+          <li key={p.id} className="vn-linha vn-linha-topo">
+            <div className="vn-linha-corpo flex items-start gap-lg">
+              <div className="flex-1" style={{ maxWidth: 'var(--mem-texto-max)' }}>
+                <p className="text-text-primary" style={{ fontSize: 'var(--mem-item-texto)', lineHeight: 'var(--mem-item-lh)' }}>
+                  {p.titulo}
+                </p>
+                {p.medida && <p className="text-text-secondary" style={dica}>Deu certo se: {p.medida}</p>}
+                <p className="text-text-secondary" style={dica}>
+                  {p.feitos} de {p.passos.length} {p.passos.length === 1 ? 'passo feito' : 'passos feitos'}
+                  {p.atrasados > 0 && <span className="text-[var(--erro)]"> · {p.atrasados} {p.atrasados === 1 ? 'atrasado' : 'atrasados'}</span>}
+                  {p.proximo ? ` · próximo: ${p.proximo.texto}` : ' · todos os passos feitos'}
+                </p>
+                <div className="flex items-center" style={{ ...dica, gap: 'var(--mac-botao-gap)' }}>
+                  {fechando === p.id ? (
+                    <>
+                      <span className="text-text-secondary">Os passos que faltam continuam nas tarefas.</span>
+                      <button type="button" className="text-accent" onClick={() => aoFechar(p.id)}>Fechar o plano</button>
+                      <button type="button" className="text-text-secondary hover:text-text-primary" onClick={() => definirFechando(null)}>Cancelar</button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`Fechar o plano: ${p.titulo}`}
+                      className="text-text-secondary hover:text-text-primary hover:underline"
+                      onClick={() => definirFechando(p.id)}
+                    >
+                      Fechar
+                    </button>
+                  )}
+                </div>
+              </div>
+              {p.prazo && (
+                <span className="ml-auto shrink-0 whitespace-nowrap text-text-secondary" style={{ fontSize: 'var(--mem-data)', lineHeight: 'calc(var(--mem-item-texto) * var(--mem-item-lh))' }}>
+                  até {rotuloPrazo(p.prazo, null, hoje)}
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Tarefas() {
   const [resultado, definirResultado] = useState<Resultado<Tarefa[]> | null>(null);
   const [editando, definirEditando] = useState<number | 'nova' | null>(null);
   const [apagada, definirApagada] = useState<Tarefa | null>(null);
   const pendente = useRef<{ id: number; espera: number } | null>(null);
   const hoje = diaLocal();
+  // Os planos andam quando uma tarefa muda: relidos junto com a lista.
+  const [planos, definirPlanos] = useState<Plano[]>([]);
+  const marca = resultado?.estado === 'ok' ? resultado.dados.map((t) => `${t.id}${t.feita ?? ''}${t.prazo ?? ''}${t.texto}`).join() : '';
+  const lerOsPlanos = () => void lerPlanos().then(definirPlanos);
+  useEffect(lerOsPlanos, [marca]);
 
   useEffect(() => {
     let vivo = true;
@@ -425,7 +491,7 @@ export function Tarefas() {
             titulo="Servidor do Solis desligado"
             corpo={'Sem ele, as tarefas não aparecem.\n' + COMO_LIGAR}
           />
-        ) : resultado?.estado === 'ok' && todas.length === 0 && editando !== 'nova' ? (
+        ) : resultado?.estado === 'ok' && todas.length === 0 && !planos.length && editando !== 'nova' ? (
           <EstadoVazio
             icone="tarefas"
             titulo="Nenhuma tarefa por aqui"
@@ -442,9 +508,12 @@ export function Tarefas() {
           </div>
         </div>
       )}
+      {planos.length > 0 && (
+        <Planos planos={planos} hoje={hoje} aoFechar={(id) => void fecharPlano(id).then(lerOsPlanos)} />
+      )}
       {grupos.map((g, i) => (
         <section key={g.nome}>
-          <GrupoColuna primeiro={i === 0 && editando !== 'nova'}>{g.nome}</GrupoColuna>
+          <GrupoColuna primeiro={i === 0 && editando !== 'nova' && !planos.length}>{g.nome}</GrupoColuna>
           <ul>
             {g.itens.map((t) => (
               <ItemTarefa
@@ -452,6 +521,7 @@ export function Tarefas() {
                 t={t}
                 hoje={hoje}
                 editando={editando === t.id}
+                plano={planos.find((p) => p.id === t.plano)?.titulo}
                 aoMarcar={() => marcar(t)}
                 aoEditar={() => definirEditando(t.id)}
                 aoSalvar={(c) => salvar(t, c)}

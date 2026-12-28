@@ -120,3 +120,27 @@ def test_script_do_windows_recusa_entrada_quebrada():
         input=b'isto nao e json', capture_output=True, timeout=60,
     )
     assert r.returncode != 0 and not r.stdout.startswith(b'ok')
+
+
+def test_a_resposta_num_aviso(monkeypatch):
+    """O modo sem voz: a resposta inteira num aviso, sem Markdown; a privada só avisa que chegou."""
+    vistos = []
+
+    async def windows(titulo, texto, tag):
+        vistos.append(texto)
+        return True
+    monkeypatch.setattr(avisos, '_windows', windows)
+    conversa = banco.nova_conversa()
+    banco.adicionar(conversa, 'pessoa', 'quanto é 15 vezes 3?')
+    assert asyncio.run(avisos.resposta(conversa)) is False  # ainda sem resposta
+    banco.adicionar(conversa, 'solis', '**45.** Veja a [conta](http://x):\n- 15 + 15 + 15')
+    monkeypatch.setattr(avisos, 'NO_WINDOWS', True)
+    assert asyncio.run(avisos.resposta(conversa)) is True
+    banco.adicionar(conversa, 'pessoa', 'e a minha senha?', privada=True)
+    banco.adicionar(conversa, 'solis', 'É 1234.')
+    asyncio.run(avisos.resposta(conversa))
+    banco.adicionar(conversa, 'solis', 'palavra ' * 100)
+    asyncio.run(avisos.resposta(conversa))
+    assert vistos[0] == '45. Veja a conta: 15 + 15 + 15'
+    assert '1234' not in vistos[1]
+    assert len(vistos[2]) < 280 and vistos[2].endswith('(o resto está no Solis)')

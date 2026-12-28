@@ -18,12 +18,12 @@ import { PedacoDeFala } from './somAosPedacos';
 /** Marcado quando a mensagem foi ditada pela voz: a resposta dela é falada
  *  sozinha. Fica no módulo porque a primeira mensagem sai da tela de abertura
  *  e a resposta chega na thread. */
-export const respostaFalada = { proxima: false, narrou: false };
+export const respostaFalada = { proxima: false, narrou: false, cartoes: 0, demorou: false };
 
 /** A próxima resposta vai ser falada (ou não): e ainda não foi narrada. */
 export function marcarRespostaFalada(falada: boolean) {
   respostaFalada.proxima = falada;
-  respostaFalada.narrou = false;
+  Object.assign(respostaFalada, { narrou: false, cartoes: 0, demorou: false });
 }
 
 // Enquanto a narração toca, `falando` fica neste valor (nenhuma mensagem tem

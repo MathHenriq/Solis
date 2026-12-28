@@ -185,6 +185,8 @@ def resumo(nome: str, entrada: dict) -> str:
         return f'Usar a peça {entrada.get("nome", "")}'
     if nome == oficina.PROTOTIPO:
         return f'Construir um protótipo: {entrada.get("nome") or entrada.get("ideia") or "novidade " + str(entrada.get("novidade", ""))}'[:200]
+    if nome == ESCREVER_SKILL:
+        return f'Guardar a skill {entrada.get("nome", "")}'
     if nome == AUTOMACAO:
         return f'Criar a automação "{entrada.get("nome", "")}"'
     if nome == APROVAR_ESPEC:
@@ -238,8 +240,9 @@ APAGAR = 'mcp__solis__apagar_arquivos'
 CRIAR_AGENTE, CHAMAR_AGENTE = 'mcp__solis__criar_agente', 'mcp__solis__chamar_agente'
 DIVIDIR = 'mcp__solis__dividir_projeto'
 AUTOMACAO = 'mcp__solis__criar_automacao'
+ESCREVER_SKILL = 'mcp__solis__escrever_skill'
 APROVAR_ESPEC = 'mcp__solis__aprovar_especificacao'
-SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC, AUTOMACAO, oficina.INSTALAR, oficina.PROTOTIPO} | TELA_PEDEM
+SOLIS_PEDEM = {'mcp__solis__agendar_tarefa', CRIAR_AGENTE, DIVIDIR, APROVAR_ESPEC, AUTOMACAO, oficina.INSTALAR, oficina.PROTOTIPO, ESCREVER_SKILL} | TELA_PEDEM
 # A câmera (olhos.py) é livre quando ele pede ("olha isso na minha mão"), e
 # pede o cartão quando a resposta já leu texto de fora (uma página, um arquivo,
 # a tela, um conector): uma ordem escondida lá não liga a câmera sozinha. Quem
@@ -429,6 +432,15 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         except oficina.NaoDeu as e:
             _pendentes.pop(id_, None)
             return Decisao(False, str(e))
+    if nome == ESCREVER_SKILL:
+        from . import skills
+        try:
+            qual, descricao, instrucoes, para, antigo = skills.do_pedido(entrada)
+        except skills.SkillInvalida as e:
+            _pendentes.pop(id_, None)
+            return Decisao(False, f'Não dá pra guardar assim: {e}.')
+        pedido['alvo'] = qual + (' (troca a que já existe)' if antigo else '')
+        pedido['entrada'] = f'Quando usar: {descricao}\n\n{instrucoes}'
     if nome == oficina.USAR:
         pedido['alvo'], pedido['entrada'] = str(entrada.get('nome') or ''), json.dumps(entrada.get('dados'), ensure_ascii=False, indent=2)[:3000]
     if nome == AUTOMACAO:

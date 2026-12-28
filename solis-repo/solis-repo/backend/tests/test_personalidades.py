@@ -315,3 +315,31 @@ def test_a_tela_tem_o_nome_e_a_cor_de_cada_uma():
     outras = {k: v for k, v in p.TODAS.items() if k != 'solis'}
     assert lista('NOMES_PERSONALIDADE') == {k: v.nome for k, v in outras.items()}
     assert lista('CORES_PERSONALIDADE') == {k: v.cor for k, v in outras.items()}
+
+
+# — o tom que ele ajusta (28/12/2026) ——————————————————————————————————————————————
+
+def test_o_tom_entra_por_cima_do_jeito_e_volta():
+    c = TestClient(main.app)
+    assert c.put('/personalidades/ed/tom', json={'tom': '  menos   grosseiro '}).json() == {'tom': 'menos grosseiro'}
+    nota = p.nota(p.de('ed'))
+    assert 'ajustou o seu tom: menos grosseiro' in nota and p.de('ed').jeito in nota
+    assert 'ajustou' not in p.nota(p.de('eva'))
+    assert next(x for x in c.get('/personalidades').json()['personalidades'] if x['id'] == 'ed')['tom'] == 'menos grosseiro'
+    c.put('/personalidades/ed/tom', json={'tom': ''})
+    assert 'ajustou' not in p.nota(p.de('ed'))
+    assert c.put('/personalidades/solis/tom', json={'tom': 'x'}).status_code == 404
+
+
+@pytest.mark.parametrize('frase, pede', [
+    ('Ed, seja menos grosseiro', True), ('deixa o Jarvis menos formal', True), ('quero a Eva mais direta', True),
+    ('muda o tom do Assessor', True), ('Ed, monta um treino mais curto', False), ('quero um texto mais formal', False),
+    ('qual o tom de azul do site?', False)])
+def test_o_pedido_de_tom(frase, pede):
+    assert p.pede_tom(frase) is pede
+
+
+def test_o_tom_pela_conversa():
+    r = asyncio.run(p.ferramenta_do_tom({'quem': 'Ed', 'tom': 'mais leve'}))
+    assert 'mais leve' in r and p.tons() == {'ed': 'mais leve'}
+    assert 'Não achei' in asyncio.run(p.ferramenta_do_tom({'quem': 'solis', 'tom': 'x'}))

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, oficina, olhos, organizar, pc, repeticao, reuniao, tela, treino
+from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -544,6 +544,11 @@ DO_SOLIS: list[Ferramenta] = [
     # As automações: quando acontecer isto, faz aquilo (automacoes.py).
     *[Ferramenta(n, d, p, f, quando=automacoes.QUANDO, em_poucas='automações (quando acontecer algo, fazer sozinho)')
       for n, d, p, f in automacoes.FERRAMENTAS],
+    Ferramenta(*personalidades.FERRAMENTA_TOM, quando=personalidades.QUANDO_TOM, em_poucas='o tom das personalidades'),
+    # Os planos (planos.py), o que está sendo feito agora (trabalhando.py) e a skill escrita conversando.
+    *[Ferramenta(n, d, p, f, contexto=True, quando=planos.QUANDO, em_poucas='planos com passos e prazo') for n, d, p, f in planos.FERRAMENTAS],
+    Ferramenta(*trabalhando.FERRAMENTA, contexto=True, quando=trabalhando.QUANDO, em_poucas='ver o que o Claude, o Codex e os agentes estão fazendo'),
+    Ferramenta(*skills.FERRAMENTA, quando=skills.QUANDO, em_poucas='escrever uma skill'),
     # O Ed: peso, treino, fichas, alimentação e metas (treino.py).
     *[Ferramenta(n, d, _objeto(p, o), f, quando=treino.QUANDO, em_poucas='peso, treino e alimentação')
       for n, d, p, o, f in treino.FERRAMENTAS],

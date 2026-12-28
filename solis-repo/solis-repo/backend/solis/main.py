@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
+from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -692,6 +692,8 @@ async def enviar(conversa: int, envio: Envio):
     parar = _paradas[conversa] = asyncio.Event()
     # A tarefa leva o contexto daqui: o consumo de tudo o que ela pedir sai com esta função.
     funcao = 'agente' if agente_ else 'voz' if envio.voz else 'automacao' if envio.automacao else 'agendada' if envio.agendada else 'conversa'
+    trabalhando.comecou(conversa, etapas=etapas, parar=parar, laco=asyncio.get_running_loop(), pedido=texto,
+                        privada=banco.tem_privada(conversa), agente=agentes.rotulo(agente_) if agente_ else None)
     with consumo.como(funcao, conversa, agente_['id'] if agente_ else None):
         tarefa = asyncio.create_task(
             _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
@@ -700,6 +702,7 @@ async def enviar(conversa: int, envio: Envio):
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
     tarefa.add_done_callback(lambda _: _paradas.pop(conversa, None) if _paradas.get(conversa) is parar else None)
+    tarefa.add_done_callback(lambda _: trabalhando.acabou(conversa, etapas))
 
     async def ndjson():
         async for evento in etapas.eventos():
@@ -2216,6 +2219,7 @@ async def _responder(
         # A resposta acabou: a tela libera o campo aqui, e o servidor também —
         # editar e refazer não esperam o título e o aprendizado, que seguem.
         etapas.marcar('fim', **dados)
+        trabalhando.acabou(conversa, etapas)
         if _paradas.get(conversa) is parar:
             _paradas.pop(conversa, None)
 
@@ -2579,6 +2583,22 @@ async def mudar_tarefa(id_: int, corpo: MudancaTarefa):
 async def apagar_tarefa(id_: int):
     if not banco.apagar_tarefa(id_):
         return JSONResponse({'erro': 'tarefa_inexistente'}, status_code=404)
+    return {'ok': True}
+
+
+# — Os planos (planos.py) ————————————————————————————————————————————————————————
+@app.get('/planos')
+async def listar_planos():
+    """Os abertos, com os passos (tarefas) e as contas: `feitos`, `atrasados`, `proximo`."""
+    return {'planos': planos.listar()}
+
+
+@app.post('/planos/{id_}/fechar')
+async def fechar_plano(id_: int):
+    try:
+        planos.fechar(id_)
+    except planos.Nao as e:
+        return JSONResponse({'erro': str(e)}, status_code=404)
     return {'ok': True}
 
 
@@ -3232,6 +3252,27 @@ async def esquecer_jeito(id_: int):
     if not jeito.apagar(id_):
         return JSONResponse({'erro': 'nao_existe'}, status_code=404)
     return {'ok': True}
+
+
+@app.get('/personalidades')
+async def ler_personalidades():
+    """As personalidades, cada uma com o `tom` que ele ajustou (personalidades.py)."""
+    return {'personalidades': [p for p in personalidades.lista() if p['id'] != 'solis']}
+
+
+@app.put('/personalidades/{id_}/tom')
+async def ajustar_tom(id_: str, corpo: dict):
+    """{"tom": "menos formal"}; vazio volta ao de sempre."""
+    try:
+        return {'tom': personalidades.ajustar_tom(id_, corpo.get('tom'))}
+    except KeyError:
+        return JSONResponse({'erro': 'nao_existe'}, status_code=404)
+
+
+@app.post('/avisos/resposta')
+async def avisar_resposta(corpo: dict):
+    """A última resposta da conversa num aviso do Windows (avisos.resposta)."""
+    return {'ok': await avisos.resposta(int(corpo.get('conversa') or 0))}
 
 
 @app.get('/notas')

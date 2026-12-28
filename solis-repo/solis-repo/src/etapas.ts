@@ -159,6 +159,16 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return `Rolei a tela pra ${alvo || 'baixo'}`;
     case 'mcp__solis__tela_mover':
       return 'Levei o mouse';
+    case 'mcp__solis__montar_plano':
+      return 'Guardei o plano';
+    case 'mcp__solis__ver_planos':
+      return 'Olhei os seus planos';
+    case 'mcp__solis__ver_trabalhos':
+      return 'Olhei o que está rodando';
+    case 'mcp__solis__escrever_skill':
+      return 'Guardei a skill';
+    case 'mcp__solis__ajustar_tom':
+      return 'Ajustei o tom';
     case 'mcp__solis__ver_agenda':
       return RAPIDA.agenda;
     case 'mcp__solis__ver_tarefas':
@@ -180,7 +190,7 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       if (c) return `Usei o ${c.nome}: ${c.acao}`;
       // Agir na página: o servidor já manda a frase ("Cliquei em botão Enviar").
       if (f.ferramenta?.startsWith('mcp__navegador__')) return alvo || 'Usei o navegador';
-      return `Usei ${(f.ferramenta ?? '').replace(/^mcp__\w+?__/, '')}`;
+      return `Usei ${(f.ferramenta ?? '').replace(/^mcp__\w+?__/, '').replace(/_/g, ' ')}`;
     }
   }
 }

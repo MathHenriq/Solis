@@ -29,6 +29,7 @@ import {
 } from './legenda';
 import { useConversa } from './conversa';
 import { useNotas } from './notas';
+import { avisarResposta } from './servidor';
 import { useEscuta } from './escuta';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
 import { aplicarNav } from './theme/theme';
@@ -77,6 +78,9 @@ export default function App() {
   // Antes o pedido novo era ignorado calado (o campo estava ocupado), e a ilha
   // mostrava a frase nova com a resposta da anterior (relato do Matheus, 18/11/2026).
   const pedidoNaFila = useRef<string | null>(null);
+  // Chamado pela voz com "Responder falando" desligado: a resposta vira um aviso do
+  // Windows se ele estiver em outro programa quando ela acabar.
+  const respondeNoAviso = useRef(false);
   // O pedido ao vivo: o que o Solis está dizendo (a resposta na ilha enquanto fala);
   // null fora dele, e a ilha mostra a última resposta da conversa, como sempre.
   const [respostaAoVivo, definirRespostaAoVivo] = useState<string | null>(null);
@@ -95,11 +99,13 @@ export default function App() {
         return;
       }
       definirTela('conversa');
+      respondeNoAviso.current = false;
       if (pedeConversa(texto)) {
         voz.iniciar(conversa.conversa);
         return;
       }
       chamada.enviado(texto);
+      respondeNoAviso.current = !falaAutomatica();
       if (conversa.respondendo) {
         pedidoNaFila.current = texto;
         conversa.parar();
@@ -164,10 +170,17 @@ export default function App() {
   // atrás ou minimizada, na ilha — no app Tauri, uma janela própria por cima
   // de tudo (tauri.ts). Decisão do Matheus, 16/11/2026.
   const emFrente = useJanelaEmFrente();
+  useEffect(() => {
+    if (conversa.respondendo || !respondeNoAviso.current || pedidoNaFila.current !== null) return;
+    if (ultimo?.de !== 'solis' || ultimo.digitando || !ultimo.texto) return;
+    respondeNoAviso.current = false;
+    if (!emFrente && conversa.conversa !== null) void avisarResposta(conversa.conversa);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversa.respondendo, ultimo?.digitando]);
   // Na conversa, o mesmo visual: ouvindo (com o que ele está dizendo) ou falando.
   const emConversa = voz.fase !== null;
   const faseVoz: FaseChamada | null = emConversa ? (voz.fase === 'falando' ? 'respondendo' : 'ouvindo') : chamada.fase;
-  const legendaVoz = emConversa ? voz.ouviu : chamada.legenda;
+  const legendaVoz = emConversa ? voz.ouviu || (voz.reserva ? 'Pela reserva: espere eu acabar pra falar' : '') : chamada.legenda;
   const respostaVoz = emConversa ? voz.disse : resposta;
   // A câmera aberta agora (o instante da foto de "olha isso"): a ilha mostra.
   const camera = !!ultimo?.digitando && cameraAberta(ultimo.etapas ?? []);

@@ -1,4 +1,4 @@
-import { planoB } from '../etapas';
+import { aprovacoesPendentes, planoB } from '../etapas';
 import { BotaoCadeado } from '../components/BotaoCadeado';
 import { BotaoLegenda } from '../components/BotaoLegenda';
 import { BotaoMemoriaTela, CameraLigada, OQueViu } from '../components/Olhos';
@@ -43,6 +43,9 @@ import {
 } from '../servidor';
 import { falaAutomatica, marcarRespostaFalada, respostaFalada, useFala } from '../fala';
 import { useFundo } from '../fundo';
+
+/** Quanto um pedido de voz fica calado até o "Ainda estou nisso.". */
+const DEMORA_MS = 25_000;
 import { useVoz } from '../voz';
 
 
@@ -612,6 +615,32 @@ export function Thread({
     fala.narrar('pesquisa');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pesquisando]);
+  // Um cérebro caiu e outro assumiu (o plano B); o cartão que espera ele, um aviso por
+  // cartão; e, num trabalho longo, uma vez só, que ainda está nisso.
+  const caiu = !!ultima?.digitando && !!ultima.etapas?.some((e) => e.etapa === 'queda' && e.motivo !== 'precisa de ferramenta');
+  useEffect(() => {
+    if (!caiu || !respostaFalada.proxima || respostaFalada.narrou) return;
+    respostaFalada.narrou = true;
+    fala.narrar('reserva');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caiu]);
+  const cartoes = ultima?.digitando ? aprovacoesPendentes(ultima.etapas ?? []).length : 0;
+  useEffect(() => {
+    if (cartoes > respostaFalada.cartoes && respostaFalada.proxima) fala.narrar('cartao');
+    respostaFalada.cartoes = cartoes;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartoes]);
+  const calado = !!ultima?.digitando && !ultima.texto?.trim() && !cartoes;
+  useEffect(() => {
+    if (!calado) return;
+    const t = window.setTimeout(() => {
+      if (!respostaFalada.proxima || respostaFalada.demorou) return;
+      respostaFalada.demorou = true;
+      fala.narrar('demora');
+    }, DEMORA_MS);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calado, ultima?.id]);
   // Voltar atrás: a última fala depois da qual um cérebro mudou arquivo (dela
   // pra trás, toda fala pode voltar). Relida no fim de cada resposta.
   const [ultimaVolta, definirUltimaVolta] = useState<number | null>(null);

@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -35,6 +36,7 @@ TOLERANCIA_TAREFA = 60  # minutos depois da hora em que ainda vale avisar
 MANHA = dt.time(8, 0)
 ATE_A_NOITE = dt.time(20, 0)
 INTERVALO = 30  # segundos entre uma conferida e outra
+NO_WINDOWS = os.name == 'nt'
 SCRIPT = Path(__file__).with_name('avisar_windows.ps1')
 
 
@@ -122,6 +124,30 @@ async def mostrar(titulo: str, texto: str, tag: str) -> bool:
 async def esperando(quem: str, o_que: str, conversa: int) -> None:
     """Algo que roda sozinho parou num cartão de aprovação."""
     await mostrar(f'{quem} espera o seu ok', ' '.join(o_que.split())[:160], f'ok-{conversa}')
+
+
+RESPOSTA_MAX = 240  # o que cabe num aviso do Windows sem cortar no meio
+
+
+async def resposta(conversa: int) -> bool:
+    """O modo sem voz: ele chamou o Solis de outro programa com "Responder falando" desligado, e a
+    resposta vem num aviso. A privada só diz que chegou: o aviso fica na central, à vista."""
+    fim = banco.mensagens(conversa)[-2:]
+    if not fim or fim[-1]['papel'] != 'solis' or not fim[-1]['texto']:
+        return False
+    ultima = fim[-1]
+    texto = 'A resposta é privada. Abra o Solis pra ler.' if any(m['privada'] for m in fim) else _sem_marcas(ultima['texto'])
+    if len(texto) > RESPOSTA_MAX:
+        texto = texto[:RESPOSTA_MAX].rsplit(' ', 1)[0] + '… (o resto está no Solis)'
+    # Só no PC em que ele falou: no celular seria um segundo aviso da mesma coisa.
+    return await _windows('Solis', texto, f'resposta-{conversa}') if NO_WINDOWS else False
+
+
+def _sem_marcas(texto: str) -> str:
+    """O Markdown fora: o aviso mostra os asteriscos como texto."""
+    texto = re.sub(r'```.*?```', '(código)', texto, flags=re.S)
+    texto = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', texto)
+    return ' '.join(re.sub(r'(?m)^\s*(?:#{1,6}|[-*>]|\d+\.)\s+|\*\*|__|`', ' ', texto).split())
 
 
 async def _windows(titulo: str, texto: str, tag: str) -> bool:

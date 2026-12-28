@@ -778,6 +778,10 @@ FRASES = {
     # Pela voz, quando um cérebro com o corpo vai pesquisar (22/11/2026): a
     # pesquisa leva 3 a 5 s, e era silêncio até a resposta.
     'pesquisa': 'Deixa eu ver.',
+    # Um trabalho longo (28/12/2026): o cartão que espera ele, a demora e o plano B.
+    'cartao': 'Preciso do seu ok, na tela.',
+    'demora': 'Ainda estou nisso.',
+    'reserva': 'O primeiro não respondeu, vou com outro.',
 }
 PASTA_FRASES = PASTA / 'frases'
 

@@ -93,6 +93,8 @@ CATALOGO = [
     ('treino', 'Treino', 'Peso, fichas, carga e alimentação, com o Ed', 'treino', [PC, 'A IA monta a ficha e estima calorias'],
      '"Pesei 82,3" é anotado sem IA. As contas (média de 7 dias, ritmo, carga) são do código. As calorias de uma refeição são o chute de uma IA: '
      'servem pra ver a tendência. Tudo fica cifrado no PC, e uma IA online só lê quando você pergunta.', None),
+    ('planos', 'Planos', 'Um objetivo com passos, prazo e medida, com a Eva', 'tarefas', [PC, 'A IA propõe os passos'],
+     'Cada passo vira uma tarefa com data. O Solis conta o que andou e avisa quando o plano para.', None),
     ('agendadas', 'Tarefas agendadas', 'Fazer sozinho num horário', 'agenda', [NUVEM, 'O PC precisa estar ligado'],
      'No horário, o Solis abre uma conversa e faz o pedido como se fosse você. Gasta a cota da IA todas as vezes.', _com_cerebro()),
     ('automacoes', 'Automações', 'Quando acontecer algo, fazer sozinho', 'refazer', [PC, 'IA só nos passos que pedem', 'O PC precisa estar ligado'],

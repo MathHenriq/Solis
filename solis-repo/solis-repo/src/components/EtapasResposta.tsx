@@ -475,6 +475,7 @@ const QUER: Record<string, string> = {
   mcp__solis__instalar_peca: 'O Claude quer instalar uma função nova',
   mcp__solis__usar_peca: 'O Claude quer usar uma peça',
   mcp__solis__construir_prototipo: 'O Claude quer construir um protótipo',
+  mcp__solis__escrever_skill: 'O Claude quer guardar uma skill',
   mcp__solis__criar_automacao: 'O Claude quer criar uma automação',
   mcp__solis__aprovar_especificacao: 'O Claude quer construir com esta especificação',
   mcp__solis__dividir_projeto: 'O Claude quer dividir o projeto entre as IAs',
@@ -562,6 +563,7 @@ function rotuloSempre(ferramenta?: string, site?: string): string | null {
     ferramenta === 'mcp__solis__criar_agente' ||
     ferramenta === 'mcp__solis__aprovar_especificacao' ||
     ferramenta === 'mcp__solis__criar_automacao' ||
+    ferramenta === 'mcp__solis__escrever_skill' ||
     ferramenta === 'mcp__solis__instalar_peca' ||
     ferramenta === 'mcp__solis__construir_prototipo' ||
     ferramenta === 'mcp__solis__olhar_camera' ||
@@ -608,7 +610,7 @@ function CartaoAprovacao({ pedido }: { pedido: Etapa }) {
         : doClaude;
   const sempre = rotuloSempre(pedido.ferramenta, pedido.site);
   // As duas mostram um texto inteiro embaixo: o pedido, ou as instruções do agente.
-  const agendar = ['agendar_tarefa', 'criar_agente', 'aprovar_especificacao', 'criar_automacao', 'instalar_peca', 'usar_peca', 'construir_prototipo'].some((f) => pedido.ferramenta === `mcp__solis__${f}`);
+  const agendar = ['agendar_tarefa', 'criar_agente', 'aprovar_especificacao', 'criar_automacao', 'escrever_skill', 'instalar_peca', 'usar_peca', 'construir_prototipo'].some((f) => pedido.ferramenta === `mcp__solis__${f}`);
   // O navegador e a tela mostram igual: o que vai fazer · onde, e o texto embaixo.
   const naTela = pedido.ferramenta?.startsWith('mcp__solis__tela_') ?? false;
   const navegar = (pedido.ferramenta?.startsWith('mcp__navegador__') ?? false) || naTela;

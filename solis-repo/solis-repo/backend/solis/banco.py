@@ -706,6 +706,22 @@ MIGRACOES = [
     );
     CREATE INDEX IF NOT EXISTS automacao_vezes_de ON automacao_vezes (automacao, id);
     """,
+    # 38 — os planos (planos.py, 28/12/2026). Cada passo é uma tarefa. Título e medida selados.
+    """
+    CREATE TABLE IF NOT EXISTS planos (
+        id      INTEGER PRIMARY KEY,
+        titulo  TEXT NOT NULL,
+        medida  TEXT NOT NULL,
+        prazo   TEXT,
+        quem    TEXT NOT NULL,
+        criado  TEXT NOT NULL,
+        fechado TEXT
+    );
+    CREATE TABLE IF NOT EXISTS plano_passos (
+        tarefa INTEGER PRIMARY KEY REFERENCES tarefas(id) ON DELETE CASCADE,
+        plano  INTEGER NOT NULL REFERENCES planos(id) ON DELETE CASCADE
+    );
+    """,
 ]
 
 
@@ -1476,8 +1492,8 @@ def _tarefa(l: sqlite3.Row) -> dict:
 
 
 _TAREFA = (
-    'SELECT t.id, t.texto, t.prazo, t.hora, t.conversa, t.privada, t.criada, t.feita, c.titulo AS origem '
-    'FROM tarefas t LEFT JOIN conversas c ON c.id = t.conversa '
+    'SELECT t.id, t.texto, t.prazo, t.hora, t.conversa, t.privada, t.criada, t.feita, pp.plano, c.titulo AS origem '
+    'FROM tarefas t LEFT JOIN conversas c ON c.id = t.conversa LEFT JOIN plano_passos pp ON pp.tarefa = t.id '
 )
 # Com prazo antes, do mais perto pro mais longe; sem hora no fim do dia; sem
 # prazo por último.
@@ -1723,6 +1739,41 @@ def mudar_tarefa(id_: int, **campos) -> dict | None:
                 f'UPDATE tarefas SET {", ".join(f"{k} = ?" for k in novos)} WHERE id = ?', (*novos.values(), id_)
             )
     return tarefa(id_)
+
+
+# — Planos (planos.py) ——————————————————————————————————————————————————————————
+
+def _plano(l: sqlite3.Row) -> dict:
+    return {**dict(l), 'titulo': cofre.abrir(l['titulo']), 'medida': cofre.abrir(l['medida'])}
+
+
+def criar_plano(titulo: str, medida: str, prazo: str | None, quem: str) -> int:
+    with _con() as c:
+        return c.execute('INSERT INTO planos (titulo, medida, prazo, quem, criado) VALUES (?, ?, ?, ?, ?)',
+                         (cofre.selar(titulo), cofre.selar(medida), prazo, quem, _agora())).lastrowid
+
+
+def ligar_ao_plano(tarefa: int, plano: int) -> None:
+    with _con() as c:
+        c.execute('INSERT OR REPLACE INTO plano_passos (tarefa, plano) VALUES (?, ?)', (tarefa, plano))
+
+
+def plano(id_: int) -> dict | None:
+    l = _con().execute('SELECT * FROM planos WHERE id = ?', (id_,)).fetchone()
+    return _plano(l) if l else None
+
+
+def planos_abertos() -> list[dict]:
+    return [_plano(l) for l in _con().execute('SELECT * FROM planos WHERE fechado IS NULL ORDER BY id DESC')]
+
+
+def passos_do_plano(id_: int) -> list[dict]:
+    return [_tarefa(l) for l in _con().execute(_TAREFA + 'WHERE pp.plano = ? ' + _ORDEM_TAREFAS, (id_,))]
+
+
+def fechar_plano(id_: int) -> None:
+    with _con() as c:
+        c.execute('UPDATE planos SET fechado = ? WHERE id = ?', (_agora(), id_))
 
 
 def apagar_tarefa(id_: int) -> bool:
