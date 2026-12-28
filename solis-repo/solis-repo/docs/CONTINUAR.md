@@ -62,7 +62,7 @@ cd solis-repo                        # o projeto fica nesta subpasta do reposit�
 npm install
 cd backend && python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
-.venv/bin/python -m pytest -q --deselect tests/test_corpo_ajudantes.py::test_varios_ajudantes_na_mesma_rodada_trabalham_juntos
+.venv/bin/python -m pytest -q
 ```
 
 - O notebook e o GitHub usam Python 3.14. No Linux, os testes que só valem no Windows são pulados.

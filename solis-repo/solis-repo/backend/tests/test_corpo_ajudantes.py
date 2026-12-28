@@ -140,14 +140,14 @@ def test_varios_ajudantes_na_mesma_rodada_trabalham_juntos(monkeypatch):
     async def ajudar(self, entrada):
         ao_mesmo_tempo['agora'] += 1
         ao_mesmo_tempo['max'] = max(ao_mesmo_tempo['max'], ao_mesmo_tempo['agora'])
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.3 if entrada['description'] == 'A' else 0.05)  # o primeiro pedido acaba por último
         ao_mesmo_tempo['agora'] -= 1
         return f'resultado de {entrada["description"]}', True
     monkeypatch.setattr(corpo.Corpo, '_ajudar', ajudar)
     vez = []
 
     def rota(req):
-        vez.append(1)
+        vez.append(json.loads(req.content))
         if len(vez) == 1:
             return resposta(chamadas(('Agent', {'description': 'A', 'prompt': 'a'}),
                                      ('Agent', {'description': 'B', 'prompt': 'b'})))
@@ -155,7 +155,10 @@ def test_varios_ajudantes_na_mesma_rodada_trabalham_juntos(monkeypatch):
 
     saida, g, c = rodar(rota)
     assert saida == 'Juntei.' and ao_mesmo_tempo['max'] == 2
-    assert [d['alvo'] for e, d in g.lista if e == 'ferramenta'] == ['A', 'B']
+    # Os passos aparecem conforme cada um termina; pro cérebro, cada resultado volta no pedido dele.
+    assert [d['alvo'] for e, d in g.lista if e == 'ferramenta'] == ['B', 'A']
+    devolvido = [(m['tool_call_id'], m['content']) for m in vez[1]['messages'] if m.get('role') == 'tool']
+    assert devolvido == [('c0_Agent', 'resultado de A'), ('c1_Agent', 'resultado de B')]
     assert original is not None
 
 
