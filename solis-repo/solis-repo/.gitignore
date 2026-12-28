@@ -12,3 +12,15 @@ design/_treino-solis/
 
 # A pasta do servidor que vai dentro do instalador (scripts/montar-servidor.py): montada, nao codigo.
 src-tauri/servidor/
+
+# O galpao (design/galpao): o que se baixa e o que se gera de novo. Ver o LEIAME de la.
+design/galpao/pm/
+design/galpao/ph/
+design/galpao/hd/
+design/galpao/tex/
+design/galpao/fontes/
+design/galpao/out/
+design/galpao/dim.json
+design/galpao/vivo/dados/
+design/galpao/vivo/lib/
+design/galpao/vivo/galpao.js
