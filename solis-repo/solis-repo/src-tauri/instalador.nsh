@@ -45,3 +45,9 @@ FunctionEnd
   !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro SOLIS_APAGAR_SERVIDOR desinstalar
 !macroend
+
+; O endereco solis: (o app refaz ao abrir) e o nome dos avisos (avisar_windows.ps1).
+!macro NSIS_HOOK_POSTUNINSTALL
+  DeleteRegKey HKCU "Software\Classes\solis"
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\com.solis.app"
+!macroend

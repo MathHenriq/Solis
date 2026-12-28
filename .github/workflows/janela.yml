@@ -9,6 +9,8 @@ on:
     paths:
       - 'solis-repo/solis-repo/src-tauri/**'
       - 'solis-repo/solis-repo/src/noWindows.ts'
+      - 'solis-repo/solis-repo/src/JanelaChamada.tsx'
+      - 'solis-repo/solis-repo/backend/solis/avisar_windows.ps1'
       - 'solis-repo/solis-repo/src/tauri.ts'
       - 'solis-repo/solis-repo/scripts/testar-janela.py'
       - '.github/workflows/janela.yml'

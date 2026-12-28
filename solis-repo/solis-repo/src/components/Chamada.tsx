@@ -36,6 +36,7 @@ export function Chamada({
   resposta,
   camera = false,
   comSidebar = false,
+  aoClicar,
 }: {
   fase: FaseChamada;
   legenda?: string;
@@ -43,6 +44,8 @@ export function Chamada({
   /** A câmera está aberta (o instante da foto): no lugar da frase, o aviso. */
   camera?: boolean;
   comSidebar?: boolean;
+  /** Na janela da ilha (o app), clicar abre a conversa; dentro da página, ela não pega o clique. */
+  aoClicar?: () => void;
 }) {
   // Nasce pequena e escondida acima da borda; no quadro seguinte toma a forma
   // da fase, e a transição com mola faz o resto.
@@ -61,6 +64,9 @@ export function Chamada({
         data-fase={fase}
         data-entrando={entrando || undefined}
         role="status"
+        onClick={aoClicar}
+        title={aoClicar && 'Abrir a conversa'}
+        style={aoClicar && { pointerEvents: 'auto', cursor: 'pointer' }}
         aria-live="polite"
         aria-label={fase === 'ouvindo' ? 'Solis ouvindo' : fase === 'pensando' ? 'Solis pensando' : 'Solis respondendo'}
       >

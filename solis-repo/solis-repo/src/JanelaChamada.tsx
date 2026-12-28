@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Chamada } from './components/Chamada';
+import { clicarNaIlha } from './noWindows';
 import { useEstadoDaIlha } from './tauri';
 
 /** A página da janela `chamada` do app Tauri: só a ilha, num fundo
@@ -12,5 +13,12 @@ export function JanelaChamada() {
     document.body.style.background = 'transparent';
   }, []);
   // Uma ilha nova a cada chamada: o `key` faz ela nascer de novo (descer do alto).
-  return fase ? <Chamada key={fase === 'ouvindo' ? 'nova' : 'mesma'} fase={fase} legenda={legenda} resposta={resposta} camera={camera} /> : null;
+  if (!fase) return null;
+  return (
+    <Chamada
+      key={fase === 'ouvindo' ? 'nova' : 'mesma'}
+      fase={fase} legenda={legenda} resposta={resposta} camera={camera}
+      aoClicar={() => void clicarNaIlha()}
+    />
+  );
 }

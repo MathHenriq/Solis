@@ -201,6 +201,8 @@ pub fn montar(app: &AppHandle, instalado: bool) -> tauri::Result<()> {
 
     if instalado {
         ligar_no_inicio(app);
+        // Fora do caminho da janela: são três chamadas ao `reg`.
+        std::thread::spawn(registrar_endereco);
     }
 
     let _ = APP.set(app.clone());
@@ -209,6 +211,21 @@ pub fn montar(app: &AppHandle, instalado: bool) -> tauri::Result<()> {
         mostrar(app);
     }
     Ok(())
+}
+
+/// O endereço `solis:` abre a janela: é o clique num aviso (avisar_windows.ps1).
+/// Quem ele chama é um segundo solis.exe, que mostra o que já está aberto e sai.
+/// O que vem depois do `solis:` não é lido: uma página que o use só abre a janela.
+fn registrar_endereco() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    let comando = format!("\"{}\" \"%1\"", exe.display());
+    for args in [
+        vec!["add", ENDERECO, "/ve", "/d", "URL:Solis", "/f"],
+        vec!["add", ENDERECO, "/v", "URL Protocol", "/d", "", "/f"],
+        vec!["add", ENDERECO_ABRIR, "/ve", "/d", &comando, "/f"],
+    ] {
+        reg(&args);
+    }
 }
 
 /// Na primeira abertura, liga o "iniciar com o Windows". Depois, só refaz o que
@@ -243,6 +260,8 @@ fn tem_entrada() -> bool {
     reg(&["query", RUN, "/v", "Solis"]).unwrap_or(true)
 }
 
+const ENDERECO: &str = r"HKCU\Software\Classes\solis";
+const ENDERECO_ABRIR: &str = r"HKCU\Software\Classes\solis\shell\open\command";
 const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
 /// O `reg` do Windows, sem janela. None: nem rodou.

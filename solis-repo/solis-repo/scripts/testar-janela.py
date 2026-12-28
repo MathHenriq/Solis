@@ -127,6 +127,33 @@ def tirar_do_run():
         winreg.DeleteValue(k, 'Solis')
 
 
+def clicar_na_ilha(pid):
+    """O clique de verdade, no meio da ilha (ela fica no alto da janela dela)."""
+    h = next(j[0] for j in janelas(pid) if j[1] and j[2])
+    r = wintypes.RECT()
+    u32.GetWindowRect(h, ctypes.byref(r))
+    u32.SetCursorPos((r.left + r.right) // 2, r.top + 40)
+    time.sleep(0.2)
+    u32.mouse_event(0x2, 0, 0, 0, 0)
+    u32.mouse_event(0x4, 0, 0, 0, 0)
+
+
+def avisar(titulo):
+    """Um aviso pelo mesmo script do servidor (avisos.py)."""
+    script = Path(__file__).parents[1] / 'backend' / 'solis' / 'avisar_windows.ps1'
+    r = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                       input=json.dumps({'titulo': titulo, 'texto': 'Às 19h', 'tag': 'teste'}).encode(), capture_output=True)
+    return (r.stdout + r.stderr).decode('utf-8', 'replace').strip()
+
+
+def no_registro(caminho, nome=''):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, caminho) as k:
+            return winreg.QueryValueEx(k, nome)[0]
+    except FileNotFoundError:
+        return None
+
+
 def recebido():
     return RECEBIDO.read_text(encoding='utf-8') if RECEBIDO.exists() else ''
 
@@ -222,6 +249,10 @@ def main():
         confere('de fora, com a janela escondida, chama', espera(lambda: '"chamar":true' in recebido()))
         confere('a ilha aparece e a janela não', espera(lambda: any(j[1] and j[2] for j in janelas(p.pid)))
                 and not visivel(p.pid))
+        clicar_na_ilha(p.pid)
+        confere('clicar na ilha abre a janela', espera(lambda: visivel(p.pid)))
+        fechar(p.pid)
+        espera(lambda: not visivel(p.pid))
         confere('tecla solta é recusada', 'e' in pedir(pag, 'app_atalho', {'atalho': 'KeyK'}))
         confere('troca o atalho', 'v' in pedir(pag, 'app_atalho', {'atalho': 'Ctrl+Alt+KeyK'}))
         antes = recebido().count('chamar')
@@ -240,6 +271,17 @@ def main():
         apertar(0x11, 0x12, 0x4B)
         confere('sem a escuta, o atalho abre a janela', espera(lambda: visivel(p.pid)))
         confere('já na caixa de escrever', espera(lambda: pag.evaluate('(c) => document.activeElement?.matches(c)', CAIXA), 3))
+
+        print('— os avisos')
+        r = avisar('Treino')
+        confere('o Windows recebeu o aviso', r == 'ok 1', r)
+        aviso = r'Software\Classes\AppUserModelId\com.solis.app'
+        confere('com o nome do Solis', no_registro(aviso, 'DisplayName') == 'Solis')
+        confere('e o ícone', Path(no_registro(aviso, 'IconUri') or 'x').is_file())
+        fechar(p.pid)
+        espera(lambda: not visivel(p.pid))
+        os.startfile('solis:abrir')  # o que o clique no aviso faz
+        confere('clicar no aviso abre a janela', espera(lambda: visivel(p.pid)))
 
         print('— a tela')
         pag.evaluate("localStorage.setItem('solis.configuracoes.aba', 'geral')")

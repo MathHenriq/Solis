@@ -27,16 +27,26 @@ export const mudarAtalho = (atalho: string) => pedir<void>('app_atalho', { atalh
 export const mostrarJanela = () => pedir<void>('app_mostrar');
 
 /** O atalho foi apertado, com qualquer programa na frente. */
-export function useAtalho(aoApertar: () => void) {
-  const atual = useRef(aoApertar);
-  atual.current = aoApertar;
+export const useAtalho = (aoApertar: () => void) => useEvento('solis://atalho', aoApertar);
+
+/** Clicou na ilha da chamada (outra janela): a conversa abre na janela principal. */
+export const useIlhaClicada = (aoClicar: () => void) => useEvento('solis://ilha', aoClicar);
+
+export async function clicarNaIlha() {
+  const { emitTo } = await import('@tauri-apps/api/event');
+  await emitTo('main', 'solis://ilha');
+}
+
+function useEvento(nome: string, aoVir: () => void) {
+  const atual = useRef(aoVir);
+  atual.current = aoVir;
   useEffect(() => {
     if (!noApp) return;
     let vivo = true;
     let parar = () => {};
     void (async () => {
       const { listen } = await import('@tauri-apps/api/event');
-      const p = await listen('solis://atalho', () => atual.current());
+      const p = await listen(nome, () => atual.current());
       if (vivo) parar = p;
       else p();
     })();
@@ -44,7 +54,7 @@ export function useAtalho(aoApertar: () => void) {
       vivo = false;
       parar();
     };
-  }, []);
+  }, [nome]);
 }
 
 const SO_MODIFICADOR = /^(Control|Alt|Shift|Meta|OS)(Left|Right)?$|^AltGraph$/;

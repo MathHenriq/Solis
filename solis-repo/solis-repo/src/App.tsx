@@ -11,7 +11,7 @@ import { Sidebar } from './components/Sidebar';
 import { TopoIcones } from './components/TopoIcones';
 import { useChamada } from './chamada';
 import { cameraAberta } from './etapas';
-import { mostrarJanela, useAtalho } from './noWindows';
+import { mostrarJanela, useAtalho, useIlhaClicada } from './noWindows';
 import { noApp, useIlhaNoApp, useLegendaNoApp } from './tauri';
 import {
   abrirReuniao,
@@ -127,6 +127,10 @@ export default function App() {
   const ouvindo = escuta.estado === 'ouvindo';
   // O atalho de qualquer programa: chama como o "Solis" dito; com a escuta
   // desligada, abre a janela já na caixa de escrever.
+  useIlhaClicada(() => {
+    definirTela('conversa');
+    void mostrarJanela();
+  });
   useAtalho(() => {
     if (escuta.chamar()) return;
     definirTela('conversa');
