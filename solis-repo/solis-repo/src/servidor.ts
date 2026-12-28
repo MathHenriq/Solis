@@ -2596,3 +2596,19 @@ export async function juntarComServidor(): Promise<
     return { ok: false, motivo: 'O Solis do PC não respondeu.' };
   }
 }
+
+// — O que o Solis aprendeu das correções dele (backend/solis/jeito.py) ———————————
+export type Jeito = { id: number; texto: string; por_que: string; quando: string };
+
+export async function lerJeito(): Promise<Jeito[]> {
+  try {
+    const r = await fetch(`${BASE}/jeito`);
+    return r.ok ? ((await r.json()) as { itens: Jeito[] }).itens : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function esquecerJeito(id: number): Promise<void> {
+  await fetch(`${BASE}/jeito/${id}`, { method: 'DELETE' }).catch(() => null);
+}

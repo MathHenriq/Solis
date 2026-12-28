@@ -454,6 +454,9 @@ export function depois(etapas: Etapa[]): string[] {
     const minuscula = /^[A-ZÀ-Ú][a-zà-ú]/.test(corpo) ? corpo.charAt(0).toLowerCase() + corpo.slice(1) : corpo;
     avisos.push(`Memória guardada: ${minuscula}`);
   }
+  for (const texto of etapas.find((e) => e.etapa === 'jeito')?.textos ?? []) {
+    avisos.push(`Vou responder assim: ${texto.charAt(0).toLowerCase()}${texto.slice(1).replace(/\.$/, '')}`);
+  }
   // O chip da tarefa segue o desenho do de memória (referência 18); aprovado
   // pelo Matheus em 09/11/2026. "Tarefa anotada: pagar a conta de luz · dia 15".
   for (const t of etapas.find((e) => e.etapa === 'aprendizado')?.tarefas ?? []) {

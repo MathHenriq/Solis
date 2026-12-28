@@ -415,6 +415,37 @@ def _eh_a_tarefa(memoria: str, tarefas: list[str]) -> bool:
     return any((t := _tokens(tarefa)) and len(t & m) / len(t) >= 0.6 for tarefa in tarefas)
 
 
+# O pedido pro Solis fazer agora ("escreva um texto", "crie o arquivo", "pode traduzir?"),
+# que o modelo às vezes devolvia como tarefa dele (11/11/2026). Em código: a instrução já
+# diz isso, e cada frase mudada nela troca os casos que ele acerta.
+_ORDEM = re.compile(
+    r'^(?:(?:solis|oi|ei|ola|por favor|agora|entao|ai|ok|e)\s+)*(?:(?:pode|podia|consegue|da pra|voce pode|quero que voce|me|nos)\s+)*'
+    r'(?:escrev[ae]r?|cri[ae]r?|fa(?:z|ca|zer)|ger[ae]r?|resum[ae]r?|traduz(?:a|ir)?|expli(?:ca|que|car)|pesquis[ae]r?|procur[ae]r?|busc[ae]r?|busque'
+    r'|mont[ae]r?|list[ae]r?|corrig[ae]|corrij[ae]|corrigir|melhor[ae]r?|revis[ae]r?|analis[ae]r?|compar[ae]r?|calcul[ae]r?|abr[ae]|abrir|fech[ae]r?'
+    r'|mostr[ae]r?|cont[ae]|dig[ae]|diz|dizer|ajud[ae]r?|l[ei](?:a|r)?|convert[ae]|converter|renome[ai]e?|mov[ae]|mover|apag(?:a|ue|ar)|rod[ae]r?|execut[ae]r?)\b')
+# Aqui quem faz é ele, mesmo com o verbo na frase.
+_DELE = re.compile(r'\b(me lembr\w+|lembrete|lembra de|anot[ae]\w*|tarefa|tenho que|tenho de|preciso|vou ter que|devo|falta eu)\b')
+_INFINITIVO = re.compile(r'^(?:\w+ )?\w+[aei]r\b')
+
+
+def pedido_pro_solis(tarefa: str, mensagem: str) -> bool:
+    """A tarefa saiu de um pedido que é do Solis fazer? Olha a oração de onde ela
+    saiu: a mesma mensagem pode ter um pedido e um lembrete."""
+    t = unicodedata.normalize('NFKD', mensagem.lower()).encode('ascii', 'ignore').decode()
+    oracoes = [o.strip(' ,') for o in re.split(r'[.!?;:\n]+(?:\s|$)|,?\s+e (?=me lembr|preciso|tenho que|anot|escrev|cri[ae]|faz)', t) if o.strip(' ,')]
+    da_tarefa = _tokens(tarefa)
+    if not oracoes or not da_tarefa:
+        return False
+    de_onde = max(oracoes, key=lambda o: len(da_tarefa & _tokens(o)))
+    if not da_tarefa & _tokens(de_onde) or _DELE.search(de_onde):
+        return False
+    limpa = re.sub(r'[^\w\s]', ' ', de_onde).strip()
+    # "fazer a barba amanhã": o infinitivo solto, no começo, é anotação dele.
+    if _INFINITIVO.match(limpa) and re.match(r'\w+[aei]r\b', limpa) and not mensagem.rstrip().endswith('?'):
+        return False
+    return bool(_ORDEM.match(' '.join(limpa.split())))
+
+
 def eh_pedido(texto: str) -> bool:
     # Pergunta não é pedido, mesmo com o verbo: "você grava as conversas?".
     return bool(PEDIDO.search(texto)) and not texto.rstrip().endswith('?')
@@ -594,6 +625,8 @@ async def aprender(
     achadas = [t for t in achadas if not _eh_a_tarefa(t['texto'], titulos)]
     ja = [t['texto'] for t in tarefas or []]
     achadas = [t for t in achadas if not _eh_a_tarefa(t['texto'], ja)]
+    if not pedido:
+        achadas = [t for t in achadas if t.get('prazo') or not pedido_pro_solis(t['texto'], mensagem)]
     # A memória que só repete uma tarefa ou um compromisso sai (o sigilo dela fica).
     textos_tarefas = [t['texto'].strip() for t in achadas] + titulos
     repetidas = [m for m in novas if _eh_a_tarefa(m.get('texto', ''), textos_tarefas)]

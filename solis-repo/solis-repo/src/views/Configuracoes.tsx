@@ -9,6 +9,7 @@ import { CartaoAgendasDeFora } from './CartaoAgendasDeFora';
 import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
 import { CartaoEstilos } from './CartaoEstilos';
+import { CartaoJeito } from './CartaoJeito';
 import { CartaoNoWindows } from './CartaoNoWindows';
 import { CartaoNavegador } from './CartaoNavegador';
 import { CartaoServidoresMcp } from './CartaoServidoresMcp';
@@ -320,6 +321,7 @@ export function Configuracoes({
           <>
             <CartaoCerebros />
             <CartaoEstilos />
+            <CartaoJeito />
             <CartaoUso />
             <CartaoConsumo />
             <CartaoQualidade />

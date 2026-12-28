@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, juntar, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, rapidas, registro_voz, repeticao, resumo, roteador, transcricao, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -2050,12 +2050,16 @@ async def _responder(
         if pedida:
             trechos.append({'lembrete': True, 'dia': pedida[0], 'hora': pedida[1], 'relativa': pedida[2], 'privada': False})
 
+        # As correções dele (jeito.py): o que é pra sempre já vale nesta resposta.
+        if not agente_ and not memoria._mensagem_privada(mensagem_id) and not memoria.eh_privado(texto):
+            if aprendido := jeito.aprender(texto, conversa, any(m['papel'] == 'solis' for m in historico)):
+                etapas.marcar('jeito', textos=aprendido)
         try:
             aberto, parada = await _ate_parar(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
-                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + personalidades.nota(quem, entrou),
+                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou),
                                    agente=agente_ is not None),
                 parar,
             )
@@ -2915,6 +2919,19 @@ async def testar_aprendizado(onde: str = 'groq', modelo: str = '', pausa: float 
 # — Qualidade (qualidade.py): a taxa de acerto por função ———————————————————————
 class Voto(BaseModel):
     voto: Literal[1, -1] | None = None
+
+
+@app.get('/jeito')
+async def ler_jeito():
+    """O que o Solis aprendeu das correções dele (jeito.py)."""
+    return {'itens': [{k: i[k] for k in ('id', 'texto', 'por_que', 'quando')} for i in jeito.listar()]}
+
+
+@app.delete('/jeito/{id_}')
+async def esquecer_jeito(id_: int):
+    if not jeito.apagar(id_):
+        return JSONResponse({'erro': 'nao_existe'}, status_code=404)
+    return {'ok': True}
 
 
 @app.get('/notas')

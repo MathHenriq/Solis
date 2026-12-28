@@ -619,6 +619,17 @@ MIGRACOES = [
         vista  TEXT
     );
     """,
+    # 33 — o índice de busca esquece de verdade (28/12/2026). No FTS5, apagar uma linha
+    # só a marca como apagada: um documento que virava privado, ou uma memória apagada,
+    # deixava as palavras legíveis no arquivo até o índice se rearrumar sozinho. O
+    # 'optimize' reescreve o índice sem o que já saiu; o 'secure-delete' (SQLite 3.42+)
+    # fica gravado no índice, e daí em diante apagar tira na hora.
+    """
+    INSERT INTO memorias_fts(memorias_fts) VALUES ('optimize');
+    INSERT INTO memorias_fts(memorias_fts, rank) VALUES ('secure-delete', 1);
+    INSERT INTO trechos_fts(trechos_fts) VALUES ('optimize');
+    INSERT INTO trechos_fts(trechos_fts, rank) VALUES ('secure-delete', 1);
+    """,
 ]
 
 
