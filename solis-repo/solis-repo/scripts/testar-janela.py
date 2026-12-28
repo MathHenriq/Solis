@@ -28,6 +28,7 @@ RUN = r'Software\Microsoft\Windows\CurrentVersion\Run'
 APROVADO = r'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 POLITICA = r'Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
 u32 = ctypes.windll.user32
+CAIXA = 'input[aria-label="Fale com o Solis"]'
 falhas = []
 
 SERVIDOR = '''
@@ -160,7 +161,7 @@ def pagina(pw):
         sys.exit(1)
     navegador = pw.chromium.connect_over_cdp('http://127.0.0.1:9333')
     pag = espera(lambda: next((x for c in navegador.contexts for x in c.pages if 'janela=' not in x.url), None), 15)
-    pag.wait_for_selector('textarea', timeout=30000)
+    pag.wait_for_selector(CAIXA, timeout=30000)
     return pag
 
 
@@ -234,11 +235,11 @@ def main():
         time.sleep(0.5)
         apertar(0x11, 0x12, 0x4B)
         confere('sem a escuta, o atalho abre a janela', espera(lambda: visivel(p.pid)))
-        confere('já na caixa de escrever', espera(lambda: pag.evaluate("document.activeElement?.tagName") == 'TEXTAREA', 3))
+        confere('já na caixa de escrever', espera(lambda: pag.evaluate('(c) => document.activeElement?.matches(c)', CAIXA), 3))
 
         print('— a tela')
         pag.evaluate("localStorage.setItem('solis.configuracoes.aba', 'geral')")
-        pag.get_by_role('button', name='Configurações').first.click()
+        pag.get_by_text('Configurações', exact=True).first.click()
         pag.get_by_text('Iniciar com o Windows').first.wait_for(timeout=5000)
         confere('mostra o atalho escolhido', pag.get_by_text('Ctrl + Alt + K').count() == 1)
         pag.get_by_text('Ctrl + Alt + K').click()

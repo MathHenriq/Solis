@@ -130,7 +130,7 @@ export default function App() {
   useAtalho(() => {
     if (escuta.chamar()) return;
     definirTela('conversa');
-    void mostrarJanela().then(() => document.querySelector('textarea')?.focus());
+    void mostrarJanela().then(() => document.querySelector<HTMLInputElement>('input[aria-label="Fale com o Solis"]')?.focus());
   });
   // O Solis aparecendo quando é chamado (components/Chamada.tsx).
   const ultimo = conversa.turnos[conversa.turnos.length - 1];
