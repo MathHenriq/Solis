@@ -127,7 +127,12 @@ def cotas(agora: dt.datetime) -> list[dict]:
     return notas
 
 
-CHECAGENS = (choques, atrasadas, gastos, cotas)
+def treinos(agora: dt.datetime) -> list[dict]:
+    from . import treino
+    return treino.notas(agora.date())
+
+
+CHECAGENS = (choques, atrasadas, gastos, cotas, treinos)
 
 
 def checar(agora: dt.datetime | None = None) -> int:

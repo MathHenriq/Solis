@@ -90,6 +90,9 @@ CATALOGO = [
      'Tudo fica num banco de dados no seu PC. A busca roda aqui. Vão pra IA online só os trechos que têm a ver com a pergunta, e os privados nunca.', None),
     ('agenda', 'Agenda, tarefas e finanças', 'Anotar e lembrar', 'agenda', [PC, GRATIS],
      'O básico ("que horas são", "gastei 30 no mercado") sai em código, sem IA: na hora e sem gastar cota. O resto a IA entende e o Solis guarda no PC.', None),
+    ('treino', 'Treino', 'Peso, fichas, carga e alimentação, com o Ed', 'treino', [PC, 'A IA monta a ficha e estima calorias'],
+     '"Pesei 82,3" é anotado sem IA. As contas (média de 7 dias, ritmo, carga) são do código. As calorias de uma refeição são o chute de uma IA: '
+     'servem pra ver a tendência. Tudo fica cifrado no PC, e uma IA online só lê quando você pergunta.', None),
     ('agendadas', 'Tarefas agendadas', 'Fazer sozinho num horário', 'agenda', [NUVEM, 'O PC precisa estar ligado'],
      'No horário, o Solis abre uma conversa e faz o pedido como se fosse você. Gasta a cota da IA todas as vezes.', _com_cerebro()),
     ('agentes', 'Agentes', 'Uma equipe que trabalha enquanto você faz outra coisa', 'agentes', [NUVEM],

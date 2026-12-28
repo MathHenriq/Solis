@@ -36,6 +36,7 @@ import { useTheme } from './theme/useTheme';
 import { Agenda } from './views/Agenda';
 import { Agentes } from './views/Agentes';
 import { Financas } from './views/Financas';
+import { Treino } from './views/Treino';
 import { Conhecimento } from './views/Conhecimento';
 import { abrirAbaConfiguracoes, Configuracoes } from './views/Configuracoes';
 import { Conversa } from './views/Conversa';
@@ -261,6 +262,7 @@ export default function App() {
     tarefas: () => <Tarefas />,
     agenda: () => <Agenda />,
     financas: () => <Financas />,
+    treino: () => <Treino />,
     agentes: () => <Agentes aoAbrirConversa={lista.aoAbrir} />,
     conhecimento: () => <Conhecimento />,
     configuracoes: () => (

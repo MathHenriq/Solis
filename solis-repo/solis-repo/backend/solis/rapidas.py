@@ -124,6 +124,10 @@ def responder(texto: str, agora: dt.datetime) -> dict | None:
         return {'tipo': 'tarefas', 'texto': f'{cabeca.capitalize()}: {_lista(nomes)}{mais}.', 'tarefa': None,
                 'privada': any(t.get('privada') for t in abertas[:5])}
 
+    # "Pesei 82,3" (treino.py): anotado aqui, e o número não sai do PC.
+    from . import treino
+    if p := treino.peso_dito(texto, agora.date()):
+        return {'tipo': 'peso', 'texto': None, 'tarefa': None, 'peso': p, 'privada': memoria.eh_privado(texto)}
     # O lançamento das finanças (financas.py, 22/11/2026): "gastei 50 no mercado"
     # lido em código acertou 20 de 20 (a Groq, 15; o Gemini, 19), na hora, com
     # qualquer cérebro e sem o dinheiro dele sair do PC. Quem anota é quem chama

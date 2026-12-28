@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, voz
+from . import agentes, apis, ativacao, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, mesa, memoria, microfone, notas, nuvem, ocr, ollama, palavra, pc, personalidades, pessoa, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -2175,6 +2175,8 @@ async def _responder(
                 lid = banco.adicionar_lancamento(l['dia'], l['centavos'], l['tipo'], l['categoria'], l['descricao'],
                                                  l['forma'], conversa)
                 rapida['texto'] = financas.confirmacao(l, lid)
+            if rapida.get('peso'):
+                rapida['texto'] = treino.peso_em_texto(treino.pesar(rapida['peso']['kg'], rapida['peso']['dia']))
             etapas.marcar('rapida', tipo=rapida['tipo'])
             etapas.texto(rapida['texto'])
             resposta_id = banco.adicionar(conversa, 'solis', rapida['texto'], privada=rapida['privada'], cerebro='solis',
@@ -2608,6 +2610,73 @@ async def apagar_lancamento(id_: int):
     if not banco.apagar_lancamento(id_):
         return JSONResponse({'erro': 'lancamento_inexistente'}, status_code=404)
     return {'ok': True}
+
+
+# — O treino (treino.py): peso, treinos, fichas, alimentação e metas ———————————————————
+class NovoTreino(BaseModel):
+    exercicios: list[dict] = []
+    ficha: str = ''
+    dia: str = ''
+    obs: str = ''
+
+
+class NovaFicha(BaseModel):
+    nome: str
+    foco: str = ''
+    exercicios: str  # uma linha por exercício
+
+
+def _do_treino(fazer):
+    try:
+        fazer()
+    except treino.Nao as e:
+        return JSONResponse({'erro': 'nao_deu', 'motivo': str(e)}, status_code=400)
+    return treino.painel()
+
+
+@app.get('/treino')
+async def ler_treino():
+    return treino.painel()
+
+
+@app.post('/treino/peso')
+async def anotar_peso(corpo: dict):
+    return _do_treino(lambda: treino.pesar(corpo.get('kg'), corpo.get('dia')))
+
+
+@app.post('/treino/treinos')
+async def anotar_treino(corpo: NovoTreino):
+    return _do_treino(lambda: treino.treinar(corpo.exercicios, corpo.ficha, corpo.dia, corpo.obs))
+
+
+@app.post('/treino/fichas')
+async def guardar_ficha(corpo: NovaFicha):
+    return _do_treino(lambda: treino.guardar_ficha(corpo.nome, corpo.exercicios, corpo.foco))
+
+
+@app.put('/treino/metas')
+async def guardar_metas(corpo: dict):
+    return _do_treino(lambda: treino.guardar_metas(corpo))
+
+
+@app.post('/treino/comida')
+async def anotar_comida(corpo: dict):
+    """Sem os números, uma IA estima; se nenhuma responder, anota assim mesmo, sem número."""
+    o_que, numeros = str(corpo.get('o_que') or ''), {k: corpo.get(k) for k in ('kcal', 'proteina')}
+    dele = numeros['kcal'] not in (None, '')
+    if o_que.strip() and not dele:
+        try:
+            numeros, _ = await treino.estimar(o_que)
+        except mesa.Nao:
+            pass
+    return _do_treino(lambda: treino.comer(o_que, **numeros, dia=corpo.get('dia'), estimado=not dele))
+
+
+@app.delete('/treino/{id_}')
+async def apagar_do_treino(id_: int):
+    if not banco.apagar_registro_de_treino(id_):
+        return JSONResponse({'erro': 'nao_deu', 'motivo': 'Esse registro já não existe.'}, status_code=404)
+    return treino.painel()
 
 
 # — Voz ————————————————————————————————————————————————————————————————————————————

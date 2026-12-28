@@ -125,7 +125,7 @@ _ASSUNTOS = {
         r'\b(treinos?|treinar|treinei|academia|muscula\w*|malhar|malhei|malhacao|exercicios?|series de|repeticoes'
         r'|supino|agachamento|leg press|biceps|triceps|peito|costas|ombros?|abdomen|abdominais?|gluteos?|cardio'
         r'|corrida|correr|corri|caminhada|alongamento|hipertrofia|massa muscular|ganhar massa|emagrec\w*'
-        r'|perder peso|meu peso|estou pesando|to pesando|gordura|dieta|caloria\w*|proteina\w*|carboidrato\w*|macros'
+        r'|perder peso|pesei|me pesar|meu peso|estou pesando|to pesando|gordura|dieta|caloria\w*|proteina\w*|carboidrato\w*|macros'
         r'|whey|creatina|suplement\w*|refeic\w*|cardapio|nutricionista|jejum|lesao|dor muscular)\b'),
     'eva': re.compile(
         r'\b(carreira|meu trabalho|no trabalho|do trabalho|de trabalho|emprego|desempregado|minha chefe|meu chefe'

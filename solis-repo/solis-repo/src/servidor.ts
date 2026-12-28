@@ -2822,3 +2822,55 @@ async function doRaioX<T>(caminho: string, method: 'GET' | 'POST'): Promise<T | 
 
 export const lerRaioX = (conversa: number) => doRaioX<RaioXProjeto>(`/conversas/${conversa}/raiox`, 'GET');
 export const explicarRaioX = (conversa: number) => doRaioX<ExplicacaoRaioX>(`/conversas/${conversa}/raiox/explicar`, 'POST');
+
+// — O treino (backend/solis/treino.py) ——————————————————————————————————————————————
+export type SerieFeita = { reps: number; kg: number | null };
+export type ExercicioDaFicha = {
+  nome: string;
+  series: number | null;
+  /** "8-12", "10/8/6". */
+  reps: string | null;
+  kg: number | null;
+  descanso: number | null;
+  obs: string;
+  /** Como foi da última vez. */
+  ultimo?: { dia: string; series: SerieFeita[] } | null;
+};
+export type Ficha = { id: number; nome: string; foco: string; exercicios: ExercicioDaFicha[] };
+export type TreinoFeito = { id: number; dia: string; ficha: string; obs: string; exercicios: { nome: string; series: SerieFeita[]; obs: string }[] };
+export type Comida = { id: number; dia: string; o_que: string; kcal: number | null; proteina: number | null; estimado: boolean };
+export type MetasTreino = { peso: number | null; treinos: number | null; kcal: number | null; proteina: number | null };
+export type PainelTreino = {
+  hoje: string;
+  metas: MetasTreino;
+  pesos: { id: number; dia: string; kg: number; media: number }[];
+  /** Kg por semana; null: poucas pesagens pra dizer. */
+  ritmo: number | null;
+  semanas: { de: string; treinos: number }[];
+  treinos: TreinoFeito[];
+  fichas: Ficha[];
+  cargas: { nome: string; pontos: { dia: string; kg: number; reps: number }[] }[];
+  comida: { hoje: Comida[]; total: { kcal: number; proteina: number; sem_numero: number }; media: { kcal: number; proteina: number; dias: number } | null };
+};
+
+async function doTreino(caminho: string, method: string, corpo?: unknown): Promise<PainelTreino | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/treino${caminho}`, {
+      method,
+      ...(corpo !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }),
+    });
+    const d = await r.json();
+    return r.ok ? (d as PainelTreino) : { erro: d.motivo ?? 'Não deu pra salvar.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
+export const lerTreino = () => doTreino('', 'GET');
+export const anotarPeso = (kg: string, dia: string) => doTreino('/peso', 'POST', { kg, dia });
+export const anotarTreino = (t: { ficha: string; dia: string; exercicios: { nome: string; series: { reps: string; kg: string }[]; obs?: string }[] }) =>
+  doTreino('/treinos', 'POST', t);
+export const guardarFicha = (f: { nome: string; foco: string; exercicios: string }) => doTreino('/fichas', 'POST', f);
+export const guardarMetasTreino = (m: Partial<Record<keyof MetasTreino, string>>) => doTreino('/metas', 'PUT', m);
+export const anotarComida = (c: { o_que: string; kcal?: string; proteina?: string }) => doTreino('/comida', 'POST', c);
+export const apagarDoTreino = (id: number) => doTreino(`/${id}`, 'DELETE');

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela
+from . import acordar, aprovacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, navegador, olhos, organizar, pc, repeticao, reuniao, tela, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -538,6 +538,9 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('anotar_no_caderno', caderno.ANOTAR, caderno.ANOTAR_P, caderno.anotar, contexto=True, se=caderno.tem_pasta),
     Ferramenta('dividir_projeto', caderno.DIVIDIR, caderno.DIVIDIR_P, caderno.dividir, contexto=True, se=caderno.tem_pasta,
                quando=re.compile(r'(?i)divi(d|s)|\bpartes?\b|equipe|agentes?\b|junt[ao]s'), em_poucas='dividir o projeto entre as IAs'),
+    # O Ed: peso, treino, fichas, alimentação e metas (treino.py).
+    *[Ferramenta(n, d, _objeto(p, o), f, quando=treino.QUANDO, em_poucas='peso, treino e alimentação')
+      for n, d, p, o, f in treino.FERRAMENTAS],
     Ferramenta('raio_x', raiox.DESCRICAO, raiox.PARAMETROS, raiox.ferramenta, contexto=True, quando=raiox.QUANDO,
                em_poucas='o Raio-X (entender um projeto de código)'),
     Ferramenta('aprovar_especificacao', entrevista.DESCRICAO, entrevista.PARAMETROS, entrevista.aprovar, contexto=True, se=entrevista.ligada),

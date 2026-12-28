@@ -671,6 +671,17 @@ MIGRACOES = [
         UPDATE caderno SET conversa = NULL, pedido = '', resumo = '' WHERE conversa = OLD.id;
     END;
     """,
+    # 36 — o treino do Ed (treino.py, 28/12/2026). `dados` é JSON selado: é dado de saúde.
+    """
+    CREATE TABLE IF NOT EXISTS treino (
+        id      INTEGER PRIMARY KEY,
+        tipo    TEXT NOT NULL,   -- 'peso', 'treino', 'comida', 'ficha' ou 'metas'
+        dia     TEXT NOT NULL,   -- AAAA-MM-DD
+        dados   TEXT NOT NULL,
+        criado  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS treino_tipo_dia ON treino (tipo, dia);
+    """,
 ]
 
 
@@ -1525,6 +1536,35 @@ def apagar_lancamento(id_: int) -> bool:
     with _con() as c:
         return c.execute('UPDATE lancamentos SET apagado = ? WHERE id = ? AND apagado IS NULL',
                          (_agora(), id_)).rowcount > 0
+
+
+# — O treino (treino.py) ——————————————————————————————————————————————————————————
+def _registro(l) -> dict | None:
+    texto = cofre.abrir(l['dados'])
+    return None if texto == cofre.ILEGIVEL else {**json.loads(texto), 'id': l['id'], 'dia': l['dia']}
+
+
+def registrar_treino(tipo: str, dia: str, dados: dict) -> dict:
+    with _con() as c:
+        id_ = c.execute('INSERT INTO treino (tipo, dia, dados, criado) VALUES (?, ?, ?, ?)',
+                        (tipo, dia, cofre.selar(json.dumps(dados, ensure_ascii=False)), _agora())).lastrowid
+    return {**dados, 'id': id_, 'dia': dia}
+
+
+def registros_de_treino(tipo: str, de: str = '', ate: str = '9999') -> list[dict]:
+    linhas = _con().execute('SELECT * FROM treino WHERE tipo = ? AND dia >= ? AND dia <= ? ORDER BY dia, id', (tipo, de, ate))
+    return [r for l in linhas if (r := _registro(l))]
+
+
+def mudar_registro_de_treino(id_: int, dados: dict) -> dict:
+    with _con() as c:
+        c.execute('UPDATE treino SET dados = ? WHERE id = ?', (cofre.selar(json.dumps(dados, ensure_ascii=False)), id_))
+        return _registro(c.execute('SELECT * FROM treino WHERE id = ?', (id_,)).fetchone())
+
+
+def apagar_registro_de_treino(id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM treino WHERE id = ?', (id_,)).rowcount > 0
 
 
 def tarefa(id_: int) -> dict | None:

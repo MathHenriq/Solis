@@ -36,6 +36,9 @@ const CAMINHOS = {
   // da grade 24 das outras (o corpo de 18 x 16 do 'tarefas', a aba do cartão à direita).
   'financas':
     'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1 M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+  // Desenho próprio (28/12/2026), PROVISÓRIO: o halter do Treino, no traço 2 da grade 24.
+  'treino':
+    'M8.2 12h7.6 M6.6 6.4a1.6 1.6 0 0 1 1.6 1.6v8a1.6 1.6 0 0 1-3.2 0V8a1.6 1.6 0 0 1 1.6-1.6z M17.4 6.4A1.6 1.6 0 0 1 19 8v8a1.6 1.6 0 0 1-3.2 0V8a1.6 1.6 0 0 1 1.6-1.6z M2.2 10v4 M21.8 10v4',
   // Desenho próprio (28/12/2026), PROVISÓRIO: duas pessoas, a equipe, no traço 2
   // da grade 24 das outras.
   'agentes':

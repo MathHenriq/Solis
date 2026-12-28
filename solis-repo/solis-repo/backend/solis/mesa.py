@@ -406,7 +406,7 @@ DESCRICAO = ('Reúne o Conselho: 2 ou 3 IAs diferentes propõem em separado, cri
              'IAs ou uma mesa redonda.')
 PARAMETROS = {'type': 'object', 'required': ['pergunta'], 'properties': {
     'pergunta': {'type': 'string', 'description': 'A decisão ou o problema, completo: a mesa não vê esta conversa.'}}}
-QUANDO = re.compile(r'(?i)\bconselho\b|mesa redonda|v[áa]rias ias|outras ias|todas as ias|debat\w+ (entre|com)|opini[ãa]o d[aeo]s? (outr|v[áa]ri)')
+QUANDO = re.compile(r'(?i)\b(?:o|ao|pro|do|no) conselho\b|re[úu]n[ae] .{0,12}conselho|mesa redonda|v[áa]rias ias|outras ias|todas as ias|debat\w+ (entre|com)|opini[ãa]o d[aeo]s? (outr|v[áa]ri)')
 
 
 async def ferramenta(args: dict, ctx) -> str:

@@ -271,6 +271,13 @@ PARAMETROS = {'type': 'object', 'required': [], 'properties': {
 QUANDO = re.compile(r'(?i)raio.?x|(explic|entend|como funciona|o que (faz|tem|é)).{0,60}(projeto|pasta|c[óo]digo|sistema|reposit)|(projeto|c[óo]digo).{0,40}(explic|entend)')
 
 
+def pede(mensagem: str, conversa: int | None) -> bool:
+    """"Como funciona o sistema solar?" não é um projeto: fora do nome, só com uma pasta na conversa."""
+    if re.search(r'(?i)raio.?x d[aeo]', mensagem):
+        return True
+    return bool(QUANDO.search(mensagem)) and conversa is not None and bool(banco.projeto_da_conversa(conversa)['pasta'])
+
+
 async def ferramenta(args: dict, ctx) -> str:
     import asyncio
     pasta = str(args.get('pasta') or '').strip()
