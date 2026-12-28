@@ -111,3 +111,12 @@ if __name__=='__main__':
         import cena,luz; limpa(); cena.monta(); base(*le()); luz.sol((.808,-.525,-.268),20,'#ffab5e',.6); luz.ceuhdr('industrial_sunset_puresky',0,6); sondas(); bpy.ops.wm.save_as_mainfile(filepath=OUT+'/base.blend',compress=False); print('salvo',round(time.time()-T0,1))
     if q=='assa':                                                                    # assa alvo|sondas amostras [sol]
         bpy.ops.wm.open_mainfile(filepath=OUT+'/base.blend'); sol='sol' in sys.argv; a=assa(sys.argv[2],int(sys.argv[3]),sol); np.save(f"{OUT}/luz_{sys.argv[2]}{'_sol' if sol else ''}.npy",a); print('assado',a.shape,a.mean(0),np.isnan(a).sum(),round(time.time()-T0,1))
+    if q=='esfera':                                                                  # a luz do Solis sozinha, pra ela subir e descer com o que ele faz: esfera alvo|sondas amostras
+        bpy.ops.wm.open_mainfile(filepath=OUT+'/base.blend'); bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value=0
+        [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='LIGHT' and not (o.location-V((.15,9.0,2.78))).length<.35]; print('luzes',[(o.name,tuple(round(x,2) for x in o.location),o.data.energy) for o in bpy.data.objects if o.type=='LIGHT'])
+        for m in bpy.data.materials:
+            if m.use_nodes and m.name.split('.')[0]!='sol':
+                for n in m.node_tree.nodes:
+                    if n.type=='EMISSION': n.inputs['Strength'].default_value=0
+                    if n.type=='BSDF_PRINCIPLED': n.inputs['Emission Strength'].default_value=0
+        a=assa(sys.argv[2],int(sys.argv[3]),False); np.save(f'{OUT}/esfera_{sys.argv[2]}.npy',a); print('assado',a.shape,a.mean(0),a.max(0),round(time.time()-T0,1))
