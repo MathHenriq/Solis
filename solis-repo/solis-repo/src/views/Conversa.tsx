@@ -4,6 +4,7 @@ import { BotaoMemoriaTela } from '../components/Olhos';
 import { useRef, useState } from 'react';
 import { BotaoMicrofone } from '../components/BotaoMicrofone';
 import { BotaoEnviar, CaixaEscrever } from '../components/CaixaEscrever';
+import { EscolhaClaude } from '../components/EscolhaClaude';
 import { Icone, type NomeIcone } from '../components/icons';
 import { falaAutomatica, marcarRespostaFalada } from '../fala';
 import { useNome } from '../pessoa';
@@ -75,8 +76,8 @@ export function Conversa({
 
         {/* A caixa de escrever do visual novo (CaixaEscrever.tsx, PROVISÓRIO
             27/11/2026): a mesma da thread, com o botão grande da voz ao lado.
-            Aqui só o privado à esquerda e o ditado e a seta à direita — anexo,
-            pesquisa e o cérebro entram quando a conversa já está aberta. */}
+            Aqui o privado à esquerda, e o modelo, o ditado e a seta à direita — anexo
+            e pesquisa entram quando a conversa já está aberta. */}
         <div style={{ marginTop: 'var(--conversa-campo)' }}>
           <CaixaEscrever
             aoEnviar={(e) => {
@@ -107,6 +108,7 @@ export function Conversa({
             }
             direita={
               <>
+                <EscolhaClaude />
                 <BotaoMicrofone estado={ouvindo ? 'ouvindo' : voz.estado} aoClicar={voz.alternar} tamanho={18} />
                 <BotaoEnviar desligado={!rascunho.trim()} />
               </>
@@ -115,7 +117,7 @@ export function Conversa({
         </div>
 
         {/* chips 34px abaixo do composer, altura 56, vão de 22 */}
-        <div className="flex" style={{ marginTop: 'var(--conversa-chips)', gap: 18 }}>
+        <div className="flex max-md:flex-wrap max-md:justify-center" style={{ marginTop: 'var(--conversa-chips)', gap: 18 }}>
           {ATALHOS.map((a) => (
             <button
               key={a.rotulo}

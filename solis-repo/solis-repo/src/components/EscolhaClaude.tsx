@@ -19,6 +19,11 @@ const ESFORCO: Record<string, string> = {
   max: 'Máximo',
 };
 
+/** A altura do menu inteiro, com os modelos e os esforços (medida: 482 px). */
+const MENU_H = 500;
+/** A largura (--kn-menu-l). */
+const MENU_L = 236;
+
 function Opcao({ marcada, aoEscolher, children }: { marcada: boolean; aoEscolher: () => void; children: string }) {
   return (
     <button
@@ -55,6 +60,19 @@ export function EscolhaClaude() {
   const [ajustes, definirAjustes] = useState<AjustesClaude | null>(null);
   const [aberto, definirAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
+  // Na tela vazia a caixa fica no meio da janela: o menu abre pro lado com mais espaço, e rola
+  // se nem ali couber inteiro.
+  const [lado, definirLado] = useState({ acima: true, altura: 0, direita: 0 });
+  const abrir = () => {
+    const r = caixa.current?.getBoundingClientRect();
+    if (r) {
+      const [cima, baixo] = [r.top, window.innerHeight - r.bottom];
+      const acima = cima >= Math.min(MENU_H, baixo);
+      // No celular, encostado no botão ele sairia pela esquerda da tela, e por cima da barra do topo.
+      definirLado({ acima, altura: (acima ? cima - (window.innerWidth < 768 ? 60 : 0) : baixo) - 16, direita: Math.min(0, r.right - MENU_L - 8) });
+    }
+    definirAberto((a) => !a);
+  };
 
   useEffect(() => {
     lerAjustesClaude().then(definirAjustes);
@@ -87,7 +105,7 @@ export function EscolhaClaude() {
     <div ref={caixa} className="relative shrink-0">
       <button
         type="button"
-        onClick={() => definirAberto((a) => !a)}
+        onClick={abrir}
         aria-haspopup="menu"
         aria-expanded={aberto}
         aria-label={`Modelo do Claude: ${rotulo}`}
@@ -102,9 +120,11 @@ export function EscolhaClaude() {
         <div
           role="menu"
           aria-label="Modelo do Claude"
-          className="absolute right-0 z-10 border border-divider bg-canvas"
+          className="absolute z-10 border border-divider bg-canvas overflow-y-auto"
           style={{
-            bottom: 'calc(100% + var(--kn-menu-top))',
+            [lado.acima ? 'bottom' : 'top']: 'calc(100% + var(--kn-menu-top))',
+            right: lado.direita,
+            maxHeight: lado.altura,
             width: 'var(--kn-menu-l)',
             padding: 'var(--kn-menu-pad)',
             borderRadius: 'var(--kn-menu-raio)',

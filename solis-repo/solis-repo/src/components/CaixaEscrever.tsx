@@ -46,11 +46,11 @@ export function CaixaEscrever({
         onSubmit={aoEnviar}
       >
         {campo}
-        <div className="flex items-center justify-between" style={{ gap: 8, marginLeft: -8 }}>
+        <div className="caixa-controles flex items-center justify-between" style={{ gap: 8, marginLeft: -8 }}>
           <div className="flex items-center min-w-0" style={{ gap: 2 }}>
             {esquerda}
           </div>
-          <div className="flex items-center shrink-0" style={{ gap: 6 }}>
+          <div className="flex items-center shrink-0 ml-auto" style={{ gap: 6 }}>
             {direita}
           </div>
         </div>

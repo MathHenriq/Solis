@@ -330,6 +330,8 @@ main {
   .caixa-escrever > .caixa-vazio,
   :root[data-nav="icones"] .conversa-coluna .caixa-escrever > .caixa-vazio { display: none; }
   :root { --vn-tela-px: var(--vn-tela-px-celular); }
+  /* Os ícones e o nome do cérebro não cabem numa linha só: o segundo grupo desce, à direita. */
+  .caixa-controles { flex-wrap: wrap; row-gap: 0 !important; }
 }
 
 /* As linhas das telas de lista no visual novo (layout.visualNovo.tela): a
