@@ -85,6 +85,15 @@ herança de *Sword Art Online*: cada andar é um mundo.
 No painel do monta-cargas há botões sem luz. Um andar só acende quando a função dele existe: um dojo pro Ed, um estúdio
 pra Eva, uma sala de câmeras.
 
+**O castelo de andares.** O Matheus perguntou como seria fazer um Aincrad. A ideia, ainda não aprovada: um castelo de desenho
+próprio, com um andar por mundo.
+- Só o andar em que ele está fica carregado. A subida do monta-cargas esconde a troca, e o peso não cresce com o castelo.
+- Por fora, uma vista simples do castelo inteiro, com a janela acesa no andar onde um agente está trabalhando de verdade.
+- A ordem: primeiro o personagem, depois um segundo andar pequeno, só pra provar o elevador, e então os outros.
+
+**O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
+sem o rosto nem a voz de uma pessoa real. O lugar dele é o dojo.
+
 ## Como se usa
 
 - **Entrar:** um botão no Solis, ou "Solis, me leva pro escritório".

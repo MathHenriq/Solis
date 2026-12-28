@@ -41,7 +41,13 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      guardar**; a ideia é uma Release do repositório, baixada uma vez pelo app.
    - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
      estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.** O
-     caminho é um modelo 3D pronto, de artista ou gerado a partir de uma imagem, e só começa com o OK dele (4 opções, com custo).
+     caminho é um modelo 3D pronto, e as 4 opções já foram mostradas a ele. **Espera ele escolher:**
+     - grátis boa: pronto, de artista, licença CC BY (citar o autor). O rapaz de moletom ou o homem de barba do Canino3d, no
+       Sketchfab (baixar pede conta, que é dele), ou o Snow, do Blender Studio (baixa sem conta);
+     - grátis média: gerar da imagem dele no plano grátis do Meshy ou do Tripo. Os modelos melhores são pagos (US$ 20 por um mês);
+     - paga média: comprar um pronto do Canino3d, de US$ 12 a 36 (preço de outros modelos dele, visto só na busca);
+     - paga boa: encomendar de um artista, de US$ 200 a 400, em umas 2 semanas.
+     A sugestão: começar pelo rapaz de moletom, pra ver no galpão se o acabamento serve antes de gastar.
      O galpão, os gestos e o estado real continuam valendo: troca só o personagem.
    - Depois: o botão no app, os outros quatro agentes, chegar perto e falar com eles.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
