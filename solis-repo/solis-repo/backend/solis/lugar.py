@@ -5,16 +5,19 @@ A regra do lugar é "nada finge": o boneco só trabalha se houver uma resposta r
 servidor, e o gesto vem da última ferramenta que ele usou de verdade. Daqui sai o fato; quem
 escolhe a cadeira e o caminho é o galpão (design/galpao/vivo/src/).
 
-O privado aparece como trabalho, sem o pedido, sem os passos e sem a conversa."""
+O privado aparece como trabalho, sem o pedido, sem os passos e sem a conversa.
+
+A casa do lago (`casa`) é o outro prédio: ali o que se vê é o que ele já aprendeu."""
 from __future__ import annotations
 
 import os
 import re
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import agentes, banco, trabalhando
+from . import agentes, banco, rede, trabalhando
 
 # A tela conta quando está ouvindo ou falando (src/lugar.ts) e repete enquanto dura. Se ela
 # sumir no meio, o Solis não fica falando pra sempre.
@@ -113,3 +116,34 @@ def _do_solis() -> dict:
 
 def agora() -> dict:
     return {'solis': _do_solis(), 'agentes': [_do_agente(a) for a in banco.agentes()]}
+
+
+# — a casa do lago ————————————————————————————————————————————————————————————
+def casa(recentes: int = 5) -> dict:
+    """O que o Solis já sabe da vida do Matheus, pra parede de cadernos: um assunto por vão, e
+    quantas memórias há em cada um. Conta o que foi aprendido em qualquer conversa, e não só na casa.
+
+    O privado fica no baú: daqui sai só quantas são, sem o texto e sem o assunto."""
+    todas = banco.memorias()
+    abertas = [m for m in todas if not m['privada']]
+    corrigiram = banco.memorias_que_corrigiram()
+    vaos: dict[str, list[dict]] = {}
+    for m in abertas:
+        vaos.setdefault(rede._tema(m['tema'] or 'Geral'), []).append(m)
+    assuntos = []
+    for chave, dele in vaos.items():
+        escritos = Counter(m['tema'].strip() or 'Geral' for m in dele)
+        assuntos.append({
+            'nome': escritos.most_common(1)[0][0],
+            'quantas': len(dele),
+            'corrigidas': sum(m['id'] in corrigiram for m in dele),
+            'ultima': dele[0]['criada'],                        # a lista vem da mais nova pra mais antiga
+            **({'solto': True} if chave in rede.SOLTAS else {}),
+        })
+    assuntos.sort(key=lambda a: (-a['quantas'], a['nome']))
+    return {
+        'total': len(abertas),
+        'assuntos': assuntos,
+        'recentes': [{k: m[k] for k in ('id', 'texto', 'tema', 'criada')} for m in abertas[:recentes]],
+        'bau': len(todas) - len(abertas),
+    }

@@ -1378,7 +1378,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `oficina.py` | peças novas com o código aprovado, protótipos, pesquisa no fundo | Agentes |
 | `planos.py`, `trabalhando.py` | planos com passos; o que está rodando agora | Tarefas |
 | `rede.py` | o Conhecimento em rede e o bibliotecário | Conhecimento → Rede |
-| `lugar.py` | o que o Solis e cada agente fazem agora (`GET /lugar`), e o galpão em 3D servido em `/galpao/` | o galpão |
+| `lugar.py` | o que o Solis e cada agente fazem agora (`GET /lugar`), o galpão em 3D servido em `/galpao/`, e quanto ele sabe de cada assunto da sua vida, pra casa do lago (`GET /lugar/casa`; o privado só é contado) | o galpão |
 
 Testadas com cérebro de mentira. O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
 

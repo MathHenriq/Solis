@@ -134,3 +134,30 @@ def test_o_galpao_e_servido_daqui(tmp_path, monkeypatch):
     assert c.get('/galpao/dados/nada.bin').json() == {'detail': 'Not Found'}
     assert c.get('/galpao/..%2Fsegredo.txt').status_code == 404                # só de dentro da pasta
     assert c.get('/galpao/%2e%2e/segredo.txt').status_code == 404
+
+
+# — a casa do lago —
+def test_a_estante_conta_por_assunto_e_o_privado_fica_no_bau():
+    a = banco.nova_conversa()
+    for texto, tema in (('Corre de manhã.', 'Hábitos'), ('Lê antes de dormir.', 'Hábito'), ('Toma café sem açúcar.', 'Hábitos'),
+                        ('Estuda análise de dados.', 'Estudo')):
+        banco.adicionar_memoria(texto, tema, False, a)
+    banco.adicionar_memoria('Um segredo.', 'Saúde', True, a, privada=True)
+    r = TestClient(main.app).get('/lugar/casa').json()
+    assert [(x['nome'], x['quantas']) for x in r['assuntos']] == [('Hábitos', 3), ('Estudo', 1)]
+    assert (r['total'], r['bau']) == (4, 1)
+    assert r['recentes'][0]['texto'] == 'Estuda análise de dados.'
+    assert 'segredo' not in str(r) and 'Saúde' not in str(r)
+
+
+def test_a_estante_vazia_nao_inventa():
+    assert lugar.casa() == {'total': 0, 'assuntos': [], 'recentes': [], 'bau': 0}
+
+
+def test_corrigida_troca_a_antiga_e_e_contada():
+    a = banco.nova_conversa()
+    velha = banco.adicionar_memoria('Treina às 7h.', 'Treino', False, a)
+    banco.adicionar_memoria('Treina às 19h.', 'Treino', True, a, substitui=velha)
+    [treino] = lugar.casa()['assuntos']
+    assert (treino['quantas'], treino['corrigidas']) == (1, 1)
+    assert [m['texto'] for m in lugar.casa()['recentes']] == ['Treina às 19h.']

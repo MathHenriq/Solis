@@ -122,9 +122,10 @@ também informa, e é por ela que a PSIA sabe o que perguntar.
   CVV (188).
 - **A Eva** continua com a carreira. O que for emocional vai pra PSIA.
 
-**O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Faltam a PSIA
-(ela lê o conjunto e nota padrões, em vez de guardar fatos soltos), juntar temas parecidos num assunto só, e a rota que diz quanto há em
-cada um. Nos quadros parados as quantidades são **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
+**O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Desde
+28/12/2026 o servidor também diz quanto há em cada assunto (`GET /lugar/casa`), contando o que foi aprendido em qualquer conversa; o
+privado sai só como quantidade, sem texto nem assunto. Faltam a PSIA (ela lê o conjunto e nota padrões, em vez de guardar fatos
+soltos) e juntar temas parecidos num assunto só. Nos quadros parados as quantidades são **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
 
 **O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
 sem o rosto nem a voz de uma pessoa real. O lugar dele ainda não foi escolhido.

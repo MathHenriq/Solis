@@ -1326,6 +1326,12 @@ async def ver_lugar():
     return lugar.agora()
 
 
+@app.get('/lugar/casa')
+async def ver_casa():
+    """Quanto o Solis sabe de cada assunto da vida dele, pra casa do lago. O privado só é contado."""
+    return lugar.casa()
+
+
 @app.post('/lugar/voz')
 async def voz_no_lugar(corpo: VozNoLugar):
     """A tela avisa que está ouvindo ou falando: só ela sabe."""

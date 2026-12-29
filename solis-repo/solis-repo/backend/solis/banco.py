@@ -1277,6 +1277,12 @@ def memorias_com_origem() -> list[dict]:
     return [_memoria(l) for l in linhas]
 
 
+def memorias_que_corrigiram() -> set[int]:
+    """As que valem e entraram no lugar de outra: o que ele disse valeu mais que o que estava guardado."""
+    return {l['id'] for l in _con().execute(
+        'SELECT DISTINCT n.id FROM memorias v JOIN memorias n ON n.id = v.substituida_por WHERE n.substituida_por IS NULL')}
+
+
 def titulos_das_conversas(ids: set[int]) -> list[dict]:
     """O título de cada conversa (ou a primeira fala, como na lista). `privada`: tem algo selado."""
     if not ids:
