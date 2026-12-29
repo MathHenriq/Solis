@@ -14,6 +14,7 @@ O clima é o da casa de troncos de *Sword Art Online*. A planta, as peças e as 
 - `texturas.py`: a página do caderno e as etiquetas dos assuntos. Nada pessoal: a primeira página espera por ele.
 - `placas.py` e `vivo/src/mata.js`: as árvores leves de longe, pra versão de andar.
 - `prova.py` monta a cena; `quadro.py` fotografa uma cena salva. As câmeras estão em `CAM`, no `quadro.py`.
+- `quadros/`: os quadros prontos (28/12/2026). São a barra da versão de andar: ao vivo tem que chegar perto disto.
 
 ## O que cada coisa quer dizer
 

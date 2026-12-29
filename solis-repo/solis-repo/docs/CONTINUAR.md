@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 28/12/2026, numa sessão na nuvem.
+Última atualização: 29/12/2026, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -32,23 +32,22 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-1. **O lugar do Solis em primeira pessoa** (aprovado em 28/12/2026; ideia em `docs/ESCRITORIO.md`). O galpão está pronto, com o
-   Solis na esfera e o Atlas andando nele, numa página só dele: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como
-   refazer: `design/galpao/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e o número de quadros por segundo que
-   aparece no canto da tela.
-   - O estado real já funciona (`GET /lugar`, e o servidor mostra o galpão em `/galpao/`), testado com cérebro de mentira. Só
-     falta a pasta no PC dele: a malha, a luz e as texturas (135 MB) só existem na página, fora do git. **Decidir com ele onde
-     guardar**; a ideia é uma Release do repositório, baixada uma vez pelo app.
-   - **O Atlas do link foi recusado** (28/12/2026): o rosto dá medo. Refazer o personagem por código também foi recusado, em três
-     estilos (anime, adulto e animação de cinema): fica com cara de massinha. **Não esculpir personagem por código de novo.**
-     Também recusados: modelos prontos (grátis, por IA, comprado, encomendado), agentes como instrumentos, gente de luz,
-     escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas, recorte animado, sombras, bonecos de madeira e
-     miniatura. **O personagem está parado: não propor mais por conta própria.** O estado real continua valendo pra quando voltar.
-   - **Agora são os lugares, pensados antes de construir** (pedido dele). Observatório, Dojo e Arquivo não fizeram sentido: ele
-     quer lugares da vida dele, e deu o exemplo da casa do lago pra PSIA. Tudo em `docs/ESCRITORIO.md`, "Os lugares, repensados".
-     **Espera dele:** o sim pro quadro parado da casa do lago, e os outros lugares que ele ama (perguntar, não inventar).
-   - Ao mexer de novo no link, tirar dele o Atlas recusado e deixar só o Solis na esfera.
-   - Depois: o botão no app.
+1. **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
+   prédio por vez. Os dois primeiros:
+   - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
+     recusado. Dá pra andar: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como refazer: `design/galpao/LEIAME.md`.
+     **Espera ele andar no PC** e dizer o que mudar, e o número de quadros por segundo do canto da tela.
+   - **A casa do lago, da PSIA**, está construída por dentro e por fora, em quadros parados: `design/casa/LEIAME.md`. **Espera o que ele achar.**
+     Com o sim, a versão de andar: o caminho é o mesmo do galpão, e as árvores leves de longe já estão provadas (`placas.py`, `mata.js`).
+   - **A PSIA ainda não existe.** Ela aprende com toda conversa do Solis, e não só dentro da casa. A memória com tema já é a base, e
+     `GET /lugar/casa` já conta quanto se sabe de cada assunto. Falta decidir
+     onde ela pensa (só no PC, ou também na nuvem) antes de escrever qualquer coisa dela.
+   - **Os próximos lugares saem dele**: perguntar quais ele ama, não inventar. Observatório, Dojo e Arquivo não fizeram sentido.
+   - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
+     massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
+     recorte animado, sombras, bonecos de madeira e miniatura. O estado real (`GET /lugar`) continua pronto pra quando voltar.
+   - **Decidir com ele onde guardar** a malha, a luz e as texturas (uns 130 MB), que hoje só existem na página. A ideia é uma Release do
+     repositório, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra o galpão em `/galpao/`.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
@@ -115,7 +114,7 @@ Das funções novas de 28/12, também com cérebros de verdade:
 - **no Windows**: a automação que vigia uma pasta, a resposta no aviso com "Responder falando" desligado, o aviso urgente
   falado e as frases novas gravadas;
 - **o caderno** com o Claude e o Codex num projeto de verdade, e o portão: a mesma tarefa só com o Claude Code;
-- **o galpão**: abrir o link, andar, subir a escada, achar o Atlas no banco da janela, tecla `E` pra ver cada estado. Quantos quadros por segundo na RTX 4060, com e sem um modelo local
+- **o galpão**: abrir o link, andar, chegar perto da estação de trabalho e do computador aberto, subir a escada, tecla `E` pra ver cada estado do Solis. Quantos quadros por segundo na RTX 4060, com e sem um modelo local
   ligado? A resolução cai sozinha pra segurar 60: anotar em qual parou;
 - **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
 
