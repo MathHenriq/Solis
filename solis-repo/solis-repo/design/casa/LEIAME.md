@@ -14,7 +14,7 @@ O clima é o da casa de troncos de *Sword Art Online*. A planta, as peças e as 
 - `texturas.py`: a página do caderno e as etiquetas dos assuntos. Nada pessoal: a primeira página espera por ele.
 - `placas.py` e `vivo/src/mata.js`: as árvores leves de longe, pra versão de andar.
 - `prova.py` monta a cena; `quadro.py` fotografa uma cena salva. As câmeras estão em `CAM`, no `quadro.py`.
-- `quadros/`: os quadros prontos (28/12/2026). São a barra da versão de andar: ao vivo tem que chegar perto disto.
+- `quadros/`: os quadros prontos (28/12/2026). São a barra da versão de andar. O de fora foi feito com o sol um grau mais baixo.
 
 ## O que cada coisa quer dizer
 
@@ -38,12 +38,57 @@ WB=4500 python quadro.py out/tudo.blend 1600 900 36 out/Fazul_#.png p 1.7 235,3,
 Os números depois das câmeras: exposição; direção, altura e força do sol; giro do céu; o céu; a força dele; a névoa; as lâmpadas.
 `WB` é a temperatura do branco, como numa câmera.
 
-## O que falta
+## A versão de andar
 
-A versão em que se anda. A casa passa pelo mesmo caminho do galpão: assar a luz, empacotar, andar. O problema novo é a mata, porque os 13
-milhões de triângulos da cena de filme não cabem em 60 quadros por segundo.
+Uma página só (`vivo/`), em three.js, com a luz calculada no Blender e guardada em cada ponto da malha. O que muda sozinho é ao vivo: o sol
+direto e a sombra dele, o fogo, a água, o vento, a poeira e os cadernos.
 
-A saída está provada: `placas.py` fotografa cada tipo de abeto de doze lados, já com o sol e o céu do lugar, e `vivo/src/mata.js` põe uma
-placa por árvore, sempre virada pra quem olha, com a foto do lado certo. As 8.121 árvores viram 16 mil triângulos e uma folha de 3072x3072.
-Perto da casa (uns 25 metros) elas continuam sendo árvores inteiras. Falta juntar as duas, a água e o capim. Os quadros por segundo só se
-medem numa placa de vídeo de verdade.
+- **A luz em três partes.** O dia (o céu e o que o sol espalha), as lâmpadas e o fogo saem separados, porque cada um se mexe sozinho. O sol
+  direto fica fora da conta do dia. Subtraí-lo depois não funciona: na sombra furada das folhas sobra luz.
+- **Um céu só pra dentro e pra fora.** O sol está a 14 graus: baixo o bastante pro fim de tarde, alto o bastante pra entrar pela janela. O olho
+  se acostuma: a exposição abre quando você entra e fecha quando sai.
+- **A mata em dois pesos.** Até 15 metros de onde dá pra pisar, a árvore é inteira. Dali pra longe é uma placa virada pra quem olha, com a
+  foto de doze lados (`placas.py`). O capim e as flores têm dois ou três pesos, e o que está fora da vista não é desenhado.
+- **A sombra das árvores de longe** vem pronta (`leva.py mascara`), com a borda macia. A das de perto é um mapa feito uma vez, ao abrir.
+- **A água** desenha a casa e a mata de novo, por uma câmera espelhada, na metade do tamanho.
+- **O fogo** é a presença de quem mora ali e segue o estado do Solis (`GET /lugar`): ouvindo ele aquieta, falando pulsa com a voz, e sem o
+  servidor vira brasa.
+- **Os cadernos** vêm de `GET /lugar/casa`. A régua é uma só pros doze vãos (um caderno vale 1, 2, 5, 10... memórias, o que couber) e está
+  escrita na placa de quem chega perto. O baú mostra só quantas memórias são privadas. Sem servidor a estante fica vazia; a tecla `E` abre um
+  exemplo, que diz na tela que é exemplo.
+
+Os arquivos: `leva.py` (junta, recorta e calcula a luz), `plantas.py`, `materiais.py`, `anda.py` (onde dá pra pisar), `panos.py` (reflexos),
+`lut.py` (a cor do Blender), `empacota.py`. Ao vivo, em `vivo/src/`: `luz`, `materiais`, `verde`, `mata`, `agua`, `fogo`, `cadernos`, `andar`,
+`som` e `main`.
+
+**Com o Solis de verdade.** O conteúdo de `vivo/` vai na pasta `casa/`, ao lado do banco (ou aponte `SOLIS_CASA`), e o endereço é
+`http://localhost:8765/casa/`. São uns 130 MB, fora do git.
+
+Teclas: `W A S D` anda, `Shift` apressa, o mouse olha, `E` exemplo (os números escolhem o estado do fogo), `M` tira o som, `F` tela cheia.
+
+### Refazer
+
+Usa o mesmo Python do galpão, 8 GB de memória livre e quatro núcleos por umas duas horas, quase tudo na luz.
+
+```bash
+python leva.py malha && python plantas.py && python leva.py plantas && python anda.py && python leva.py base
+python leva.py efeitos && python leva.py mascara && python materiais.py && python lut.py && python placas.py 12
+python leva.py assa sol alvo 24 && python leva.py assa sol sondas 1
+for a in alvo sondas; do for l in dia fogo lamp; do python leva.py assa $l $a 64; done; done
+python panos.py 64 && python empacota.py malha plantas sondas reflexos copia
+cd ferramentas && npm install
+node ktx.mjs ../out/vivo/tex ../out/vivo/ktx 0 1 && node pack.mjs ../out/vivo ../vivo/dados
+node tex.mjs ../out/vivo/ktx ../vivo/dados && node monta.mjs
+```
+
+### Conferir
+
+- `node anda.test.mjs ..` anda na conta: do píer ao jirau, e confere que água, parede, móvel e guarda-corpo seguram.
+- `node usa.cjs` abre a página e usa com teclado e mouse de verdade. Precisa do Playwright.
+- `node vivo.test.cjs ../../../backend ../vivo ../../galpao/ferramentas/servidor_falso.py` liga o servidor de verdade: a estante conta, o
+  privado só aparece como número, a fileira engrossa quando ele aprende, e o fogo baixa quando o servidor cai.
+- `node foto.cjs saida_#.png 960x540 8 "" p q i w` fotografa pelas mesmas câmeras do Blender, pra comparar com `quadros/`.
+- No endereço: `?gl` força o WebGL 2, `?leve` corta a poeira, `?e=0.7` fixa a resolução, `?ver=sol` mostra só a sombra.
+
+**O que ainda não foi medido:** os quadros por segundo numa placa de vídeo de verdade. A nuvem não tem uma. A resolução e a distância do
+capim caem sozinhas pra segurar 60, e o número aparece no canto da tela.

@@ -37,8 +37,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
      recusado. Dá pra andar: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como refazer: `design/galpao/LEIAME.md`.
      **Espera ele andar no PC** e dizer o que mudar, e o número de quadros por segundo do canto da tela.
-   - **A casa do lago, da PSIA**, está construída por dentro e por fora, em quadros parados: `design/casa/LEIAME.md`. **Espera o que ele achar.**
-     Com o sim, a versão de andar: o caminho é o mesmo do galpão, e as árvores leves de longe já estão provadas (`placas.py`, `mata.js`).
+   - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: LINK_CASA. A parede de cadernos conta a memória
+     de verdade e o fogo segue o estado do Solis, mas só quando a casa é aberta pelo servidor dele; no link a estante fica vazia e a tecla `E`
+     abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e os quadros por segundo.
    - **A PSIA ainda não existe.** Ela aprende com toda conversa do Solis, e não só dentro da casa. A memória com tema já é a base, e
      `GET /lugar/casa` já conta quanto se sabe de cada assunto. Falta decidir
      onde ela pensa (só no PC, ou também na nuvem) antes de escrever qualquer coisa dela.
@@ -46,8 +47,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. O estado real (`GET /lugar`) continua pronto pra quando voltar.
-   - **Decidir com ele onde guardar** a malha, a luz e as texturas (uns 130 MB), que hoje só existem na página. A ideia é uma Release do
-     repositório, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra o galpão em `/galpao/`.
+   - **Decidir com ele onde guardar** a malha, a luz e as texturas (uns 130 MB por prédio), que hoje só existem nas páginas. A ideia é uma Release do
+     repositório, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra os dois, em `/galpao/` e `/casa/`.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
@@ -116,6 +117,8 @@ Das funções novas de 28/12, também com cérebros de verdade:
 - **o caderno** com o Claude e o Codex num projeto de verdade, e o portão: a mesma tarefa só com o Claude Code;
 - **o galpão**: abrir o link, andar, chegar perto da estação de trabalho e do computador aberto, subir a escada, tecla `E` pra ver cada estado do Solis. Quantos quadros por segundo na RTX 4060, com e sem um modelo local
   ligado? A resolução cai sozinha pra segurar 60: anotar em qual parou;
+- **a casa do lago**: abrir o link, andar do píer até a sala, subir a escada de mão, olhar a parede de cadernos de perto, tecla `E`. Quadros por
+  segundo no píer (o lugar mais pesado, com a mata toda na vista) e na sala. Depois, aberta pelo servidor: a estante bate com a tela de Memória?
 - **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
 
 De morar no Windows (27/12), que só vale no Solis **instalado** (no `tauri dev`, só o atalho):

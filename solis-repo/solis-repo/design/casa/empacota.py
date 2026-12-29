@@ -7,6 +7,15 @@ def luzes(alvo):
     sol=np.load(f'{V}/luz_{alvo}_sol.npy').astype('f4'); f=lambda k:f'{V}/luz_{alvo}_{k}.npy'; L={k:np.load(f(k)).astype('f4') if os.path.exists(f(k)) or not os.environ.get('RASCUNHO') else sol*(k=='dia')+(.35 if k=='dia' else .02) for k in('dia','lamp','fogo')}; L['sol']=sol; return L
 def quant(P,Q,U):
     U=U-np.floor(U.min(0)); lo=P.min(0); tam=max((P.max(0)-lo).max(),1e-3); ul=U.min(0); ut=max((U.max(0)-ul).max(),1e-4); p=np.zeros((len(P),4),'u2'); p[:,:3]=np.round((P-lo)/tam*65535); q=np.zeros((len(P),4),'i1'); q[:,:3]=np.round(Q*127); return p,q,np.round((U-ul)/ut*65535).astype('u2'),{'lo':lo.tolist(),'tam':float(tam),'ul':ul.tolist(),'ut':float(ut)}
+def macio(P,G,r):
+    """de longe a malha é larga: vale a média da luz em volta, senão cada ponto cai no sol ou na sombra e vira listra"""
+    from scipy.spatial import cKDTree; t=cKDTree(P[:,:2]); q=t.query_ball_point(P[:,:2],r,workers=4); return np.stack([G[i].mean(0) for i in q])
+def tapa_sol(a,n,Z):
+    """árvore de longe que fica entre o sol e uma de perto: entra com a malha inteira, pra fazer sombra"""
+    m=json.load(open(V+'/mascara.json')); b=lambda v:np.array([v[0],-v[2],v[1]]); c,u=b(m['c']),b(m['u']); d=np.array([.5565,.7948,-.2419]); X=np.concatenate([Z[k][Z[k][:,8]<15][:,:3]+[0,0,h] for k in('abeto','muda','arvoreta') for h in(1,4,8,12)])
+    r=[]
+    for x in a: w=X-x[:3]; t=w@d; r.append((x[:3]-c)@d>-1 and x[8]>=15 and bool(((t>0)&(abs(w@u)<4*x[4])&(X[:,2]+t*.2493-x[2]<(18 if n=='abeto' else 8)*x[4])).any()))
+    return np.array(r)
 def malha():
     d=np.load(V+'/malha.npz'); nomes=[str(x) for x in d['nomes']]; M=json.load(open(V+'/materiais.json'))['casa']; L=luzes('alvo'); i0=0; from scipy.spatial import cKDTree; Z=np.load(V+'/verde.npz'); capim=cKDTree(np.concatenate([Z['capim'][:,:2],Z['capim2'][:,:2]])); W=open(V+'/bruto.bin','wb'); J=[]; neg=0
     for i,n in enumerate(nomes):
@@ -15,7 +24,7 @@ def malha():
         else:
             A={k:L[k][i0:i0+len(P)]+(L['sol'][i0:i0+len(P)] if k=='dia' and '~fora' in n else 0) for k in('dia','lamp','fogo')}; i0+=len(P); e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]]); e=e[(Q[e[:,0]]*Q[e[:,1]]).sum(1)>.7]
             k=np.ascontiguousarray(np.concatenate([np.round(P*1e4),np.round(Q*8)],1).astype('i4')).view([('',np.int32)]*6).ravel(); _,g=np.unique(k,return_inverse=True); ng=g.max()+1; ct=np.bincount(g,minlength=ng); PG=np.stack([np.bincount(g,P[:,c],ng)/ct for c in range(3)],1)
-            for k,a in A.items(): G=np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1); G,q=E.limpa_luz(G,g[e],PG,ng,len(P)>60) if '~fora' not in n else (G,0); C[k]=G[g]; neg+=q if k=='dia' else 0
+            for k,a in A.items(): G=np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1); G,q=E.limpa_luz(G,g[e],PG,ng,len(P)>60) if '~fora' not in n else (macio(PG,G,9. if k=='dia' else 6.),0); C[k]=G[g]; neg+=q if k=='dia' else 0
             if n=='terreno': c=np.array([len(x) for x in capim.query_ball_point(P[:,:2],.30,workers=4)]); C={k:v*(1-.62*np.minimum(1,c/9))[:,None].astype('f4') for k,v in C.items()}; print('capim por 30 cm',c.mean(),c.max())       # o chão no meio do capim é escuro
         if 'uv' in m and 'terreno' not in m:
             U=U/m['uv'][0]
@@ -55,11 +64,11 @@ def plantas():
             _,q=viz.query(Z[n][:,:2],k=6)
             for k in Lx:
                 for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],a[aj[0]+q].max(1)*1.25)
-        a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]
+        a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]; tapa=tapa_sol(a,n,Z) if arv else None
         for k,x in enumerate(a):
             v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]
             for t in range(3 if arv else 1): r=i+(k*3+t if arv else k); e+=[*Lx['dia'][0][r],*Lx['dia'][1][r],float(Lx['lamp'][0][r]@LUMA)]
-            if arv and n!='arvoreta' and x[8]>=15: f=[min(1.4,float((Lx['dia'][0][i+k*3+t]+Lx['sol'][0][i+k*3+t]*(.25+.75*(t>0)))@LUMA)/aberto) for t in range(3)]; mata.append([x[0],x[2],-x[1],x[4],(0 if n=='abeto' else 3)+v%3,*f])
+            if arv and n!='arvoreta' and x[8]>=15 and not tapa[k]: f=[min(1.4,float((Lx['dia'][0][i+k*3+t]+Lx['sol'][0][i+k*3+t]*(.25+.75*(t>0)))@LUMA)/aberto) for t in range(3)]; mata.append([x[0],x[2],-x[1],x[4],(0 if n=='abeto' else 3)+v%3,*f])
             else: b.append([x[0],x[2],-x[1],x[3],x[4],v,x[6],x[7],x[8],*e])
         b=np.array(b,'f4'); I[n]=[len(O and np.concatenate(O)),len(b),b.shape[1] if len(b) else 0]; O.append(b.ravel()); print(n,len(b))
     np.concatenate(O).astype('f4').tofile(D+'/verde.bin'); np.array(mata,'f4').tofile(D+'/mata.bin'); json.dump({'i':I,'placas':json.load(open(V+'/placas.json')),'mata':len(mata)},open(D+'/verde.json','w')); print('longe',len(mata))
@@ -90,7 +99,7 @@ def reflexos():
         F.append(np.stack(out)); print(k,i.mean())
     m=lambda a:np.concatenate([a,np.ones((*a.shape[:-1],1),'f4')],-1).astype('f2'); m(np.stack(N)).tofile(D+'/refl0.bin'); m(np.concatenate(F)).tofile(D+'/refl1.bin')
 def copia():
-    import shutil,glob; from PIL import Image,ImageFilter; G=AQ+'/../galpao'; shutil.copy(V+'/lut.bin',D); Image.open(V+'/mascara.png').filter(ImageFilter.GaussianBlur(2.2)).save(D+'/mascara.png'); shutil.copy(V+'/placas.png',D); shutil.copy(G+'/fontes/Caveat.ttf',D+'/caveat.ttf'); shutil.copy(G+'/hd/kloppenheim_06_puresky.hdr',D+'/ceu.hdr')
+    import shutil,glob; from PIL import Image,ImageFilter; G=AQ+'/../galpao'; shutil.copy(V+'/lut.bin',D); Image.open(V+'/mascara.png').filter(ImageFilter.GaussianBlur(2.2)).save(D+'/mascara.png'); shutil.copy(G+'/fontes/Caveat.ttf',D+'/caveat.ttf'); shutil.copy(G+'/hd/kloppenheim_06_puresky.hdr',D+'/ceu.hdr')
     e=np.load(V+'/efeitos.npz'); J={}
     for n in('chamas','fumaca'): J[n]={'p':b3(e[n+'_p']).ravel().round(4).tolist(),'u':e[n+'_u'].ravel().round(4).tolist(),'s':e[n+'_s'].round(4).tolist(),'b':b3(e[n+'_b']).ravel().round(4).tolist(),'t':e[n+'_t'].ravel().tolist()}
     json.dump(J,open(D+'/efeitos.json','w')); os.makedirs(AQ+'/vivo/lib',exist_ok=True); [shutil.copy(f,AQ+'/vivo/lib/') for f in glob.glob(G+'/vivo/lib/basis*')]

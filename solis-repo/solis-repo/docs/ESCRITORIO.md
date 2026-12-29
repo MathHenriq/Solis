@@ -95,8 +95,8 @@ e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o
 
 ## A casa do lago, da PSIA
 
-**Pedida por ele em 28/12/2026, "no mesmo nível do escritório".** Construída inteira, por dentro e por fora, com os quadros parados
-prontos (`design/casa/LEIAME.md`). Falta a versão em que se anda.
+**Pedida por ele em 28/12/2026, "no mesmo nível do escritório".** Construída inteira, por dentro e por fora, e desde 29/12 dá pra andar
+nela, do píer ao jirau (`design/casa/LEIAME.md`). A parede de cadernos já conta a memória de verdade.
 
 Casa de troncos na beira de um lago, no fim da tarde. O clima é o da casa de *Sword Art Online*, o desenho é próprio. O galpão é
 onde se faz; a casa é onde se para. Não tem consultório, prancheta nem mesa entre vocês: tem lareira, varanda, chá e silêncio.
@@ -111,7 +111,7 @@ dá um tema a cada uma (`backend/solis/memoria.py`). A casa é essa memória com
 | O pedaço "o que você corrigiu" | as correções dele, que valem mais que a dedução dela |
 | Fotos e cartões no varal | os momentos que ele quiser guardar, só os que ele puser |
 | Baú | o que é privado e só abre a pedido |
-| Lareira | a presença dela: baixa quando ouve, sobe quando fala (proposta, à espera dele) |
+| Lareira | a presença dela: aquieta quando ouve, pulsa quando fala. Enquanto a PSIA não existe, segue o estado do Solis |
 
 A parede é um gráfico de barras feito de livros: de longe já se vê do que ela sabe muito e do que não sabe nada. Prateleira vazia
 também informa, e é por ela que a PSIA sabe o que perguntar.
@@ -125,7 +125,8 @@ também informa, e é por ela que a PSIA sabe o que perguntar.
 **O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Desde
 28/12/2026 o servidor também diz quanto há em cada assunto (`GET /lugar/casa`), contando o que foi aprendido em qualquer conversa; o
 privado sai só como quantidade, sem texto nem assunto. Faltam a PSIA (ela lê o conjunto e nota padrões, em vez de guardar fatos
-soltos) e juntar temas parecidos num assunto só. Nos quadros parados as quantidades são **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
+soltos), juntar temas parecidos num assunto só, o varal de momentos e arrancar a página pelo caderno. Nos quadros parados as quantidades são
+**ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
 
 **O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
 sem o rosto nem a voz de uma pessoa real. O lugar dele ainda não foi escolhido.
@@ -176,7 +177,7 @@ Só é mostrado ao Matheus o que passar em tudo:
 3. **O Solis vivo na esfera**, com estado real. Feito (28/12/2026): o que se vê vem do servidor. Os agentes têm o estado pronto e
    nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
-5. **A casa do lago.** Os quadros estão prontos (28/12/2026); falta a versão de andar e, depois, a PSIA.
+5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e, depois, a PSIA.
 6. **O caminho entre os dois**, que é o começo da cidade.
 
 ## O que ainda falta decidir
