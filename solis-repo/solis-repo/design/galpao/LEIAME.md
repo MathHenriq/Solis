@@ -2,7 +2,8 @@
 
 O primeiro prédio do lugar do Solis (`docs/ESCRITORIO.md`): a sala inteira feita por código, o quadro de filme e a versão em que
 se anda. Os modelos e as texturas escaneadas são do [Poly Haven](https://polyhaven.com/license) (CC0) e as letras do Google
-Fonts (OFL). Nada disso fica no git: `baixa.py` busca de novo a partir de `lista.txt`.
+Fonts (OFL). Nada disso fica no git: `baixa.py` busca de novo a partir de `lista.txt`. Em `quadros/` estão três fotos da versão de andar
+(29/12/2026), tiradas dela ao vivo.
 
 ## Como funciona
 

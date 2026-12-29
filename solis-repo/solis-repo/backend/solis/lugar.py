@@ -37,7 +37,7 @@ _GESTOS = (
 
 def pasta_do_galpao() -> Path:
     """Onde fica o galpão montado (página, malha, luz e texturas; design/galpao/LEIAME.md).
-    São ~135 MB fora do git: SOLIS_GALPAO, senão a pasta galpao/ ao lado do banco."""
+    São ~130 MB fora do git: SOLIS_GALPAO, senão a pasta galpao/ ao lado do banco."""
     return Path(os.environ['SOLIS_GALPAO']) if os.environ.get('SOLIS_GALPAO') else banco.pasta() / 'galpao'
 
 
