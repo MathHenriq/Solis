@@ -77,8 +77,8 @@ def janela(x0,x1,z0,z1,nx,nz,fl=2,m='pinus'):
     for k in range(fl):
         a=x0+.03+k*fw; c=a+fw/2
         for x in (a+.026,a+fw-.026): caixa(.052,.045,h-.06,(x,-.03,cz),m,.005)
-        for z in (z0+.03+.03,z1-.03-.026): caixa(fw,.045,.056,(c,-.03,z),m,.005)
-        for i in range(1,nx): caixa(.022,.03,h-.1,(a+fw*i/nx,-.03,cz),m,.003)
+        for z in (z0+.03+.03,z1-.03-.026): caixa(fw-.004,.041,.056,(c,-.03,z),m,.005)
+        for i in range(1,nx): caixa(.022,.027,h-.1,(a+fw*i/nx,-.03,cz),m,.003)
         for j in range(1,nz): caixa(fw-.05,.03,.022,(c,-.03,z0+h*j/nz),m,.003)
     caixa(w-.08,.004,h-.08,(cx,-.03,cz),vidro(),0)
 def porta(x0,x1,z1,abre=62):
