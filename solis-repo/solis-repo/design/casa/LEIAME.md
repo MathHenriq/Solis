@@ -48,9 +48,10 @@ direto e a sombra dele, o fogo, a água, o vento, a poeira e os cadernos.
 - **Um céu só pra dentro e pra fora.** O sol está a 14 graus: baixo o bastante pro fim de tarde, alto o bastante pra entrar pela janela. O olho
   se acostuma: a exposição abre quando você entra e fecha quando sai.
 - **A mata em dois pesos.** Até 15 metros de onde dá pra pisar, a árvore é inteira. Dali pra longe é uma placa virada pra quem olha, com a
-  foto de doze lados (`placas.py`). O capim e as flores têm dois ou três pesos, e o que está fora da vista não é desenhado.
+  foto de doze lados (`placas.py`). O capim tem três pesos e rareia com a distância. O que está fora da vista não é desenhado, e de dentro da
+  casa só conta o que passa pela porta e pelas janelas.
 - **A sombra das árvores de longe** vem pronta (`leva.py mascara`), com a borda macia. A das de perto é um mapa feito uma vez, ao abrir.
-- **A água** desenha a casa e a mata de novo, por uma câmera espelhada, na metade do tamanho.
+- **A água** desenha a casa e a mata de novo, por uma câmera espelhada, na metade do tamanho e com as árvores todas em placa.
 - **O fogo** é a presença de quem mora ali e segue o estado do Solis (`GET /lugar`): ouvindo ele aquieta, falando pulsa com a voz, e sem o
   servidor vira brasa.
 - **Os cadernos** vêm de `GET /lugar/casa`. A régua é uma só pros doze vãos (um caderno vale 1, 2, 5, 10... memórias, o que couber) e está
@@ -88,6 +89,7 @@ node tex.mjs ../out/vivo/ktx ../vivo/dados && node monta.mjs
 - `node vivo.test.cjs ../../../backend ../vivo ../../galpao/ferramentas/servidor_falso.py` liga o servidor de verdade: a estante conta, o
   privado só aparece como número, a fileira engrossa quando ele aprende, e o fogo baixa quando o servidor cai.
 - `node foto.cjs saida_#.png 960x540 8 "" p q i w` fotografa pelas mesmas câmeras do Blender, pra comparar com `quadros/`.
+- `PASTA=../vivo node conta.cjs` conta os triângulos do verde em seis pontos de vista. O píer é o mais pesado: 4,5 milhões.
 - No endereço: `?gl` força o WebGL 2, `?leve` corta a poeira, `?e=0.7` fixa a resolução, `?ver=sol` mostra só a sombra.
 
 **O que ainda não foi medido:** os quadros por segundo numa placa de vídeo de verdade. A nuvem não tem uma. A resolução e a distância do

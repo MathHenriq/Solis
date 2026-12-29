@@ -68,8 +68,8 @@ def plantas():
         for k,x in enumerate(a):
             v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]
             for t in range(3 if arv else 1): r=i+(k*3+t if arv else k); e+=[*Lx['dia'][0][r],*Lx['dia'][1][r],float(Lx['lamp'][0][r]@LUMA)]
-            if arv and n!='arvoreta' and x[8]>=15 and not tapa[k]: f=[min(1.4,float((Lx['dia'][0][i+k*3+t]+Lx['sol'][0][i+k*3+t]*(.25+.75*(t>0)))@LUMA)/aberto) for t in range(3)]; mata.append([x[0],x[2],-x[1],x[4],(0 if n=='abeto' else 3)+v%3,*f])
-            else: b.append([x[0],x[2],-x[1],x[3],x[4],v,x[6],x[7],x[8],*e])
+            if arv and n!='arvoreta': f=[min(1.4,float((Lx['dia'][0][i+k*3+t]+Lx['sol'][0][i+k*3+t]*(.25+.75*(t>0)))@LUMA)/aberto) for t in range(3)]; longe=x[8]>=15 and not tapa[k]; mata.append([x[0],x[2],-x[1],x[4],(0 if n=='abeto' else 3)+v%3+(0 if longe else 10),*f])                   # +10: a de perto, que só o reflexo da água usa
+            if not(arv and n!='arvoreta' and longe): b.append([x[0],x[2],-x[1],x[3],x[4],v,x[6],x[7],x[8],*e])
         b=np.array(b,'f4'); I[n]=[len(O and np.concatenate(O)),len(b),b.shape[1] if len(b) else 0]; O.append(b.ravel()); print(n,len(b))
     np.concatenate(O).astype('f4').tofile(D+'/verde.bin'); np.array(mata,'f4').tofile(D+'/mata.bin'); json.dump({'i':I,'placas':json.load(open(V+'/placas.json')),'mata':len(mata)},open(D+'/verde.json','w')); print('longe',len(mata))
 def sondas():
