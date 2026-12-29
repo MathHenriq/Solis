@@ -91,6 +91,6 @@ async function liga(){
 }
 const SOLO=[['Descansando','parado'],['Ouvindo','ouvindo'],['Pensando','pensando'],['Trabalhando','trabalhando'],['Falando','falando'],['Esperando você','esperando'],['Servidor caiu','fora']].map(([n,e])=>['solis',n,null,e]);
 const PIVO={grade:[-1.17,0,1],sol:[.15,2.78,-9.0],hora:[-2.35,3.95,-5.6],minuto:[-2.35,3.95,-5.6]};
-// no celular são 135 MB e uma placa de vídeo pequena: só baixa se a pessoa quiser
+// no celular são 130 MB e uma placa de vídeo pequena: só baixa se a pessoa quiser
 const pequeno=matchMedia('(pointer:coarse)').matches&&!Q.has('parado');
 (pequeno?new Promise(r=>{ document.body.classList.add('espera'); el('carrega').addEventListener('click',e=>{ e.stopPropagation(); document.body.classList.remove('espera'); r() },{once:true}) }):Promise.resolve()).then(liga).catch(e=>{ console.error('ERRO',e.stack||e); document.body.classList.add('erro'); el('erro').textContent='Não consegui montar o galpão aqui: '+(e.message||e) });

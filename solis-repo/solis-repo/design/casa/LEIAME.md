@@ -12,6 +12,7 @@ O clima é o da casa de troncos de *Sword Art Online*. A planta, as peças e as 
 - `casa.py`: fundação e chaminé de pedra, paredes de tora encaixada, telhado de tábua com musgo, varanda, janelas e porta.
 - `dentro.py`: lareira, sala, mesa da janela, parede de cadernos, cozinha, jirau, cortinas, o píer e a fumaça.
 - `texturas.py`: a página do caderno e as etiquetas dos assuntos. Nada pessoal: a primeira página espera por ele.
+- `placas.py` e `vivo/src/mata.js`: as árvores leves de longe, pra versão de andar.
 - `prova.py` monta a cena; `quadro.py` fotografa uma cena salva. As câmeras estão em `CAM`, no `quadro.py`.
 
 ## O que cada coisa quer dizer
@@ -38,6 +39,10 @@ Os números depois das câmeras: exposição; direção, altura e força do sol;
 
 ## O que falta
 
-A versão em que se anda. A casa passa pelo mesmo caminho do galpão (assar a luz, empacotar). A mata é o problema novo: 13 milhões de
-triângulos numa folha só não cabem em 60 quadros por segundo. Perto ficam as árvores inteiras; longe, cada uma vira uma placa com a foto
-dela já iluminada.
+A versão em que se anda. A casa passa pelo mesmo caminho do galpão: assar a luz, empacotar, andar. O problema novo é a mata, porque os 13
+milhões de triângulos da cena de filme não cabem em 60 quadros por segundo.
+
+A saída está provada: `placas.py` fotografa cada tipo de abeto de doze lados, já com o sol e o céu do lugar, e `vivo/src/mata.js` põe uma
+placa por árvore, sempre virada pra quem olha, com a foto do lado certo. As 8.121 árvores viram 16 mil triângulos e uma folha de 3072x3072.
+Perto da casa (uns 25 metros) elas continuam sendo árvores inteiras. Falta juntar as duas, a água e o capim. Os quadros por segundo só se
+medem numa placa de vídeo de verdade.
