@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import {Fn,uniformArray,vec2,vec3,vec4,float,int,uniform,texture,texture3D,positionWorld,normalWorld,normalWorldGeometry,cameraPosition,roughness,mix,clamp,max,min,dot,normalize,reflect,select,abs,smoothstep,interleavedGradientNoise,screenCoordinate,atan,asin,sin,cos,pow} from 'three/tsl';
 export const LUZ={},P0=.46,MEZ=2.88;
-export const U={quadro:uniform(0),tempo:uniform(0),dia:uniform(1),lamp:uniform(1),fogo:uniform(1),refl:uniform(1),dentro:uniform(1)};
+export const U={quadro:uniform(0),tempo:uniform(0),dia:uniform(1),lamp:uniform(1),fogo:uniform(1),lar:uniform(0),refl:uniform(1),dentro:uniform(1)};
 export const DIR=new THREE.Vector3(.5565,-.2419,-.7948).normalize(),SOLC=[1,.5271,.2195],SOLF=11;            // pra onde a luz do sol anda (y pra cima)
 export const dirSol=vec3(DIR.x,DIR.y,DIR.z),corSol=vec3(...SOLC).mul(SOLF);
 export const COR_LAMP=vec3(1.60,.90,.35); export let COR_FOGO=vec3(2.1,.74,.15); export const poeFogo=c=>{ COR_FOGO=vec3(...c) };

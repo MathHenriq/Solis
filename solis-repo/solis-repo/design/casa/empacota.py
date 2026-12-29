@@ -58,16 +58,16 @@ def plantas():
             for a in(p,q,u,T.astype('u4')): W.write(a.tobytes())
             J.append({'n':f"{j['esp']}|{j['var']}|{j['nivel']}|{j['mat']}",'v':len(P),'t':len(T),**f,'m':M[j['mat']],'s':[8,4,4],'h':j['h']})
     W.close(); json.dump(J,open(V+'/bruto_v.json','w')); O=[]; I={}; mata=[]
-    from scipy.spatial import cKDTree; aj=next((i,Z[n]) for n,i,c in inf['plantas'] if n=='capim'); viz=cKDTree(aj[1][:,:2])
+    from scipy.spatial import cKDTree; aj=next((i,Z[n]) for n,i,c in inf['plantas'] if n=='capim'); y=Lx['dia'][0][aj[0]:aj[0]+len(aj[1])]@LUMA; ac=np.where(y>.3*np.median(y))[0]; viz=cKDTree(aj[1][ac][:,:2]); print('moitas sem luz própria',len(y)-len(ac))   # a referência é o capim que recebeu luz: o que nasceu dentro de uma pedra não conta
     for n,i,c in inf['plantas']:
         if n in('pedra','pedra2','galho'):                                   # a sonda da pedra cai dentro dela: vale a luz do capim em volta
             _,q=viz.query(Z[n][:,:2],k=6)
             for k in Lx:
-                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],a[aj[0]+q].max(1)*1.25)
-        elif n not in('abeto','muda','arvoreta','capim'):                    # a que nasceu colada numa pedra ficaria preta: não passa de 70% da luz do capim vizinho pra baixo
+                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],a[aj[0]+ac[q]].max(1)*1.25)
+        elif n not in('abeto','muda','arvoreta'):                    # a que nasceu colada numa pedra ficaria preta: não passa de 70% da luz do capim vizinho pra baixo
             _,q=viz.query(Z[n][:,:2],k=6)
             for k in Lx:
-                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],np.median(a[aj[0]+q],1)*.7)
+                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],np.median(a[aj[0]+ac[q]],1)*.7)
         a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]; tapa=tapa_sol(a,n,Z) if arv else None
         for k,x in enumerate(a):
             v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]

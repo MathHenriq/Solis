@@ -12,7 +12,7 @@ const fresnel=(n,v,f0=.04)=>pow(clamp(dot(n,v),0,1).oneMinus(),5).mul(1-f0).add(
 // quem deixa a luz passar: o céu e o sol que batem do outro lado
 const passa=(cor,k)=>{ const n=normalWorld,p=positionWorld; return cor.mul(k).mul(LUZ.cubo(paraB(p).sub(paraB(n).mul(.10)),paraB(n).negate()).add(corSol.div(Math.PI).mul(LUZ.solPe(p,n.negate())).mul(max(dot(n,dirSol),0)))) };
 export function material(j,tex,A,papel){
-  const m=j.m,nome=j.n,fora=nome.includes('~fora'),a=attribute('luz','vec4'),h=attribute('luz2','vec4'),y=a.w.mul(a.w).mul(A.lmax),lr=h.x.mul(3),lb=h.y,lampC=vec3(lr,max(float(1).sub(lr.mul(.2126)).sub(lb.mul(.0722)).div(.7152),0),lb).mul(y),luz=varying(a.xyz.mul(a.xyz).mul(A.dmax).mul(U.dia).add(lampC.mul(U.lamp)).add(COR_FOGO.mul(pow(h.z,4).mul(A.fmax)).mul(U.fogo))),sorte=varying(h.w),t=uv(),T=vec2(t.x,t.y.oneMinus()),amostra=n=>texture(tex(n),T); let r;
+  const m=j.m,nome=j.n,fora=nome.includes('~fora'),a=attribute('luz','vec4'),h=attribute('luz2','vec4'),y=a.w.mul(a.w).mul(A.lmax),lr=h.x.mul(3),lb=h.y,lampC=vec3(lr,max(float(1).sub(lr.mul(.2126)).sub(lb.mul(.0722)).div(.7152),0),lb).mul(y),luz=varying(a.xyz.mul(a.xyz).mul(A.dmax).mul(U.dia).add(lampC.mul(U.lamp)).add(COR_FOGO.mul(brasido(pow(h.z,4).mul(A.fmax))).mul(U.fogo))),sorte=varying(h.w),t=uv(),T=vec2(t.x,t.y.oneMinus()),amostra=n=>texture(tex(n),T); let r;
   const cad=nome.includes('~cad'),some=()=>{ const e=attribute('ext','vec4'),q=e.x.mul(255).add(.5).floor().sub(1),i=e.y.mul(255).add(.5).floor(),n=CAD.n.element(int(q)); return select(i.lessThan(n),positionLocal,vec3(-1.72,.3,-6.95)) };
   if(m.emite&&m.cor&&m.cor[0]===0||m.emite&&!m.map&&!m.rough||nome.includes('flame')){ r=new THREE.MeshBasicNodeMaterial(); const q=texture(RUIDO,vec2(U.tempo.mul(.17),positionWorld.x.mul(3).add(positionWorld.z))).r; r.colorNode=vec3(...m.emite).mul(nome.startsWith('lampada')?U.lamp:q.mul(.5).add(.7)); return {r,sombra:'x'} }
   if(m.vidro||m.alfa==='vidro'){                                       // vidro: o reflexo e uma sujeira leve
@@ -31,16 +31,18 @@ export function material(j,tex,A,papel){
   r.roughnessNode=clamp(amb?amb.g:man?float(m.rough??.8).add(man.sub(.5).mul(.3)):float(m.rough??1),.045,1); r.metalnessNode=amb?amb.b:float(m.metal??0); if(m.nor) r.normalNode=normalMap(amostra(m.nor));
   if(m.passa){ emi=passa(vec3(...m.passa),m.k); r.side=THREE.DoubleSide; cor=cor.mul(1-m.k); if(m.dentro) emi=emi.add(vec3(...m.dentro).mul(U.lamp)) }
   if(m.folha){ emi=passa(cor.mul(vec3(1.5,1.6,.8)),m.k); r.side=THREE.DoubleSide; cor=cor.mul(1-m.k) }
-  if(m.brasa){ const q=pB.mul(9/4),z=texture(RUIDO,q.xy.add(q.zz.mul(.73))).r.add(texture(RUIDO,q.yz.mul(2.7).add(U.tempo.mul(.02))).r.sub(.5).mul(.3)); emi=vec3(1,.13,.012).mul(smoothstep(.50,.72,z).mul(14)).mul(U.fogo) }
+  if(m.brasa){ const q=pB.mul(9/4),z=texture(RUIDO,q.xy.add(q.zz.mul(.73))).r.add(texture(RUIDO,q.yz.mul(2.7).add(U.tempo.mul(.02))).r.sub(.5).mul(.3)); emi=vec3(1,.13,.012).mul(smoothstep(.50,.72,z).mul(14)).mul(pow(texture(RUIDO,q.xy.mul(4.3).add(q.zz.mul(2.1))).r.mul(1.75),3).add(.06)).mul(U.fogo).mul(U.lar.mul(.93).oneMinus()) }
   r.colorNode=cor; if(emi) r.emissiveNode=emi; if(cad) r.positionNode=some(); if(m.alfa==='corte'){ r.opacityNode=alfa; r.alphaTest=.42; r.side=THREE.DoubleSide }
   const no=new Assada(luz,{liso:!m.nor}); r.setupEnvironment=()=>no; let s='x'; if(cad){ s=new THREE.MeshBasicNodeMaterial(); s.positionNode=some() } return {r,sombra:s};
 }
+// de cara com o fogo o olho fecha: o que está mais claro cede, em vez de virar uma mancha branca (U.lar: 0 longe, 1 em frente)
+const brasido=f=>f.div(f.mul(U.lar.mul(.45)).add(1));
 // a luz foi calculada sem o lago: no que está embaixo dele falta descontar o que a água reflete e engole, na ida e na volta
 const fundo=c=>c.mul(mix(vec3(1),vec3(.34,.47,.42),smoothstep(0,.05,float(-.95).sub(positionWorld.y))));
 // o terreno mistura quatro chãos: mata, trilha, seixo da beira e folha seca; debaixo d'água a cor some com a fundura
 function chao(j,tex,luz,fora){
   const m=j.m,x=varying(attribute('ext','vec4')),p=paraB(positionWorld),nz=texture(RUIDO,p.xy.mul(.8)).r.mul(.7).add(texture(RUIDO,p.xy.mul(3.1)).g.mul(.3)),T=i=>{ const q=p.xy.div(m.uvs[i]); return vec2(q.x,q.y.oneMinus()) }; let c=null,n=null; for(let i=0;i<4;i++){ const d=texture(tex(m.t[i][0]),T(i)).rgb,q=fora?null:texture(tex(m.t[i][1]),T(i)).rgb; if(!i){ c=d; n=q; continue } const k=smoothstep(.15,.45,x[['','x','y','z'][i]].mul(1.7).add(nz.sub(.85))); c=mix(c,d,k); if(q) n=mix(n,q,k) }
-  c=mix(vec3(.010,.017,.013),c,x.w); if(fora){ const r=new THREE.MeshBasicNodeMaterial(),g=texture(RUIDO,p.xy.mul(vec2(.085,.085))).r.mul(.6).add(texture(RUIDO,p.xy.mul(.31)).g.mul(.4)); r.colorNode=c.mul(luz).mul(mix(float(.50),float(1.75),smoothstep(.44,.64,g))); return {r,sombra:null} }                                             // de longe, o sol entre os troncos em manchas
+  c=mix(vec3(.010,.017,.013),c,x.w); if(fora){ const r=new THREE.MeshBasicNodeMaterial(),g=texture(RUIDO,p.xy.mul(vec2(.085,.085))).r.mul(.6).add(texture(RUIDO,p.xy.mul(.31)).g.mul(.4)); r.colorNode=c.mul(luz).mul(mix(vec3(.46,.50,.56),vec3(1.12,1.10,1.04),smoothstep(.40,.68,g))); return {r,sombra:null} }                                             // de longe, o sol entre os troncos em manchas
   const r=new THREE.MeshStandardNodeMaterial(); r.colorNode=fundo(c); r.roughnessNode=float(.92); r.normalNode=normalMap(n); const no=new Assada(luz,{fosco:1}); r.setupEnvironment=()=>no; return {r,sombra:'x'} }
 export const giraQ=(q,v)=>v.add(cross(q.xyz,cross(q.xyz,v).add(v.mul(q.w))).mul(2));
 /** planta em muitas cópias. a: iA = lugar e tamanho, iQ = giro, iE/iF = luz de cima e de lado (na árvore, em três alturas) */
