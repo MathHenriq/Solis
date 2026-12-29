@@ -127,7 +127,12 @@ def assa(luz_,alvo,am):
                 e=n.inputs['Strength' if n.type=='EMISSION' else 'Emission Strength']; [m.node_tree.links.remove(l) for l in list(e.links)]; e.default_value=0
     if luz_ in('dia','sol','lamp'): [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0]=='chamas']
     b=s.render.bake; b.target='VERTEX_COLORS'; b.use_clear=True; o=bpy.data.objects[alvo]; bpy.context.view_layer.objects.active=o; [x.select_set(x==o) for x in bpy.context.view_layer.objects]; o.data.color_attributes.active_color=o.data.color_attributes['luz']
-    bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT'} if luz_=='sol' else {'DIRECT','INDIRECT'},margin=0); a=np.empty(len(o.data.vertices)*4,'f4'); o.data.color_attributes['luz'].data.foreach_get('color',a); a=a.reshape(-1,4)[:,:3]; np.save(f'{OUT}/luz_{alvo}_{luz_}.npy',a); print('assado',luz_,alvo,am,a.shape,a.mean(0).round(3),a.max(0).round(1),int(np.isnan(a).sum()),round(time.time()-T0,1))
+    def passa(q,am):
+        c.samples=am; bpy.ops.object.bake(type='DIFFUSE',pass_filter=q,margin=0); a=np.empty(len(o.data.vertices)*4,'f4'); o.data.color_attributes['luz'].data.foreach_get('color',a); return a.reshape(-1,4)[:,:3].copy()
+    # o dia sai sem o sol direto, que é ao vivo: o que rebate (sol e céu) mais o céu direto. Subtrair o sol depois sobra luz onde a sombra é furada
+    if luz_=='dia': a=passa({'INDIRECT'},am); [bpy.data.objects.remove(x) for x in list(bpy.data.objects) if x.type=='LIGHT']; a=a+passa({'DIRECT'},max(am,64))
+    else: a=passa({'DIRECT'} if luz_=='sol' else {'DIRECT','INDIRECT'},am)
+    np.save(f'{OUT}/luz_{alvo}_{luz_}.npy',a); print('assado',luz_,alvo,am,a.shape,a.mean(0).round(3),a.max(0).round(1),int(np.isnan(a).sum()),round(time.time()-T0,1))
 def efeitos():
     """o que se mexe não entra na luz calculada: as chamas, as brasas do sopro e a fumaça vão como folhas soltas"""
     limpa(); dentro.lareira(); dentro.fumaca(); bpy.context.view_layer.update(); R={}

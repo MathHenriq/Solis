@@ -29,12 +29,21 @@ def mat_(n):
     if b.split('.')[0] in TINTA: d['cor']=TINTA[b.split('.')[0]]
     if 'flame' in b: d['emite']=[x*40 for x in lin('#ffb050')]
     return d
+CORTA=('celandine_01','dandelion_01','nettle_plant'); SANGRA=('grass_medium_01','grass_medium_02','fir_sapling_medium_twigs','tree_small_02_leaves')
+def sangra(i,corta):
+    """nestas fotos o que não é planta vem preto: a cor da folha escorre pra fora do contorno, e onde a malha não é recortada o preto vira transparente"""
+    from scipy import ndimage; a=np.asarray(i.convert('RGB')); v=a.max(2)>=16; v=ndimage.binary_opening(v,iterations=1)|(a.max(2)>=40); x=ndimage.distance_transform_edt(~v,return_distances=False,return_indices=True); c=a[x[0],x[1]]
+    return Image.fromarray(np.dstack([c,(ndimage.gaussian_filter(v.astype('f4'),.6)*255).astype('u1')]) if corta else c)
 if __name__=='__main__':
     N=[str(x) for x in np.load(OUT+'/malha.npz')['nomes']]; PL=sorted({j['mat'] for f in('abeto','muda','capim') for j in json.load(open(f'{OUT}/plantas_{f}.json'))}); M_={n:mat_(n) for n in N}; V_={}
     for n in PL:
         d=mat_(n)
         if any(x in n for x in('twig','leaves','grass','shrub','celandine','dandelion','fern','nettle')): d['folha']=1; d['k']=.35; d.pop('alfa',None)
+        if n in CORTA: d['alfa']='corte'
         V_[n]=d
+    for k,(n,f) in enumerate(T.TAREFA):
+        for x in CORTA+SANGRA:
+            if n==x+'_c': T.TAREFA[k]=(n,lambda f=f,x=x: sangra(f(),x in CORTA))
     def faz(x):
         n,f=x
         try: i=f(); i.save(f'{T.OUT}/{n}.png',compress_level=1); return n,i.size,i.mode

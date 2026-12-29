@@ -4,11 +4,11 @@ AQ=os.path.dirname(os.path.abspath(__file__)); V=AQ+'/out/vivo'; D=AQ+'/vivo/dad
 DMAX,LMAX,FMAX=24.,64.,24.; LUMA=E.LUMA; b3=lambda P: np.stack([P[:,0],P[:,2],-P[:,1]],1)
 def luzes(alvo):
     # RASCUNHO=1 completa o que ainda não foi assado com um cinza, só pra testar a página
-    sol=np.load(f'{V}/luz_{alvo}_sol.npy').astype('f4'); f=lambda k:f'{V}/luz_{alvo}_{k}.npy'; L={k:np.load(f(k)).astype('f4') if os.path.exists(f(k)) or not os.environ.get('RASCUNHO') else sol*(k=='dia')+(.35 if k=='dia' else .02) for k in('dia','lamp','fogo')}; L['sol']=sol; L['dia']=np.maximum(L['dia']-L['sol'],0); return L
+    sol=np.load(f'{V}/luz_{alvo}_sol.npy').astype('f4'); f=lambda k:f'{V}/luz_{alvo}_{k}.npy'; L={k:np.load(f(k)).astype('f4') if os.path.exists(f(k)) or not os.environ.get('RASCUNHO') else sol*(k=='dia')+(.35 if k=='dia' else .02) for k in('dia','lamp','fogo')}; L['sol']=sol; return L
 def quant(P,Q,U):
     U=U-np.floor(U.min(0)); lo=P.min(0); tam=max((P.max(0)-lo).max(),1e-3); ul=U.min(0); ut=max((U.max(0)-ul).max(),1e-4); p=np.zeros((len(P),4),'u2'); p[:,:3]=np.round((P-lo)/tam*65535); q=np.zeros((len(P),4),'i1'); q[:,:3]=np.round(Q*127); return p,q,np.round((U-ul)/ut*65535).astype('u2'),{'lo':lo.tolist(),'tam':float(tam),'ul':ul.tolist(),'ut':float(ut)}
 def malha():
-    d=np.load(V+'/malha.npz'); nomes=[str(x) for x in d['nomes']]; M=json.load(open(V+'/materiais.json'))['casa']; L=luzes('alvo'); i0=0; W=open(V+'/bruto.bin','wb'); J=[]; neg=0
+    d=np.load(V+'/malha.npz'); nomes=[str(x) for x in d['nomes']]; M=json.load(open(V+'/materiais.json'))['casa']; L=luzes('alvo'); i0=0; from scipy.spatial import cKDTree; Z=np.load(V+'/verde.npz'); capim=cKDTree(np.concatenate([Z['capim'][:,:2],Z['capim2'][:,:2]])); W=open(V+'/bruto.bin','wb'); J=[]; neg=0
     for i,n in enumerate(nomes):
         P,Q,U,Z,X,T=(d[f'{i}_{k}'] for k in 'pqusxt'); m=M[n]; vid=n in('vidro','vidroc'); C={}
         if vid: C={k:np.zeros((len(P),3),'f4') for k in('dia','lamp','fogo')}
@@ -16,6 +16,7 @@ def malha():
             A={k:L[k][i0:i0+len(P)]+(L['sol'][i0:i0+len(P)] if k=='dia' and '~fora' in n else 0) for k in('dia','lamp','fogo')}; i0+=len(P); e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]]); e=e[(Q[e[:,0]]*Q[e[:,1]]).sum(1)>.7]
             k=np.ascontiguousarray(np.concatenate([np.round(P*1e4),np.round(Q*8)],1).astype('i4')).view([('',np.int32)]*6).ravel(); _,g=np.unique(k,return_inverse=True); ng=g.max()+1; ct=np.bincount(g,minlength=ng); PG=np.stack([np.bincount(g,P[:,c],ng)/ct for c in range(3)],1)
             for k,a in A.items(): G=np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1); G,q=E.limpa_luz(G,g[e],PG,ng,len(P)>60) if '~fora' not in n else (G,0); C[k]=G[g]; neg+=q if k=='dia' else 0
+            if n=='terreno': c=np.array([len(x) for x in capim.query_ball_point(P[:,:2],.30,workers=4)]); C={k:v*(1-.62*np.minimum(1,c/9))[:,None].astype('f4') for k,v in C.items()}; print('capim por 30 cm',c.mean(),c.max())       # o chão no meio do capim é escuro
         if 'uv' in m and 'terreno' not in m:
             U=U/m['uv'][0]
             if m['uv'][1]: U=np.stack([-U[:,1],U[:,0]],1)
@@ -26,6 +27,14 @@ def malha():
         J.append({'n':n,'v':len(P),'t':len(T),**inf,'m':m,'s':[a.dtype.itemsize*a.shape[1] for a in B]})
     W.close(); json.dump(J,open(V+'/bruto.json','w')); f=L['fogo'][(L['fogo']@LUMA)>.05]; cf=(f.mean(0)/(f.mean(0)@LUMA)).tolist() if len(f) else [2.1,.74,.15]; json.dump({**json.load(open(V+'/anda.json')),'dmax':DMAX,'lmax':LMAX,'fmax':FMAX,'corfogo':cf,'mascara':json.load(open(V+'/mascara.json'))},open(D+'/anda.json','w')); print(len(J),'malhas; enterrados',neg,'cor do fogo',cf)
 USA={'capim':[0,1,2,3,5,8],'capim2':[1,2,3,4],'flor':[0,2,3],'dente':[0,2,4],'urtiga':[0,4]}; TETO=lambda x:x[2]>1.9
+_F={}
+def preto(mat,u):
+    """triângulos que caem só na parte vazia da foto"""
+    from PIL import Image
+    if mat not in _F: import glob; _F[mat]=np.asarray(Image.open(glob.glob(f'{AQ}/../galpao/pm/{mat}/textures/*diff*')[0]).convert('RGB')).max(2)
+    t=_F[mat]; h,w=t.shape; n=0
+    for a,b in((1/3,1/3),(.6,.2),(.2,.6),(.2,.2),(.45,.45),(.1,.45),(.45,.1)): c=u[:,0]*(1-a-b)+u[:,1]*a+u[:,2]*b; n=n+(t[((1-c[:,1]%1)*(h-1)).astype(int),((c[:,0]%1)*(w-1)).astype(int)]<14)
+    return n>=5
 def plantas():
     """as malhas de cada planta e onde fica cada uma, com a luz que chega ali"""
     M=json.load(open(V+'/materiais.json'))['plantas']; W=open(V+'/bruto_v.bin','wb'); J=[]; Z=np.load(V+'/verde.npz'); inf=json.load(open(V+'/sondas.json')); L=luzes('sondas'); n0=inf['total']*18; pl=lambda k:L[k][n0:].reshape(-1,6,3); Lx={k:(pl(k)[:,:3].mean(1),pl(k)[:,3:].mean(1)) for k in L}; ONDE={}; aberto=None
@@ -34,7 +43,9 @@ def plantas():
         N=np.load(f'{V}/plantas_{arq}.npz')
         for i,j in enumerate(json.load(open(f'{V}/plantas_{arq}.json'))):
             if j['esp'] in USA and j['var'] not in USA[j['esp']]: continue
-            P,Q,U,T=(N[f'{i}_{k}'] for k in 'pqut'); p,q,u,f=quant(b3(P),b3(Q),U); 
+            P,Q,U,T=(N[f'{i}_{k}'] for k in 'pqut')
+            if 'grass' in j['mat']: T=T[~preto(j['mat'],U[T])]
+            p,q,u,f=quant(b3(P),b3(Q),U); 
             for a in(p,q,u,T.astype('u4')): W.write(a.tobytes())
             J.append({'n':f"{j['esp']}|{j['var']}|{j['nivel']}|{j['mat']}",'v':len(P),'t':len(T),**f,'m':M[j['mat']],'s':[8,4,4],'h':j['h']})
     W.close(); json.dump(J,open(V+'/bruto_v.json','w')); O=[]; I={}; mata=[]

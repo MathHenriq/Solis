@@ -1,6 +1,6 @@
 """O servidor de verdade do Solis com um cérebro de mentira: POST /teste/{passo} faz o Atlas andar pelas etapas de um pedido. Só pra teste."""
 import asyncio,os,sys,tempfile
-os.environ['SOLIS_BANCO']=os.path.join(tempfile.mkdtemp(),'solis.db'); sys.path.insert(0,sys.argv[1]); os.environ['SOLIS_GALPAO']=sys.argv[2]
+os.environ['SOLIS_BANCO']=os.path.join(tempfile.mkdtemp(),'solis.db'); sys.path.insert(0,sys.argv[1]); os.environ['SOLIS_GALPAO']=os.environ['SOLIS_CASA']=sys.argv[2]
 from contextlib import asynccontextmanager
 import uvicorn
 from solis import agentes,banco,cerebros,main,olhos,roteador
@@ -27,4 +27,6 @@ async def teste(passo:str):
     if passo=='comeca': t=asyncio.create_task(agentes.chamar({'agente':'Atlas','pedido':'Comparar duas vozes'},olhos.Contexto(conversa=None))); tarefas.add(t)
     else: await fila.put(passo)
     return {'ok':True}
-r=main.app.router.routes; r.insert(0,r.pop()); uvicorn.run(main.app,port=int(sys.argv[3]),log_level='error')
+@main.app.post('/teste/memoria')
+async def guarda(corpo:dict): banco.adicionar_memoria(corpo['texto'],corpo['tema'],False,banco.nova_conversa(),privada=corpo.get('privada',False)); return {'ok':True}
+r=main.app.router.routes; r[:0]=[r.pop(),r.pop()]; uvicorn.run(main.app,port=int(sys.argv[3]),log_level='error')

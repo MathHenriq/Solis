@@ -35,15 +35,19 @@ _GESTOS = (
 )
 
 
-def pasta_do_galpao() -> Path:
-    """Onde fica o galpão montado (página, malha, luz e texturas; design/galpao/LEIAME.md).
-    São ~130 MB fora do git: SOLIS_GALPAO, senão a pasta galpao/ ao lado do banco."""
-    return Path(os.environ['SOLIS_GALPAO']) if os.environ.get('SOLIS_GALPAO') else banco.pasta() / 'galpao'
+PREDIOS = ('galpao', 'casa')                                     # a cidade: o escritório do Solis e a casa do lago
 
 
-def arquivo_do_galpao(caminho: str) -> Path | None:
-    """O arquivo pedido, só de dentro da pasta do galpão. None: não existe."""
-    pasta = pasta_do_galpao().resolve()
+def pasta_do_predio(predio: str) -> Path:
+    """Onde fica um prédio montado (página, malha, luz e texturas; design/<prédio>/LEIAME.md).
+    São ~130 MB cada, fora do git: SOLIS_GALPAO ou SOLIS_CASA, senão a pasta com o nome dele ao lado do banco."""
+    fora = os.environ.get(f'SOLIS_{predio.upper()}')
+    return Path(fora) if fora else banco.pasta() / predio
+
+
+def arquivo_do_predio(predio: str, caminho: str) -> Path | None:
+    """O arquivo pedido, só de dentro da pasta do prédio. None: não existe."""
+    pasta = pasta_do_predio(predio).resolve()
     alvo = (pasta / (caminho or 'index.html')).resolve()
     return alvo if pasta in alvo.parents and alvo.is_file() else None
 

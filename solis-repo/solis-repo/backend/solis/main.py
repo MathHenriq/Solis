@@ -1339,21 +1339,35 @@ async def voz_no_lugar(corpo: VozNoLugar):
     return {'ok': True}
 
 
+def _abrir_predio(predio: str, caminho: str):
+    """Um prédio em 3D, servido daqui: assim ele alcança o /lugar e mostra o que é de verdade."""
+    arquivo = lugar.arquivo_do_predio(predio, caminho)
+    if arquivo is None:
+        pasta = lugar.pasta_do_predio(predio)
+        return JSONResponse({'detail': 'Not Found'} if (pasta / 'index.html').is_file()
+                            else {'erro': 'predio_nao_instalado', 'predio': predio, 'pasta': str(pasta)}, status_code=404)
+    return FileResponse(arquivo, media_type=nuvem.tipo_do_arquivo(arquivo) or 'application/octet-stream',
+                        headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/galpao', include_in_schema=False)
 async def porta_do_galpao():
     return RedirectResponse('/galpao/')
 
 
 @app.get('/galpao/{caminho:path}', include_in_schema=False)
-async def ver_galpao(caminho: str):
-    """O galpão em 3D, servido daqui: assim ele alcança o /lugar e mostra o que é de verdade."""
-    arquivo = lugar.arquivo_do_galpao(caminho)
-    if arquivo is None:
-        falta = not (lugar.pasta_do_galpao() / 'index.html').is_file()
-        return JSONResponse({'erro': 'galpao_nao_instalado', 'pasta': str(lugar.pasta_do_galpao())} if falta
-                            else {'detail': 'Not Found'}, status_code=404)
-    return FileResponse(arquivo, media_type=nuvem.tipo_do_arquivo(arquivo) or 'application/octet-stream',
-                        headers={'Cache-Control': 'no-cache'})
+async def abrir_galpao(caminho: str):
+    return _abrir_predio('galpao', caminho)
+
+
+@app.get('/casa', include_in_schema=False)
+async def porta_da_casa():
+    return RedirectResponse('/casa/')
+
+
+@app.get('/casa/{caminho:path}', include_in_schema=False)
+async def abrir_casa(caminho: str):
+    return _abrir_predio('casa', caminho)
 
 
 @app.get('/agentes')
