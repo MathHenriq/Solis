@@ -2,7 +2,9 @@
 import json,os,sys,importlib.util; import numpy as np
 AQ=os.path.dirname(os.path.abspath(__file__)); V=AQ+'/out/vivo'; D=AQ+'/vivo/dados'; os.makedirs(D,exist_ok=True); cwd=os.getcwd(); sp=importlib.util.spec_from_file_location('ge',AQ+'/../galpao/empacota.py'); E=importlib.util.module_from_spec(sp); sp.loader.exec_module(E); os.chdir(cwd)
 DMAX,LMAX,FMAX=24.,64.,24.; LUMA=E.LUMA; b3=lambda P: np.stack([P[:,0],P[:,2],-P[:,1]],1)
-def luzes(alvo): L={k:np.load(f'{V}/luz_{alvo}_{k}.npy').astype('f4') for k in('dia','sol','lamp','fogo')}; L['dia']=np.maximum(L['dia']-L['sol'],0); return L
+def luzes(alvo):
+    # RASCUNHO=1 completa o que ainda não foi assado com um cinza, só pra testar a página
+    sol=np.load(f'{V}/luz_{alvo}_sol.npy').astype('f4'); f=lambda k:f'{V}/luz_{alvo}_{k}.npy'; L={k:np.load(f(k)).astype('f4') if os.path.exists(f(k)) or not os.environ.get('RASCUNHO') else sol*(k=='dia')+(.35 if k=='dia' else .02) for k in('dia','lamp','fogo')}; L['sol']=sol; L['dia']=np.maximum(L['dia']-L['sol'],0); return L
 def quant(P,Q,U):
     U=U-np.floor(U.min(0)); lo=P.min(0); tam=max((P.max(0)-lo).max(),1e-3); ul=U.min(0); ut=max((U.max(0)-ul).max(),1e-4); p=np.zeros((len(P),4),'u2'); p[:,:3]=np.round((P-lo)/tam*65535); q=np.zeros((len(P),4),'i1'); q[:,:3]=np.round(Q*127); return p,q,np.round((U-ul)/ut*65535).astype('u2'),{'lo':lo.tolist(),'tam':float(tam),'ul':ul.tolist(),'ut':float(ut)}
 def malha():
@@ -22,7 +24,7 @@ def malha():
         if n.startswith('terreno') or n=='telham' or '~cad' in n: B.append(np.round(np.clip(X,0,1)*255).astype('u1'))
         for a in (*B,T.astype('u4')): W.write(a.tobytes())
         J.append({'n':n,'v':len(P),'t':len(T),**inf,'m':m,'s':[a.dtype.itemsize*a.shape[1] for a in B]})
-    W.close(); json.dump(J,open(V+'/bruto.json','w')); f=L['fogo'][(L['fogo']@LUMA)>.05]; cf=(f.mean(0)/(f.mean(0)@LUMA)).tolist(); json.dump({**json.load(open(V+'/anda.json')),'dmax':DMAX,'lmax':LMAX,'fmax':FMAX,'corfogo':cf,'mascara':json.load(open(V+'/mascara.json'))},open(D+'/anda.json','w')); print(len(J),'malhas; enterrados',neg,'cor do fogo',cf)
+    W.close(); json.dump(J,open(V+'/bruto.json','w')); f=L['fogo'][(L['fogo']@LUMA)>.05]; cf=(f.mean(0)/(f.mean(0)@LUMA)).tolist() if len(f) else [2.1,.74,.15]; json.dump({**json.load(open(V+'/anda.json')),'dmax':DMAX,'lmax':LMAX,'fmax':FMAX,'corfogo':cf,'mascara':json.load(open(V+'/mascara.json'))},open(D+'/anda.json','w')); print(len(J),'malhas; enterrados',neg,'cor do fogo',cf)
 USA={'capim':[0,1,2,3,5,8],'capim2':[1,2,3,4],'flor':[0,2,3],'dente':[0,2,4],'urtiga':[0,4]}; TETO=lambda x:x[2]>1.9
 def plantas():
     """as malhas de cada planta e onde fica cada uma, com a luz que chega ali"""
@@ -36,7 +38,12 @@ def plantas():
             for a in(p,q,u,T.astype('u4')): W.write(a.tobytes())
             J.append({'n':f"{j['esp']}|{j['var']}|{j['nivel']}|{j['mat']}",'v':len(P),'t':len(T),**f,'m':M[j['mat']],'s':[8,4,4],'h':j['h']})
     W.close(); json.dump(J,open(V+'/bruto_v.json','w')); O=[]; I={}; mata=[]
+    from scipy.spatial import cKDTree; aj=next((i,Z[n]) for n,i,c in inf['plantas'] if n=='capim'); viz=cKDTree(aj[1][:,:2])
     for n,i,c in inf['plantas']:
+        if n in('pedra','pedra2','galho'):                                   # a sonda da pedra cai dentro dela: vale a luz do capim em volta
+            _,q=viz.query(Z[n][:,:2],k=6)
+            for k in Lx:
+                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],a[aj[0]+q].max(1)*1.25)
         a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]
         for k,x in enumerate(a):
             v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]
@@ -72,9 +79,9 @@ def reflexos():
         F.append(np.stack(out)); print(k,i.mean())
     m=lambda a:np.concatenate([a,np.ones((*a.shape[:-1],1),'f4')],-1).astype('f2'); m(np.stack(N)).tofile(D+'/refl0.bin'); m(np.concatenate(F)).tofile(D+'/refl1.bin')
 def copia():
-    import shutil,glob; G=AQ+'/../galpao'; shutil.copy(V+'/lut.bin',D); shutil.copy(V+'/mascara.png',D); shutil.copy(G+'/hd/kloppenheim_06_puresky.hdr',D+'/ceu.hdr')
+    import shutil,glob; from PIL import Image,ImageFilter; G=AQ+'/../galpao'; shutil.copy(V+'/lut.bin',D); Image.open(V+'/mascara.png').filter(ImageFilter.GaussianBlur(2.2)).save(D+'/mascara.png'); shutil.copy(V+'/placas.png',D); shutil.copy(G+'/fontes/Caveat.ttf',D+'/caveat.ttf'); shutil.copy(G+'/hd/kloppenheim_06_puresky.hdr',D+'/ceu.hdr')
     e=np.load(V+'/efeitos.npz'); J={}
     for n in('chamas','fumaca'): J[n]={'p':b3(e[n+'_p']).ravel().round(4).tolist(),'u':e[n+'_u'].ravel().round(4).tolist(),'s':e[n+'_s'].round(4).tolist(),'b':b3(e[n+'_b']).ravel().round(4).tolist(),'t':e[n+'_t'].ravel().tolist()}
-    json.dump(J,open(D+'/efeitos.json','w')); os.makedirs(AQ+'/vivo/lib',exist_ok=True); [shutil.copy(f,AQ+'/vivo/lib/') for f in glob.glob(G+'/vivo/lib/*.wasm')]
+    json.dump(J,open(D+'/efeitos.json','w')); os.makedirs(AQ+'/vivo/lib',exist_ok=True); [shutil.copy(f,AQ+'/vivo/lib/') for f in glob.glob(G+'/vivo/lib/basis*')]
 if __name__=='__main__':
     for x in sys.argv[1:]: globals()[x]()

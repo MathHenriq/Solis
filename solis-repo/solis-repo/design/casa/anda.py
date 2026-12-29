@@ -15,7 +15,8 @@ def altura(x,y):
     if -2.35<x<-1.05 and VAR-.40<y<=VAR+.06: return P0-.21,1
     if -2.35<x<-1.05 and VAR-.72<y<=VAR-.40: return P0-.38,1
     u,v=pier(x,y)
-    if abs(u)<.62 and -7.0<v<.12: return AG+.44,1
+    if abs(u)<.62 and -7.0<v<-.16: return AG+.44,1
+    if abs(u)<.62 and -.16<=v<.95: k=max(0,(v-.12)/.83); k=k*k*(3-2*k); return AG+.44+(fora.alt(x,y)-AG-.44)*k,2                     # o passo do píer pro chão (44 cm)
     if abs(u)<1.0 and v<-.6: return None
     if fora.margem(x,y)<(-.25 if fora.dtri(x,y)<.62 else .25) or max(0,abs(x)-6.6)+max(0,y-6.4)>2.6 or y>FD+.6: return None
     if -HX-.3<x<HX+.3 and VAR-.1<y<FD+.4: return None
@@ -25,7 +26,9 @@ for j,y in enumerate(Y):
     for i,x in enumerate(X):
         r=altura(x+P/2,y+P/2)
         if r is None: continue
-        z,mad=r; bom=[]                                                    # cinco raios: a fresta entre duas tábuas não é buraco
+        z,mad=r
+        if mad==2: H[j,i]=round(z*1000); continue
+        bom=[]                                                    # cinco raios: a fresta entre duas tábuas não é buraco
         for dx,dy in ((.5,.5),(.15,.3),(.85,.4),(.3,.85),(.7,.12)):
             h,q,_,_,_,_=sc.ray_cast(dg,V((x+P*dx,y+P*dy,z+1.86)),V((0,0,-1)),distance=2.4)
             if h and -.16<=q.z-z<=.17: bom.append(q.z)

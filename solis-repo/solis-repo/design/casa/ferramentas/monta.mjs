@@ -1,0 +1,3 @@
+import {build} from 'esbuild'; import {fileURLToPath} from 'url'; const G=fileURLToPath(new URL('../vivo',import.meta.url)),N=fileURLToPath(new URL('./node_modules',import.meta.url));
+// junta src/ num arquivo só: vivo/casa.js. node monta.mjs [dev]
+await build({entryPoints:[G+'/src/main.js'],outfile:G+'/casa.js',bundle:true,format:'esm',minify:process.argv[2]!=='dev',target:'es2022',nodePaths:[N],logLevel:'warning',plugins:[{name:'texto',setup(b){ b.onResolve({filter:/\?texto$/},a=>({path:G+'/src/'+a.path.replace('./','').replace('?texto',''),namespace:'texto'})); b.onLoad({filter:/.*/,namespace:'texto'},async a=>({contents:await (await import('fs/promises')).readFile(a.path,'utf8'),loader:'text'})) }}]});

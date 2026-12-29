@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>A casa do lago</title>
+<meta name="claude:search" content="Uma casa de troncos na beira de um lago, no fim da tarde, em 3D, para andar em primeira pessoa como num jogo. Tem lareira acesa, varanda, píer, jirau e uma parede de cadernos com um assunto por vão. Anda com W A S D e o mouse."><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--papel:#efe3c9;--claro:#cbbd9c;--ambar:#e0a04e;--noite:#0b100f;--mata:#1b2a24}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--noite);color:var(--papel);overflow:hidden;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#porta{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0b100f 0 42%,#16211d 42% 43%,#0d1413 43%);transition:opacity 1.4s ease .2s;z-index:3;text-align:center;padding:24px}
+.pronto #porta{background:linear-gradient(#0b100fa6,#0b100f66);cursor:pointer}.dentro #porta{opacity:0;pointer-events:none}
+#estante{display:flex;align-items:flex-end;justify-content:center;gap:1.5px;height:88px;width:min(430px,82vw);margin:0 auto 30px;border-bottom:5px solid #6b4a2c}
+#estante i{display:block;background:var(--c);opacity:0;transform:translateY(-14px);transition:opacity .35s,transform .5s cubic-bezier(.3,.9,.3,1)}#estante i.na{opacity:1;transform:none}.erro #estante i{opacity:.25}
+h1{font-weight:400;font-size:clamp(26px,4vw,40px);margin:0 0 8px;letter-spacing:.01em}p{margin:0 auto;max-width:44ch;line-height:1.55;color:var(--claro)}
+#ir,#pede{display:none}.espera #sobe,.espera #teclas{display:none}.espera #pede{display:block}.pronto #ir{display:block}.pronto #sobe{display:none}
+button{font:inherit;color:var(--noite);background:var(--ambar);border:0;border-radius:6px;min-height:46px;padding:0 20px;margin-top:20px;cursor:pointer}button:focus-visible{outline:2px solid var(--papel);outline-offset:3px}
+#teclas{margin-top:22px;font-size:14px;color:#a9a083;max-width:64ch;line-height:2}kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid #5c5a45;border-radius:4px;padding:4px 7px;margin:0 2px;color:var(--papel)}
+#erro{color:#f0a27a;margin-top:16px}#info{position:fixed;right:14px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#efe3c9aa;z-index:2;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none}
+#mira{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#efe3c9;opacity:0;z-index:2;pointer-events:none}.dentro #mira{opacity:.45}.mostra #mira{opacity:0}
+#placa{position:fixed;left:50%;top:calc(50% + 34px);transform:translateX(-50%);z-index:2;pointer-events:none;opacity:0;transition:opacity .28s ease;width:max-content;max-width:min(360px,86vw);padding:10px 16px 11px;color:#f6eddb;background:#0e1413d9;font-size:15px;line-height:1.42;text-align:center}
+#placa.vista{opacity:1}#placa b{font-weight:400;font-size:20px;letter-spacing:.01em}#placa span{display:block}#placa .faz{margin-top:2px;color:#ecdfc2}#placa .quem{color:#b5aa8c;font-size:13px;margin-top:3px}
+#mostra{position:fixed;left:0;right:0;bottom:14px;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);z-index:4;display:none;flex-wrap:wrap;justify-content:center;align-items:center;background:#0e1413e6;color:var(--papel);font-size:13.5px;line-height:1.2;padding:3px 5px}
+#mostra span{padding:4px 10px;color:var(--claro)}#mostra button{color:inherit;background:none;margin:0;padding:7px 9px;min-height:0;border-radius:0}#mostra button:hover{background:#23322c}#mostra button[aria-pressed=true]{background:var(--ambar);color:#17110a}#mostra button:focus-visible{outline:2px solid var(--ambar);outline-offset:-2px}
+.mostra #mostra{display:flex}.mostra #info{bottom:auto;top:12px}#aviso,#exemplo{position:fixed;left:22px;z-index:2;color:#dccfae;font-size:13.5px;pointer-events:none;text-shadow:0 1px 6px #000}#aviso{bottom:20px;opacity:0;transition:opacity .6s}.dentro #aviso{opacity:.85}.mostra #aviso{opacity:0}#exemplo{top:16px;font-size:16px;color:var(--ambar)}
+@media (prefers-reduced-motion:reduce){#estante i,#porta{transition:none}}
+</style></head><body>
+<canvas id="c" tabindex="0"></canvas><div id="mira"></div><div id="placa" aria-live="polite"></div><div id="aviso"></div><div id="exemplo"></div><div id="mostra" role="toolbar" aria-label="Exemplo dos estados do fogo"></div><div id="info"><span id="fps"></span><br><span id="motor"></span></div>
+<div id="porta"><div><div id="estante" aria-hidden="true"></div>
+<div id="sobe"><h1>Arrumando a casa</h1><p>Carregando a casa, a mata e o lago. Da segunda vez é mais rápido.</p></div><div id="pede"><h1>Feito para o computador</h1><p>São uns 150 MB e o desenho pede uma placa de vídeo. No celular pode ficar lento.</p><button id="carrega">Carregar mesmo assim</button></div><div id="ir"><h1>Pode entrar</h1><p>Clique para andar.</p></div>
+<p id="teclas"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> anda &nbsp; <kbd>Shift</kbd> apressa &nbsp; mouse olha &nbsp; <kbd>E</kbd> exemplo &nbsp; <kbd>M</kbd> som &nbsp; <kbd>F</kbd> tela cheia &nbsp; <kbd>Esc</kbd> solta</p><p id="erro"></p></div></div>
+<script type="module" src="casa.js"></script></body></html>
