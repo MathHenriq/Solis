@@ -89,6 +89,8 @@ node tex.mjs ../out/vivo/ktx ../vivo/dados && node monta.mjs
 - `node vivo.test.cjs ../../../backend ../vivo ../../galpao/ferramentas/servidor_falso.py` liga o servidor de verdade: a estante conta, o
   privado só aparece como número, a fileira engrossa quando ele aprende, e o fogo baixa quando o servidor cai.
 - `node foto.cjs saida_#.png 960x540 8 "" p q i w` fotografa pelas mesmas câmeras do Blender, pra comparar com `quadros/`.
+- **Fotografar nos dois motores**, com e sem `gl` no lugar do `""`: o Chrome usa WebGPU, e a sombra do sol já saiu errada só nele. Em WebGPU a
+  largura da foto tem que ser múltipla de 64, senão ela sai listrada. A diferença média entre os dois fica abaixo de 0,3 em 255.
 - `PASTA=../vivo node conta.cjs` conta os triângulos do verde em seis pontos de vista. O píer é o mais pesado: 4,5 milhões.
 - No endereço: `?gl` força o WebGL 2, `?leve` corta a poeira, `?e=0.7` fixa a resolução, `?ver=sol` mostra só a sombra.
 

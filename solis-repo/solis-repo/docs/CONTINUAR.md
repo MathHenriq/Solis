@@ -37,7 +37,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
      recusado. Dá pra andar: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como refazer: `design/galpao/LEIAME.md`.
      **Espera ele andar no PC** e dizer o que mudar, e o número de quadros por segundo do canto da tela.
-   - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: LINK_CASA. A parede de cadernos conta a memória
+   - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj. A parede de cadernos conta a memória
      de verdade e o fogo segue o estado do Solis, mas só quando a casa é aberta pelo servidor dele; no link a estante fica vazia e a tecla `E`
      abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e os quadros por segundo.
    - **A PSIA ainda não existe.** Ela aprende com toda conversa do Solis, e não só dentro da casa. A memória com tema já é a base, e
