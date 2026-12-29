@@ -64,6 +64,10 @@ def plantas():
             _,q=viz.query(Z[n][:,:2],k=6)
             for k in Lx:
                 for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],a[aj[0]+q].max(1)*1.25)
+        elif n not in('abeto','muda','arvoreta','capim'):                    # a que nasceu colada numa pedra ficaria preta: não passa de 70% da luz do capim vizinho pra baixo
+            _,q=viz.query(Z[n][:,:2],k=6)
+            for k in Lx:
+                for f in(0,1): a=Lx[k][f]; a[i:i+len(Z[n])]=np.maximum(a[i:i+len(Z[n])],np.median(a[aj[0]+q],1)*.7)
         a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]; tapa=tapa_sol(a,n,Z) if arv else None
         for k,x in enumerate(a):
             v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]

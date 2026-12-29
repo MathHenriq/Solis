@@ -35,11 +35,13 @@ export function material(j,tex,A,papel){
   r.colorNode=cor; if(emi) r.emissiveNode=emi; if(cad) r.positionNode=some(); if(m.alfa==='corte'){ r.opacityNode=alfa; r.alphaTest=.42; r.side=THREE.DoubleSide }
   const no=new Assada(luz,{liso:!m.nor}); r.setupEnvironment=()=>no; let s='x'; if(cad){ s=new THREE.MeshBasicNodeMaterial(); s.positionNode=some() } return {r,sombra:s};
 }
+// a luz foi calculada sem o lago: no que está embaixo dele falta descontar o que a água reflete e engole, na ida e na volta
+const fundo=c=>c.mul(mix(vec3(1),vec3(.34,.47,.42),smoothstep(0,.05,float(-.95).sub(positionWorld.y))));
 // o terreno mistura quatro chãos: mata, trilha, seixo da beira e folha seca; debaixo d'água a cor some com a fundura
 function chao(j,tex,luz,fora){
   const m=j.m,x=varying(attribute('ext','vec4')),p=paraB(positionWorld),nz=texture(RUIDO,p.xy.mul(.8)).r.mul(.7).add(texture(RUIDO,p.xy.mul(3.1)).g.mul(.3)),T=i=>{ const q=p.xy.div(m.uvs[i]); return vec2(q.x,q.y.oneMinus()) }; let c=null,n=null; for(let i=0;i<4;i++){ const d=texture(tex(m.t[i][0]),T(i)).rgb,q=fora?null:texture(tex(m.t[i][1]),T(i)).rgb; if(!i){ c=d; n=q; continue } const k=smoothstep(.15,.45,x[['','x','y','z'][i]].mul(1.7).add(nz.sub(.85))); c=mix(c,d,k); if(q) n=mix(n,q,k) }
   c=mix(vec3(.010,.017,.013),c,x.w); if(fora){ const r=new THREE.MeshBasicNodeMaterial(),g=texture(RUIDO,p.xy.mul(vec2(.085,.085))).r.mul(.6).add(texture(RUIDO,p.xy.mul(.31)).g.mul(.4)); r.colorNode=c.mul(luz).mul(mix(float(.50),float(1.75),smoothstep(.44,.64,g))); return {r,sombra:null} }                                             // de longe, o sol entre os troncos em manchas
-  const r=new THREE.MeshStandardNodeMaterial(); r.colorNode=c; r.roughnessNode=float(.92); r.normalNode=normalMap(n); const no=new Assada(luz,{fosco:1}); r.setupEnvironment=()=>no; return {r,sombra:'x'} }
+  const r=new THREE.MeshStandardNodeMaterial(); r.colorNode=fundo(c); r.roughnessNode=float(.92); r.normalNode=normalMap(n); const no=new Assada(luz,{fosco:1}); r.setupEnvironment=()=>no; return {r,sombra:'x'} }
 export const giraQ=(q,v)=>v.add(cross(q.xyz,cross(q.xyz,v).add(v.mul(q.w))).mul(2));
 /** planta em muitas cópias. a: iA = lugar e tamanho, iQ = giro, iE/iF = luz de cima e de lado (na árvore, em três alturas) */
 export function planta(j,tex,a,{arvore,altura,vento}){
@@ -48,7 +50,7 @@ export function planta(j,tex,a,{arvore,altura,vento}){
   const lugar=A.xyz.add(L).add(vec3(b,0,b.mul(.6))),r=new THREE.MeshBasicNodeMaterial({side:m.folha?THREE.DoubleSide:THREE.FrontSide}); r.positionNode=lugar;
   let Et,Ef; if(arvore){ const k=clamp(alt.sub(.22).div(.33),0,1),q=clamp(alt.sub(.55).div(.37),0,1); Et=varying(mix(mix(a.iE,a.iE1,k),a.iE2,q)); Ef=varying(mix(mix(a.iF,a.iF1,k),a.iF2,q)) } else { Et=varying(a.iE); Ef=varying(a.iF) }
   const luz=e=>e.rgb.mul(U.dia).add(vec3(1.6,.9,.35).mul(e.w.mul(U.lamp))),n=normalize(varying(giraQ(Q,normalGeometry))).mul(faceDirection).toVar(),ao=arvore?(m.folha?varying(smoothstep(.0,.22,length(positionGeometry.xz).div(altura)).mul(.52).add(.26)):float(.5)):vento?varying(smoothstep(-.05,.95,alt).mul(.70).add(.14)):float(1),solE=vento&&!arvore?varying(smoothstep(.02,.70,alt).mul(.85).add(.10)):float(1),sorte=varying(fract(A.x.mul(7.13).add(A.z.mul(3.71))).mul(.36).add(.82));
-  const foto=m.map?texture(tex(m.map),T):null; let cor=foto?foto.rgb:vec3(.5); if(m.cor) cor=cor.mul(vec3(...m.cor)); if(/grass/.test(m.map)){ const y=cinza(cor); cor=cor.mul(min(float(1),float(+j.n.split('|')[2]?.13:.24).div(y.add(.001)))) }                                      // a espiga clara, alargada no peso leve, viraria um risco branco
+  const foto=m.map?texture(tex(m.map),T):null; let cor=foto?foto.rgb:vec3(.5); if(!m.folha&&!arvore) cor=fundo(cor); if(m.cor) cor=cor.mul(vec3(...m.cor)); if(/grass/.test(m.map)){ const y=cinza(cor); cor=cor.mul(min(float(1),float(+j.n.split('|')[2]?.13:.24).div(y.add(.001)))) }                                      // a espiga clara, alargada no peso leve, viraria um risco branco
   if(m.folha) cor=cor.mul(sorte); if(m.folha&&!arvore) cor=cor.mul(varying(texture(RUIDO,A.xz.mul(.07)).r.mul(.7).add(.65))); cor=cor.toVar();
   const k=m.k||0,up=n.y.mul(.5).add(.5),ee=luz(Et).toVar(),ef=luz(Ef).toVar(),E=mix(ef,ee,up).mul(ao),S=corSol.div(Math.PI).mul(LUZ.solVolta(positionWorld)).mul(solE).toVar(),nl=dot(n,dirSol).toVar(),v=normalize(cameraPosition.sub(positionWorld)),h=normalize(v.sub(dirSol));
   let c=cor.mul(1-k).mul(E.add(S.mul(max(nl.negate(),0)))).add(S.mul(pow(clamp(dot(n,h),0,1),m.folha?22:40)).mul(m.folha?.055:.04)).add(E.mul(.012)); if(k) c=c.add(cor.mul(vec3(1.5,1.6,.8)).mul(k).mul(mix(ee,ef,up).mul(ao).add(S.mul(max(nl,0)))));
