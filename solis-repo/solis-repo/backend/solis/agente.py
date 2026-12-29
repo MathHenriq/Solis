@@ -376,7 +376,7 @@ class _Resposta:
             if (m.uuid and m.parent_tool_use_id is None and viva.sessao_id and not self.sozinha
                     and not self.estado.get('ponto')):
                 self.estado['ponto'] = m.uuid
-                if conversa is not None:
+                if conversa is not None and not viva.sem_rastro:
                     banco.guardar_ponto(conversa, viva.sessao_id, m.uuid, str(_base(viva.projeto)))
         elif isinstance(m, AssistantMessage):
             for b in m.content:
@@ -512,6 +512,7 @@ class _Viva:
         self.pagina: str | None = None
         self.laco: asyncio.AbstractEventLoop | None = None
         self.sessao_id: str | None = None
+        self.sem_rastro = False  # a resposta íntima (psia.py): sem sessão no disco, sem ponto de volta
         self.retomada = False  # continua uma sessão de antes: o total dela já vem somado
         self.resposta: _Resposta | None = None
         self.sozinha: _Coletor | None = None
@@ -808,7 +809,7 @@ def _proibido_antes(viva: '_Viva'):
 
 async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, estado: dict | None = None,
                   modelo: str | None = None, esforco: str | None = None, projeto: str | None = None,
-                  modo: str = 'pedir', conversa: int | None = None) -> None:
+                  modo: str = 'pedir', conversa: int | None = None, sem_rastro: bool = False) -> None:
     """Roda no laço da thread do SDK: abre a sessão, faz a resposta e, se ficou
     comando em segundo plano, segue aberta (_Viva). `por(tipo, valor)` manda
     pro laço do servidor. `retomar`: a sessão anterior da conversa."""
@@ -816,6 +817,7 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
 
     estado = estado if estado is not None else {}
     viva = _Viva(conversa, projeto, modelo, modo)
+    viva.sem_rastro = sem_rastro
     viva.retomada = retomar is not None
 
     async def decidir(nome, entrada, contexto):
@@ -911,8 +913,9 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
         max_turns=RODADAS_MAX,
         # Voltar atrás: o CLI guarda cada arquivo antes de editar, e devolve a
         # nossa mensagem com o uuid dela — o ponto pra onde se volta (voltar()).
-        enable_file_checkpointing=True,
-        extra_args={'replay-user-messages': None},
+        enable_file_checkpointing=not sem_rastro,
+        # `sem_rastro` (psia.py): a conversa íntima não fica em texto aberto em ~/.claude/projects.
+        extra_args={'replay-user-messages': None, **({'no-session-persistence': None} if sem_rastro else {})},
     )
     try:
         async with ClaudeSDKClient(options=opcoes) as cliente:
@@ -1015,7 +1018,7 @@ async def _seguir_saida(sessao: str, tarefa: str, id_: str, comando: str, por, p
 
 async def claude(sistema: str, prompt: str, etapas=MUDA, retomar: str | None = None,
                  ao_sessao=None, projeto: str | None = None, modo: str = 'pedir',
-                 conversa: int | None = None) -> AsyncIterator[str]:
+                 conversa: int | None = None, sem_rastro: bool = False) -> AsyncIterator[str]:
     """O texto da resposta em pedaços; as ferramentas e os pedidos de
     aprovação viram etapas. Erro: AgenteFalhou. `retomar` continua uma sessão;
     `ao_sessao(id)` recebe a sessão desta resposta, pra a próxima continuar."""
@@ -1037,7 +1040,7 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, retomar: str | None = N
             # dele, com a sessão aberta por um comando em segundo plano.
             proprio.run_until_complete(_sessao(sistema, prompt, por, retomar, estado=estado,
                                                modelo=escolha['modelo'], esforco=escolha['esforco'],
-                                               projeto=projeto, modo=modo, conversa=conversa))
+                                               projeto=projeto, modo=modo, conversa=conversa, sem_rastro=sem_rastro))
         except Exception as e:  # noqa: BLE001 — vira erro do cérebro, do outro lado
             if not estado.get('parado'):
                 log.exception('o agente do Claude falhou')

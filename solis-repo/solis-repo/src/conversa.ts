@@ -59,6 +59,8 @@ function aviso(falha: Falha): string {
       return 'Nenhum modelo de conversa instalado. Baixar um em Modelos locais.';
     case 'sem-cerebro':
       return `O ${falha.cerebro} não respondeu. Verificar o login e a cota dele, ou mandar de novo sem o comando.`;
+    case 'psia-sem-cerebro':
+      return 'A PSIA só responde pelos cérebros que você liberou pra ela e pelo modelo do seu PC, e nenhum respondeu agora. Não mandei pra mais ninguém.';
     case 'privado-sem-local':
       return 'O privado é respondido só pelo modelo do seu PC, que não fica no servidor. Conta, hora, lembrete, gasto e agenda eu faço por aqui; o resto, pergunte no PC.';
   }

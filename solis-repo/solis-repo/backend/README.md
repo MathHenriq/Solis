@@ -1382,6 +1382,42 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 
 Testadas com cérebro de mentira. O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
 
+## A PSIA (29/12/2026)
+
+A personalidade que cuida de como ele está por dentro (`solis/psia.py`). A decisão dele: **PC e Claude juntos**. O que ela sabe fica
+selado no PC; pra responder, o cérebro de confiança recebe a conversa e as memórias daquele assunto.
+
+**Três níveis.** O comum, qualquer cérebro lê. O **íntimo** é selado no banco (`privada = 1` e `intima = 1`) e só chega a quem ele
+liberou, só quando a fala de agora também é íntima. O **trancado** (o cadeado, "isso é privado", senha, documento, conta) só o PC lê,
+mesmo na conversa com ela. Como o íntimo também é `privada`, todo filtro que já existia o barra: só `psia.pode_ler` abre a porta.
+
+**Quem ele liberou** está em Configurações, "Com quem a PSIA pensa" (`GET` e `PUT /psia`), e começa com o Claude. Vazio, ela só fala
+pelo PC. Sem ninguém no ar, ela diz isso e não passa a fala pra outro cérebro. Um comando na frente (`/groq ...`) manda mais: quem
+escolheu foi ele.
+
+**Como uma fala é reconhecida**, antes de qualquer cérebro a ver:
+1. a regra de sentimentos (`psia.INTIMO`), que é certeza;
+2. a suspeita pela forma (`psia.talvez`): ele falando de si ou dos seus, sem pedir nada e sem assunto de computador;
+3. a suspeita é conferida pelo modelo do PC (`psia.conferir`, até 3 s). Sem o Ollama, ou se demorar, vale como íntima.
+
+| Frases que a regra nunca tinha visto | só a regra | com a suspeita |
+|---|---|---|
+| `prova` (40) | 24 | |
+| `prova2` (30), já com a regra ampliada | 15 | |
+| `prova3` (30) | 0 | 28 |
+
+Ampliar a lista de palavras não generaliza; olhar a forma da frase, sim. Das 140 frases comuns, 5 vão pro PC conferir. As frases são
+inventadas, e a conferência pelo modelo **não foi medida**: `design/medir-intimo.py`, no notebook.
+
+- **A resposta também é selada**, e o que ela aprende nasce íntimo. Um lembrete criado por ferramenta numa fala selada nasce selado
+  (antes nascia público; valia também pro privado).
+- **O Claude responde sem rastro:** a sessão do CLI ficaria em texto aberto em `~/.claude/projects`, então essas conversas rodam com
+  `--no-session-persistence`. O preço: o histórico vai inteiro em cada mensagem, e gasta mais da cota.
+- **A voz:** o pedido por "Solis" é ouvido primeiro pelo Whisper do PC; íntimo, não vai pra Groq nem pro Gemini, e a resposta sai na
+  voz local. No **modo Conversa** o microfone vai direto pro Google, então a primeira fala íntima já passou por lá quando é
+  reconhecida; dali em diante a conversa troca pra reserva, que transcreve no PC. Começando com a PSIA, nada passa.
+- **A crise:** numa fala de risco, os telefones 192 e 188 chegam sempre, escritos em código, responda quem responder.
+
 ## O que ainda não existe
 
 - O preview na Vercel não tem servidor — lá a tela de Modelos mostra "Servidor do Solis

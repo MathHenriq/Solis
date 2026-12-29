@@ -200,7 +200,7 @@ Uma área nova no app, que mostra o ambiente de trabalho dos agentes.
 > - **As referências**: a casa do Peter Parker em *Homem-Aranha: Brand New Day* (um galpão estilizado) e a
 >   ambientação de *Sword Art Online*. São referência de clima: nada de logo, personagem ou arte deles aqui.
 > - **A PSIA**: uma IA pessoal com uma sala só dela, que aprende o jeito dele e age pensando nisso. O que
->   ela souber é privado; onde ela pensa (PC ou nuvem) ele ainda vai decidir.
+>   ela souber é privado e fica no PC; pra responder, o Claude ajuda (decidido em 29/12/2026).
 > - **As telas de sempre continuam**: o lugar é um jeito a mais de usar o Solis, não o único.
 >
 > A ideia inteira, com os andares, o motor e a barra de qualidade: `docs/ESCRITORIO.md` (aprovada, em construção).

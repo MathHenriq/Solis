@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ajustarTom, lerPersonalidades, type Personalidade } from '../servidor';
+import { Interruptor } from '../components/Controles';
+import { ajustarTom, lerPersonalidades, lerPsia, type CerebroDaPsia, type Personalidade } from '../servidor';
 
 /** Configurações → Cérebros: o tom de cada personalidade (backend/solis/personalidades.py).
  *  O que ele escreve entra por cima do jeito dela, que continua inteiro. Salva ao sair do
@@ -43,6 +44,41 @@ function Tom({ p }: { p: Personalidade }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Quem pode pensar junto com a PSIA (backend/solis/psia.py). O modelo do PC sempre pode. */
+export function CartaoPsia() {
+  const [cerebros, definir] = useState<CerebroDaPsia[]>([]);
+  const [falhou, definirFalhou] = useState(false);
+  useEffect(() => void lerPsia().then((c) => c && definir(c)), []);
+  if (!cerebros.length) return null;
+  const trocar = async (id: string, liga: boolean) => {
+    const confia = cerebros.filter((c) => (c.id === id ? liga : c.confia)).map((c) => c.id);
+    const novo = await lerPsia(confia);
+    if (novo) definir(novo);
+    definirFalhou(!novo);
+  };
+  return (
+    <section className="cfg-cartao">
+      <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>Com quem a PSIA pensa</h2>
+      <p className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
+        O que você conta sobre como está fica selado no seu PC. Pra responder, ela só usa os cérebros ligados aqui e o
+        modelo do seu PC. Com o cadeado, só o do PC.
+      </p>
+      {cerebros.map((c) => (
+        <div key={c.id} className="border-t border-divider flex items-center justify-between" style={linha}>
+          <span className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>
+            {c.nome}{' '}
+            {!c.disponivel && <span className="text-text-secondary" style={{ fontSize: 'var(--cfg-dica)' }}>fora do ar agora</span>}
+          </span>
+          <Interruptor ligado={c.confia} rotulo={`A PSIA pode usar: ${c.nome}`} aoTrocar={(v) => void trocar(c.id, v)} />
+        </div>
+      ))}
+      {falhou && (
+        <p role="status" className="text-[var(--erro)]" style={dica}>Não consegui salvar. O servidor do Solis está ligado?</p>
+      )}
+    </section>
   );
 }
 

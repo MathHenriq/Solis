@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, raiox, rede, skills, trabalhando, treino
+from . import agentes, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -715,7 +715,8 @@ def sessao_claude(conversa, historico, memorias, trechos, mensagem, voz: bool = 
     anteriores = historico[:-1]
     if not id_ or not historico or any(m.get('id') is None for m in historico):
         return sessao
-    ultimo = max((m['id'] for m in anteriores if m.get('cerebro') == 'claude'), default=None)
+    # A resposta íntima não ficou na sessão (sem rastro no disco): não conta como dele.
+    ultimo = max((m['id'] for m in anteriores if m.get('cerebro') == 'claude' and not m.get('intima')), default=None)
     if ultimo is None:
         return sessao
     depois = [m for m in anteriores if m['id'] > ultimo and not m['privada']]
@@ -745,6 +746,7 @@ async def responder(
     voz: bool = False,
     notas: str = '',
     agente: bool = False,
+    intima: bool = False,
 ) -> tuple[AsyncIterator[str], str]:
     """(texto em pedaços, quem está respondendo). Tenta na ordem até alguém
     começar a responder.
@@ -752,7 +754,10 @@ async def responder(
     `notas`: o que vale pra esta resposta, de qualquer cérebro (o estilo de
     resposta, a personalidade que responde). Vai no fim da mensagem pros de
     nuvem e no sistema do local — o local recebe o histórico, não a mensagem
-    com as notas (antes, o estilo nunca chegava nele)."""
+    com as notas (antes, o estilo nunca chegava nele).
+
+    `intima`: a mensagem é íntima (psia.py). O cérebro de confiança lê também o que
+    é íntimo, e o Claude responde sem deixar a conversa em texto aberto no disco."""
     # As regras abaixo (pergunta de arquivo, servidor citado, pesquisa) leem só o
     # que ele escreveu; as notas vão junto só no pedido pro cérebro.
     com_notas = mensagem + notas
@@ -893,10 +898,11 @@ async def responder(
                     nome,
                     sistema,
                     prompt_nuvem(
-                        [m for m in memorias if not m['privada']],
-                        [t for t in trechos if not t['privada']],
-                        None if banco.tem_privada(conversa) else resumo,
-                        [m for m in historico if not m['privada']],
+                        [m for m in memorias if psia.pode_ler(m, nome, intima)],
+                        [t for t in trechos if psia.pode_ler(t, nome, intima)],
+                        None if (banco.tem_trancada(conversa) if intima and nome in psia.confianca() else banco.tem_privada(conversa))
+                        else resumo,
+                        [m for m in historico if psia.pode_ler(m, nome, intima) or m is historico[-1]],
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
@@ -904,8 +910,8 @@ async def responder(
                         voz=voz,
                     ),
                     etapas,
-                    sessao=sessao_claude(conversa, historico, memorias, trechos, com_notas + do_caderno, voz)
-                    if nome == 'claude' else None,
+                    sessao=None if nome != 'claude' else {**psia.SEM_RASTRO, 'conversa': conversa} if intima else
+                    sessao_claude(conversa, historico, memorias, trechos, com_notas + do_caderno, voz),
                     **({'rapido': True} if voz else {}),
                     **({'corpo': proprio} if proprio is not None else {}),
                 )

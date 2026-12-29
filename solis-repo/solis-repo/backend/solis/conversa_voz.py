@@ -23,7 +23,7 @@ import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 
-from . import banco, memoria, ollama
+from . import banco, memoria, ollama, psia
 
 log = logging.getLogger('solis.conversa_voz')
 
@@ -42,16 +42,17 @@ SISTEMA = (
 )
 
 
-def sistema(conversa: int | None) -> str:
+def sistema(conversa: int | None, cerebro: str = 'gemini', intima: bool = False) -> str:
     """O que o Gemini sabe: quem ele é (e a personalidade que está falando na
     conversa), o que o Solis sabe do Matheus (só o que não é privado) e o fim
-    da conversa aberta (só o que não é privado)."""
+    da conversa aberta (só o que não é privado). Numa fala íntima, `cerebro` lê
+    também o que é íntimo, se ele confia nele (psia.pode_ler)."""
     from . import personalidades
-    memorias = [m for m in banco.memorias() if not m.get('privada')]
+    memorias = [m for m in banco.memorias() if psia.pode_ler(m, cerebro, intima)]
     partes = [SISTEMA + personalidades.nota(personalidades.de(personalidades.da_conversa(conversa))),
               ollama.contexto(memorias)]
     if conversa is not None:
-        msgs = [m for m in banco.mensagens(conversa) if not m.get('privada')][-HISTORICO:]
+        msgs = [m for m in banco.mensagens(conversa) if psia.pode_ler(m, cerebro, intima)][-HISTORICO:]
         if msgs:
             partes.append('A conversa até agora:\n' + '\n'.join(
                 f'{personalidades.quem_disse(m)}: {m["texto"]}' for m in msgs))
@@ -98,11 +99,14 @@ async def conduzir(
     silencio_fim: float | None = None,
 ) -> str:
     """Leva a conversa até ela acabar; devolve o porquê ('silencio', 'fim' — a
-    tela pediu —, 'saiu' — a tela fechou — ou 'erro').
+    tela pediu —, 'saiu' — a tela fechou —, 'intimo' — ele começou a falar de como
+    está, e o microfone não vai mais direto pro Google (psia.py) — ou 'erro').
 
     `receber()`: o próximo da tela, {'audio': bytes} ou {'fim': True} ou
     {'saiu': True}. `ao_turno(fala, resposta)`: uma troca completa (pra salvar)."""
     from google.genai import types
+
+    from . import personalidades
     limite = SILENCIO_FIM_S if silencio_fim is None else silencio_fim
     ultimo = {'t': relogio()}
     motivo = {'v': ''}
@@ -139,9 +143,22 @@ async def conduzir(
                     # Ele falou por cima: a tela para de tocar na hora.
                     await mandar({'tipo': 'interrompido'})
                 if sc.turn_complete:
+                    # Numa fala de risco, os telefones chegam sempre, na tela e na voz.
+                    ajuda = psia.crise(fala) and '188' not in resposta
+                    if ajuda:
+                        resposta = f'{resposta.strip()} {psia.AJUDA}'
                     if fala.strip() or resposta.strip():
                         await ao_turno(fala.strip(), resposta.strip())
                     await mandar({'tipo': 'turno', 'fala': fala.strip(), 'resposta': resposta.strip()})
+                    if ajuda:
+                        try:
+                            async for pcm in _falar(psia.AJUDA, None):
+                                await mandar_audio(pcm)
+                        except Exception as e:  # noqa: BLE001 — sem voz: já está na tela
+                            log.info('modo conversa: a ajuda não saiu em voz: %s', type(e).__name__)
+                    if psia.intimo(fala) or personalidades.chamado(fala) == 'psia':
+                        motivo['v'] = 'intimo'
+                        return
                     fala, resposta = '', ''
                     ultimo['t'] = relogio()
 
@@ -171,11 +188,14 @@ def salvar_turno(conversa: int, fala: str, resposta: str, cerebro: str = 'gemini
     `personalidade`: quem falou (personalidades.py); sem ela, quem está na conversa."""
     from . import personalidades
     ids = (None, None)
+    quem = personalidade or personalidades.da_conversa(conversa)
+    trancada = memoria.eh_privado(fala)
+    intima = not trancada and (quem == 'psia' or psia.intimo(fala))
     if fala:
-        ids = (banco.adicionar(conversa, 'pessoa', fala, privada=memoria.eh_privado(fala)), None)
+        ids = (banco.adicionar(conversa, 'pessoa', fala, privada=trancada, intima=intima), None)
     if resposta:
-        ids = (ids[0], banco.adicionar(conversa, 'solis', resposta, cerebro=cerebro,
-                                       personalidade=personalidade or personalidades.da_conversa(conversa)))
+        ids = (ids[0], banco.adicionar(conversa, 'solis', resposta, cerebro=cerebro, personalidade=quem,
+                                       privada=trancada, intima=intima))
     return ids
 
 
@@ -196,6 +216,7 @@ SOBRA_DA_FALA_S = 0.4  # depois do fim da voz dele, antes de voltar a ouvir (o e
 # PROVISÓRIO: medir com a voz do Matheus no modo Conversa.
 APRENDER_PISO_S = 0.6
 TAXA_SAIDA = 24000  # a tela toca PCM 16 bits a 24 kHz (o mesmo do Gemini)
+FRASE_INTIMO = 'Eu ouvi, mas quem pode te responder isso não está no ar agora. Não mandei pra mais ninguém.'
 FRASE_PRIVADO = ('Isso é privado, e aqui no computador não consegui responder agora. '
                  'Pergunte com "Solis" fora do modo conversa.')
 FRASE_FALHOU = 'Não consegui responder agora. Pode repetir?'
@@ -238,6 +259,32 @@ async def _responder_nuvem(conversa: int | None, texto: str) -> str:
     pedacos = [p async for p in apis.responder('groq', sistema(conversa), texto, rapido=True)]
     # A chamada de ferramenta escrita como texto não vira fala (marcacao.py).
     return marcacao.limpar(''.join(pedacos)).strip()
+
+
+async def _responder_intimo(conversa: int | None, texto: str, local=None) -> tuple[str, str]:
+    """(resposta, quem respondeu) de uma fala íntima: os cérebros em que ele confia, sem
+    ferramentas, e o PC por último (psia.ordem). Nunca a Groq por ser a reserva."""
+    from . import apis, cerebros, marcacao, personalidades
+    personalidades.escolher(conversa, texto, True)
+    ajuda = f' {psia.AJUDA}' if psia.crise(texto) else ''
+    for nome in psia.ordem():
+        try:
+            instrucao = sistema(conversa, nome, True)
+            if nome == 'local':
+                if not local:
+                    break
+                disse = await local(instrucao, texto)
+            else:
+                # O Claude pelo CLI só de conversa, que não guarda a sessão no disco.
+                fluxo = (cerebros.claude_sem_ferramentas(instrucao, texto) if nome == 'claude'
+                         else cerebros.EXECUTORES[nome](instrucao, texto) if nome in cerebros.EXECUTORES
+                         else apis.responder(nome, instrucao, texto, rapido=True))
+                disse = ''.join([p async for p in fluxo])
+            if disse := marcacao.limpar(disse).strip():
+                return disse + ('' if '188' in disse else ajuda), nome
+        except Exception as e:  # noqa: BLE001 — este caiu: o próximo da confiança dele
+            log.info('modo conversa: %s não respondeu a fala íntima: %s', nome, type(e).__name__)
+    return FRASE_INTIMO + ajuda, 'solis'
 
 
 class Mp3EmPcm:
@@ -366,6 +413,8 @@ async def conduzir_reserva(
                 except Exception as e:  # noqa: BLE001 — o modelo daqui fora: avisa e segue
                     log.info('modo conversa (reserva): o modelo daqui não respondeu: %s', e)
             return FRASE_PRIVADO, 'local'
+        if await psia.eh_intimo(texto, conversa):
+            return await _responder_intimo(conversa, texto, local)
         try:
             return await responder(conversa, texto) or FRASE_FALHOU, 'groq'
         except Exception as e:  # noqa: BLE001 — a Groq caiu: diz que não deu, sem inventar

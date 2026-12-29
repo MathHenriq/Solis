@@ -223,7 +223,9 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = N
     # sessão sumiu do disco, por exemplo) vira uma sessão nova com o pedido
     # inteiro — o histórico vai no texto, como antes.
     guardar = None
-    if sessao:
+    # `sem_rastro` (psia.py): o CLI guarda cada conversa em texto aberto no disco, e a íntima não pode.
+    sem_rastro = bool(sessao and sessao.get('sem_rastro'))
+    if sessao and not sem_rastro:
         def guardar(id_: str, conversa: int = sessao['conversa']) -> None:
             banco.guardar_sessao_claude(conversa, id_)
     if sessao and sessao.get('id') and sessao.get('prompt'):
@@ -243,7 +245,7 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = N
     try:
         async for pedaco in agente.claude(sistema, prompt, etapas, ao_sessao=guardar,
                                        projeto=(sessao or {}).get('projeto'), modo=(sessao or {}).get('modo', 'pedir'),
-                                       conversa=(sessao or {}).get('conversa')):
+                                       conversa=(sessao or {}).get('conversa'), **({'sem_rastro': True} if sem_rastro else {})):
             yield pedaco
     except agente.AgenteFalhou as e:
         raise CerebroFalhou(str(e)) from e

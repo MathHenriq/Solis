@@ -722,6 +722,12 @@ MIGRACOES = [
         plano  INTEGER NOT NULL REFERENCES planos(id) ON DELETE CASCADE
     );
     """,
+    # 39 — o íntimo (psia.py, 29/12/2026). Sempre junto de privada = 1: quem não conhece a
+    # marca trata como privado. Ela só abre a porta da PSIA, no cérebro de confiança.
+    """
+    ALTER TABLE mensagens ADD COLUMN intima INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE memorias ADD COLUMN intima INTEGER NOT NULL DEFAULT 0;
+    """,
 ]
 
 
@@ -1053,7 +1059,7 @@ def existe(conversa: int) -> bool:
 
 def mensagens(conversa: int, depois_de: int = 0) -> list[dict]:
     linhas = _con().execute(
-        'SELECT id, papel, texto, criada, privada, cerebro, personalidade, etapas, '
+        'SELECT id, papel, texto, criada, privada, intima, cerebro, personalidade, etapas, '
         "(SELECT voto FROM usos u WHERE u.mensagem = mensagens.id AND u.funcao LIKE 'cerebro:%' AND u.ok = 1 "
         'ORDER BY u.id DESC LIMIT 1) AS voto FROM mensagens '
         'WHERE conversa = ? AND id > ? ORDER BY id',
@@ -1073,6 +1079,7 @@ def mensagens(conversa: int, depois_de: int = 0) -> list[dict]:
             **dict(l),
             'texto': cofre.abrir(l['texto']),
             'privada': bool(l['privada']),
+            'intima': bool(l['intima']),
             'etapas': _etapas(cofre.abrir(l['etapas'])),
             'anexos': anexos.get(l['id'], []),
         }
@@ -1112,12 +1119,34 @@ def tem_privada(conversa: int) -> bool:
     ).fetchone() is not None
 
 
-def marcar_privada(mensagem: int) -> None:
+def ultima_fala_selada(conversa: int | None) -> bool:
+    """A última coisa que ele disse nesta conversa é privada ou íntima."""
+    l = conversa is not None and _con().execute(
+        "SELECT privada FROM mensagens WHERE conversa = ? AND papel = 'pessoa' ORDER BY id DESC LIMIT 1", (conversa,)).fetchone()
+    return bool(l and l['privada'])
+
+
+def com_quem_agora(desde: str) -> str | None:
+    """A personalidade da conversa mais recente, se teve mensagem depois de `desde` (UTC)."""
+    l = _con().execute('SELECT c.personalidade FROM mensagens m JOIN conversas c ON c.id = m.conversa '
+                       'WHERE m.criada >= ? ORDER BY m.id DESC LIMIT 1', (desde,)).fetchone()
+    return l['personalidade'] if l else None
+
+
+def tem_trancada(conversa: int) -> bool:
+    """Tem algo que nem o cérebro de confiança lê (privado sem ser íntimo)."""
+    return _con().execute(
+        'SELECT 1 FROM mensagens WHERE conversa = ? AND privada = 1 AND intima = 0 LIMIT 1', (conversa,)
+    ).fetchone() is not None
+
+
+def marcar_privada(mensagem: int, intima: bool = False) -> None:
     """A mensagem e a resposta logo depois dela: o que o Solis respondeu a algo
-    dito em sigilo costuma repetir o que foi dito."""
+    dito em sigilo costuma repetir o que foi dito. `intima`: a porta da PSIA continua
+    aberta; sem ela, o que era íntimo passa a trancado."""
     with _con() as c:
         c.execute(
-            'UPDATE mensagens SET privada = 1 WHERE id = ? OR id = ('
+            f'UPDATE mensagens SET privada = 1, intima = {int(intima)} WHERE id = ? OR id = ('
             '  SELECT MIN(id) FROM mensagens WHERE id > ? AND conversa = '
             '  (SELECT conversa FROM mensagens WHERE id = ?))',
             (mensagem, mensagem, mensagem),
@@ -1174,12 +1203,14 @@ def guardar_resumo(conversa: int, texto: str, ate: int) -> None:
 
 
 def adicionar(conversa: int, papel: str, texto: str, privada: bool = False, cerebro: str | None = None,
-              criada: str | None = None, personalidade: str | None = None) -> int:
+              criada: str | None = None, personalidade: str | None = None, intima: bool = False) -> int:
+    """`intima` (psia.py) vale por `privada` também."""
+    privada = privada or intima
     with _con() as c:
         return c.execute(
-            'INSERT INTO mensagens (conversa, papel, texto, criada, privada, cerebro, personalidade) '
-            'VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (conversa, papel, cofre.selar(texto) if privada else texto, criada or _agora(), int(privada), cerebro,
+            'INSERT INTO mensagens (conversa, papel, texto, criada, privada, intima, cerebro, personalidade) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (conversa, papel, cofre.selar(texto) if privada else texto, criada or _agora(), int(privada), int(intima), cerebro,
              personalidade if personalidade and personalidade != 'solis' else None),
         ).lastrowid
 
@@ -1200,14 +1231,15 @@ def memorias() -> list[dict]:
     """As que valem — as substituídas ficam de fora. Da mais nova pra mais
     antiga, que é a ordem da tela e a do prompt."""
     linhas = _con().execute(
-        'SELECT id, texto, tema, pedido, privada, criada, area FROM memorias '
+        'SELECT id, texto, tema, pedido, privada, intima, criada, area FROM memorias '
         'WHERE substituida_por IS NULL ORDER BY id DESC'
     )
     return [_memoria(l) for l in linhas]
 
 
 def _memoria(l: sqlite3.Row) -> dict:
-    return {**dict(l), 'texto': cofre.abrir(l['texto']), 'pedido': bool(l['pedido']), 'privada': bool(l['privada'])}
+    return {**dict(l), 'texto': cofre.abrir(l['texto']), 'pedido': bool(l['pedido']), 'privada': bool(l['privada']),
+            'intima': bool(l['intima'])}
 
 
 def _sem_acento(texto: str) -> str:
@@ -1228,7 +1260,7 @@ def buscar_memorias(busca: str, limite: int = 200) -> list[dict]:
     # * no fim: "synge" acha "Syngenta". Separadas por espaço = todas precisam.
     consulta = ' '.join(f'"{p}"*' for p in palavras)
     linhas = _con().execute(
-        'SELECT m.id, m.texto, m.tema, m.pedido, m.privada, m.criada, m.area '
+        'SELECT m.id, m.texto, m.tema, m.pedido, m.privada, m.intima, m.criada, m.area '
         'FROM memorias_fts JOIN memorias m ON m.id = memorias_fts.rowid '
         'WHERE memorias_fts MATCH ? AND m.substituida_por IS NULL '
         'ORDER BY bm25(memorias_fts) LIMIT ?',
@@ -1246,17 +1278,19 @@ def buscar_memorias(busca: str, limite: int = 200) -> list[dict]:
 
 def adicionar_memoria(
     texto: str, tema: str, pedido: bool, conversa: int | None, privada: bool = False, substitui: int | None = None,
-    area: str | None = None,
+    area: str | None = None, intima: bool = False,
 ) -> int:
-    """`area`: a personalidade que aprendeu (personalidades.py); None = a do Solis."""
+    """`area`: a personalidade que aprendeu (personalidades.py); None = a do Solis.
+    `intima` (psia.py) vale por `privada` também."""
+    privada = privada or intima
     with _con() as c:
         # "trabalho" quando já existe "Trabalho": o mesmo tema, escrito como já estava.
         chave = _sem_acento(tema)
         tema = next((l['tema'] for l in c.execute('SELECT DISTINCT tema FROM memorias WHERE substituida_por IS NULL')
                      if _sem_acento(l['tema']) == chave), tema)
         nova = c.execute(
-            'INSERT INTO memorias (texto, tema, pedido, privada, conversa, criada, area) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (cofre.selar(texto) if privada else texto, tema, int(pedido), int(privada), conversa, _agora(),
+            'INSERT INTO memorias (texto, tema, pedido, privada, intima, conversa, criada, area) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            (cofre.selar(texto) if privada else texto, tema, int(pedido), int(privada), int(intima), conversa, _agora(),
              area if area and area != 'solis' else None),
         ).lastrowid
         if substitui is not None:
@@ -1271,7 +1305,7 @@ def adicionar_memoria(
 def memorias_com_origem() -> list[dict]:
     """As que valem, com a conversa de onde vieram."""
     linhas = _con().execute(
-        'SELECT id, texto, tema, pedido, privada, criada, area, conversa FROM memorias '
+        'SELECT id, texto, tema, pedido, privada, intima, criada, area, conversa FROM memorias '
         'WHERE substituida_por IS NULL ORDER BY id DESC'
     )
     return [_memoria(l) for l in linhas]
@@ -1384,7 +1418,7 @@ def mensagens_por_id(ids: list[int]) -> list[dict]:
         return []
     marcas = ','.join('?' * len(ids))
     linhas = _con().execute(
-        f'SELECT m.id, m.conversa, m.papel, m.texto, m.criada, m.privada, c.origem '
+        f'SELECT m.id, m.conversa, m.papel, m.texto, m.criada, m.privada, m.intima, c.origem '
         f'FROM mensagens m JOIN conversas c ON c.id = m.conversa WHERE m.id IN ({marcas})',
         ids,
     )

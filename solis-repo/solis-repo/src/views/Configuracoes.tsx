@@ -11,7 +11,7 @@ import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
 import { CartaoEstilos } from './CartaoEstilos';
 import { CartaoJeito } from './CartaoJeito';
-import { CartaoPersonalidades } from './CartaoPersonalidades';
+import { CartaoPersonalidades, CartaoPsia } from './CartaoPersonalidades';
 import { CartaoNoWindows } from './CartaoNoWindows';
 import { CartaoNavegador } from './CartaoNavegador';
 import { CartaoServidoresMcp } from './CartaoServidoresMcp';
@@ -288,6 +288,7 @@ export function Configuracoes({
             <CartaoEstilos />
             <CartaoJeito />
             <CartaoPersonalidades />
+            <CartaoPsia />
             <CartaoUso />
             <CartaoConsumo />
             <CartaoQualidade />

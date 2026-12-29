@@ -1,5 +1,6 @@
 """As personalidades (docs/IDEIAS.md → Personalidades, 25/11/2026): Jarvis, Eva,
-Ed e o Assessor, cada um com nicho, jeito, voz e uma área própria na memória.
+Ed e o Assessor, cada um com nicho, jeito, voz e uma área própria na memória. Desde
+29/12/2026, a PSIA também, com um sigilo só dela (psia.py).
 O Solis de sempre continua sendo quem responde o geral.
 
 O "pronto quando" do painel: os quatro têm voz, jeito e memória próprios, e o
@@ -27,7 +28,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from . import banco, pessoa
+from . import banco, pessoa, psia
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,19 @@ TODAS: dict[str, Personalidade] = {p.id: p for p in [
         'ficaram. Cuida da agenda, dos lembretes, das tarefas e do dinheiro (gastos, entradas, o resumo do mês). '
         'Não recomenda investimento: organiza e mostra os números.',
         'Schedar', 'en-US-BrianMultilingualNeural', ('pm_alex', 1.12), '#F25F5C'),
+    # A voz dela é sempre a do PC: a conversa íntima não vai pra voz de fora (fala.privado).
+    Personalidade(
+        'psia', 'PSIA', 'a', 'como ele está por dentro',
+        'Uma presença calma, que conhece a história dele e está do lado dele sem passar a mão na cabeça. Escuta antes '
+        'de aconselhar: mostra que entendeu com as palavras dele e faz uma pergunta só, a que mais ajuda. Conselho, só '
+        'quando ele pede ou depois de entender. Quando uma memória anotada explica o momento, liga as duas coisas e diz '
+        'de onde tirou ("você me contou que..."). O que é dedução sua, diz que é dedução e pergunta se faz sentido. Nunca '
+        'inventa lembrança nem dá nome a um sentimento que ele não disse. Discorda com respeito quando ele é injusto com '
+        'ele mesmo ou com os outros. Não dá diagnóstico, não fala de remédio e não é psicóloga: quando o assunto passa do '
+        'que uma conversa resolve, diz isso e sugere um profissional. Se ele falar em se machucar ou em não querer viver, '
+        'leva a sério na hora, pergunta se ele está seguro agora e passa o CVV (188). Frases curtas, sem lista, sem '
+        'autoajuda e sem elogio vazio.',
+        'Achernar', 'pt-BR-FranciscaNeural', ('pf_dora', 0.86), '#E8A0B4'),
 ]}
 
 
@@ -101,6 +115,7 @@ _NOMES = {
     'eva': r'eva|evinha',
     'ed': r'ed|edi|ede',
     'assessor': r'assessor|acessor|assesor',
+    'psia': r'psia|pisia|pissia|piscia|picia|pizia|psya|pcia|p s i a',
     'solis': r'solis|soles|solys',
 }
 _QUALQUER = '|'.join(f'(?P<{k}>{v})' for k, v in _NOMES.items())
@@ -144,7 +159,10 @@ _ASSUNTOS = {
 # No empate (sem quem está falando entre as empatadas), o dono do assunto ganha
 # do Assessor: "o Claude Code travou no meio da tarefa" é do Jarvis — a
 # "tarefa" ali é palavra solta, não um pedido de rotina (medido, 25/11/2026).
-_ORDEM = ['ed', 'eva', 'jarvis', 'assessor']
+# E a PSIA antes da Eva: "preciso desabafar" é dela; "tô esgotado com o meu trabalho" tem
+# duas palavras da Eva, que ganha na conta.
+_ORDEM = ['ed', 'psia', 'eva', 'jarvis', 'assessor']
+_ASSUNTOS['psia'] = psia.INTIMO
 # O que o Solis já reconhece em código como rotina e finanças (rapidas.py) é do
 # Assessor, com peso de lançamento: "o que eu tenho pra fazer hoje?" é o pedido
 # rápido das tarefas.
@@ -186,10 +204,11 @@ def do_assunto(texto: str, atual: str | None = None) -> str | None:
     return atual if atual in empatadas else empatadas[0]
 
 
-def quem(texto: str, atual: str | None = None) -> str:
+def quem(texto: str, atual: str | None = None, intima: bool = False) -> str:
     """Quem responde esta mensagem: o chamado, senão o dono do assunto, senão
-    quem já estava falando (o Solis numa conversa nova)."""
-    return chamado(texto) or do_assunto(texto, atual) or (atual if atual in TODAS else 'solis')
+    quem já estava falando (o Solis numa conversa nova). `intima`: a mensagem foi
+    reconhecida pelo sentido (psia.conferir); sem dono, é da PSIA."""
+    return chamado(texto) or do_assunto(texto, atual) or ('psia' if intima else None) or (atual if atual in TODAS else 'solis')
 
 
 def da_conversa(conversa: int | None) -> str:
@@ -199,11 +218,11 @@ def da_conversa(conversa: int | None) -> str:
     return banco.personalidade_da_conversa(conversa) or 'solis'
 
 
-def escolher(conversa: int | None, texto: str) -> tuple[Personalidade, bool]:
+def escolher(conversa: int | None, texto: str, intima: bool = False) -> tuple[Personalidade, bool]:
     """(quem responde, se acabou de entrar) — e guarda na conversa. "Acabou de
     entrar": é a primeira resposta dela agora, e ela se apresenta."""
     antes = da_conversa(conversa)
-    agora = quem(texto, antes)
+    agora = quem(texto, antes, intima)
     if conversa is not None and agora != antes:
         banco.guardar_personalidade(conversa, agora)
     return de(agora), agora != antes
@@ -229,10 +248,10 @@ def ajustar_tom(id_: str, tom: str) -> str:
 # "Ed, fala mais leve", "deixa o Jarvis menos formal": pro cérebro com as ferramentas.
 _TOM = (r'(?:mais|menos)\s+(?:leve|formal|informal|seri[oa]|direto|direta|bravo|brava|animad[oa]|calm[oa]|engracad[oa]|carinhos[oa]|dur[oa]|'
         r'grosseir[oa]|exigente|tecnic[oa]|brincalh\w+|simpatic[oa]|frio|fria|paciente|motivador\w*)')
-PEDE_TOM = re.compile(rf'\b(?:ed|eva|jarvis|assessor)\b.*\b{_TOM}|\b{_TOM}.*\b(?:ed|eva|jarvis|assessor)\b|\btom d[aoe]s? (?:ed|eva|jarvis|assessor|personalidades?)\b')
+PEDE_TOM = re.compile(rf'\b(?:ed|eva|jarvis|assessor|psia)\b.*\b{_TOM}|\b{_TOM}.*\b(?:ed|eva|jarvis|assessor|psia)\b|\btom d[aoe]s? (?:ed|eva|jarvis|assessor|psia|personalidades?)\b')
 
 
-QUANDO_TOM = re.compile(r'(?i)\b(?:ed|eva|jarvis|assessor|personalidades?|tom)\b')
+QUANDO_TOM = re.compile(r'(?i)\b(?:ed|eva|jarvis|assessor|psia|personalidades?|tom)\b')
 
 
 def pede_tom(mensagem: str) -> bool:
@@ -244,13 +263,13 @@ async def ferramenta_do_tom(args: dict) -> str:
     try:
         tom = ajustar_tom(id_, args.get('tom'))
     except KeyError:
-        return 'Não achei essa personalidade. São: Jarvis, Eva, Ed e Assessor.'
+        return 'Não achei essa personalidade. São: Jarvis, Eva, Ed, Assessor e PSIA.'
     return f'{de(id_).nome}: o tom agora é "{tom}". Vale da próxima resposta em diante.' if tom else f'{de(id_).nome}: voltou ao tom de sempre.'
 
 
-FERRAMENTA_TOM = ('ajustar_tom', 'Ajusta o tom de uma das personalidades (Jarvis, Eva, Ed, Assessor), quando o usuário pedir. '
+FERRAMENTA_TOM = ('ajustar_tom', 'Ajusta o tom de uma das personalidades (Jarvis, Eva, Ed, Assessor, PSIA), quando o usuário pedir. '
                   'O tom novo troca o ajuste de antes, então junte os dois se os dois valem. Vazio volta ao de sempre.',
-                  {'type': 'object', 'properties': {'quem': {'type': 'string', 'enum': ['jarvis', 'eva', 'ed', 'assessor']},
+                  {'type': 'object', 'properties': {'quem': {'type': 'string', 'enum': ['jarvis', 'eva', 'ed', 'assessor', 'psia']},
                                                     'tom': {'type': 'string', 'description': 'Curto: "menos formal, com mais humor".'}},
                    'required': ['quem', 'tom']}, ferramenta_do_tom)
 

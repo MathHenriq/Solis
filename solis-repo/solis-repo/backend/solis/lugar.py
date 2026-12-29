@@ -127,9 +127,11 @@ def casa(recentes: int = 5) -> dict:
     """O que o Solis já sabe da vida do Matheus, pra parede de cadernos: um assunto por vão, e
     quantas memórias há em cada um. Conta o que foi aprendido em qualquer conversa, e não só na casa.
 
-    O privado fica no baú: daqui sai só quantas são, sem o texto e sem o assunto."""
+    O privado fica no baú: daqui sai só quantas são, sem o texto e sem o assunto. O que a PSIA
+    sabe de como ele está tem um vão, também só contado."""
     todas = banco.memorias()
     abertas = [m for m in todas if not m['privada']]
+    dela = [m for m in todas if m['intima']]                    # o íntimo (psia.py): um vão só, sem texto nem tema
     corrigiram = banco.memorias_que_corrigiram()
     vaos: dict[str, list[dict]] = {}
     for m in abertas:
@@ -144,10 +146,13 @@ def casa(recentes: int = 5) -> dict:
             'ultima': dele[0]['criada'],                        # a lista vem da mais nova pra mais antiga
             **({'solto': True} if chave in rede.SOLTAS else {}),
         })
+    if dela:
+        assuntos.append({'nome': 'Por dentro', 'quantas': len(dela), 'corrigidas': sum(m['id'] in corrigiram for m in dela),
+                         'ultima': dela[0]['criada'], 'so_ela': True})
     assuntos.sort(key=lambda a: (-a['quantas'], a['nome']))
     return {
-        'total': len(abertas),
+        'total': len(abertas) + len(dela),
         'assuntos': assuntos,
         'recentes': [{k: m[k] for k in ('id', 'texto', 'tema', 'criada')} for m in abertas[:recentes]],
-        'bau': len(todas) - len(abertas),
+        'bau': len(todas) - len(abertas) - len(dela),
     }

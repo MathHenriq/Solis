@@ -19,7 +19,7 @@ import logging
 import re
 import unicodedata
 
-from . import banco, busca, consumo, ollama, pessoa, repeticao
+from . import banco, busca, consumo, ollama, pessoa, psia, repeticao
 
 log = logging.getLogger('solis.memoria')
 
@@ -490,9 +490,10 @@ def _fala_de(memoria: str, mensagem: str) -> bool:
     return bool(_palavras(memoria) & _palavras(mensagem))
 
 
-def guardar_pedido_cru(texto: str, conversa: int | None, area: str | None = None) -> None:
+def guardar_pedido_cru(texto: str, conversa: int | None, area: str | None = None, intima: bool = False) -> None:
     """O pedido sem modelo nenhum: guarda a própria mensagem. Feio, mas fica."""
-    banco.adicionar_memoria(texto.strip(), TEMA_PEDIDO, True, conversa, privada=eh_privado(texto), area=area)
+    trancado = eh_privado(texto) or (intima and psia.trancado(texto))
+    banco.adicionar_memoria(texto.strip(), TEMA_PEDIDO, True, conversa, privada=trancado, area=area, intima=intima and not trancado)
 
 
 # O aprendizado na nuvem, com o Ollama fora: a Groq, no gpt-oss-20b — o limite
@@ -510,6 +511,11 @@ def na_nuvem() -> bool:
 def aprende_agora() -> bool:
     """Alguém vai aprender com o que não é privado: o Ollama, ou a Groq no lugar dele."""
     return not ollama.fora() or na_nuvem()
+
+
+def _mensagem_intima(mensagem_id: int | None) -> bool:
+    """Selada, mas a PSIA lê pelo cérebro de confiança (psia.py)."""
+    return mensagem_id is not None and any(m.get('intima') for m in banco.mensagens_por_id([mensagem_id]))
 
 
 def _mensagem_privada(mensagem_id: int | None) -> bool:
@@ -593,6 +599,8 @@ async def aprender(
     pedido = eh_pedido(mensagem) and antiga is None
     # Privada pelas palavras, ou pelo cadeado da tela (a mensagem guardada selada).
     privado = (eh_privado(mensagem) or _mensagem_privada(mensagem_id)) and antiga is None
+    # Íntima (psia.py): tudo o que sair dela é selado, e só a PSIA lê fora do PC.
+    intima = _mensagem_intima(mensagem_id) and antiga is None
     guardadas = banco.memorias()
     candidatas = await busca.memorias_parecidas(mensagem, CANDIDATAS)
 
@@ -659,6 +667,9 @@ async def aprender(
             conversa,
             # Sigilo não se perde numa atualização: o que era privado continua.
             privada=privado or bool(m.get('privada')) or bool(antiga and antiga['privada']),
+            # Senha, dinheiro e documento ficam trancados mesmo ditos a ela; e o que era
+            # trancado não vira íntimo ao ser atualizado.
+            intima=intima and not psia.trancado(conteudo) and not (antiga and antiga['privada'] and not antiga.get('intima')),
             substitui=antiga['id'] if antiga else None,
             # A área de quem respondeu (personalidades.py): todos leem, cada um escreve na sua.
             area=area,
@@ -669,7 +680,7 @@ async def aprender(
         saiu_privada = saiu_privada or bool(m.get('privada'))
 
     if pedido and not guardou:
-        guardar_pedido_cru(mensagem, conversa, area)
+        guardar_pedido_cru(mensagem, conversa, area, intima)
         guardadas_agora.append(mensagem.strip())
 
     # O sigilo das memórias desta mensagem vale pras tarefas dela; o de uma
@@ -725,5 +736,5 @@ async def aprender(
     # Se saiu algo privado desta mensagem, ela (e a resposta) não vai mais pra
     # nuvem — nem no histórico, nem como trecho antigo.
     if mensagem_id is not None and (privado or saiu_privada):
-        banco.marcar_privada(mensagem_id)
+        banco.marcar_privada(mensagem_id, intima=intima and not psia.trancado(mensagem))
     return guardadas_agora

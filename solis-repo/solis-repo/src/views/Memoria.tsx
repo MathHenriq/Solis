@@ -222,7 +222,7 @@ function ItemMemoria({
             {m.privada && (
               <>
                 <Icone nome="cadeado" tamanho="var(--mac-cadeado)" />
-                <span>privada ·</span>
+                <span>{m.intima ? 'só a PSIA lê ·' : 'privada ·'}</span>
               </>
             )}
             de: {m.tema}

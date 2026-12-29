@@ -121,6 +121,8 @@ também informa, e é por ela que a PSIA sabe o que perguntar.
 - **O limite.** Não dá diagnóstico e não substitui um psicólogo. Se a conversa ficar séria, ela diz isso e aponta ajuda humana, como o
   CVV (188).
 - **A Eva** continua com a carreira. O que for emocional vai pra PSIA.
+- **Onde ela pensa** (decidido em 29/12/2026): no PC e no Claude, juntos. O que ela sabe fica selado no PC; o Claude recebe a conversa e só as
+  memórias daquele assunto. Com o cadeado, só o PC. Como funciona e o que foi medido: `backend/README.md`, "A PSIA".
 
 **O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Desde
 28/12/2026 o servidor também diz quanto há em cada assunto (`GET /lugar/casa`), contando o que foi aprendido em qualquer conversa; o
@@ -182,4 +184,3 @@ Só é mostrado ao Matheus o que passar em tudo:
 
 ## O que ainda falta decidir
 
-- Onde a PSIA pensa: só no PC (mais privado, conversa mais simples) ou também na nuvem. Só quando chegar o andar dela.

@@ -30,7 +30,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from . import aprovacoes, banco, corpo, memoria, ollama
+from . import aprovacoes, banco, corpo, memoria, ollama, psia
 from .etapas import MUDA
 
 log = logging.getLogger('solis.pedido_ao_vivo')
@@ -111,7 +111,7 @@ def base(quem: str = 'solis', entrou: bool = False) -> str:
     a personalidade que responde, personalidades.py) e o que o Solis sabe do
     Matheus (só o que não é privado)."""
     from . import personalidades
-    memorias = [m for m in banco.memorias() if not m.get('privada')]
+    memorias = [m for m in banco.memorias() if psia.pode_ler(m, 'gemini', False)]
     # Sem a linha da hora do bloco das memórias: a hora vai no pedido (contexto).
     sabe = re.sub(r'^Agora: [^\n]*\n*', '', ollama.contexto(memorias))
     partes = [SISTEMA + personalidades.nota(personalidades.de(quem), entrou), sabe]
@@ -128,7 +128,7 @@ def contexto(conversa: int | None) -> str:
         partes.append('Cotação de agora, direto da fonte (exata: responda com ela, sem chamar a ferramenta, '
                       'a não ser que ele pergunte de outra moeda):\n' + _cotacao[0])
     if conversa is not None:
-        msgs = [m for m in banco.mensagens(conversa) if not m.get('privada')][-HISTORICO:]
+        msgs = [m for m in banco.mensagens(conversa) if psia.pode_ler(m, 'gemini', False)][-HISTORICO:]
         if msgs:
             partes.append('A conversa até agora:\n' + '\n'.join(
                 f'{personalidades.quem_disse(m)}: {m["texto"]}' for m in msgs))

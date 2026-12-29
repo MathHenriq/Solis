@@ -81,6 +81,20 @@ def test_uma_troca_vai_e_volta_e_fica_salva_como_turno():
     assert {'tipo': 'ouviu', 'texto': 'Que dia é hoje?'} in saida
 
 
+def test_a_fala_intima_tira_o_microfone_do_google(monkeypatch):
+    """O modo Conversa manda o microfone direto pro Gemini: a primeira fala passa por lá, a próxima não."""
+    async def fala_falsa(texto, conversa):
+        yield texto.encode()
+    monkeypatch.setattr(conversa_voz, '_falar', fala_falsa)
+    roteiro = lambda f, r: SessaoFalsa([msg(ouviu=f), msg(disse=r), msg(fim=True), msg(ouviu='não devia chegar aqui'), msg(fim=True)])
+    motivo, audio, _, turnos = conduzir(roteiro('briguei com meu pai e tô me sentindo um lixo', 'Sinto muito.'), [])
+    assert motivo == 'intimo' and len(turnos) == 1 and not audio
+    # Numa fala de risco, os telefones chegam na tela e na voz, mesmo que o Gemini não diga.
+    motivo, audio, saida, turnos = conduzir(roteiro('eu queria morrer', 'Sinto muito.'), [])
+    assert motivo == 'intimo' and turnos[0][1].startswith('Sinto muito.') and '188' in turnos[0][1]
+    assert b'188' in b''.join(audio) and '188' in next(x for x in saida if x['tipo'] == 'turno')['resposta']
+
+
 def test_interromper_avisa_a_tela_pra_parar_de_tocar():
     sessao = SessaoFalsa([msg(audio=b'\x01'), msg(interrompido=True), msg(fim=True)])
     _, _, saida, _ = conduzir(sessao, ['espera', 'espera', {'fim': True}])
@@ -118,7 +132,8 @@ def test_turno_salvo_vira_mensagens_e_o_privado_fica_marcado():
     cid = banco.nova_conversa()
     conversa_voz.salvar_turno(cid, 'Isso é privado: meu salário é tal.', 'Entendi.')
     m = banco.mensagens(cid)
-    assert [(x['papel'], bool(x['privada'])) for x in m] == [('pessoa', True), ('solis', False)]
+    # A resposta também: ela costuma repetir o que foi dito (29/12/2026; antes, só o aprendizado a selava).
+    assert [(x['papel'], bool(x['privada'])) for x in m] == [('pessoa', True), ('solis', True)]
     assert m[1]['cerebro'] == 'gemini-live'
 
 

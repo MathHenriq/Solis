@@ -93,6 +93,8 @@ export type Memoria = {
   tema: string;
   pedido: boolean;
   privada: boolean;
+  /** Íntima (backend/solis/psia.py): selada como a privada, e só a PSIA lê. */
+  intima?: boolean;
   criada: string;
   area?: string | null;
 };
@@ -152,6 +154,7 @@ export const NOMES_PERSONALIDADE: Record<string, string> = {
   eva: 'Eva',
   ed: 'Ed',
   assessor: 'Assessor',
+  psia: 'PSIA',
 };
 
 /** A cor de cada uma, a mesma do campo `cor` em backend/solis/personalidades.py
@@ -163,6 +166,7 @@ export const CORES_PERSONALIDADE: Record<string, string> = {
   eva: '#C77DFF',
   ed: '#3DDC97',
   assessor: '#F25F5C',
+  psia: '#E8A0B4',
 };
 
 /** Quem usa este Solis (backend/solis/pessoa.py). `primeira_abertura`: a tela que
@@ -407,7 +411,7 @@ export async function votarResposta(mensagem: number, voto: Voto): Promise<boole
   }
 }
 export type Falha =
-  | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'privado-sem-local' }
+  | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'privado-sem-local' | 'psia-sem-cerebro' }
   /** Um cérebro escolhido com /claude, /groq... não respondeu. */
   | { tipo: 'sem-cerebro'; cerebro: string };
 
@@ -900,6 +904,7 @@ function falhaDoStream(e: { erro: string; cerebro?: string }): Falha {
   if (e.erro === 'modelo_inexistente') return { tipo: 'sem-modelo' };
   if (e.erro === 'ollama_indisponivel') return { tipo: 'sem-ollama' };
   if (e.erro === 'privado_sem_local') return { tipo: 'privado-sem-local' };
+  if (e.erro === 'psia_sem_cerebro') return { tipo: 'psia-sem-cerebro' };
   return { tipo: 'sem-servidor' };
 }
 
@@ -2730,6 +2735,22 @@ export async function ajustarTom(id: string, tom: string): Promise<boolean> {
     return r.ok;
   } catch {
     return false;
+  }
+}
+
+// — Os cérebros em que ele confia pra falar com a PSIA (backend/solis/psia.py) ——————
+export type CerebroDaPsia = { id: string; nome: string; confia: boolean; disponivel: boolean };
+
+export async function lerPsia(confia?: string[]): Promise<CerebroDaPsia[] | null> {
+  try {
+    const r = await fetch(`${BASE}/psia`, confia && {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cerebros: confia }),
+    });
+    return r.ok ? ((await r.json()) as { cerebros: CerebroDaPsia[] }).cerebros : null;
+  } catch {
+    return null;
   }
 }
 

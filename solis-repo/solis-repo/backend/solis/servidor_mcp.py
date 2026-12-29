@@ -18,7 +18,7 @@ Como registrar: ver backend/README.md, seção "Servidor MCP".
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-from . import banco, busca, memoria, ollama
+from . import banco, busca, memoria, ollama, psia
 
 servidor = MCPServer(
     name='solis',
@@ -76,7 +76,7 @@ async def guardar_memoria(texto: str, tema: str) -> str:
     texto, tema = texto.strip(), tema.strip() or 'Geral'
     if not texto:
         return 'Nada guardado: texto vazio.'
-    banco.adicionar_memoria(texto, tema, pedido=True, conversa=None, privada=memoria.eh_privado(texto))
+    banco.adicionar_memoria(texto, tema, pedido=True, conversa=None, privada=memoria.eh_privado(texto), intima=not memoria.eh_privado(texto) and psia.intimo(texto))
     # Best effort: sem o Ollama, o vetor fica pendente e entra na próxima vez.
     await busca.indexar_pendentes()
     return f'Guardado no Solis: {texto}'

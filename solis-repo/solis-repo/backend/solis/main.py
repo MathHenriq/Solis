@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -633,6 +633,10 @@ async def enviar(conversa: int, envio: Envio):
 
     # "/claude ..." escolhe quem responde; o comando não faz parte do que foi dito.
     texto, ordem, forcado = roteador.escolher(envio.texto, voz=envio.voz)
+    comando = forcado
+    trancada = envio.privada or memoria.eh_privado(texto)
+    # O íntimo (psia.py): antes de qualquer cérebro ver a mensagem.
+    intima = not trancada and envio.agente is None and await psia.eh_intimo(texto, conversa)
     if envio.privada:
         # Com o cadeado, só o local (como o "isso é privado..." no roteador), nem
         # com comando na frente: o que sai em código (hora, gasto) continua valendo.
@@ -662,6 +666,9 @@ async def enviar(conversa: int, envio: Envio):
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
         # local não enxerga imagem nem tem a pasta de trabalho.
         ordem = sorted(ordem, key=lambda c: c != 'claude')
+    if intima and not comando:
+        # Só quem ele liberou, e o PC. Com um comando na frente ("/groq ..."), quem mandou foi ele.
+        ordem, forcado = psia.ordem(), False
     global _ultimo_modelo
     if envio.modelo and envio.modelo != _ultimo_modelo:
         _ultimo_modelo = envio.modelo
@@ -675,7 +682,7 @@ async def enviar(conversa: int, envio: Envio):
     # A mensagem da pessoa é guardada antes de perguntar ao modelo: o que ela
     # disse aconteceu, mesmo que nenhum modelo responda. O aviso de erro não é
     # guardado — é estado do sistema naquele momento, não fala de ninguém.
-    mensagem_id = banco.adicionar(conversa, 'pessoa', texto, privada=envio.privada or memoria.eh_privado(texto))
+    mensagem_id = banco.adicionar(conversa, 'pessoa', texto, privada=trancada, intima=intima)
     if anexos:
         banco.guardar_anexos(mensagem_id, anexos)
 
@@ -2284,8 +2291,10 @@ async def _responder(
     try:
         # Quem responde (personalidades.py): o chamado pelo nome, o dono do
         # assunto ou quem já estava falando. A tela e a voz sabem por esta etapa.
-        quem, entrou = personalidades.escolher(conversa, texto)
+        intima = memoria._mensagem_intima(mensagem_id)
+        quem, entrou = personalidades.escolher(conversa, texto, intima)
         etapas.marcar('personalidade', quem=quem.id, nome=quem.nome, entrou=entrou)
+        crise = agente_ is None and psia.crise(texto)
         # O básico (hora, data, lembrete, agenda, tarefas) sai em código, antes
         # de tudo: sem busca na memória e sem modelo (rapidas.py). Comando na
         # frente ("/claude que horas são") manda no lugar disso.
@@ -2308,7 +2317,7 @@ async def _responder(
             etapas.marcar('rapida', tipo=rapida['tipo'])
             etapas.texto(rapida['texto'])
             resposta_id = banco.adicionar(conversa, 'solis', rapida['texto'], privada=rapida['privada'], cerebro='solis',
-                                          personalidade=quem.id)
+                                          personalidade=quem.id, intima=intima)
             fim(cerebro='solis', mensagem=resposta_id)
             if t:
                 # A mesma etapa do aprendizado: a tela mostra "Tarefa anotada".
@@ -2344,7 +2353,7 @@ async def _responder(
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
                                    etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou),
-                                   agente=agente_ is not None),
+                                   agente=agente_ is not None, **({'intima': True} if intima else {})),
                 parar,
             )
             if parada:
@@ -2355,7 +2364,16 @@ async def _responder(
             # Sem modelo nenhum não há extração — mas um pedido de guardar não
             # pode se perder por isso. Guarda a mensagem como veio.
             if memoria.eh_pedido(texto):
-                memoria.guardar_pedido_cru(texto, conversa)
+                memoria.guardar_pedido_cru(texto, conversa, intima=intima)
+            if crise:
+                # Sem cérebro nenhum, isto ainda tem que chegar.
+                etapas.texto(psia.AJUDA)
+                resposta_id = banco.adicionar(conversa, 'solis', psia.AJUDA, cerebro='solis', personalidade=quem.id, intima=True)
+                fim(cerebro='solis', mensagem=resposta_id)
+                return
+            if intima and not forcado:
+                etapas.erro('psia_sem_cerebro')
+                return
             etapas.erro(**_ninguem_respondeu(e, forcado))
             return
 
@@ -2371,14 +2389,22 @@ async def _responder(
         except Exception:
             log.exception('a resposta da conversa %s caiu no meio', conversa)
             cortada = True
+        else:
+            if crise and '188' not in ''.join(resposta):
+                # O cérebro não passou a ajuda: o Solis passa, em código.
+                extra = ('\n\n' if resposta else '') + psia.AJUDA
+                resposta.append(extra)
+                etapas.texto(extra)
         finally:
             if parada:
                 with contextlib.suppress(Exception):
                     await fluxo.aclose()
             # finally: nem o servidor desligando no meio perde o que já chegou.
             if resposta:
-                resposta_id = banco.adicionar(conversa, 'solis', ''.join(resposta), cerebro=cerebro,
-                                              personalidade=quem.id)
+                # A resposta a algo selado já nasce selada (antes, só depois do aprendizado, que
+                # nem sempre roda).
+                resposta_id = banco.adicionar(conversa, 'solis', ''.join(resposta), cerebro=cerebro, personalidade=quem.id,
+                                              privada=memoria._mensagem_privada(mensagem_id), intima=intima)
         fim(cerebro=cerebro, **({'mensagem': resposta_id} if resposta_id else {}),
             **({'cortada': True} if cortada else {}), **({'parada': True} if parada else {}))
         if antes_de_mexer:
@@ -3338,6 +3364,23 @@ async def ler_personalidades():
     return {'personalidades': [p for p in personalidades.lista() if p['id'] != 'solis']}
 
 
+@app.get('/psia')
+async def ler_psia():
+    """Os cérebros de fora em que ele confia pra falar com a PSIA (psia.py). O do PC sempre vale."""
+    confia = psia.confianca()
+    return {'cerebros': [{'id': n, 'nome': cerebros.NOMES[n], 'confia': n in confia, 'disponivel': cerebros.disponivel(n)}
+                         for n in [*confia, *(c for c in cerebros.NOMES if c not in confia)] if n in cerebros.NOMES and n != 'local']}
+
+
+@app.put('/psia')
+async def guardar_psia(corpo: dict):
+    """{"cerebros": ["claude"]}, na ordem dele. Vazio: ela só fala pelo PC."""
+    if not isinstance(corpo.get('cerebros'), list):
+        return JSONResponse({'erro': 'cerebros_invalidos'}, status_code=400)
+    psia.guardar_confianca([str(c) for c in corpo['cerebros']])
+    return await ler_psia()
+
+
 @app.put('/personalidades/{id_}/tom')
 async def ajustar_tom(id_: str, corpo: dict):
     """{"tom": "menos formal"}; vazio volta ao de sempre."""
@@ -3534,6 +3577,9 @@ async def escuta(ws: WebSocket):
         # Na voz de quem está falando na conversa (personalidades.py): se o
         # pedido chamar outra, a sessão é aberta de novo com a voz dela.
         atual = personalidades.da_conversa(ao_vivo['conversa'])
+        if atual == 'psia':
+            largar_ao_vivo()  # a conversa com ela não passa pelo Google
+            return
         if pedido_ao_vivo.quente(sessao_viva, ao_vivo['conversa'], atual):
             return
         largar_ao_vivo()
@@ -3555,7 +3601,7 @@ async def escuta(ws: WebSocket):
             asyncio.ensure_future(sessao_viva.fechar())
             sessao_viva = None
 
-    def responder_ao_vivo(texto: str, texto_s: float | None = None) -> bool:
+    async def responder_ao_vivo(texto: str, texto_s: float | None = None) -> bool:
         """O pedido vai ao vivo (True) ou pelo caminho de hoje (False: privado, sem
         fala, sem o Gemini, ou a resposta não é falada). Anota o caminho no
         registro da voz (registro_voz.py), com quanto o texto levou."""
@@ -3567,6 +3613,7 @@ async def escuta(ws: WebSocket):
                    else 'rapida' if rapidas.responder(texto, datetime.now()) is not None
                    else 'conversa' if pedido_ao_vivo.pede_conversa(texto)
                    else 'texto' if not ao_vivo['falar'] else 'texto_sem_gemini' if not pedido_ao_vivo.disponivel()
+                   else 'intimo' if await psia.eh_intimo(texto, ao_vivo['conversa'])
                    else None)
         if caminho is not None:
             # A sessão quente fica pro próximo pedido; sem a resposta falada ou
@@ -3812,7 +3859,7 @@ async def escuta(ws: WebSocket):
                     pronto = escutando.confirmar(atraso=demora, resto=resto if tipo == 'frase' else '')
                     if pronto:
                         # "Solis, que horas são?" de uma vez, e acabou: já é o comando.
-                        if not responder_ao_vivo(pronto, round(demora, 2)):
+                        if not await responder_ao_vivo(pronto, round(demora, 2)):
                             await ws.send_json({'tipo': 'texto', 'texto': pronto})
                 elif tipo == 'rascunho':
                     # A cascata: calado há pouco, o texto adianta; vale se ele não voltar a falar.
@@ -3830,7 +3877,7 @@ async def escuta(ws: WebSocket):
                     if texto is None:
                         _, texto = ativacao.palavra_no_inicio(await _transcrever_escuta(tipo, audio))
                     # O texto conferido vai ao vivo (pedido_ao_vivo.py), ou como sempre.
-                    if responder_ao_vivo(texto, round(time.monotonic() - t_fim, 2)):
+                    if await responder_ao_vivo(texto, round(time.monotonic() - t_fim, 2)):
                         continue
                     # Sem palavra nenhuma (o "." do ruído), não vira mensagem.
                     await ws.send_json({'tipo': 'texto', 'texto': texto} if ativacao.tem_fala(texto) else {'tipo': 'nada'})
@@ -3860,6 +3907,9 @@ async def escuta(ws: WebSocket):
 
 # — O modo Conversa (conversa_voz.py) ——————————————————————————————————————————————
 
+SEM_CAMINHO_INTIMO = 'Isso eu prefiro ouvir sem passar pelo Google. Me chama com "Solis", ou escreve.'
+
+
 @app.websocket('/conversa-voz')
 async def conversa_por_voz(ws: WebSocket):
     """O bate-papo por voz em tempo real (Gemini Live). A tela manda o microfone
@@ -3877,7 +3927,13 @@ async def conversa_por_voz(ws: WebSocket):
     conversa = int(q) if q.isdigit() else banco.nova_conversa()
     reserva = conversa_voz.reserva_disponivel()
     sessao_cm = None
-    if not conversa_voz.gemini_descansando():
+    # Com a PSIA, o microfone não vai direto pro Google: a reserva transcreve no PC.
+    com_ela = personalidades.da_conversa(conversa) == 'psia'
+    if com_ela and not reserva:
+        await ws.send_json({'tipo': 'erro', 'motivo': SEM_CAMINHO_INTIMO})
+        await ws.close()
+        return
+    if not com_ela and not conversa_voz.gemini_descansando():
         try:
             sessao_cm = conversa_voz.abrir(conversa, personalidades.voz_gemini(personalidades.da_conversa(conversa)))
         except conversa_voz.SemChave as e:
@@ -3885,7 +3941,7 @@ async def conversa_por_voz(ws: WebSocket):
                 await ws.send_json({'tipo': 'erro', 'motivo': str(e)})
                 await ws.close()
                 return
-    elif not reserva:
+    elif not com_ela and not reserva:
         await ws.send_json({'tipo': 'erro', 'motivo': 'o Gemini falhou há pouco e a Groq não está disponível'})
         await ws.close()
         return
@@ -3941,7 +3997,10 @@ async def conversa_por_voz(ws: WebSocket):
                     await ws.send_json({'tipo': 'erro', 'motivo': f'{type(e).__name__}: {e}'[:200]})
         if motivo == 'erro':
             conversa_voz.deixar_gemini('não abriu ou caiu')
-    if motivo == 'erro' and reserva:
+    if motivo == 'intimo' and not reserva:
+        with contextlib.suppress(Exception):
+            await ws.send_json({'tipo': 'erro', 'motivo': SEM_CAMINHO_INTIMO})
+    if motivo in ('erro', 'intimo') and reserva:
         # Quem transcreve na reserva (o pequeno confere o privado antes da Groq)
         # fica carregado enquanto ela durar: frio, o primeiro pedido esperava ele subir.
         pequeno = transcricao.online() and transcricao.pequeno_disponivel()

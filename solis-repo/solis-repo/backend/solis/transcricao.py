@@ -10,7 +10,7 @@ Decisão dele ("só o pedido online", 17/11/2026), medida na gravação dele:
     Groq: na gravação dele, esse caminho acordou 10 e entendeu 10 de 12, sem
     alarme falso, em 0,71 s (mediana). Só o pedido vai: ~US$ 0,50 por mês com 30
     chamadas por dia, contra ~US$ 11 se toda fala fosse pra nuvem.
-  - **O que é privado** ("isso é privado...", memoria.eh_privado no texto do small)
+  - **O que é privado ou íntimo** ("isso é privado...", um desabafo: psia.fica_no_pc no texto do small)
     não vai: quem transcreve é o turbo daqui.
   - **Sem a Groq** (sem chave, sem internet, limite, erro): o turbo daqui, como
     antes (voz.py) — o modo offline. Uma falha deixa a Groq de lado por FORA_S.
@@ -24,7 +24,7 @@ import re
 import threading
 import time
 
-from . import ativacao, conexoes, consumo, memoria, voz
+from . import ativacao, conexoes, consumo, psia, voz
 
 log = logging.getLogger('solis.transcricao')
 
@@ -248,8 +248,8 @@ async def escuta(tipo: str, audio: bytes) -> str:
         achou = ativacao.palavra_no_inicio(texto)[0]
         if chamada and not achou and not _cita_solis(texto):
             return texto  # nem cita "Solis": nada sai do computador
-        if memoria.eh_privado(texto):
-            texto = await _local(audio)  # o privado não vai pra nuvem
+        if await psia.fica_no_pc(texto, inteira=tipo not in ('previa', 'rascunho')):
+            texto = await _local(audio)  # o privado e o íntimo não vão pra nuvem
             marca('local (privado)', t)
             return texto
         try:

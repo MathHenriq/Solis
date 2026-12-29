@@ -215,17 +215,23 @@ def _hora_valida(texto: str | None) -> str | None:
     raise ValueError(texto)
 
 
-async def _criar_lembrete(args: dict) -> str:
+def _selado(ctx, texto: str) -> bool:
+    """O que nasce de uma fala selada nasce selado, como no aprendizado (memoria.aprender)."""
+    from . import memoria
+    return bool(memoria.SENSIVEL.search(texto)) or banco.ultima_fala_selada(getattr(ctx, 'conversa', None))
+
+
+async def _criar_lembrete(args: dict, ctx=None) -> str:
     try:
         dia = _dia_iso(args.get('dia'))
         h = _hora_valida(args.get('hora'))
     except ValueError as e:
         return f'Não anotei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
-    banco.adicionar_tarefa(args['texto'].strip(), dia, h)
+    banco.adicionar_tarefa(args['texto'].strip(), dia, h, privada=_selado(ctx, args['texto']))
     return f'Anotado: {args["texto"]}' + (f', {dia}' if dia else '') + (f' às {h}' if h else '') + '.'
 
 
-async def _marcar_compromisso(args: dict) -> str:
+async def _marcar_compromisso(args: dict, ctx=None) -> str:
     try:
         dia = _dia_iso(args.get('dia'))
         hora = _hora_valida(args.get('hora'))
@@ -244,7 +250,8 @@ async def _marcar_compromisso(args: dict) -> str:
     if not dia:
         return 'Não marquei: faltou o dia (AAAA-MM-DD).'
     onde = (args.get('onde') or '').strip() or None
-    banco.adicionar_compromisso(args['titulo'].strip(), dia, hora, None, onde, repete=regra, ate=ate if regra else None)
+    banco.adicionar_compromisso(args['titulo'].strip(), dia, hora, None, onde, repete=regra, ate=ate if regra else None,
+                              privado=_selado(ctx, args['titulo']))
     return (f'Na agenda: {args["titulo"]}, ' + (f'{repeticao.dizer(regra)}, a partir de {dia}' if regra else dia)
             + (f' às {hora}' if hora else '') + (f', até {ate}' if regra and ate else '') + '.')
 
@@ -445,13 +452,13 @@ DO_SOLIS: list[Ferramenta] = [
                'Solis avisa no Windows na hora. Use quando o usuário pedir pra lembrar, anotar ou avisar (dinheiro '
                'gasto ou recebido vai em lancar).',
                _objeto({'texto': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = sem dia).'},
-                        'hora': {'type': 'string', 'description': 'HH:MM (vazio = sem hora).'}}), _criar_lembrete),
+                        'hora': {'type': 'string', 'description': 'HH:MM (vazio = sem hora).'}}), _criar_lembrete, contexto=True),
     Ferramenta('marcar_compromisso', 'Põe um compromisso na Agenda do usuário. dia em AAAA-MM-DD, hora em HH:MM.',
                _objeto({'titulo': _TEXTO, 'dia': _TEXTO, 'hora': _TEXTO, 'onde': _TEXTO,
                         'repete': {'type': 'string', 'description': 'Só se ele disse que se repete, com as palavras dele: '
                                                                     '"toda terça e quinta", "dias úteis", "todo dia 10".'},
                         'ate': {'type': 'string', 'description': 'O último dia da repetição, se ele disse.'}},
-                       ['titulo', 'dia', 'hora', 'onde']), _marcar_compromisso),
+                       ['titulo', 'dia', 'hora', 'onde']), _marcar_compromisso, contexto=True),
     Ferramenta('desmarcar_compromisso', 'Tira um compromisso da Agenda, quando ele disser que cancelou ou desmarcou. '
                'Num que se repete, tira só o do dia; com todos=true, dali em diante.',
                _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o próximo).'},

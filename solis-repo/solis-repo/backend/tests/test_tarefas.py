@@ -190,6 +190,8 @@ def test_migracao_11_num_banco_antigo(tmp_path):
     banco._con().execute('ALTER TABLE conversas DROP COLUMN personalidade')
     banco._con().execute('ALTER TABLE mensagens DROP COLUMN personalidade')
     banco._con().execute('ALTER TABLE memorias DROP COLUMN area')
+    for tabela in ('mensagens', 'memorias'):
+        banco._con().execute(f'ALTER TABLE {tabela} DROP COLUMN intima')
     banco._con().execute('PRAGMA user_version = 10')
     banco._con().commit()
     banco.usar(caminho)
@@ -252,6 +254,8 @@ def test_migracao_conserta_as_datas_que_ja_entraram_assim(tmp_path):
     banco.adicionar_tarefa('pagar a luz', '2026-12-01')
     with sqlite3.connect(caminho) as c:
         c.execute("UPDATE tarefas SET prazo = '01/12/2026'")
+        for tabela in ('mensagens', 'memorias'):
+            c.execute(f'ALTER TABLE {tabela} DROP COLUMN intima')
         c.execute('PRAGMA user_version = 25')  # antes da 26
     banco.usar(caminho)  # abre de novo: roda a 26
     assert banco.tarefas_abertas(5)[0]['prazo'] == '2026-12-01'

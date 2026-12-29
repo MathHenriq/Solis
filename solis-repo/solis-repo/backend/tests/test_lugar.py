@@ -151,6 +151,17 @@ def test_a_estante_conta_por_assunto_e_o_privado_fica_no_bau():
     assert 'segredo' not in str(r) and 'Saúde' not in str(r)
 
 
+def test_o_que_a_psia_sabe_tem_um_vao_so_contado():
+    a = banco.nova_conversa()
+    banco.adicionar_memoria('Corre de manhã.', 'Hábitos', False, a)
+    for texto in ('Tem medo de falhar com a família.', 'Sente falta do avô.'):
+        banco.adicionar_memoria(texto, 'Família', False, a, intima=True)
+    r = lugar.casa()
+    assert [(x['nome'], x['quantas'], x.get('so_ela')) for x in r['assuntos']] == [('Por dentro', 2, True), ('Hábitos', 1, None)]
+    assert (r['total'], r['bau']) == (3, 0)
+    assert 'medo' not in str(r) and 'avô' not in str(r) and 'Família' not in str(r)
+
+
 def test_a_estante_vazia_nao_inventa():
     assert lugar.casa() == {'total': 0, 'assuntos': [], 'recentes': [], 'bau': 0}
 

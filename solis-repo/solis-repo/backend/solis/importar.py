@@ -32,7 +32,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import banco, busca, memoria
+from . import banco, busca, memoria, psia
 
 # Quanto das falas de uma conversa vai pra extração de memória. Conversa enorme
 # passaria da janela do modelo; o começo é onde costuma estar o contexto.
@@ -136,6 +136,8 @@ def guardar(conversas: list[dict], origem: str) -> dict:
                 cid, m['papel'], m['texto'],
                 # Dito em sigilo lá também é sigilo aqui.
                 privada=m['papel'] == 'pessoa' and memoria.eh_privado(m['texto']),
+                # E o desabafo (psia.py): só a regra, que não custa nada em milhares de mensagens.
+                intima=m['papel'] == 'pessoa' and not memoria.eh_privado(m['texto']) and psia.intimo(m['texto']),
                 criada=m['criada'] or criada,
             )
         novas += 1
