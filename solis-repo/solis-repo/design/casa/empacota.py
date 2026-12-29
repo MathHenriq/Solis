@@ -1,0 +1,80 @@
+"""Junta malha, luz, plantas e reflexos no formato que a placa de vídeo lê direto: empacota.py malha plantas sondas reflexos copia"""
+import json,os,sys,importlib.util; import numpy as np
+AQ=os.path.dirname(os.path.abspath(__file__)); V=AQ+'/out/vivo'; D=AQ+'/vivo/dados'; os.makedirs(D,exist_ok=True); cwd=os.getcwd(); sp=importlib.util.spec_from_file_location('ge',AQ+'/../galpao/empacota.py'); E=importlib.util.module_from_spec(sp); sp.loader.exec_module(E); os.chdir(cwd)
+DMAX,LMAX,FMAX=24.,64.,24.; LUMA=E.LUMA; b3=lambda P: np.stack([P[:,0],P[:,2],-P[:,1]],1)
+def luzes(alvo): L={k:np.load(f'{V}/luz_{alvo}_{k}.npy').astype('f4') for k in('dia','sol','lamp','fogo')}; L['dia']=np.maximum(L['dia']-L['sol'],0); return L
+def quant(P,Q,U):
+    U=U-np.floor(U.min(0)); lo=P.min(0); tam=max((P.max(0)-lo).max(),1e-3); ul=U.min(0); ut=max((U.max(0)-ul).max(),1e-4); p=np.zeros((len(P),4),'u2'); p[:,:3]=np.round((P-lo)/tam*65535); q=np.zeros((len(P),4),'i1'); q[:,:3]=np.round(Q*127); return p,q,np.round((U-ul)/ut*65535).astype('u2'),{'lo':lo.tolist(),'tam':float(tam),'ul':ul.tolist(),'ut':float(ut)}
+def malha():
+    d=np.load(V+'/malha.npz'); nomes=[str(x) for x in d['nomes']]; M=json.load(open(V+'/materiais.json'))['casa']; L=luzes('alvo'); i0=0; W=open(V+'/bruto.bin','wb'); J=[]; neg=0
+    for i,n in enumerate(nomes):
+        P,Q,U,Z,X,T=(d[f'{i}_{k}'] for k in 'pqusxt'); m=M[n]; vid=n in('vidro','vidroc'); C={}
+        if vid: C={k:np.zeros((len(P),3),'f4') for k in('dia','lamp','fogo')}
+        else:
+            A={k:L[k][i0:i0+len(P)]+(L['sol'][i0:i0+len(P)] if k=='dia' and '~fora' in n else 0) for k in('dia','lamp','fogo')}; i0+=len(P); e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]]); e=e[(Q[e[:,0]]*Q[e[:,1]]).sum(1)>.7]
+            k=np.ascontiguousarray(np.concatenate([np.round(P*1e4),np.round(Q*8)],1).astype('i4')).view([('',np.int32)]*6).ravel(); _,g=np.unique(k,return_inverse=True); ng=g.max()+1; ct=np.bincount(g,minlength=ng); PG=np.stack([np.bincount(g,P[:,c],ng)/ct for c in range(3)],1)
+            for k,a in A.items(): G=np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1); G,q=E.limpa_luz(G,g[e],PG,ng,len(P)>60) if '~fora' not in n else (G,0); C[k]=G[g]; neg+=q if k=='dia' else 0
+        if 'uv' in m and 'terreno' not in m:
+            U=U/m['uv'][0]
+            if m['uv'][1]: U=np.stack([-U[:,1],U[:,0]],1)
+        p,q,u,inf=quant(b3(P),b3(Q),U); l=np.zeros((len(P),4),'u2'); l[:,:3]=np.round(np.sqrt(np.clip(C['dia']/DMAX,0,1))*4095)*16; y=C['lamp']@LUMA; l[:,3]=np.round(np.sqrt(np.clip(y/LMAX,0,1))*4095)*16
+        h=np.zeros((len(P),4),'u1'); y=np.maximum(y,1e-5)[:,None]; c=C['lamp']/y; h[:,0]=np.round(np.clip(c[:,0]/3,0,1)*255); h[:,1]=np.round(np.clip(c[:,2],0,1)*255); h[:,2]=np.round(np.clip(C['fogo']@LUMA/FMAX,0,1)**.25*255); h[:,3]=np.round(np.clip(Z,0,1)*255); B=[p,q,u,l,h]
+        if n.startswith('terreno') or n=='telham' or '~cad' in n: B.append(np.round(np.clip(X,0,1)*255).astype('u1'))
+        for a in (*B,T.astype('u4')): W.write(a.tobytes())
+        J.append({'n':n,'v':len(P),'t':len(T),**inf,'m':m,'s':[a.dtype.itemsize*a.shape[1] for a in B]})
+    W.close(); json.dump(J,open(V+'/bruto.json','w')); f=L['fogo'][(L['fogo']@LUMA)>.05]; cf=(f.mean(0)/(f.mean(0)@LUMA)).tolist(); json.dump({**json.load(open(V+'/anda.json')),'dmax':DMAX,'lmax':LMAX,'fmax':FMAX,'corfogo':cf,'mascara':json.load(open(V+'/mascara.json'))},open(D+'/anda.json','w')); print(len(J),'malhas; enterrados',neg,'cor do fogo',cf)
+USA={'capim':[0,1,2,3,5,8],'capim2':[1,2,3,4],'flor':[0,2,3],'dente':[0,2,4],'urtiga':[0,4]}; TETO=lambda x:x[2]>1.9
+def plantas():
+    """as malhas de cada planta e onde fica cada uma, com a luz que chega ali"""
+    M=json.load(open(V+'/materiais.json'))['plantas']; W=open(V+'/bruto_v.bin','wb'); J=[]; Z=np.load(V+'/verde.npz'); inf=json.load(open(V+'/sondas.json')); L=luzes('sondas'); n0=inf['total']*18; pl=lambda k:L[k][n0:].reshape(-1,6,3); Lx={k:(pl(k)[:,:3].mean(1),pl(k)[:,3:].mean(1)) for k in L}; ONDE={}; aberto=None
+    todas=Lx['dia'][0]+Lx['sol'][0]; aberto=np.percentile(todas@LUMA,99.5); print('luz em campo aberto',aberto)
+    for arq in('abeto','muda','capim'):
+        N=np.load(f'{V}/plantas_{arq}.npz')
+        for i,j in enumerate(json.load(open(f'{V}/plantas_{arq}.json'))):
+            if j['esp'] in USA and j['var'] not in USA[j['esp']]: continue
+            P,Q,U,T=(N[f'{i}_{k}'] for k in 'pqut'); p,q,u,f=quant(b3(P),b3(Q),U); 
+            for a in(p,q,u,T.astype('u4')): W.write(a.tobytes())
+            J.append({'n':f"{j['esp']}|{j['var']}|{j['nivel']}|{j['mat']}",'v':len(P),'t':len(T),**f,'m':M[j['mat']],'s':[8,4,4],'h':j['h']})
+    W.close(); json.dump(J,open(V+'/bruto_v.json','w')); O=[]; I={}; mata=[]
+    for n,i,c in inf['plantas']:
+        a=Z[n]; arv=n in('abeto','muda','arvoreta'); b=[]
+        for k,x in enumerate(a):
+            v=int(x[5]); v=USA[n][v%len(USA[n])] if n in USA else v; e=[]
+            for t in range(3 if arv else 1): r=i+(k*3+t if arv else k); e+=[*Lx['dia'][0][r],*Lx['dia'][1][r],float(Lx['lamp'][0][r]@LUMA)]
+            if arv and n!='arvoreta' and x[8]>=15: f=[min(1.4,float((Lx['dia'][0][i+k*3+t]+Lx['sol'][0][i+k*3+t]*(.25+.75*(t>0)))@LUMA)/aberto) for t in range(3)]; mata.append([x[0],x[2],-x[1],x[4],(0 if n=='abeto' else 3)+v%3,*f])
+            else: b.append([x[0],x[2],-x[1],x[3],x[4],v,x[6],x[7],x[8],*e])
+        b=np.array(b,'f4'); I[n]=[len(O and np.concatenate(O)),len(b),b.shape[1] if len(b) else 0]; O.append(b.ravel()); print(n,len(b))
+    np.concatenate(O).astype('f4').tofile(D+'/verde.bin'); np.array(mata,'f4').tofile(D+'/mata.bin'); json.dump({'i':I,'placas':json.load(open(V+'/placas.json')),'mata':len(mata)},open(D+'/verde.json','w')); print('longe',len(mata))
+def sondas():
+    inf=json.load(open(V+'/sondas.json')); L=luzes('sondas'); S=[]
+    for q,j in enumerate(inf['grades']):
+        nx,ny,nz=j['n']; n=nx*ny*nz; s=j['i']*18; g=lambda k:L[k][s:s+n*18].reshape(-1,3,3).mean(1).reshape(nz,ny,nx,6,3); a=np.concatenate([g('dia'),g('lamp')@LUMA[:,None],g('fogo')@LUMA[:,None]],-1); lum=a.sum(-1).mean(3); ruim=lum<(.02 if q==0 else .03); print('sondas',j['n'],'enterradas',ruim.mean().round(3))
+        for _ in range(4):
+            t=np.zeros_like(a); c=np.zeros(lum.shape)
+            for ax in range(3):
+                for d in(1,-1): r=np.roll(ruim,d,ax); t+=np.roll(a,d,ax)*(~r)[...,None,None]; c+=~r
+            ok=ruim&(c>0); a[ok]=t[ok]/c[ok][:,None,None]; ruim=ruim&~ok
+        b=a.copy()
+        for ax in range(3):
+            r=np.moveaxis(b,ax,0); f=np.concatenate([r[:1],r,r[-1:]]); b=np.moveaxis((f[:-2]+2*r+f[2:])/4,0,ax)
+        a=a*.5+b*.5; a=np.concatenate([a,a.mean(3,keepdims=True)],3); a=np.moveaxis(a,3,0); S.append(a[...,:4].astype('f2').tobytes()); S.append(a[...,4].astype('f2').tobytes() if q==0 else b'')
+    open(D+'/sondas.bin','wb').write(b''.join(S)); json.dump(inf['grades'],open(D+'/sondas.json','w'))
+def reflexos():
+    N=[];F=[]
+    for k in('sala','cima','fora'):
+        i=np.minimum(E.hdr(f'{V}/pano_{k}.hdr'),60); N.append(i); out=[]
+        for r in E.RUG:
+            w,h=(256,128) if r<.2 else(128,64); s=E.menor(i,w,h); R=(E.dirs(256,128) if r<.2 else E.dirs(128,64)).reshape(-1,3); Ld=E.dirs(w,h).reshape(-1,3); dw=np.repeat(np.cos((.5-(np.arange(h)+.5)/h)*np.pi),w); a2=r**4; o=np.zeros((len(R),3),'f4'); s=s.reshape(-1,3)
+            for c in range(0,len(R),4096): nl=R[c:c+4096]@Ld.T; g=a2/((np.clip((1+nl)/2,0,1)*(a2-1)+1)**2)*np.maximum(nl,0)*dw; o[c:c+4096]=g@s/g.sum(1,keepdims=True)
+            o=o.reshape(-1,w if r<.2 else 128,3); o=o if r<.2 else np.repeat(np.repeat(o,2,0),2,1)
+            if r>=.2: o=(o+np.roll(o,1,1)+np.roll(o,-1,1))/3; o[1:-1]=(o[:-2]+o[1:-1]+o[2:])/3
+            out.append(o)
+        F.append(np.stack(out)); print(k,i.mean())
+    m=lambda a:np.concatenate([a,np.ones((*a.shape[:-1],1),'f4')],-1).astype('f2'); m(np.stack(N)).tofile(D+'/refl0.bin'); m(np.concatenate(F)).tofile(D+'/refl1.bin')
+def copia():
+    import shutil,glob; G=AQ+'/../galpao'; shutil.copy(V+'/lut.bin',D); shutil.copy(V+'/mascara.png',D); shutil.copy(G+'/hd/kloppenheim_06_puresky.hdr',D+'/ceu.hdr')
+    e=np.load(V+'/efeitos.npz'); J={}
+    for n in('chamas','fumaca'): J[n]={'p':b3(e[n+'_p']).ravel().round(4).tolist(),'u':e[n+'_u'].ravel().round(4).tolist(),'s':e[n+'_s'].round(4).tolist(),'b':b3(e[n+'_b']).ravel().round(4).tolist(),'t':e[n+'_t'].ravel().tolist()}
+    json.dump(J,open(D+'/efeitos.json','w')); os.makedirs(AQ+'/vivo/lib',exist_ok=True); [shutil.copy(f,AQ+'/vivo/lib/') for f in glob.glob(G+'/vivo/lib/*.wasm')]
+if __name__=='__main__':
+    for x in sys.argv[1:]: globals()[x]()

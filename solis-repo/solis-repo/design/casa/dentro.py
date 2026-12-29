@@ -108,6 +108,7 @@ def aberto(p,rz,w=.21,h=.29):
         fc=bm.faces.new((g[0][i],g[0][i+1],g[1][i+1],g[1][i]))
         for lp,(a,b) in zip(fc.loops,((i,0),(i+1,0),(i+1,1),(i,1))): lp[uv].uv=(a/N,b)
     ob=[_o('pagina',bm,P.foto('pagina','pagina.png',.9),True,80)]; ob+= [caixa(w-.004,h-.004,.020,(s*w/2,0,.011),'miolo',.002) for s in (-1,1)]; ob.append(caixa(2*w+.02,h+.016,.006,(0,0,.003),'couroe',.002)); ob.append(caixa(.012,.0012,.10,(.02,-h/2-.03,-.0),'la',0,(1.45,0,.1))); return grupo(ob,p,rz)
+CHEIA=False                                                             # no ao vivo a parede vai cheia: a página mostra só os cadernos que a memória tem
 def cadernos(p,rz,L=4.3,H=2.28,nx=4,nz=5,D=.30):
     """a parede dos cadernos: um assunto por vão; a grossura de cada fileira é o tanto que ela sabe daquilo"""
     ob=[]; ad=ob.append; q=random.Random(77); cw=L/nx; ch=(H-.12)/nz
@@ -120,11 +121,14 @@ def cadernos(p,rz,L=4.3,H=2.28,nx=4,nz=5,D=.30):
         for i in range(nx):
             x0=-L/2+cw*i+.03; x1=x0+cw-.06; z=.118+ch*j
             if j>=nz-3:                                                   # doze assuntos nas três prateleiras da altura do olho
-                t=k%12; k+=1; x=x0; fim=x0+(x1-x0)*CH[t]; hh=q.uniform(.24,.29)
-                while x<fim:
-                    w=q.uniform(.018,.040); h=hh+q.uniform(-.006,.006); c=P.corlivro(q.choice(TON[t])); lean=0 if x+w<fim-.03 else -.10; dd=q.uniform(.185,.20); ad(caixa(w-.0015,dd,h,(x+w/2+(h*.05 if lean else 0),-D+.045+dd/2,z+h/2),c,.004,(0,lean,0),seg=2)); ad(caixa(w-.008,dd-.01,.004,(x+w/2+(h*.1 if lean else 0),-D+.05+dd/2,z+h),'papel',0,(0,lean,0)))
+                t=k%12; k+=1; x=x0; fim=x0+(x1-x0)*CH[t]; hh=q.uniform(.24,.29); ql,q,nb=q,q,0
+                while x<(x1-.04 if CHEIA else fim):
+                    if x>=fim: q=random.Random(t*99+nb)
+                    b0=len(ob); w=q.uniform(.018,.040); h=hh+q.uniform(-.006,.006); c=P.corlivro(q.choice(TON[t])); lean=0 if CHEIA or x+w<fim-.03 else -.10; dd=q.uniform(.185,.20); ad(caixa(w-.0015,dd,h,(x+w/2+(h*.05 if lean else 0),-D+.045+dd/2,z+h/2),c,.004,(0,lean,0),seg=2)); ad(caixa(w-.008,dd-.01,.004,(x+w/2+(h*.1 if lean else 0),-D+.05+dd/2,z+h),'papel',0,(0,lean,0)))
                     for zz in (.86,.14): ad(caixa(w-.0008,.0016,.0035,(x+w/2+(h*(.1*zz) if lean else 0),-D+.0445,z+h*zz),'latao',0,(0,lean,0)))
-                    x+=w
+                    for o_ in ob[b0:]: o_['cad']=(t,nb)
+                    x+=w; nb+=1
+                q=ql
                 ad(P.quadro(.17,.0486,((x0+x1)/2,-D-.012,z-.036),P.foto(f'et{t}',f'et_{t}.png',.9))); ad(caixa(.182,.004,.058,((x0+x1)/2,-D-.0085,z-.036),'latao',.002))
             else:
                 w=q.random(); xm=(x0+x1)/2
