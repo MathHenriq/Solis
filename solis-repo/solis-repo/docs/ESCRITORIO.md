@@ -48,7 +48,6 @@ apaga e o galpão esfria.
 | Rádio de válvula | os avisos e a voz |
 | Cofre e livro-caixa | as finanças e o gasto com IA |
 | Canto de treino, com saco e barra | o Ed |
-| Banco de monitores apagados | as câmeras, quando existirem |
 | Cama, cozinha pequena, vitrola, sofá de couro | nada: é onde se mora |
 
 **A área de tecnologia** (28/12/2026). Os monitores de tubo saíram: o Matheus achou o canto do computador velho demais "pra um cara de
@@ -71,9 +70,8 @@ O andar de baixo do galpão, onde a equipe trabalha. Parada: nenhuma ideia de pe
 ferramenta em uso. Quem terminou sobe ao galpão e deixa a pasta na sua bancada. Quem precisa da sua aprovação para e
 olha pra você. Chegar perto e falar é falar com aquele agente.
 
-Os agentes são estilizados, mais perto de *Sword Art Online* que de gente real. Rosto realista que erra por pouco estraga
-o lugar inteiro. O letreiro da sala diz "instrumentos de precisão", então eles são **autômatos feitos ali**: máscara de esmalte,
-cabelo entalhado, juntas de latão, olhos de vidro com uma íris de luz, e roupa de aventureiro. O primeiro é o Atlas.
+**A cara dos agentes está em aberto.** O Atlas foi feito como um autômato de esmalte e latão, e o Matheus não aprovou; as ideias seguintes
+também não. A lista do que já foi recusado está em `docs/CONTINUAR.md`. Não se propõe outra sem ele puxar o assunto.
 
 ## A cidade (28/12/2026)
 
@@ -174,8 +172,8 @@ Só é mostrado ao Matheus o que passar em tudo:
 1. **Um quadro** do galpão, em qualidade de filme. Feito (28/12/2026).
 2. **Andar no galpão**, com luz, sombra e som, e a visão de cima (tecla `V`). Feito numa página à parte; **falta medir os 60
    quadros por segundo na placa dele** e corrigir o que ele apontar andando.
-3. **O Solis e um agente** vivos, com estado real. Feito com o Atlas (28/12/2026): o que se vê vem do servidor. A tabela de
-   estados está no `design/galpao/LEIAME.md`. Faltam os outros quatro.
+3. **O Solis vivo na esfera**, com estado real. Feito (28/12/2026): o que se vê vem do servidor. Os agentes têm o estado pronto e
+   nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A casa do lago.** Os quadros estão prontos (28/12/2026); falta a versão de andar e, depois, a PSIA.
 6. **O caminho entre os dois**, que é o começo da cidade.
