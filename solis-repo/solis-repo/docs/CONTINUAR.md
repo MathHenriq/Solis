@@ -26,6 +26,9 @@ desenhadas, pulando o que depende da opinião dele, depois os desenhos, depois i
 estão prontas**, na branch `claude/eloquent-bardeen-u1p9v0`: a tabela está em `backend/README.md`, "As funções de 28/12/2026".
 Antes delas, no `main`: o compromisso que se repete, os avisos com o nome do Solis e a equipe de agentes.
 
+**29/12/2026: a PSIA existe.** Ela pensa com o PC e o Claude juntos (decisão dele): o que ela sabe fica selado no PC, e só os cérebros que
+ele liberou leem a conversa. Como funciona, os três níveis e a medida: `backend/README.md`, "A PSIA".
+
 Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo de verdade.**
 
 ## O próximo passo
@@ -40,10 +43,12 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj. A parede de cadernos conta a memória
      de verdade e o fogo segue o estado do Solis, mas só quando a casa é aberta pelo servidor dele; no link a estante fica vazia e a tecla `E`
      abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e os quadros por segundo.
-   - **A PSIA ainda não existe.** Ela aprende com toda conversa do Solis, e não só dentro da casa. A memória com tema já é a base, e
-     `GET /lugar/casa` já conta quanto se sabe de cada assunto. Falta decidir
-     onde ela pensa (só no PC, ou também na nuvem) antes de escrever qualquer coisa dela.
-   - **Os próximos lugares saem dele**: perguntar quais ele ama, não inventar. Observatório, Dojo e Arquivo não fizeram sentido.
+   - **A PSIA, o próximo passo dela**: notar padrões. O modelo do PC lê as falas íntimas com a data e o que ela já sabe, e cada observação cita
+     de onde saiu; ele confirma, corrige ou arranca no caderno da mesa. Não depende de decisão dele.
+   - **Um lugar pra cada agente principal, e as equipes nos andares debaixo do galpão** (pedido dele, 29/12). **O caminho** entre os lugares está
+     desenhado em `design/cidade/mapa.png` (o lago como praça, um barco, um píer por lugar) e **espera o sim dele**.
+   - **Os próximos lugares saem dele**: perguntar qual ele ama pro Ed, pra Eva e pro Assessor, não inventar. Observatório, Dojo e Arquivo não
+     fizeram sentido.
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. O estado real (`GET /lugar`) continua pronto pra quando voltar.
@@ -101,6 +106,12 @@ De 28/12, com cérebros de verdade (na nuvem, só o de mentira):
 - repetir a medição das ferramentas: são três a mais (`desmarcar_compromisso`, `chamar_agente`, `criar_agente`);
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.
+
+Da PSIA (29/12), com o Ollama ligado:
+- `cd backend; .venv/Scripts/python ../design/medir-intimo.py`: quantos desabafos o modelo do PC deixa passar como comuns, e em quanto tempo;
+- contar algo de verdade a ela, escrevendo e por "Solis": a resposta vem do Claude, na voz local? O jeito dela presta? Em quanto tempo responde?
+- ver se ela aparece quando não devia. Cada frase errada entra em `backend/tests/dados/intimo.json` **reescrita**, nunca a fala dele: o repositório é público;
+- no modo Conversa, o desabafo faz a conversa trocar pra reserva sem engasgar?
 
 Das funções novas de 28/12, também com cérebros de verdade:
 - **os modelos básicos usam as ferramentas novas?** Uma frase de cada: "pesei 82,3", "monta uma ficha de 3 dias", "Eva, monta

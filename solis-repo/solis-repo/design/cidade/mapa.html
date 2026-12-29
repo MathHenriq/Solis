@@ -1,0 +1,93 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>A cidade: do galpão à casa do lago</title>
+<style>
+@font-face{font-family:Titulo;src:url(../../public/fontes/playfair-display-400-latin.woff2)}
+@font-face{font-family:Texto;src:url(../../public/fontes/dm-sans-500-latin.woff2)}
+body{margin:0;background:#071019}svg{display:block}
+text{font-family:Texto,sans-serif;fill:#F5F0E7}.t{font-family:Titulo,serif}.m{fill:#A9B2BF}.a{fill:#F2B45E}
+</style><body><script>
+let sem=7; const r=(a=0,b=1)=>{sem=(sem*16807)%2147483647;return a+(b-a)*(sem/2147483647)};
+const W=1600,H=1040,Y=704,o=[]; const p=(...x)=>o.push(...x);
+const ret=(x,y,w,h,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
+const txt=(x,y,t,s=17,c='',e='')=>`<text x="${x}" y="${y}" font-size="${s}" class="${c}" ${e}>${t}</text>`;
+const lin=(d,c,w=2,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${e}/>`;
+const pin=(x,b,h,f)=>{let d='';const n=6;for(let i=0;i<n;i++){const y=b-h+h*.9*i/n,l=h*.055+h*.17*(i+1)/n;d+=`M${x} ${y}L${x+l} ${y+h*.27}L${x-l} ${y+h*.27}Z`}
+  return `<path d="${d}" fill="${f}"/>`+ret(x-h*.012,b-h*.12,h*.024,h*.12,f)};
+p(`<defs>
+<linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1626"/><stop offset=".55" stop-color="#1D3047"/><stop offset=".85" stop-color="#4A4E5F"/><stop offset="1" stop-color="#8A6A5C"/></linearGradient>
+<linearGradient id="agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4D5262"/><stop offset=".25" stop-color="#1B2C40"/><stop offset="1" stop-color="#0A1420"/></linearGradient>
+<linearGradient id="quente" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A4320"/><stop offset="1" stop-color="#C67F38"/></linearGradient>
+<radialGradient id="luz"><stop offset="0" stop-color="#FFD48A" stop-opacity=".95"/><stop offset=".35" stop-color="#F2A541" stop-opacity=".35"/><stop offset="1" stop-color="#F2A541" stop-opacity="0"/></radialGradient>
+<linearGradient id="refl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2A541" stop-opacity=".6"/><stop offset="1" stop-color="#F2A541" stop-opacity="0"/></linearGradient>
+<linearGradient id="carrega" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F2A541" stop-opacity=".08"/><stop offset="1" stop-color="#F2A541"/></linearGradient>
+<linearGradient id="solta" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F2A541"/><stop offset="1" stop-color="#F2A541" stop-opacity=".08"/></linearGradient>
+<pattern id="tij" width="16" height="10" patternUnits="userSpaceOnUse"><rect width="16" height="10" fill="#54302A"/><path d="M0 .5H16M0 5.5H16M4 0V5M12 5V10" stroke="#3A201D" stroke-width="1"/></pattern></defs>`);
+p(ret(0,0,W,Y,'url(#ceu)'));
+for(let i=0;i<70;i++)p(`<circle cx="${r(0,W)}" cy="${r(0,300)}" r="${r(.5,1.3)}" fill="#DDE6F2" opacity="${r(.15,.6)}"/>`);
+// morros e a mata ao longe
+p(`<path d="M640 ${Y}V600Q760 560 880 588T1120 560T1380 520T1600 545V${Y}Z" fill="#26364A"/>`,`<path d="M700 ${Y}V640Q820 616 960 634T1240 606T1600 590V${Y}Z" fill="#1B2A3B"/>`);
+for(let x=712;x<1300;x+=r(9,17))p(pin(x,Y-4,r(30,62)*(x>1120?1.35:1),'#142130'));
+// a cidade, do lado do janelão
+for(const [x,w,h] of [[0,74,300],[66,60,360],[120,82,262],[196,56,330],[246,70,238]]){p(ret(x,Y-h,w,h,'#101B28'));for(let a=x+10;a<x+w-10;a+=15)for(let b=Y-h+16;b<Y-20;b+=22)if(r()<.2)p(ret(a,b,6,10,'#E9A851',`opacity="${r(.35,.85)}"`))}
+// a agua
+p(ret(0,Y,W,130,'url(#agua)')); for(let i=0;i<60;i++){const x=r(700,1210),q=Y+r(6,110);if(x>930&&q>Y+44&&q<Y+96)continue;p(ret(x,q,r(20,90),1.3,'#9FB0C4',`opacity="${r(.06,.24)}"`))}
+// a rua e a doca
+p(ret(0,Y-3,712,133,'#0C141D'),ret(0,Y-3,712,4,'#39424D'));
+// o prédio em corte
+const X0=348,X1=640,T=262,A=[T,392,470,548,626,Y-3];
+p(ret(X0-9,T-10,X1-X0+66,Y-T+7,'url(#tij)'),ret(X0-15,T-20,X1-X0+78,12,'#7B675A'));
+p(lin(`M372 ${T-20}V${T-62}M402 ${T-20}V${T-62}`,'#1A2430',4),ret(364,T-112,46,52,'#2B2622'),`<path d="M360 ${T-112}L387 ${T-136}L414 ${T-112}Z" fill="#1A2430"/>`);
+p(`<path d="M470 ${T-20}L486 ${T-44}H560L576 ${T-20}Z" fill="#E7A650" opacity=".85"/>`,lin(`M498 ${T-44}V${T-20}M523 ${T-44}V${T-20}M548 ${T-44}V${T-20}`,'#2B2622',2));
+// o galpão
+p(ret(X0,A[0],X1-X0,A[1]-A[0]-7,'url(#quente)'),`<circle cx="500" cy="${T+58}" r="120" fill="url(#luz)" opacity=".8"/>`);
+p(`<path d="M${X0-9} ${T+112}V${T+44}Q${X0-9} ${T+18} ${X0+3} ${T+18}V${T+112}Z" fill="#FFD793"/>`);
+p(`<g fill="none" stroke="#FFE3A6" stroke-width="2"><circle cx="500" cy="${T+52}" r="21"/><ellipse cx="500" cy="${T+52}" rx="21" ry="8"/><ellipse cx="500" cy="${T+52}" rx="8" ry="21" transform="rotate(28 500 ${T+52})"/></g><circle cx="500" cy="${T+52}" r="6" fill="#FFF3D2"/>`,lin(`M500 ${T}V${T+31}`,'#3A2418',2));
+p(ret(588,T+62,52,5,'#3A2418'),lin(`M590 ${T+62}V${T+46}H640M604 ${T+62}V${T+46}M620 ${T+62}V${T+46}M592 ${T+67}V${A[1]-7}`,'#3A2418',2),ret(598,T+48,6,14,'#6B2F1D'),ret(608,T+50,6,12,'#2F4A3C'));
+p(ret(468,T+98,66,5,'#3A2418'),lin(`M474 ${T+103}V${A[1]-7}M528 ${T+103}V${A[1]-7}`,'#3A2418',3),ret(560,T+96,72,4,'#2A1A12'),ret(570,T+74,34,18,'#141E28'),ret(608,T+78,18,14,'#141E28'),`<path d="M388 ${A[1]-7}V${T+100}Q388 ${T+92} 398 ${T+92}H404V${T+108}H424V${A[1]-7}Z" fill="#4B2416"/>`);
+// as equipes: a que já existe trabalha; as outras são andares vazios
+const mesa=(x,y,c)=>ret(x,y-24,34,3,c)+lin(`M${x+3} ${y-22}V${y}M${x+31} ${y-22}V${y}`,c,2)+ret(x+10,y-38,16,11,c);
+for(let i=1;i<=3;i++){const y=A[i],b=A[i+1]-7;p(ret(X0,y,X1-X0,b-y,i==1?'#5B3A24':'#141C26'));
+  if(i==1){for(const x of [372,432,492,552])p(mesa(x,b,'#22150E'));for(const x of [390,450,510,570])p(`<circle cx="${x}" cy="${y+40}" r="30" fill="url(#luz)" opacity=".55"/>`)}
+  else p(ret(X0+8,y+7,X1-X0-16,b-y-14,'none','stroke="#667386" stroke-width="1.4" stroke-dasharray="5 6"'))}
+p(txt(362,A[1]+21,'Equipe de pesquisa e código',15.5),txt(368,A[2]+42,'Marketing',16,'m'),txt(368,A[3]+42,'Redes sociais',16,'m'));
+// térreo: a doca
+p(ret(X0,A[4],X1-X0,A[5]-A[4],'#1C2733'),txt(368,A[4]+44,'Térreo e doca',16));
+// o monta-cargas, do lado do lago
+p(ret(644,T,46,A[5]-T,'#0D1620'),lin(`M667 ${T}V${T+262}`,'#8D8577',1.6));
+p(ret(690,T,8,A[5]-T-58,'#0D1620','opacity=".5"'),ret(647,T+262,40,58,'#C67F38'),lin(`M653 ${T+264}V${T+318}M660 ${T+264}V${T+318}M667 ${T+264}V${T+318}M674 ${T+264}V${T+318}M681 ${T+264}V${T+318}`,'#3A2418',1.6),`<circle cx="667" cy="${T+288}" r="54" fill="url(#luz)" opacity=".5"/>`);
+p(ret(690,Y-9,66,7,'#6A5747'),lin(`M708 ${Y-2}V${Y+22}M746 ${Y-2}V${Y+22}`,'#6A5747',5));
+// os próximos lugares, na outra margem
+for(const x of [850,1000,1130]){p(ret(x-12,Y-6,24,4,'#5D6470'),lin(`M${x-8} ${Y-3}V${Y+5}M${x+8} ${Y-3}V${Y+5}M${x+10} ${Y-6}V${Y-22}`,'#5D6470',2),`<circle cx="${x+10}" cy="${Y-24}" r="2.6" fill="#AEB7C3"/>`)}
+// o barco
+p(`<circle cx="942" cy="${Y+4}" r="62" fill="url(#luz)" opacity=".75"/>`,`<path d="M892 ${Y+16}Q936 ${Y+38} 984 ${Y+13}L978 ${Y+33}Q936 ${Y+44} 902 ${Y+34}Z" fill="#3B2416"/>`,lin(`M892 ${Y+16}Q936 ${Y+30} 984 ${Y+13}`,'#A0713F',2.4),lin(`M968 ${Y+20}V${Y-2}`,'#A0713F',2.4),`<circle cx="968" cy="${Y-4}" r="4.6" fill="#FFE3A6"/>`,ret(934,Y+44,14,66,'url(#refl)'));
+// a margem da casa
+p(`<path d="M1240 ${Y+130}Q1262 ${Y+30} 1300 ${Y+4}Q1360 ${Y-14} 1460 ${Y-16}T1600 ${Y-22}V${Y+130}Z" fill="#111B1C"/>`);
+for(const [x,h] of [[1312,196],[1338,238],[1366,176],[1498,226],[1532,268],[1566,214],[1592,250]])p(pin(x,Y-8,h,'#0D1A1E'));
+p(ret(1196,Y-9,116,7,'#6A5747'),lin(`M1206 ${Y-14}V${Y+26}M1244 ${Y-2}V${Y+26}M1282 ${Y-2}V${Y+14}`,'#6A5747',6));
+p(`<circle cx="1436" cy="${Y-62}" r="150" fill="url(#luz)" opacity=".45"/>`,ret(1478,Y-172,18,92,'#6F6A64'),lin(`M1487 ${Y-178}q-10 -20 2 -38t-4 -40`,'#AEB7C3',5,'opacity=".25" stroke-linecap="round"'));
+p(ret(1380,Y-80,112,62,'#6E4A2C')); for(let y=Y-74;y<Y-20;y+=9)p(lin(`M1380 ${y}H1492`,'#4C311C',1.6));
+p(`<path d="M1360 ${Y-74}L1436 ${Y-156}L1512 ${Y-74}L1500 ${Y-74}L1436 ${Y-142}L1372 ${Y-74}Z" fill="#33271F"/>`,`<path d="M1372 ${Y-76}L1436 ${Y-143}L1500 ${Y-76}Z" fill="#8A5A2E"/>`,`<path d="M1408 ${Y-82}V${Y-106}L1436 ${Y-134}L1464 ${Y-106}V${Y-82}Z" fill="#FFCF85"/>`,lin(`M1436 ${Y-134}V${Y-82}M1408 ${Y-100}H1464`,'#5B3A20',2));
+p(ret(1394,Y-62,20,20,'#FFCF85'),ret(1424,Y-62,20,43,'#FFDDA2'),ret(1454,Y-62,28,20,'#FFCF85'),ret(1368,Y-20,136,6,'#7A5A3C'),lin(`M1372 ${Y-76}V${Y-18}M1500 ${Y-76}V${Y-18}`,'#7A5A3C',5));
+p(ret(1430,Y+10,10,40,'url(#refl)','opacity=".0"'));
+// o caminho
+p(lin(`M667 ${T+330}V${Y-14}Q667 ${Y-12} 676 ${Y-12}H750Q800 ${Y+18} 880 ${Y+18}M1000 ${Y+18}Q1130 ${Y+18} 1196 ${Y-12}H1300Q1350 ${Y-16} 1420 ${Y-20}`,'#FFE3A6',3,'stroke-dasharray="2 9" stroke-linecap="round"'));
+const n=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="15" fill="#071019" stroke="#F2A541" stroke-width="2"/>`+txt(x,y+6,k,17,'a','text-anchor="middle"');
+p(txt(1016,Y+66,'O barco esconde a troca',17),txt(1016,Y+87,'só água e mata em volta',16,'m'));
+p(n(724,T+292,1),n(942,Y-44,2),n(1254,Y-38,3));
+// rótulos
+p(txt(48,66,'Do galpão à casa do lago',42,'t'),txt(50,98,'O lago é a praça da cidade: cada lugar tem um píer na margem.',19,'m'));
+p(txt(724,T+44,'O galpão',20),txt(724,T+66,'último andar',16,'m'),lin(`M714 ${T+46}H646`,'#A9B2BF',1.2,'opacity=".7"'),txt(120,T+30,'O janelão',17,'','text-anchor="middle"'),txt(120,T+51,'dá pra cidade',16,'m','text-anchor="middle"'),lin(`M186 ${T+34}Q270 ${T+30} 330 ${T+62}`,'#A9B2BF',1.4));
+p(txt(752,T+286,'O monta-cargas desce',17),txt(752,T+307,'do lado do lago: a casa acesa',16,'m'),txt(752,T+328,'aparece na outra margem',16,'m'));
+p(txt(990,Y-86,'Os próximos lugares',17,'','text-anchor="middle"'),txt(990,Y-66,'',15,'m'),lin(`M906 ${Y-78}L858 ${Y-32}M1000 ${Y-78}V${Y-32}M1074 ${Y-78}L1132 ${Y-32}`,'#A9B2BF',1.2,'opacity=".8"'));
+p(txt(1436,Y-292,'A casa da PSIA',20,'','text-anchor="middle"'),lin(`M1436 ${Y-282}V${Y-166}`,'#A9B2BF',1.2,'opacity=".7"'));
+// a planta, vista de cima
+p(`<g transform="translate(1010 70)">`,txt(0,8,'De cima',17),`<path d="M70 118C60 60 130 34 210 40S360 44 372 104S310 176 220 172S82 176 70 118Z" fill="#1B2C40" stroke="#6F86A1" stroke-width="1.6"/>`);
+const pl=(x,y,dx,dy,f)=>lin(`M${x} ${y}L${x+dx} ${y+dy}`,f?'#F2A541':'#8D97A5',4)+(f?ret(x-9,y-9,18,18,'#F2A541'):ret(x-7,y-7,14,14,'none','stroke="#8D97A5" stroke-width="1.6" stroke-dasharray="3 3"'));
+p(pl(52,112,34,0,1),pl(390,106,-34,0,1),pl(150,26,8,30),pl(290,24,-4,30),pl(150,188,8,-28),pl(296,188,-8,-28),lin('M90 112Q230 132 352 106','#FFE3A6',2.6,'stroke-dasharray="2 8" stroke-linecap="round"'),txt(34,118,'galpão',15,'','text-anchor="end"'),txt(408,112,'casa',15),`</g>`);
+// o que está carregado em cada trecho
+p(ret(0,Y+130,W,H-Y-130,'#071019'),ret(0,Y+130,W,1,'#26323F'));
+const by=Y+176; p(txt(48,by-14,'O que a sua placa de vídeo tem na mão em cada trecho',17));
+[['O galpão inteiro',[[X0,300,'#F2A541'],[X0+300,190,'url(#solta)']]],['A água e a mata ao longe',[[644,90,'url(#carrega)'],[734,460,'#7FA6CF'],[1194,130,'#7FA6CF']]],['A casa inteira',[[800,390,'url(#carrega)'],[1190,362,'#F2A541']]]].forEach(([nome,b],i)=>{const y=by+10+i*34;p(txt(48,y+15,nome,16,'m'),ret(X0,y,1204,20,'#101B27','rx="3"'));b.forEach(([x,w,c])=>p(ret(x,y,w,20,c)))});
+p(txt(X0+10,by+25,'pronto',14,'','style="fill:#2A1A08"'),txt(752,by+59,'pronto, e leve',14,'','style="fill:#0A1828"'),txt(812,by+93,'carregando enquanto o barco anda',14),txt(1204,by+93,'pronto quando você pisa no píer',14,'','style="fill:#2A1A08"'));
+p(txt(X0,by+138,'Esquema, sem escala. Tracejado e apagado é o que ainda não existe.',15,'m'));
+document.body.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o.join('')}</svg>`;
+</script></body></html>

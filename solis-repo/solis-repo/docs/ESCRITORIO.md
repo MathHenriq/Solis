@@ -93,6 +93,20 @@ e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o
 2. **O que ele faria lá, na vida de verdade?** Daí sai a função, usando o que já existe no Solis.
 3. **O que estará diferente daqui a um mês?** Se nada muda, é cenário.
 
+**Um lugar pra cada agente principal, e um escritório das equipes** (pedido dele, 29/12/2026). Os principais são os que falam com ele:
+Ed, Eva e Assessor, além da PSIA, que já tem a casa. O Solis e o Jarvis ficam no galpão, que já é a sala de tecnologia. As equipes
+(a de pesquisa e código, que já existe, e depois marketing e redes sociais) ocupam os andares debaixo do galpão, no mesmo prédio:
+um andar por equipe, vazio até a equipe existir. É a Oficina, acima, com mais andares.
+
+**Como tudo se liga: o lago é a praça** (proposta de 29/12/2026, à espera do sim dele; o desenho é `design/cidade/mapa.png`).
+- O monta-cargas fica do lado oposto ao janelão. O janelão continua dando pra cidade; o monta-cargas desce olhando pro lago, com a
+  casa acesa na outra margem, e para na doca do térreo.
+- Dali, um barco. Ele chega no píer, que é onde a casa já começa hoje: nada do que está pronto muda.
+- No barco só há água e mata ao longe, que é leve. É ali que o galpão sai da placa de vídeo e a casa entra. A travessia dura o tempo
+  de carregar, medido no PC dele.
+- Cada lugar novo ganha um píer. Com isso um lugar não precisa combinar com o vizinho, e cada um se liga ao lago, e não a todos os outros.
+- Quem está com pressa usa o mapa e vai direto.
+
 ## A casa do lago, da PSIA
 
 **Pedida por ele em 28/12/2026, "no mesmo nível do escritório".** Construída inteira, por dentro e por fora, e desde 29/12 dá pra andar
@@ -126,8 +140,8 @@ também informa, e é por ela que a PSIA sabe o que perguntar.
 
 **O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Desde
 28/12/2026 o servidor também diz quanto há em cada assunto (`GET /lugar/casa`), contando o que foi aprendido em qualquer conversa; o
-privado sai só como quantidade, sem texto nem assunto. Faltam a PSIA (ela lê o conjunto e nota padrões, em vez de guardar fatos
-soltos), juntar temas parecidos num assunto só, o varal de momentos e arrancar a página pelo caderno. Nos quadros parados as quantidades são
+privado sai só como quantidade, sem texto nem assunto. A PSIA conversa e aprende desde 29/12/2026. Falta ela ler o conjunto e notar padrões, em vez de guardar fatos
+soltos, juntar temas parecidos num assunto só, o varal de momentos e arrancar a página pelo caderno. Nos quadros parados as quantidades são
 **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
 
 **O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
@@ -179,8 +193,10 @@ Só é mostrado ao Matheus o que passar em tudo:
 3. **O Solis vivo na esfera**, com estado real. Feito (28/12/2026): o que se vê vem do servidor. Os agentes têm o estado pronto e
    nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
-5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e, depois, a PSIA.
+5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e os padrões que a PSIA notar.
 6. **O caminho entre os dois**, que é o começo da cidade.
 
 ## O que ainda falta decidir
 
+- Se o lago vira mesmo a praça.
+- Qual lugar vem primeiro, e que lugar ele ama pro Ed, pra Eva e pro Assessor.
