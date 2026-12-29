@@ -13,15 +13,14 @@ def curva(w,h,r,nome,f=1.7,n=28):
     """monitor ultralargo curvo: tela, moldura fina, costas e base"""
     ob=[]; a=w/r
     def folha(dx,dz,y,m,frente=True,uvs=False):
-        bm=bmesh.new(); uv=bm.loops.layers.uv.new('UV'); g=[[bm.verts.new(((r+0)*math.sin(t),y+r-(r)*math.cos(t)-0,z)) for t in [(-.5+i/n)*(a+2*dx/r) for i in range(n+1)]] for z in (-h/2-dz,h/2+dz)]
-        for v in [v for l in g for v in l]: v.co.y=-(v.co.y-y)+y                 # as pontas vêm pra frente
+        bm=bmesh.new(); uv=bm.loops.layers.uv.new('UV'); R=r+y; g=[[bm.verts.new((R*math.sin(t),R*math.cos(t)-r,z)) for t in [(-.5+i/n)*(a+2*dx/r) for i in range(n+1)]] for z in (-h/2-dz,h/2+dz)]
         for i in range(n):
             fc=bm.faces.new((g[0][i],g[0][i+1],g[1][i+1],g[1][i])); 
             for lp,(p,q) in zip(fc.loops,((i,0),(i+1,0),(i+1,1),(i,1))): lp[uv].uv=(p/n,q)
         bm.normal_update()
         if not frente: bmesh.ops.reverse_faces(bm,faces=bm.faces)
         return _obj('curva',bm,m,True,80)
-    ob.append(folha(0,0,-.0138,lcd(nome,f))); 
+    ob.append(folha(0,0,-.0138,lcd(nome,f)))                                    # 1,3 mm à frente da moldura, no raio, de ponta a ponta
     bm=bmesh.new(); uv=bm.loops.layers.uv.new('UV'); an=[]                       # corpo: seção da moldura varrida pela curva
     for i in range(n+1):
         t=(-.5+i/n)*(a+.018/r); e=[]; k=1-abs(i/n*2-1)**6
