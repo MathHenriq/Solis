@@ -149,6 +149,30 @@ def visto(fios=4):
         u,inv=np.unique(t,return_inverse=True); R[n]=(a[u],inv.reshape(-1,3).astype('u4'))
     nm=sorted(R); print('fica',sum(len(R[n][0]) for n in nm),'pontos',sum(len(R[n][1]) for n in nm),'triângulos',len(nm),'materiais'); print(sorted(((len(R[n][1]),n) for n in nm),reverse=True)[:44])
     np.savez(OUT+'/malha.npz',nomes=np.array(nm),sv=d['sv'],st=d['st'],**{f'{i}_{k}':R[n][j] for i,n in enumerate(nm) for j,k in enumerate('at')})
+def _tiros(k,n=900000):
+    """raios de onde se anda: em que triângulo bate cada um, e se é pela frente ou pelo avesso. Colado não vale: o olho pode ter caído dentro de um vaso"""
+    from mathutils.bvhtree import BVHTree
+    d=np.load(OUT+'/malha.npz'); P=[];T=[];b=0
+    for i,m in enumerate(d['nomes']):
+        a,t=d[f'{i}_a'],d[f'{i}_t']; x=str(m).split('~')[0]; t=t if x not in('vidro','vidroc') and not x.endswith('_glass') else t[:0]; P.append(a[:,:3]); T.append(t+b); b+=len(a)
+    P=np.concatenate(P); T=np.concatenate(T); W=BVHTree.FromPolygons(P.tolist(),T.tolist(),all_triangles=True); G=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); L=np.array(olhos()); r=np.random.default_rng(k); C=np.zeros((len(T),2),'i4'); O=L[r.integers(len(L),size=n)]+r.normal(0,.12,(n,3))*(1,1,.5); a=r.uniform(0,2*math.pi,n); e=np.arcsin(r.uniform(-.35,.75,n)); D=np.stack([np.cos(a)*np.cos(e),np.sin(a)*np.cos(e),np.sin(e)],1)
+    for o,q in zip(O.tolist(),D.tolist()):
+        h=W.ray_cast(o,q)
+        if h[2] is not None and h[3]>.7: C[h[2],int(G[h[2]]@q>0)]+=1
+    np.save(f'{OUT}/tiros{k}.npy',C)
+def vira(fios=4):
+    """parede modelada pelo avesso: o Blender mostra os dois lados e a página só o da frente. Quem anda vê o avesso: vira. Guarda os pontos que
+    mudaram, pra luz deles ser refeita (assa <parte> <amostras> 0)"""
+    import subprocess; pr=[subprocess.Popen([sys.executable,__file__,'_tiros',str(k)]) for k in range(1,fios+1)]; assert not any(x.wait() for x in pr); C=sum(np.load(f'{OUT}/tiros{k}.npy') for k in range(1,fios+1))
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    d=dict(np.load(OUT+'/malha.npz')); i0=0; b=0; muda=[]; R=[]
+    for i,m in enumerate(d['nomes']):
+        a,t=d[f'{i}_a'],d[f'{i}_t']; x=str(m).split('~')[0]; vid=x in('vidro','vidroc') or x.endswith('_glass'); nt=0 if vid else len(t)
+        if nt and not('leaves' in x or 'folha' in x or x=='cort'):
+            c=C[i0:i0+nt]; _,cc=connected_components(coo_matrix((np.ones(nt*2,'i1'),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(len(a),)*2),False); n=cc.max()+1; f,v=(np.bincount(cc[t[:,0]],c[:,j],n) for j in(0,1)); av=(v>4*f)&(v>=2); s=av[cc[t[:,0]]]; vv=av[cc]
+            if s.any(): t=t.copy(); a=a.copy(); t[s]=t[s][:,::-1]; a[vv,3:6]*=-1; d[f'{i}_a'],d[f'{i}_t']=a,t; muda.append(b+np.flatnonzero(vv)); R.append((int(s.sum()),str(m),int(av.sum()),int(v[av].sum()),int(f[av].sum())))
+        i0+=nt; b+=0 if vid else len(a)*(2 if x=='cort' else 1)
+    np.savez(OUT+'/malha.npz',**d); np.save(OUT+'/refaz.npy',np.concatenate(muda) if muda else np.zeros(0,int)); print('viradas (triângulos, material, pedaços, vistos pelo avesso, pela frente)',sorted(R,reverse=True)[:30]); print('pontos',sum(map(len,muda)),'avesso antes',int(C[:,1].sum()),'de',int(C.sum()),round(time.time()-T0,1))
 def onde(x,y):
     """distância até onde dá pra andar"""
     r=lambda a,b,c,e: math.hypot(max(a-x,x-b,0),max(c-y,y-e,0)); return min(r(-103,-46.6,YC-4.2,YC+4.2),r(JAR[0]+.4,JAR[1]-.4,-1.5,11.6),max(0,vila.dt(x,y)-1.6))
@@ -214,9 +238,13 @@ def assa(parte,am,semente=1):
         for n in m.node_tree.nodes:
             if n.type in('EMISSION','BSDF_PRINCIPLED'): e=n.inputs['Strength' if n.type=='EMISSION' else 'Emission Strength']; [m.node_tree.links.remove(x) for x in list(e.links)]; e.default_value=0
     if lamp or parte=='sol': s.world.node_tree.nodes['Background'].inputs[1].default_value=0
-    d=np.load(OUT+'/alvo.npz'); o=_malha_np('alvo',d['p'],d['t']); n=d['n'].copy(); t=d['t']; z=(np.abs(n).sum(1)==0); fn=np.cross(d['p'][t[:,1]]-d['p'][t[:,0]],d['p'][t[:,2]]-d['p'][t[:,0]]); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-20; q=np.zeros_like(n); q[t[:,0]]=fn; q[t[:,1]]=fn; q[t[:,2]]=fn; n[z]=q[z]; o.data.normals_split_custom_set_from_vertices(n); o.data.materials.append(_branco()); [setattr(o,k,False) for k in('visible_diffuse','visible_glossy','visible_transmission','visible_volume_scatter','visible_shadow')]
+    d=dict(np.load(OUT+'/alvo.npz')); so=np.load(OUT+'/refaz.npy') if semente==0 else None                       # semente 0: só os pontos que mudaram
+    if so is not None: k=np.full(len(d['p']),-1); k[so]=np.arange(len(so)); t=k[d['t']]; d={'p':d['p'][so],'n':d['n'][so],'t':t[(t>=0).all(1)]}
+    o=_malha_np('alvo',d['p'],d['t']); n=d['n'].copy(); t=d['t']; z=(np.abs(n).sum(1)==0); fn=np.cross(d['p'][t[:,1]]-d['p'][t[:,0]],d['p'][t[:,2]]-d['p'][t[:,0]]); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-20; q=np.zeros_like(n); q[t[:,0]]=fn; q[t[:,1]]=fn; q[t[:,2]]=fn; n[z]=q[z]; o.data.normals_split_custom_set_from_vertices(n); o.data.materials.append(_branco()); [setattr(o,k,False) for k in('visible_diffuse','visible_glossy','visible_transmission','visible_volume_scatter','visible_shadow')]
     print(parte,'lâmpadas acesas',ac,'pontos',len(d['p']),round(time.time()-T0,1),flush=True)
-    c.seed=semente; v=_assa(o,{'DIRECT'} if parte=='sol' else {'DIRECT','INDIRECT'},am); f=f'{OUT}/luz_{parte}.npy'; C=f'{OUT}/luz.json'; J=json.load(open(C)) if os.path.exists(C) else {}; k=J.get(parte,0) if os.path.exists(f) and semente>1 else 0
+    c.seed=semente; v=_assa(o,{'DIRECT'} if parte=='sol' else {'DIRECT','INDIRECT'},am); f=f'{OUT}/luz_{parte}.npy'; C=f'{OUT}/luz.json'; J=json.load(open(C)) if os.path.exists(C) else {};
+    if so is not None: L=np.load(f); print('refeito',parte,len(so),'antes',L[so].mean(0).round(3),'agora',v.mean(0).round(3),round(time.time()-T0,1)); L[so]=v; np.save(f,L); return
+    k=J.get(parte,0) if os.path.exists(f) and semente>1 else 0
     if k: v=(np.load(f)*k+v*am)/(k+am)
     np.save(f,v.astype('f4')); J[parte]=k+am; json.dump(J,open(C,'w')); print('assado',parte,J[parte],v.shape,v.mean(0).round(3),v.max(0).round(1),int(np.isnan(v).sum()),round(time.time()-T0,1))
 def poca(W=2048,H=224):

@@ -77,7 +77,7 @@ A luz usa 12 GB de memória: **uma parte por vez, com mais nada aberto**. Cada r
 núcleos, e as rodadas se somam (a segunda melhora a primeira, não a refaz).
 
 ```bash
-for p in norte sul rua amb; do python leva.py malha $p; done && python leva.py junta && python leva.py visto && python leva.py plantas
+for p in norte sul rua amb; do python leva.py malha $p; done && python leva.py junta && python leva.py visto && python leva.py vira && python leva.py plantas
 python leva.py alvo && python leva.py poca && python materiais.py && python anda.py && python placas.py 8
 python leva.py assa sol 1 1
 for r in 1 2 3; do for p in chuva dia noite rua casa; do python leva.py assa $p 16 $r; done; done
@@ -86,6 +86,19 @@ cd ferramentas && npm install
 node ktx.mjs ../out/vivo/tex ../out/vivo/ktx 0 1 && node pack.mjs ../out/vivo ../vivo/dados
 node tex.mjs ../out/vivo/ktx ../vivo/dados && node monta.mjs
 ```
+
+Mudou um pedaço pequeno da malha sem mudar a ordem dos pontos? `python leva.py assa chuva 48 0` (semente 0) refaz a luz só dos pontos listados
+em `out/vivo/refaz.npy`, em menos de um minuto por parte.
+
+### O que custou achar na versão de andar
+
+- **Parede pelo avesso.** O Blender mostra os dois lados de uma parede; a página, só o da frente. Umas 180 peças (parede de quarto, batente de porta)
+  tinham sido modeladas viradas: sumiam, e pela fresta aparecia o céu. `leva.py vira` atira raios de onde se anda, acha o que se vê pelo avesso
+  e vira. O que é batida a menos de 70 cm não conta, porque o olho pode ter caído dentro de um vaso.
+- **O pontilhado na sombra do sol** era a peça fazendo sombra nela mesma. O ponto precisa se afastar da parede mais do que o raio do borrão
+  somado ao tamanho de um ponto do mapa de sombra.
+- **O reflexo dos lampiões na rua** saía fraco porque a lâmpada do Blender é mais forte que o vidro que se vê. Só no que reflete, o vidro ganha
+  parte da força da lâmpada.
 
 ### Conferir
 
