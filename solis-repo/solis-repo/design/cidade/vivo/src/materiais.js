@@ -40,7 +40,7 @@ export function material(j,tex,G){
 // a rua: tijolo, e água onde o chão afunda. O mesmo ruído dos quadros, com a altura de cada tijolo decidindo por onde a água entra
 export const POCA={t:null};
 function rua(m,tex,luz,amostra){
-  const p=paraB(positionWorld),c=amostra(m.map).rgb,a=amostra(m.arm),q=texture(POCA.t,vec2(p.x.sub(RUA.x0).div(RUA.x1-RUA.x0),p.y.sub(RUA.y0).div(RUA.y1-RUA.y0))).r.mul(.6).add(.2),P=clamp(q.sub(a.r.mul(.22)).sub(U.lo).div(U.hi.sub(U.lo)),0,1).toVar(),mol=mix(float(1),float(.22),U.molha),an=aneis(p.xy).mul(U.pinga),r=new THREE.MeshStandardNodeMaterial();
+  const p=paraB(positionWorld),c=amostra(m.map).rgb,a=amostra(m.arm),q=texture(POCA.t,vec2(p.x.sub(RUA.x0).div(RUA.x1-RUA.x0),p.y.sub(RUA.y0).div(RUA.y1-RUA.y0))).r.mul(.6).add(.2),P=clamp(q.sub(a.r.mul(.22)).add(.012).sub(U.lo).div(U.hi.sub(U.lo)),0,1).toVar(),mol=mix(float(1),float(.22),U.molha),an=aneis(p.xy).mul(U.pinga),r=new THREE.MeshStandardNodeMaterial();
   r.colorNode=mix(c,vec3(.030,.018,.012),P); r.roughnessNode=clamp(mix(a.g.mul(mol),float(.035),P),.035,1); r.metalnessNode=float(0); const n=normalMap(amostra(m.nor),vec2(P.oneMinus())),v=transformNormalToView(normalize(vec3(an.x,1,an.y.negate()))).sub(transformNormalToView(vec3(0,1,0))); r.normalNode=normalize(n.add(v.mul(mix(float(.35),float(1),P))));
   const no=new Assada(luz,{espelho:1}); r.setupEnvironment=()=>no; return {r,sombra:'x'} }
 // a luz foi calculada sem o lago: no que está embaixo dele falta descontar o que a água reflete e engole, na ida e na volta

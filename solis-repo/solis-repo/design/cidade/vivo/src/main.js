@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import {positionWorld,positionWorldDirection,normalWorldGeometry,Fn,If,vec2,vec3,vec4,float,int,uniform,texture,texture3D,uv,mix,clamp,max,min,dot,length,exp,log2,Loop,screenCoordinate,getViewPosition,select,smoothstep,fract,sin,pow} from 'three/tsl';
+import {positionWorld,cameraPosition,normalWorldGeometry,Fn,If,vec2,vec3,vec4,float,int,uniform,texture,texture3D,uv,mix,clamp,max,min,dot,length,exp,log2,Loop,screenCoordinate,getViewPosition,select,smoothstep,fract,sin,pow} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
@@ -34,7 +34,7 @@ async function liga(){
   const V8=verde(cena,VJ.i,vb,J.v.map(j=>({j,g:abre(j,j.s)})),tex); for(const s of V8.S) for(const v in s.vs) for(const l of s.vs[v]) malhas.push(...l.ms);
   const M8=mata(VJ.placas,new Float32Array(ab),tex,VJ.foto,VJ.nk,VJ.aberto.chuva); cena.add(M8.o);
   // os três céus dos quadros, cada um no giro dele, somados com o peso da hora
-  { const d=positionWorldDirection,s=new THREE.Mesh(new THREE.SphereGeometry(380,48,24),new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false})); let c=vec3(0); ORD.forEach((n,i)=>{ const f=A.fases[n],h=ceus[i]; h.minFilter=h.magFilter=THREE.LinearFilter; h.generateMipmaps=false; h.wrapS=THREE.RepeatWrapping; const v=float(.5).add(d.y.clamp(-1,1).asin().div(Math.PI)).sub(f.v0).div(1-f.v0).clamp(.002,.998); c=c.add(texture(h,vec2(d.z.negate().atan(d.x).add(f.giro*Math.PI/180).div(Math.PI*2).negate().add(.5).fract(),v),0).rgb.mul(f.forca).mul([U.dia,U.chuva,U.noite][i])) }); s.material.colorNode=c.min(40); s.renderOrder=-9; s.frustumCulled=false; s.userData={reflete:1}; cena.add(s); cena.userData.ceu=s }
+  { const d=positionWorld.sub(cameraPosition).normalize(),s=new THREE.Mesh(new THREE.SphereGeometry(300,48,24),new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false})); let c=vec3(0); ORD.forEach((n,i)=>{ const f=A.fases[n],h=ceus[i]; h.minFilter=h.magFilter=THREE.LinearFilter; h.generateMipmaps=false; h.wrapS=THREE.RepeatWrapping; const v=float(.5).add(d.y.clamp(-1,1).asin().div(Math.PI)).sub(f.v0).div(1-f.v0).clamp(.002,.998); c=c.add(texture(h,vec2(d.z.negate().atan(d.x).add(f.giro*Math.PI/180).div(Math.PI*2).negate().add(.5).fract(),v),0).rgb.mul(f.forca).mul([U.dia,U.chuva,U.noite][i])) }); s.material.colorNode=c.min(40); s.renderOrder=-9; s.frustumCulled=false; s.userData={reflete:1}; cena.add(s); cena.userData.ceu=s }
   const mar=agua(cena,lago),gotas=chuva(profT),rel=relogio(cena);
   const sol=new THREE.DirectionalLight(new THREE.Color().setRGB(...SOL.cor,THREE.LinearSRGBColorSpace),SOL.f); sol.position.copy(DIR).multiplyScalar(-30); sol.castShadow=true; sol.shadow.shadowNode=LUZ.solPe(positionWorld,normalWorldGeometry); R.shadowMap.enabled=true; cena.add(sol,sol.target);
   const extras=[cena.userData.ceu,M8.o,mar];
