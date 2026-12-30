@@ -44,7 +44,11 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    gente, bichos, golpes e chefe nossos, e de um projeto separado: o código não fica aqui. Está no mesmo link privado, em `roblox/andar1/` (`andar1.xml` é o arquivo do Studio:
    salvar com o final `.rbxlx`; `fonte/` e `teste/` são `.lua` guardados como `.txt`). Tem vila, horta, campo, mata, lago, ruína, torre com chefe, seis pessoas com opinião própria,
    bichos que aprendem, quatro golpes, quatro lâminas, dia, noite, chuva, amigos e jogo salvo. Só rodou numa imitação do Roblox, do começo ao chefe, com um robô nos botões.
-   **Espera ele abrir no Studio e jogar.** Depois: o Claude Code do notebook ligado ao MCP do Studio, que tira foto da cena e aperta as teclas. Godot e Unreal ficam pra depois.
+   **O visual foi recusado por ele no mesmo dia, com razão**: era tudo bloco, cunha e bola, muito abaixo dos lugares do navegador. As regras do jogo ficam; o corpo do andar se refaz com
+   modelos de verdade. Antes de refazer, **um teste de uma esquina só**: três casas de cada lado da vila aprovada, num `.glb` que o Studio importa (85 peças, 427 mil triângulos), e um
+   lugar com luz pronta (`esquina.rbxlx`). Os scripts que geram estão no mesmo link, em `roblox/esquina/`. **Espera ele importar e dizer se a qualidade serve.** Se servir: casas,
+   árvores, pedras e chão do andar 1 assim, e depois bichos e gente com osso. O javali que temos é CC BY-NC: não serve num jogo que ganha dinheiro.
+   Ele também não conseguiu rodar, e falta saber o quê (o comando do MCP ou o Play do Studio) e com que mensagem. Godot e Unreal ficam pra depois.
    **O mundo em andares**: tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
    - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
      **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
