@@ -40,6 +40,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    Roblox (se for um projeto separado, com outras pessoas dentro), Unreal e Godot. O three.js fica pros lugares do Solis.
    **Três mecânicas de combate jogáveis** esperam a escolha dele: https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9. O código está no próprio link, e não aqui: é de um
    projeto separado do Solis, e este repositório é público. Só foram jogadas por programa.
+   **Ele escolheu começar os testes de motor pelo Roblox**: a mesma arena do corte vira o teste igual pros três. O projeto do Studio está pronto, guardado no mesmo link, na
+   pasta `roblox/` (`corte-fica.xml` é o arquivo: salvar com o final `.rbxlx`). As regras dão resultado idêntico ao da página; servidor e cliente só rodaram numa imitação do Roblox,
+   com 1, 2 e 4 jogadores. **Espera ele abrir no Studio e jogar.** Depois: o Claude Code do notebook ligado ao MCP do Studio, que tira foto da cena e aperta as teclas.
+   Godot e Unreal ficam pra depois dele.
    **O mundo em andares**: tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
    - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
      **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
