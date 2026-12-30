@@ -1,6 +1,6 @@
 // A luz de fora da vila: o céu aberto medido nas sondas dela, o sol com sombra que acompanha quem anda (três mapas, do pé ao horizonte),
 // a sombra do relevo já calculada, a de nuvem passando, as fogueiras, e o ar que clareia o que está longe com a cor do horizonte de cada lado.
-import * as THREE from 'three/webgpu'; import {Fn,vec2,vec3,vec4,float,uniform,uniformArray,texture,positionWorld,normalWorldGeometry,cameraPosition,mix,clamp,max,min,dot,normalize,select,abs,smoothstep,cos,sin,exp,pow,length,atan,reflect,Loop,int} from 'three/tsl';
+import * as THREE from 'three/webgpu'; import {Fn,vec2,vec3,vec4,float,uniform,texture,positionWorld,normalWorldGeometry,cameraPosition,mix,clamp,max,min,dot,normalize,select,abs,smoothstep,cos,sin,exp,pow,length,atan,reflect,Loop,int,floatBitsToUint,uint} from 'three/tsl';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'; import {LUZ,U,DIR,dirSol,corSol,soma,chia,cinza,paraB} from '../../../cidade/vivo/src/luz.js'; import {RUIDO} from '../../../cidade/vivo/src/materiais.js'; import {luzN,altN,T} from './base.js';
 export const F={olho:uniform(new THREE.Vector3()),frente:uniform(new THREE.Vector3(0,0,-1)),vento:uniform(new THREE.Vector2(.8,.45))};
 // ---- o céu aberto, nos seis lados: o que as sondas da vila guardaram num ponto sem nada em volta
@@ -34,13 +34,16 @@ export async function preparaAr(fases,ORD){ const N=64,d=new Float32Array(N*3*4)
 export const horizonte=d=>{ const u=atan(d.z.negate(),d.x).div(Math.PI*2).add(.5),s=q=>texture(F.tAr,vec2(u,(q+.5)/3),0).rgb; return s(0).mul(U.dia).add(s(1).mul(U.chuva)).add(s(2).mul(U.noite)) };
 export const ar=(c,p=positionWorld,mais=1)=>{ const d=p.sub(cameraPosition),L=length(d),k=U.dia.div(1500).add(U.chuva.div(430)).add(U.noite.div(1100)).mul(mais),baixo=exp(max(p.y.add(cameraPosition.y).mul(.5).sub(4),0).mul(-.012)); return mix(horizonte(d.div(L)),c,exp(L.mul(k).mul(baixo).negate())) };
 // ---- fogueiras, janelas e brilhos: poucas luzes de verdade, as mais perto de quem olha
-export const NL=6,LP=uniformArray(Array.from({length:NL},()=>new THREE.Vector4(0,-999,0,1))),LC=uniformArray(Array.from({length:NL},()=>new THREE.Vector4(0,0,0,0)));
-export const lampadas=Fn(([p,n])=>{ const s=vec3(0).toVar(); Loop(NL,({i})=>{ const d=LP.element(i).xyz.sub(p).toVar(),q=dot(d,d).toVar(),l=q.sqrt().toVar(); s.addAssign(LC.element(i).rgb.mul(clamp(dot(n,d.div(l)).mul(.85).add(.15),0,1)).div(q.add(.25)).mul(smoothstep(1,.55,l.div(LP.element(i).w)))) }); return s });
+// cada luz é um valor avulso: com uma lista só (uniformArray), o three refaz a lista a cada material montado, e os que já existiam ficam lendo a velha
+export const NL=6,LP=Array.from({length:NL},()=>uniform(new THREE.Vector4(0,-999,0,1))),LC=Array.from({length:NL},()=>uniform(new THREE.Vector4(0,0,0,0)));
+export const lampadas=Fn(([p,n])=>{ const s=vec3(0).toVar(); for(let i=0;i<NL;i++){ const d=LP[i].xyz.sub(p).toVar(),q=dot(d,d).toVar(),l=q.sqrt().toVar(); s.addAssign(LC[i].rgb.mul(clamp(dot(n,d.div(l)).mul(.85).add(.15),0,1)).div(q.add(.25)).mul(smoothstep(1,.55,l.div(LP[i].w)))) } return s });
+/** um ponto que não é número estraga os vizinhos no brilho e na acumulação: vira escuro (ou rosa, com ?cacanan, pra achar de onde vem) */
+const CACA=/[?&]cacanan/.test(globalThis.location?.search||''); export const inteiro=c=>{ const z=c.toVar(),b=q=>floatBitsToUint(q).bitAnd(uint(0x7f800000)).equal(uint(0x7f800000)); return select(b(z.r).or(b(z.g)).or(b(z.b)),CACA?vec3(9,0,9):vec3(0),z) };
 /** acende uma superfície: cor já em luz linear, n no mundo. op: rug, passa (folha, tecido), ao, vila, brilha */
 export const acende=(cor,n,op={})=>{ const p=positionWorld,ng=op.ng||normalWorldGeometry,ao=op.ao??float(1),mol=op.seco?float(0):U.molha,c0=cor.mul(mix(float(1),float(.74),mol)).toVar(),E=ambiente(p,n,op).mul(ao).add(lampadas(p,n)).toVar(),nl=dot(n,dirSol).negate().toVar(),s=(op.volta?F.solVolta(p):op.vila?F.solPeV(p,ng):F.solPe(p,ng)).toVar(),S=corSol.mul(s).div(Math.PI).toVar(); let o=c0.mul(E.add(S.mul(max(nl,0))));
   if(op.passa) o=o.add(c0.mul(op.passa).mul(S.mul(max(nl.negate(),0).add(.12)).add(E.mul(.35))));
   const v=normalize(cameraPosition.sub(p)),h=normalize(v.sub(dirSol)),r0=op.rug??float(.85),ru=clamp(mix(r0,r0.mul(.45),mol),.06,1).toVar(),a=ru.mul(ru),nh=clamp(dot(n,h),0,1),D_=a.mul(a).div(pow(nh.mul(nh).mul(a.mul(a).sub(1)).add(1),2)),f0=op.f0||vec3(.04),fr=pow(clamp(dot(n,v),0,1).oneMinus(),5),re=reflect(v.negate(),n);
-  o=o.add(f0.mul(S).mul(D_).mul(max(nl,0)).mul(.25).min(30)).add(mix(f0,vec3(1),fr.mul(ru.oneMinus().mul(ru.oneMinus()))).mul(ambiente(p,re,op)).mul(ao).mul(op.metal?1.4:.9)); if(op.brilha) o=o.add(op.brilha); return ar(o) };
+  o=o.add(f0.mul(S).mul(D_).mul(max(nl,0)).mul(.25).min(30)).add(mix(f0,vec3(1),fr.mul(ru.oneMinus().mul(ru.oneMinus()))).mul(ambiente(p,re,op)).mul(ao).mul(op.metal?1.4:.9)); if(op.brilha) o=o.add(op.brilha); return inteiro(ar(o)) };
 /** quem se mexe avisa a acumulação do tempo, senão deixa rastro */
 export const vivo=(m,k=.45)=>{ m.blending=THREE.CustomBlending; m.blendSrc=THREE.OneFactor; m.blendDst=THREE.ZeroFactor; m.blendSrcAlpha=THREE.OneFactor; m.blendDstAlpha=THREE.ZeroFactor; if(!m.opacityNode) m.opacityNode=float(k); return m };
 export {LUZ,U,dirSol,corSol,cinza,chia,RUIDO,paraB,DIR};
