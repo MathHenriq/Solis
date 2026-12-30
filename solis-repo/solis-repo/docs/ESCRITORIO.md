@@ -131,6 +131,16 @@ dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu
   não ficou legal"). Podem existir 20 prontos antes de ele olhar o primeiro. Isso tomou o lugar dos dois portões propostos antes.
 - **Cada andar tem a própria lógica visual, e pode misturar tudo:** filmes, séries, animes e o mundo real. Uma casa de série, a igreja de um filme num andar
   dominado por uma IA, uma delegacia de comédia, uma caverna de herói num andar de cavernas.
+- **Todo andar tem várias referências, e elas combinam com o lugar.** O exemplo dele: numa praia não entra caverna de herói; entra uma criatura enorme no
+  fundo do mar, que dá um item a quem a enfrenta, e a serpente que aparece pra quem não treinou. Quantas, não importa: é o jeito de pôr a vida dele no mundo.
+- **"Vivo" vale pra todos.** O caranguejo corre de quem teme, a matilha foge de quem matou 100 lobos porque sabe disso, a estalagem cobra menos de quem é sincero,
+  e quem conversa com você sabe se deve temer, respeitar ou enfrentar.
+- **O mundo cria sozinho.** Um chefe que nasce pra caçar quem matou lobos demais; a vassoura de quem limpou a vila, com uma espada dentro. Ninguém escreveu isso
+  antes: aconteceu, e a inteligência do mundo respondeu. Ela é o Solis, com qualquer cérebro. **O Matheus vê tudo e manda em tudo.**
+- **Use o que existe, mas o mundo é nosso.** Modelo pronto é ponto de partida, pra bicho comum e objeto. Chefe, arma, lugar e história se fazem aqui.
+- **Com o tempo, agentes que cuidam de cada parte do mundo**, e todos respondem à inteligência dona dele.
+- **O andar 1 é o aconchegante:** a vila, o galpão, a casa do lago, vida calma e batalhas simples. O combate vai levar muito tempo de ajuste.
+- **A casa do lago com amigos:** cada um com as próprias memórias, ou trancada por enquanto. Primeiro a base.
 - **É um RPG de verdade:** inimigos com mecânicas próprias, veículos, construções, surpresas escondidas.
 - **O mundo é vivo e se adapta.** Bicho, inimigo e gente do mundo decidem pelo que viveram, aprendem o jeito de quem joga, e o lugar e o tempo mudam.
   **Nada de regra pronta** do tipo "cortou 10 árvores, é do mal".
@@ -157,6 +167,10 @@ outra conversa. A regra antiga ("nenhum logo, personagem ou arte deles") segue v
 **Proposto, esperando ele:**
 - **Dois mundos separados:** o dos amigos não alcança memória, agentes nem câmeras. A casa da PSIA e o laboratório são portas fechadas pra visita.
 - **Meta da vida real como missão** (treino, estudo, projeto entregue), com o que o Ed, a Eva e o Assessor já medem. Não trava andar nenhum.
+
+**O andar 1 existe** (30/12/2026): dá pra jogar. Um disco de 800 m com a vila, a trilha, campos, mata, um lago, uma ruína, uma torre e a borda do mundo; bichos e gente com
+mente própria; combate por gesto; e o cardinal, que cria criatura, item, pedido e boato a partir do que aconteceu. Como funciona, o que foi medido e como refazer:
+`design/andar1/LEIAME.md`. O link: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. As referências do andar não estão aqui, pela regra da homenagem: moram na página particular dele.
 
 **O que falta pra construir sozinho:** um lugar **privado** pra guardar os arquivos pesados (a máquina da nuvem começa vazia a cada vez), a receita de um
 lugar num comando só, a conferência que compara a página com os quadros em todos os pontos de vista, e uma tarefa agendada.

@@ -26,7 +26,8 @@ lembrança em quem viu, anda de boca em boca, e volta pra você no preço da cam
 | `corpos.js`, `sol.js`, `espada.js`, `vive.js` | os corpos, o Solis que anda junto, a espada na pedra, e o que junta tudo |
 | `ecos_vazio.js` | o lugar das referências particulares (abaixo) |
 
-- `ferramentas/`: montar, fotografar, jogar por script e **medir** (`medir.mjs`).
+- `ferramentas/`: montar, fotografar, jogar por script, **medir** (`medir.mjs`) e provar o caminho do cérebro com um de mentira (`falso.cjs`: licença, criação,
+  conversa, guardar e reabrir).
 
 ## Como o mundo decide
 
@@ -96,6 +97,11 @@ node medir.mjs PASTA_DO_TERRENO 3 2                               # o mundo, sem
 ```
 
 No Solis do computador a página abre em `/andar1/` (`backend/README.md`).
+
+**O link particular** (https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa) tem a página montada, os 210 MB de arquivos e o fonte das referências em `fonte/ecos.js`. Lá, quem
+pensa pelo mundo é o Claude da conta de quem joga, com um clique de licença, e o mundo fica guardado na conta.
+
+**O que ninguém provou ainda:** nenhum cérebro de verdade pensou por este mundo, e o combate só foi lutado por um programa.
 
 ## O que custou achar
 

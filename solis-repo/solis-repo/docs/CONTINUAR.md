@@ -35,15 +35,15 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-0. **O mundo em andares** (30/12/2026): tudo em `docs/ESCRITORIO.md`, com esse nome. Decidido por ele: o Claude constrói os andares em sequência, sem esperar, e
-   ele aprova depois, em lote; o mundo é um RPG vivo, em que bicho e gente aprendem pelo que vivem, sem regra pronta. A ordem:
-   - **Um lugar privado pros arquivos pesados. Trava todo o resto:** sem ele, uma rodada sozinha começa do zero. A proposta é um repositório privado, com os
-     arquivos em Releases. **Espera o OK dele.**
-   - **O bosque vivo** está pronto e medido (`design/mundo/`, visto de cima): https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE. **Espera ele jogar.** O passo seguinte é levar a
-     mente pra trilha da vila, com corpo. Bicho modelado e animado existe pronto no Sketchfab (o alce, de licença livre com crédito, tem 53 animações); baixar
-     pede a conta dele.
-   - **O solzinho que acompanha**, nos três lugares, com a voz do Solis. Não depende de decisão nenhuma.
-   - **A fábrica:** a receita num comando só, a conferência automática e a tarefa agendada. O andar 2 é o piloto.
+0. **O mundo em andares** (30/12/2026): tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
+   - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
+     **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
+     na pedra rodaram só com o improviso. Ajuste de combate vem do que ele sentir na mão.
+   - **Um lugar privado pros arquivos pesados.** A proposta é um repositório privado, com os arquivos em Releases. **Espera o OK dele.** Enquanto isso, os arquivos do
+     andar 1 (e o fonte das referências particulares, em `fonte/ecos.js`) estão no link privado, e uma sessão nova consegue baixá-los de lá.
+   - **O solzinho** já anda com ele no andar 1, sem voz. Falta a voz do Solis e levá-lo pro galpão, a casa e a vila sozinhos. Não depende de decisão nenhuma.
+   - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
+   - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
 1. **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
@@ -126,6 +126,12 @@ Da PSIA (29/12), com o Ollama ligado:
 - contar algo de verdade a ela, escrevendo e por "Solis": a resposta vem do Claude, na voz local? O jeito dela presta? Em quanto tempo responde?
 - ver se ela aparece quando não devia. Cada frase errada entra em `backend/tests/dados/intimo.json` **reescrita**, nunca a fala dele: o repositório é público;
 - no modo Conversa, o desabafo faz a conversa trocar pra reserva sem engasgar?
+
+Do andar 1 (30/12), aberto pelo servidor em `/andar1/` (a pasta vai em `SOLIS_ANDAR1`) ou pelo link:
+- quantos quadros por segundo no campo, na mata e na chuva de noite; ligar um modelo local ao mesmo tempo e ver se cai;
+- conversar com a Berta, mentir pra ela e voltar: a fala combina com o que ela sabe? Com a Groq, o Claude e um modelo do PC;
+- o cardinal com cada cérebro: o que ele cria presta, cita o que aconteceu, e quantas vezes a conferência recusa? Quanto custa por hora de jogo?
+- o combate na mão: a postura é reconhecida quando ele quer? A janela da defesa (0,24 s) é justa?
 
 Das funções novas de 28/12, também com cérebros de verdade:
 - **os modelos básicos usam as ferramentas novas?** Uma frase de cada: "pesei 82,3", "monta uma ficha de 3 dias", "Eva, monta
