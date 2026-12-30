@@ -100,6 +100,7 @@ nela, do galpão à beira da casa do lago.
 
 **Dele:** a vila, o jeito londrino e animado, cada principal no próprio lugar com a equipe respondendo a ele, e o ciclo do clima. **O resto
 abaixo foi proposto junto dos quadros que ele aprovou.** O que cada objeto da rua vai mostrar ainda se confirma com ele, na hora de ligar.
+**No mesmo dia, depois de andar nela, ele achou demais: o plano agora é "A comunidade do lago", abaixo.** O ciclo do clima continua valendo lá.
 
 Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe dele trabalha na oficina de baixo**, atrás da vitrine.
 
@@ -118,9 +119,24 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
 cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar a luz é separada pela origem (o céu de cada fase, os lampiões, as lâmpadas de
 dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu a mais em cada ponto, não uma vila inteira de novo.
 
+## A comunidade do lago (30/12/2026)
+
+**Dele:** dá pra ter a vila, "mas sem todas aquelas quantidades absurdas de coisas", com o prédio "do outro lado, como uma comunidade em volta do lago". Isso toma o
+lugar da rua londrina como plano. A rua continua no link dela, pra andar, até a comunidade ficar pronta. O desenho e como refazer: `design/lago/LEIAME.md`.
+
+**Proposto nos quadros, esperando o OK dele:**
+
+- **O lago fica no meio**, com 120 por 84 metros, menor que o da vila, pra se ver a outra margem de qualquer ponto. Um caminho de 361 metros dá a volta inteira.
+- **A casa da PSIA continua onde estava**, com o píer. **O prédio fica na margem da frente**, a uns 100 metros, virado pra ela: de uma ponta se vê a outra acesa.
+- **Cinco casas soltas**, com mata entre elas: só parede, porta, janela e lampião. Saíram os varais, as bandeirinhas, os cestos, as vitrines, a cabine e a carrocinha.
+- **De fora se lê quem trabalha onde.** Cada andar tem a cor da luz dele, e o relógio de estação do Assessor se vê do outro lado do lago. Os tubos de cobre sobem pela
+  fachada até o galpão.
+- **Nos quadros está tudo aceso, só pra mostrar o lugar cheio.** No de verdade vale a regra de sempre: janela acesa é trabalho de verdade.
+- **De quem são as cinco casas não está decidido.** Com as equipes no prédio, elas podem ficar pra quem vier depois.
+
 ## O prédio (30/12/2026)
 
-**Dele:** um prédio no lugar da vila, um andar por equipe, "o dos meninos cada um tem um andar" e o dele em cima.
+**Dele:** um prédio, um andar por equipe, "o dos meninos cada um tem um andar" e o dele em cima.
 
 O prédio já estava meio desenhado: o galpão sempre foi "o último andar de um prédio industrial de tijolo", e o elevador de carga dele tem um mostrador que
 diz o andar. Então o prédio cresce **pra baixo do galpão**, e o elevador é o caminho e também o que esconde a troca de lugar.
@@ -294,6 +310,6 @@ Só é mostrado ao Matheus o que passar em tudo:
 
 ## O que ainda falta decidir
 
-- Quem mora em qual casa, e qual delas ganha a parte de dentro primeiro.
+- Se a comunidade do lago fica como nos quadros, e de quem são as cinco casas.
 - Quem fica em cada andar do prédio, e qual andar vem primeiro (a proposta está em "O prédio").
 - Quanto tempo dura uma volta do ciclo da vila.

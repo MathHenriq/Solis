@@ -1,0 +1,4 @@
+[((12.6,-104,27),(1050,70),'O prédio','um andar por equipe, o seu em cima'),
+ ((46.8,-92.3,8),(640,70),'As casas','cinco, soltas, com mata no meio'),
+ ((0,3.5,7.6),(120,120),'A casa da PSIA','na outra margem, com o píer'),
+ ((-27,-79,0),(820,800),'A volta do lago','361 metros, a pé')]

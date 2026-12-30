@@ -54,9 +54,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O solzinho** já anda com ele no andar 1, sem voz. Falta a voz do Solis e levá-lo pro galpão, a casa e a vila sozinhos. Não depende de decisão nenhuma.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
-1. **O FOCO: o prédio por equipes** (pedido dele em 30/12/2026, no lugar da vila, que ele achou "demais"): um andar por equipe e o dele em cima. A proposta de quem
-   fica em cada andar está em `docs/ESCRITORIO.md`, "O prédio". **Espera o OK dele; nada construído.** Depois do OK: um andar por vez, e primeiro um quadro só, pra ele
-   aprovar o visual antes da versão de andar. A vila continua no andar 1. O que já existe:
+1. **O FOCO: a comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
+   na outra, e cinco casas soltas em volta. O que é dele e o que foi proposto: `docs/ESCRITORIO.md`, "A comunidade do lago" e "O prédio" (um andar por equipe, o dele em
+   cima). O código e os quadros: `design/lago/LEIAME.md`. **Espera o OK dele pelos quadros; ainda não dá pra andar.** Depois do OK: a versão de andar do lado de fora,
+   e então o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes. A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
