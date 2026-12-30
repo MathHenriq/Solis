@@ -83,8 +83,7 @@ resolve o peso é que ninguém está em dois lugares ao mesmo tempo:
 - **A cidade cresce com a vida dele.** Um prédio só existe quando já existe o que fazer nele. Terreno vazio é terreno vazio, com
   mato, e não fachada de mentira.
 
-Os dois primeiros são o galpão, na rua, e a casa do lago, no fim da trilha. A cidade em volta vem quando os dois estiverem prontos
-pra andar. O desenho das ruas depende dos próximos lugares, e esses saem dele.
+Os dois primeiros são o galpão, na rua, e a casa do lago, no fim da trilha. Entre os dois fica a vila, abaixo.
 
 **Como escolher um lugar.** Observatório, Dojo e Arquivo, propostos a partir das funções do Solis, não fizeram sentido pra ele. O galpão
 e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o lugar que ele ama, depois o que o Solis faz ali:
@@ -93,19 +92,30 @@ e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o
 2. **O que ele faria lá, na vida de verdade?** Daí sai a função, usando o que já existe no Solis.
 3. **O que estará diferente daqui a um mês?** Se nada muda, é cenário.
 
-**Um lugar pra cada agente principal, e um escritório das equipes** (pedido dele, 29/12/2026). Os principais são os que falam com ele:
-Ed, Eva e Assessor, além da PSIA, que já tem a casa. O Solis e o Jarvis ficam no galpão, que já é a sala de tecnologia. As equipes
-(a de pesquisa e código, que já existe, e depois marketing e redes sociais) ocupam os andares debaixo do galpão, no mesmo prédio:
-um andar por equipe, vazio até a equipe existir. É a Oficina, acima, com mais andares.
+## A vila (30/12/2026)
 
-**Como tudo se liga: o lago é a praça** (proposta de 29/12/2026, à espera do sim dele; o desenho é `design/cidade/mapa.png`).
-- O monta-cargas fica do lado oposto ao janelão. O janelão continua dando pra cidade; o monta-cargas desce olhando pro lago, com a
-  casa acesa na outra margem, e para na doca do térreo.
-- Dali, um barco. Ele chega no píer, que é onde a casa já começa hoje: nada do que está pronto muda.
-- No barco só há água e mata ao longe, que é leve. É ali que o galpão sai da placa de vídeo e a casa entra. A travessia dura o tempo
-  de carregar, medido no PC dele.
-- Cada lugar novo ganha um píer. Com isso um lugar não precisa combinar com o vizinho, e cada um se liga ao lago, e não a todos os outros.
-- Quem está com pressa usa o mapa e vai direto.
+**Escolhida por ele entre cinco ideias**, no lugar de prédio, e depois pedida "mais animada, meio Londres", com o clima mudando ao longo
+das horas. O desenho e como refazer: `design/cidade/LEIAME.md`. São quadros parados: ainda não dá pra andar nela.
+
+**Dele:** a vila, o jeito londrino e animado, cada principal no próprio lugar com a equipe respondendo a ele, e o ciclo do clima. **O resto
+abaixo é proposta**, à espera de ele ver os quadros.
+
+Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe dele trabalha na oficina de baixo**, atrás da vitrine.
+
+- **O galpão é a cabeceira da rua.** O janelão dá pra vila, e de lá ele vê de uma vez quem está trabalhando.
+- **A casa do lago fica no fim da trilha**, que começa no portão do outro lado da rua. A trilha tem um lampião a cada quatro metros e é onde a
+  troca de lugar se esconde. O barco e o lago de praça, propostos em 29/12, saíram.
+- **Janela acesa é trabalho de verdade.** Casa sem dono fica de luz apagada e porta fechada, e acende quando alguém se muda. Nos quadros a rua
+  está toda acesa, pra ele ver o lugar cheio.
+- **Você fala com o principal, e ele responde pela equipe.** Hoje só o Gerente chama outros agentes. Dar essa função ao Ed, à Eva, ao
+  Assessor e ao Jarvis está por fazer, no Solis e pra qualquer cérebro.
+- **Cada objeto da rua tem função:** a cabine de telefone é onde aparecem as chamadas, a caixa de correio são as mensagens, o relógio marca a
+  hora de verdade.
+- **Quem mora em qual casa se decide depois**, com ele. São quatro casas grandes, de oficina larga, e as menores pra quem vier.
+
+**O ciclo da vila** (decisão dele, 30/12/2026): sol, chuva e noite passam sozinhos ao longo das horas, num ciclo próprio, sem seguir o tempo da
+cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar cada fase precisa da própria luz calculada, e a passagem de uma
+pra outra é uma mistura das duas. Isso multiplica o peso da luz pelo número de fases: medir antes de escolher quantas.
 
 ## A casa do lago, da PSIA
 
@@ -194,9 +204,10 @@ Só é mostrado ao Matheus o que passar em tudo:
    nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e os padrões que a PSIA notar.
-6. **O caminho entre os dois**, que é o começo da cidade.
+6. **A vila**, entre os dois. Os quadros estão prontos (30/12/2026). Falta ele dizer o que mudar; depois, andar nela, uma casa por vez.
 
 ## O que ainda falta decidir
 
-- Se o lago vira mesmo a praça.
-- Qual lugar vem primeiro, e que lugar ele ama pro Ed, pra Eva e pro Assessor.
+- Quem mora em qual casa, e qual delas ganha a parte de dentro primeiro.
+- Se a equipe que já existe (Manager, Atlas, Nexus, Athena e Sentinel) fica nos andares debaixo do galpão, como na Oficina, ou ganha casa na vila.
+- Quanto tempo dura uma volta do ciclo da vila.

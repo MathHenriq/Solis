@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 29/12/2026, numa sessão na nuvem.
+Última atualização: 30/12/2026, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -45,10 +45,11 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e os quadros por segundo.
    - **A PSIA, o próximo passo dela**: notar padrões. O modelo do PC lê as falas íntimas com a data e o que ela já sabe, e cada observação cita
      de onde saiu; ele confirma, corrige ou arranca no caderno da mesa. Não depende de decisão dele.
-   - **Um lugar pra cada agente principal, e as equipes nos andares debaixo do galpão** (pedido dele, 29/12). **O caminho** entre os lugares está
-     desenhado em `design/cidade/mapa.png` (o lago como praça, um barco, um píer por lugar) e **espera o sim dele**.
-   - **Os próximos lugares saem dele**: perguntar qual ele ama pro Ed, pra Eva e pro Assessor, não inventar. Observatório, Dojo e Arquivo não
-     fizeram sentido.
+   - **A vila** (escolhida por ele em 30/12, "mais animada, meio Londres"): uma rua de casas coladas entre o galpão e a trilha do lago, com o agente
+     principal em cima e a equipe na oficina de baixo. O clima muda num **ciclo próprio da vila** (sol, chuva, noite). Os quadros estão em
+     `design/cidade/quadros/`, e como refazer, no `LEIAME.md` de lá. **Espera ele dizer o que mudar.** Depois, decidir juntos: quem mora em qual
+     casa e qual ganha a parte de dentro primeiro. Não escolher por ele.
+   - **"A equipe responde ao principal"** precisa existir no Solis: hoje só o Gerente chama agentes. Não depende de decisão dele.
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. O estado real (`GET /lugar`) continua pronto pra quando voltar.

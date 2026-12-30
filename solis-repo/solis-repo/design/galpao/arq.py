@@ -19,7 +19,8 @@ def vidro():
     su=n.new('ShaderNodeBsdfTranslucent'); su.inputs[0].default_value=(.7,.66,.56,1); z=n.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value=1.6; z.inputs['Detail'].default_value=9; z.inputs['Roughness'].default_value=.68
     tc=n.new('ShaderNodeTexCoord'); l.new(tc.outputs['Object'],z.inputs[0]); r=n.new('ShaderNodeMapRange'); r.inputs[1].default_value=.42; r.inputs[2].default_value=.8; r.inputs[3].default_value=.0; r.inputs[4].default_value=.09; l.new(z.outputs['Fac'],r.inputs[0])
     a=n.new('ShaderNodeMixShader'); l.new(r.outputs[0],a.inputs[0]); l.new(t.outputs[0],a.inputs[1]); l.new(su.outputs[0],a.inputs[2])
-    f=n.new('ShaderNodeFresnel'); f.inputs[0].default_value=1.45; b=n.new('ShaderNodeMixShader'); l.new(f.outputs[0],b.inputs[0]); l.new(a.outputs[0],b.inputs[1]); l.new(g.outputs[0],b.inputs[2])
+    f=n.new('ShaderNodeFresnel'); f.inputs[0].default_value=1.45; b=n.new('ShaderNodeMixShader'); ge=n.new('ShaderNodeNewGeometry'); fr=n.new('ShaderNodeMix'); l.new(ge.outputs['Backfacing'],fr.inputs[0]); l.new(f.outputs[0],fr.inputs[2]); fr.inputs[3].default_value=0      # a face de trás não reflete: sem isso, de lado, a placa vira espelho
+    l.new(fr.outputs[0],b.inputs[0]); l.new(a.outputs[0],b.inputs[1]); l.new(g.outputs[0],b.inputs[2])
     lp=n.new('ShaderNodeLightPath'); s=n.new('ShaderNodeMixShader'); t2=n.new('ShaderNodeBsdfTransparent'); t2.inputs[0].default_value=(.86,.88,.84,1); l.new(lp.outputs['Is Shadow Ray'],s.inputs[0]); l.new(b.outputs[0],s.inputs[1]); l.new(t2.outputs[0],s.inputs[2]); l.new(s.outputs[0],o.inputs[0])
     MATS['vidro']=m; return m
 def moldura(x0,x1,z0,z1,fl,y,fora=0):
