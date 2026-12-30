@@ -72,6 +72,11 @@ pedido dele em 18/11/2026.
     também serve pra ele, fica. A revisão está em `docs/VISAO.md`, "O rumo".
 - **O Solis é a central, e não existe Jarvis** (30/12/2026). Jarvis é a IA do Tony Stark; a do Matheus é o Solis.
   Tudo passa por ele, inclusive o lado técnico. Não usar "Jarvis" como nome de nada no Solis.
+- **"Igual a X" é exemplo de um padrão** (30/12/2026). Quando ele diz "igual a tal coisa", faz-se aquela coisa **e** usa-se a mesma ideia em tudo. O caso que gerou a
+  regra: cada andar do mundo leva várias referências das coisas de que ele gosta, sempre **que combinem com o lugar** (nada de caverna de herói numa praia), sem
+  contar quantas. E "vivo" vale pra todos os andares: bicho e gente sabem o que você fez e reagem a isso, sem tabela de regra.
+- **O mundo é uma criação nossa** (30/12/2026). Modelo pronto serve de ponto de partida (um bicho comum, um barril). O que dá identidade (chefes, armas, lugares, histórias)
+  é feito aqui, e o que é pronto vai sendo trocado pelo nosso com o tempo.
 - **Decisões em português.** Toda pergunta de decisão (as perguntas com opções, a pergunta e os
   botões da caixa de próximo passo, o resumo dela) vai em português do Brasil, nunca em inglês.
   Ele está treinando inglês, mas nas decisões importantes não quer correr o risco de entender

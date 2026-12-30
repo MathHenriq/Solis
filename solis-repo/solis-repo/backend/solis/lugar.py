@@ -44,7 +44,7 @@ MUNDO_MAX = 24_000                                               # um pedido de 
 
 def pasta_do_predio(predio: str) -> Path:
     """Onde fica um prédio montado (página, malha, luz e texturas; design/<prédio>/LEIAME.md).
-    São ~130 MB cada, fora do git: SOLIS_GALPAO, SOLIS_CASA ou SOLIS_VILA, senão a pasta com o nome dele ao lado do banco."""
+    De 130 a 220 MB cada, fora do git: SOLIS_GALPAO, SOLIS_CASA, SOLIS_VILA ou SOLIS_ANDAR1, senão a pasta com o nome dele ao lado do banco."""
     fora = os.environ.get(f'SOLIS_{predio.upper()}')
     return Path(fora) if fora else banco.pasta() / predio
 
