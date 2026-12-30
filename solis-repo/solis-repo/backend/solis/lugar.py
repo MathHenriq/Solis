@@ -35,12 +35,12 @@ _GESTOS = (
 )
 
 
-PREDIOS = ('galpao', 'casa')                                     # a cidade: o escritório do Solis e a casa do lago
+PREDIOS = ('galpao', 'casa', 'vila')                             # a cidade: o escritório do Solis, a casa do lago e a rua entre os dois
 
 
 def pasta_do_predio(predio: str) -> Path:
     """Onde fica um prédio montado (página, malha, luz e texturas; design/<prédio>/LEIAME.md).
-    São ~130 MB cada, fora do git: SOLIS_GALPAO ou SOLIS_CASA, senão a pasta com o nome dele ao lado do banco."""
+    São ~130 MB cada, fora do git: SOLIS_GALPAO, SOLIS_CASA ou SOLIS_VILA, senão a pasta com o nome dele ao lado do banco."""
     fora = os.environ.get(f'SOLIS_{predio.upper()}')
     return Path(fora) if fora else banco.pasta() / predio
 

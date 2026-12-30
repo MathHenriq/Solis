@@ -204,7 +204,7 @@ Só é mostrado ao Matheus o que passar em tudo:
    nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e os padrões que a PSIA notar.
-6. **A vila**, entre os dois. Os quadros estão prontos (30/12/2026). Falta ele dizer o que mudar; depois, andar nela, uma casa por vez.
+6. **A vila**, entre os dois. Os quadros foram aprovados por ele (30/12/2026). Agora, andar nela; depois, a parte de dentro, uma casa por vez.
 
 ## O que ainda falta decidir
 

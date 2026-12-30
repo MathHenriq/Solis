@@ -47,8 +47,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      de onde saiu; ele confirma, corrige ou arranca no caderno da mesa. Não depende de decisão dele.
    - **A vila** (escolhida por ele em 30/12, "mais animada, meio Londres"): uma rua de casas coladas entre o galpão e a trilha do lago, com o agente
      principal em cima e a equipe na oficina de baixo. O clima muda num **ciclo próprio da vila** (sol, chuva, noite). Os quadros estão em
-     `design/cidade/quadros/`, e como refazer, no `LEIAME.md` de lá. **Espera ele dizer o que mudar.** Depois, decidir juntos: quem mora em qual
-     casa e qual ganha a parte de dentro primeiro. Não escolher por ele.
+     `design/cidade/quadros/`, e como refazer, no `LEIAME.md` de lá. **Aprovada por ele em 30/12.** Em construção: a versão de andar (`design/cidade/vivo/`,
+     servida em `/vila/`). Depois, decidir juntos: quem mora em qual casa e qual ganha a parte de dentro primeiro. Não escolher por ele.
    - **"A equipe responde ao principal"** precisa existir no Solis: hoje só o Gerente chama agentes. Não depende de decisão dele.
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,

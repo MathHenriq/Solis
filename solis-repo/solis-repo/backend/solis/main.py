@@ -1377,6 +1377,16 @@ async def abrir_casa(caminho: str):
     return _abrir_predio('casa', caminho)
 
 
+@app.get('/vila', include_in_schema=False)
+async def porta_da_vila():
+    return RedirectResponse('/vila/')
+
+
+@app.get('/vila/{caminho:path}', include_in_schema=False)
+async def abrir_vila(caminho: str):
+    return _abrir_predio('vila', caminho)
+
+
 @app.get('/agentes')
 async def listar_agentes():
     return {'agentes': [_agente_na_tela(a) for a in banco.agentes()]}
