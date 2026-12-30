@@ -223,6 +223,17 @@ na internet "ensine" o agente).
 **Criar agente por texto** — o usuário descreve o agente em linguagem natural, sem montar nós
 (sem n8n). Agentes criados viram receitas salvas e compartilháveis.
 
+**Cada agente com a própria base de conhecimento** (ideia do Matheus, 30/12/2026, pra fazer no futuro) — jogar um
+livro num agente e ele passar a responder consultando aquilo. O exemplo dele: um livro do David Goggins pro treinador.
+- **Metade já existe.** A tela Conhecimento lê PDF, `.md`, `.txt` e página da web, corta em trechos e busca por sentido, com a
+  página de onde saiu (`backend/README.md`, "Conhecimento: os arquivos"). Hoje a base é uma só, de todos.
+- **O que falta:** o documento ter dono (um agente, uma personalidade ou todos), a busca de cada um olhar primeiro o que é dele, e a
+  resposta citar o livro e a página. Livro em `.epub` ainda não é lido.
+- **O arquivo e os trechos ficam só no PC dele**, nunca neste repositório, que é público.
+- **Conhecer o livro não é virar a pessoa:** o treinador segue sendo um personagem original, que cita a fonte (`docs/ESCRITORIO.md`,
+  "O treinador").
+- **Como medir:** dez perguntas com a resposta num trecho conhecido; conta quantas ele acha, com a página certa.
+
 **Escritório visual** — um lugar para ver cada agente trabalhando: o que está fazendo, onde está
 pesquisando. Só mostra atividade real.
 

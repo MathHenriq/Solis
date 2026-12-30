@@ -68,6 +68,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 13. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
 14. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
+**Pra fazer no futuro, já decidido por ele** (não precisa perguntar de novo): cada agente com a própria base de conhecimento, em que
+ele joga um livro e o agente consulta (30/12/2026). O que já existe e o que falta: `docs/IDEIAS.md`, "Agentes".
+
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
 
