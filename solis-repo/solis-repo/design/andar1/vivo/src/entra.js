@@ -1,6 +1,6 @@
 // O andar 1. A vila continua a página dela; este arquivo a abraça: prepara o chão e a luz de fora, entrega os ganchos e só então a liga.
 import * as THREE from 'three/webgpu'; import {T,alt,carregaTerra,dentroVila,beira,rocha,trilha,relva,D} from './base.js'; import {F,U,LUZ,preparaSombra,preparaAr} from './luzfora.js'; import {chao,tapete,PISA} from './chao.js'; import {arvores,filtraVila} from './arvores.js'; import {lugares,abre,lumes,PECA} from './lugares.js'; import {vive} from './vive.js';
-const Q=new URLSearchParams(location.search),TN=['relva_c','relva_n','rocha_c','rocha_n','musgo_c','musgo_n','muro_c','muro_n','pedra_a_c','pedra_a_n','pedra_b_c','pedra_b_n','pedra_d_c','pedra_d_n','toco_c','toco_n'];
+const Q=new URLSearchParams(location.search),TN=['madeira_c','madeira_n','relva_c','relva_n','rocha_c','rocha_n','musgo_c','musgo_n','muro_c','muro_n','pedra_a_c','pedra_a_n','pedra_b_c','pedra_b_n','pedra_d_c','pedra_d_n','toco_c','toco_n'];
 const Mu=globalThis.MUNDO={T,alt}; let M=null;
 Mu.longe=cam=>-cam.position.z>48||cam.position.x>30&&-cam.position.z>34;
 Mu.sol=({R,cena,gl})=>preparaSombra(R,cena,gl); Mu.mata=filtraVila;
