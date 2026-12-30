@@ -5,7 +5,7 @@ sp=importlib.util.spec_from_file_location('mc',AQ+'/../casa/materiais.py'); C=im
 T.GR.update({'tijolo':2048,'tijoloa':2048,'tijoloe':1024,'rubro':512,'laje':2048,'meiofio':1024,'seixo':1024,'ardosia':1024,'forro':1024,'piso':1024,'tampo':1024,'viga':1024,'nogueira':512,'reboco':512,'papel':512,'tora':1024,'pinus':1024,'toraf':512})
 for a,gl in {v[0]:v[1] for v in T.PH.values()}.items():                                    # o tamanho de cada modelo decide o tamanho da foto
     if a not in T.dim: A=[gl['accessors'][p['attributes']['POSITION']] for m in gl['meshes'] for p in m['primitives']]; T.dim[a]=[[min(x['min'][k] for x in A) for k in range(3)],[max(x['max'][k] for x in A) for k in range(3)]]
-ACESO={'bulbo':('#ffbf73',42,'rua',.55),'lamp2':('#ffc98a',30,'casa',.55),'lamp3':('#ffc583',45,'rua',.55),'claroc':('#ffe0b0',5,'rua',5),'face':('#ffe9c4',3.2,'rua',3.2),'street_lamp_01_glass':('#ffc27c',9,'rua',.27),'cupula':('#ffc98c',5.5,'casa',5.5),'leque':('#ffb765',3.2,'casa',3.2),'vidroac':('#ffb765',2.2,'casa',2.2),'clara':('#e9a857',2.0,'casa',2.0)}
+ACESO={'bulbo':('#ffbf73',42,'rua',.55),'lamp2':('#ffc98a',30,'casa',.55),'lamp3':('#ffc583',45,'rua',.55),'claroc':('#ffe0b0',5,'rua',5),'face':('#ffe9c4',3.2,'rua',3.2),'street_lamp_01_glass':('#ffc27c',9,'rua',.05),'cupula':('#ffc98c',5.5,'casa',5.5),'leque':('#ffb765',3.2,'casa',3.2),'vidroac':('#ffb765',2.2,'casa',2.2),'clara':('#e9a857',2.0,'casa',2.0)}
 MOLHA=('rua','laje','meiofio','seixo','ardosia','CoffeeCart_01','planter_box_03')
 def rua():
     """o tijolo da rua: na aspereza vai junto a altura de cada tijolo, que decide onde a água entra"""
