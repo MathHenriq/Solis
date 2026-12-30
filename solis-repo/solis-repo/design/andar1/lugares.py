@@ -149,7 +149,7 @@ def lamina(bm,L,w,e,base=0,mat=0,nerv=True):
 def arco_guarda(bm,L,r,curva,mat,n=15):
     S=[]
     for i in range(n+1):
-        t=i/n*2-1; x=t*L; z=curva*abs(t)**2.2; g=r*(1+.55*abs(t)**5) ; S.append([bm.verts.new((x,g*math.cos(q)*.82,z+g*math.sin(q))) for q in np.linspace(0,2*math.pi,10,endpoint=False)])
+        t=i/n*2-1; x=t*L; z=.104+curva*abs(t)**2.2; g=r*(1+.55*abs(t)**5) ; S.append([bm.verts.new((x,g*math.cos(q)*.82,z+g*math.sin(q))) for q in np.linspace(0,2*math.pi,10,endpoint=False)])
     for a,b in zip(S[:-1],S[1:]):
         for k in range(10): bm.faces.new((a[k],b[k],b[(k+1)%10],a[(k+1)%10])).material_index=mat
     bm.faces.new(S[0]).material_index=mat; bm.faces.new(S[-1][::-1]).material_index=mat

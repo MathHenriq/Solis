@@ -35,7 +35,11 @@ _GESTOS = (
 )
 
 
-PREDIOS = ('galpao', 'casa', 'vila')                             # a cidade: o escritório do Solis, a casa do lago e a rua entre os dois
+PREDIOS = ('galpao', 'casa', 'vila', 'andar1')                   # o escritório do Solis, a casa do lago, a rua entre os dois e o andar 1, que junta tudo
+
+# Quem pensa pelo mundo em andares recebe daqui só o papel; o pedido inteiro (o que aconteceu, quem sabe o quê) vem da página.
+MUNDO = 'Você é a inteligência por trás de um mundo vivo em 3D, em português do Brasil. Responda só com o JSON pedido, sem texto em volta.'
+MUNDO_MAX = 24_000                                               # um pedido de criação medido tem de 6 a 8 mil letras
 
 
 def pasta_do_predio(predio: str) -> Path:

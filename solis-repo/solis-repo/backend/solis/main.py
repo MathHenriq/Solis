@@ -25,7 +25,7 @@ import httpx
 from fastapi import BackgroundTasks, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from collections import deque
 
@@ -1385,6 +1385,40 @@ async def porta_da_vila():
 @app.get('/vila/{caminho:path}', include_in_schema=False)
 async def abrir_vila(caminho: str):
     return _abrir_predio('vila', caminho)
+
+
+@app.get('/andar1', include_in_schema=False)
+async def porta_do_andar():
+    return RedirectResponse('/andar1/')
+
+
+@app.get('/andar1/{caminho:path}', include_in_schema=False)
+async def abrir_andar(caminho: str):
+    return _abrir_predio('andar1', caminho)
+
+
+# — O mundo em andares: quem inventa e quem fala por lá (docs/ESCRITORIO.md) ——————————
+class PedidoDoMundo(BaseModel):
+    pedido: str = Field(min_length=1, max_length=lugar.MUNDO_MAX)
+
+
+@app.get('/mundo/cerebro')
+async def cerebro_do_mundo():
+    """Quem vai pensar pelo mundo: o primeiro cérebro da ordem dele que está no ar. None: ele improvisa."""
+    return {'nome': next((l['rotulo'] for l in mesa.lugares()), None)}
+
+
+@app.post('/mundo/pensa')
+async def pensar_pelo_mundo(corpo: PedidoDoMundo):
+    """Um pedido do mundo, em JSON. Vale qualquer cérebro: se um não responde, o próximo da ordem tenta."""
+    try:
+        texto, quem = await mesa.alguem('mundo', lugar.MUNDO, corpo.pedido)
+    except mesa.Nao as e:
+        return JSONResponse({'detail': str(e)}, status_code=503)
+    resposta = mesa.so_o_json(texto)
+    if resposta is None:
+        return JSONResponse({'detail': f'{cerebros.NOMES[quem]} respondeu fora do formato'}, status_code=502)
+    return {'resposta': resposta, 'quem': cerebros.NOMES[quem]}
 
 
 @app.get('/agentes')
