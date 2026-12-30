@@ -238,10 +238,11 @@ def cabine(p,rz=0):
 def correio(p,rz=0):
     """a caixa de correio vermelha: as mensagens"""
     O=[torno([(0,0),(.25,0),(.25,.16),(.22,.18)],(0,0,0),'pretof',36),torno([(.22,.17),(.215,.2),(.215,1.28),(.25,1.31),(.255,1.38),(.235,1.42),(.16,1.49),(0,1.52)],(0,0,0),'vermelho',40),caixa(.24,.03,.035,(0,-.21,1.17),'pretof',.004),caixa(.28,.02,.015,(0,-.222,1.2),'vermelho',.004),caixa(.17,.012,.2,(0,-.214,.92),'listra',.003),caixa(.3,.02,.5,(0,-.205,.72),'vermelho',.01)]; grupo(O,p,rz)
+def ponteiro(o,q): o['din']='hora' if q else 'minuto'; return o                     # no ao vivo ele anda: a página desenha os ponteiros na hora de verdade
 def relogio(p,rz,h=17,m=40):
     """o relógio da rua, no braço de ferro, com as duas faces acesas"""
     O=[torno([(0,-.1),(.4,-.1),(.44,-.07),(.44,.07),(.4,.1),(0,.1)],(0,0,0),'pretof',48,(math.pi/2,0,0)),tubo([(0,.02,.44),(0,.02,.62)],.03,'pretof'),tubo([(0,0,.62),(0,1.0,.62)],.028,'pretof'),tubo([(0,1.0,.1),(0,.5,.35),(0,.1,.62)],.018,'pretof',10,4)]
-    for s in (0,1): F=[torno([(0,0),(.37,0),(.37,.006),(0,.006)],(0,-.1,0),luzidio('face','#ffe9c4',3.2),48,(math.pi/2,0,0))]+[caixa(.012 if k%3 else .024,.006,.05 if k%3 else .075,(.31*math.sin(math.tau*k/12),-.112,.31*math.cos(math.tau*k/12)),'pretof',0,(0,math.tau*k/12,0)) for k in range(12)]+[caixa(.03 if q else .018,.006,L,(L/2*math.sin(a),-.118,L/2*math.cos(a)),'pretof',0,(0,a,0)) for q,L,a in ((1,.19,math.tau*(h%12+m/60)/12),(0,.28,math.tau*m/60))]; O.append(grupo(F,(0,0,0),s*math.pi))
+    for s in (0,1): F=[torno([(0,0),(.37,0),(.37,.006),(0,.006)],(0,-.1,0),luzidio('face','#ffe9c4',3.2),48,(math.pi/2,0,0))]+[caixa(.012 if k%3 else .024,.006,.05 if k%3 else .075,(.31*math.sin(math.tau*k/12),-.112,.31*math.cos(math.tau*k/12)),'pretof',0,(0,math.tau*k/12,0)) for k in range(12)]+[ponteiro(caixa(.03 if q else .018,.006,L,(L/2*math.sin(a),-.118,L/2*math.cos(a)),'pretof',0,(0,a,0)),q) for q,L,a in ((1,.19,math.tau*(h%12+m/60)/12),(0,.28,math.tau*m/60))]; O.append(grupo(F,(0,0,0),s*math.pi))
     O.append(luz.ponto((0,-.6,0),7,'#ffe2b4',.2)); O.append(luz.ponto((0,.6,0),7,'#ffe2b4',.2)); grupo(O,p,rz)
 def norte(): fileira(NORTE,-97.6,1,0)
 def sul(): fileira(SUL_A,-93.8,-1,7); fileira(SUL_B,JAR[1]+.2,-1,9)
