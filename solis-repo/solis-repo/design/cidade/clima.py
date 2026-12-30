@@ -1,7 +1,7 @@
 """O ciclo da vila: a mesma rua em cada hora. Mexe só no céu, no sol, na água e na força das lâmpadas; a cena não muda."""
 from nucleo import *; import luz,vila,fora
 #        céu fotografado                     giro força sat | sol (de onde vem, altura, força, cor) | lâmpadas exposição neblina chuva poça molhado branco (K)
-FASES={'sol':('syferfontein_1d_clear_puresky',None,1.25,1.0,(-52,40,13,'#ffe0b5'),.35,.05,0,0,(.50,.57),1.0,0),
+FASES={'sol':('syferfontein_1d_clear_puresky',None,1.25,1.0,(-35,46,15,'#ffe3bd'),.13,.0,0,0,(.52,.60),1.0,0),
  'mapa':('qwantani_dusk_1_puresky',150,.42,1.25,None,1.9,1.1,0,0,(.42,.48),.6,5200),
  'tarde':('qwantani_sunset_puresky',None,.8,1.0,(-14,9,6.0,'#ff9a55'),.8,.3,.004,0,(.45,.52),.9,0),
  'chuva':('kloppenheim_06_puresky',40,.42,.22,None,.95,.7,.009,1,(.35,.43),.34,5900),
@@ -49,6 +49,11 @@ def aplica(n,cams=()):
         r=m.name.split('|')[0]
         if r=='rua': w=m.node_tree.nodes['poca']; w.inputs[1].default_value,w.inputs[2].default_value=poca; m.node_tree.nodes['molhado'].inputs[1].default_value=min(1,.52*mol/.8 if mol<1 else 1.0); ondula(m) if ch else None
         elif mol<.5 and r in('laje','meiofio','seixo','ardosia','listra','CoffeeCart_01'): _molha(m,.45)
+    if s and s[1]>30:                                            # de dia as lâmpadas da rua ficam apagadas; as de dentro de casa seguem
+        for m in bpy.data.materials:
+            r=m.name.split('.')[0]
+            if r in('bulbo','lamp2','lamp3'): next(b for b in m.node_tree.nodes if b.type=='BSDF_PRINCIPLED').inputs['Emission Strength'].default_value=.55
+            if 'brasa' in (m.node_tree.nodes if m.use_nodes else ()): b=m.node_tree.nodes['brasa']; b.inputs[0].default_value=(.75,.78,.78,1); b.inputs[1].default_value=.35
     if nev: neblina(nev)
     if ch: chuva(longe=cams)
     return ex

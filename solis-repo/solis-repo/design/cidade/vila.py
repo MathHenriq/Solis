@@ -28,7 +28,7 @@ def chao():
         xs=np.arange(x0,x1+p/2,p); ys=np.arange(y0,y1+p/2,p); P=[];K=[]
         for y in ys:
             for x in xs:
-                d=fora.margem(x,y); z=alt(x,y); f=fora.fbm(x,y,.5,3,7); b=1.2 if longe and any(a<x<c and e<y<g for a,c,e,g in H) else 0; P.append((x,y,z-b)); v=1-fora.sua(0,6,max(-108-x,x+44,-26-y,y-31,0))
+                d=fora.margem(x,y); z=alt(x,y); f=fora.fbm(x,y,.5,3,7); b=1.2 if longe and any(a<x<c and e<y<g for a,c,e,g in H) else 0; P.append((x,y,z-b)); v=(1-fora.sua(0,6,max(-108-x,x+44,-26-y,y-31,0)))*(1 if y>-9 else max(0,min(1,.45+1.1*f)))
                 t=(1-fora.sua(.5,1.15,fora.dtri(x,y)+.25*f)) if d>0 else 0; g=1-fora.sua(.3,2.0,d+.9*f); lf=(fora.sua(9,16,max(abs(x),y-1))*(.75+.5*f) if y>-12 else .6)*(1-.85*v)
                 K.append((t,min(1,g),max(0,min(1,lf)),1 if d>0 else math.exp(-1.5*max(0,fora.AGUA-z-.05))))
         n=len(xs); fora._malha(nome,P,[(j*n+i,j*n+i+1,(j+1)*n+i+1,(j+1)*n+i) for j in range(len(ys)-1) for i in range(n-1)],[M_],cores=K)
@@ -169,3 +169,11 @@ def mata(q,longe=1):
         if d<1.0 or d>26 or (-140<x<-60 and -70<y<0) or (-152<x<75 and y>-26) or q.random()<d/30: continue
         fb.append((x,y,alt(x,y)-.1,q.random()*6.28,q.uniform(1.0,2.2)+(q.random()<.3)*q.uniform(.6,2.2),q.randrange(3),q.gauss(0,.03),q.gauss(0,.03)))
     fora.ESP['abetol']=fora.ESP['abeto']; fora.semeia('abetol',fa); fora.ESP['mudal']=fora.ESP['muda']; fora.semeia('mudal',fb)
+    ba=[];cb=[]                                                   # a margem do galpão: só planta baixa, pra vila aparecer de cima
+    for k in range(42000):
+        x=q.uniform(-150,-57); y=q.uniform(-82,-12.5); d=fora.margem(x,y)
+        if d<.5: continue
+        f=_n.noise(V((x*.09,y*.09,23))); w=q.random()
+        if w<.035 and f>-.12 and d>1.5 and not JAR[0]-3+(y+12)*.12<x<JAR[1]+3-(y+12)*.12: ba.append((x,y,alt(x,y)-.06,q.random()*6.28,q.uniform(.35,1.15)+.7*max(0,f),q.randrange(3),q.gauss(0,.04),q.gauss(0,.04)))
+        elif w<.75+.5*f: cb.append((x,y,alt(x,y)-.02,q.random()*6.28,q.uniform(1.4,3.0),q.randrange(11),q.gauss(0,.08),q.gauss(0,.08)))
+    fora.ESP['mudab']=fora.ESP['muda']; fora.semeia('mudab',ba); fora.ESP['capimb']=fora.ESP['capim']; fora.semeia('capimb',cb)
