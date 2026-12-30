@@ -35,7 +35,10 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-0. **O mundo em andares** (30/12/2026): tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
+0. **O motor do mundo está em reavaliação** (30/12/2026): ele duvida que o three.js seja o lugar de um RPG, e com razão: foi escolhido pra um escritório parado.
+   **Não construir andar novo até ele decidir.** O critério dele agora: jogabilidade com algo diferente e um visual com personalidade valem mais que realismo. Em jogo:
+   Roblox (se for um projeto separado, com outras pessoas dentro), Unreal e Godot. O three.js fica pros lugares do Solis.
+   **O mundo em andares**: tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
    - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
      **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
      na pedra rodaram só com o improviso. Ajuste de combate vem do que ele sentir na mão.
@@ -44,7 +47,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O solzinho** já anda com ele no andar 1, sem voz. Falta a voz do Solis e levá-lo pro galpão, a casa e a vila sozinhos. Não depende de decisão nenhuma.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
-1. **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
+1. **Um prédio por equipes no lugar da vila** (30/12/2026): ele achou a vila "demais" e quer um prédio, um andar por equipe e o dele em cima. Ainda não foi
+   desenhado: confirmar com ele quem fica em cada andar antes de construir. A vila continua no andar 1. O que existe da cidade:
+   **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
      recusado. Dá pra andar: https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC. Como funciona e como refazer: `design/galpao/LEIAME.md`.
