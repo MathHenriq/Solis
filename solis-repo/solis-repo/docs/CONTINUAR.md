@@ -38,6 +38,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 0. **O motor do mundo está em reavaliação** (30/12/2026): ele duvida que o three.js seja o lugar de um RPG, e com razão: foi escolhido pra um escritório parado.
    **Não construir andar novo até ele decidir.** O critério dele agora: jogabilidade com algo diferente e um visual com personalidade valem mais que realismo. Em jogo:
    Roblox (se for um projeto separado, com outras pessoas dentro), Unreal e Godot. O three.js fica pros lugares do Solis.
+   **Três mecânicas de combate jogáveis** esperam a escolha dele: https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9. O código está no próprio link, e não aqui: é de um
+   projeto separado do Solis, e este repositório é público. Só foram jogadas por programa.
    **O mundo em andares**: tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
    - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
      **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
