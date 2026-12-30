@@ -9,7 +9,7 @@ export function tempo(F){
   const copia=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...v]])),sua=(x,a,b)=>{ x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }; let de=null,v=null,fase=null,k=1,dura=PASSA,fixo=null;
   const agora=()=>{ const t=(Date.now()/1000)%(DUR*3); return {n:ORD[Math.floor(t/DUR)],falta:DUR-t%DUR} };
   const aplica=()=>{ U.dia.value=v.ceu[0]; U.chuva.value=v.ceu[1]; U.noite.value=v.ceu[2]; U.sol.value=v.sol[0]; U.rua.value=U.casa.value=v.lamp[0]; U.aceso.value=v.aceso[0]; U.nevoa.value=v.nevoa[0]; U.pinga.value=v.pinga[0]; U.molha.value=v.molha[0]; U.lo.value=v.poca[0]; U.hi.value=v.poca[1] };
-  const vai=(n,s)=>{ if(n===fase) return; fase=n; if(!s||!v){ v=copia(alvo[n]); k=1; aplica(); return } de=copia(v); k=0; dura=s };
+  const vai=(n,s)=>{ if(n===fase&&(s||k===1)) return; fase=n; if(!s||!v){ v=copia(alvo[n]); k=1; aplica(); return } de=copia(v); k=0; dura=s };
   const T={get fase(){ return fase },get v(){ return v },get mudando(){ return k<1 },fixo:()=>fixo,
     diz(){ const a=agora(),m=Math.max(1,Math.round(a.falta/60)),p=NOME[ORD[(ORD.indexOf(a.n)+1)%3]].toLowerCase(); return fixo?NOME[fixo]+', parado aqui':`${NOME[a.n]}. ${p==='sol'?'O sol volta':p==='chuva'?'A chuva chega':'A noite chega'} em ${m} min` },
     escolhe(n){ fixo=n; vai(n||agora().n,RAPIDO) },poe(n){ fixo=n; vai(n,0) },
