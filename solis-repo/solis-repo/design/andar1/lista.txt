@@ -1,0 +1,17 @@
+textura castle_wall_slates
+textura medieval_blocks_02
+textura medieval_blocks_05
+textura rock_wall_10
+textura rock_wall_08
+textura cliff_side
+textura mossy_stone_wall
+textura aerial_grass_rock
+textura grass_ground
+modelo wooden_broom
+modelo namaqualand_boulder_02
+modelo namaqualand_boulder_05
+modelo rock_face_02
+modelo tree_stump_01
+modelo wooden_barrels_01
+modelo dead_tree_trunk_02
+modelo boulder_01

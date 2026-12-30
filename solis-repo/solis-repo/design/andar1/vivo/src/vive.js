@@ -1,0 +1,2 @@
+import {T,alt} from './base.js'; import * as THREE from 'three/webgpu'; import {veste} from './lugares.js';
+export async function vive(X){ const mat={madeira:new THREE.MeshBasicNodeMaterial({color:'#3a2a1c'}),ferro:new THREE.MeshBasicNodeMaterial({color:'#101113'})}; const L=X.lugares(X.cena,X.TX,X.tex,{P:X.P,mat,malhas:X.malhas,extras:X.extras}); return {barra:(x,y,r)=>X.Av.tronco(x,y,r)>=0,passo(){} } }
