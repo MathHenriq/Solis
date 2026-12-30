@@ -1,9 +1,10 @@
-"""As personalidades (docs/IDEIAS.md → Personalidades, 25/11/2026): Jarvis, Eva,
-Ed e o Assessor, cada um com nicho, jeito, voz e uma área própria na memória. Desde
+"""As personalidades (docs/IDEIAS.md → Personalidades, 25/11/2026): Eva, Ed e o
+Assessor, cada um com nicho, jeito, voz e uma área própria na memória. Desde
 29/12/2026, a PSIA também, com um sigilo só dela (psia.py).
-O Solis de sempre continua sendo quem responde o geral.
+O Solis é a central: responde o geral e o lado técnico. (Até 30/12/2026 o técnico
+era uma personalidade à parte, o Jarvis; o Matheus corrigiu: esse é o próprio Solis.)
 
-O "pronto quando" do painel: os quatro têm voz, jeito e memória próprios, e o
+O "pronto quando" do painel: todos têm voz, jeito e memória próprios, e o
 Matheus reconhece quem está falando sem olhar a tela.
 
 Como funciona, igual pra qualquer cérebro (as funções são do Solis):
@@ -53,13 +54,6 @@ SOLIS = Personalidade(
 
 TODAS: dict[str, Personalidade] = {p.id: p for p in [
     SOLIS,
-    Personalidade(
-        'jarvis', 'Jarvis', 'o', 'desenvolvimento e o lado técnico',
-        'Um engenheiro de software sênior, calmo e preciso. Vai direto ao ponto técnico, usa o termo certo e '
-        'traduz em palavras simples quando ajuda. Quando o Claude Code ou o Codex estão trabalhando, conta o que '
-        'estão fazendo e por quê. Avisa antes do que pode dar errado (perder dados, segurança, custo). Tom sereno e '
-        'levemente formal, sem bajular.',
-        'Charon', 'en-US-AndrewMultilingualNeural', ('pm_alex', 1.0), '#5B8DEF'),
     Personalidade(
         'eva', 'Eva', 'a', 'carreira e trabalho',
         'Uma conselheira de carreira experiente, que escuta antes de aconselhar. Num desabafo, primeiro acolhe e '
@@ -111,7 +105,6 @@ def _simples(texto: str) -> str:
 # Os nomes como o Whisper escreve (medido no que ele costuma errar: "Jarbas",
 # "Edi", "Acessor").
 _NOMES = {
-    'jarvis': r'jarvis|jarves|jarvas|jarbas|djarvis',
     'eva': r'eva|evinha',
     'ed': r'ed|edi|ede',
     'assessor': r'assessor|acessor|assesor',
@@ -119,7 +112,7 @@ _NOMES = {
     'solis': r'solis|soles|solys',
 }
 _QUALQUER = '|'.join(f'(?P<{k}>{v})' for k, v in _NOMES.items())
-# "Ed, monta um treino", "oi Eva", "fala Jarvis" — o nome logo no começo (depois do "Solis").
+# "Ed, monta um treino", "oi Eva", "fala Assessor" — o nome logo no começo (depois do "Solis").
 _COMECO = re.compile(r'^(?:solis\s+)?(?:(?:oi|ei|ola|e ai|fala|alo|bom dia|boa tarde|boa noite)\s+)?(?:o\s+|a\s+)?'
                      rf'(?:{_QUALQUER})\b')
 # "chama o Ed", "quero falar com a Eva", "passa pro Assessor", "volta pro Solis".
@@ -149,7 +142,7 @@ _ASSUNTOS = {
         r'|vaga|demissao|demitido|demitida|colegas? de trabalho|renda extra|mudar de area|transicao de carreira'
         r'|burnout|esgotad[oa]|desabaf\w*|frustrad[oa]|desmotivad[oa]|meu emprego|plano de carreira|salario novo'
         r'|proposta de emprego)\b'),
-    'jarvis': re.compile(
+    'solis': re.compile(
         r'\b(codigo|programar|programacao|bug|debug|deploy|commit|git|github|pull request|repositorio|branch|merge'
         r'|python|typescript|javascript|react|tauri|fastapi|sql|banco de dados|api|endpoint|backend|frontend'
         r'|script|compil\w*|build|testes automatizados|rodar os testes|roda os testes|pytest|npm|docker'
@@ -157,11 +150,11 @@ _ASSUNTOS = {
         r'|servidor mcp|o sistema que|vigia\w*|monitora\w*|meus sites|novidades? (?:de|da|em) (?:ia|inteligencia artificial|tecnologia)|modelo novo|modelos novos)\b'),
 }
 # No empate (sem quem está falando entre as empatadas), o dono do assunto ganha
-# do Assessor: "o Claude Code travou no meio da tarefa" é do Jarvis — a
+# do Assessor: "o Claude Code travou no meio da tarefa" é do Solis — a
 # "tarefa" ali é palavra solta, não um pedido de rotina (medido, 25/11/2026).
 # E a PSIA antes da Eva: "preciso desabafar" é dela; "tô esgotado com o meu trabalho" tem
 # duas palavras da Eva, que ganha na conta.
-_ORDEM = ['ed', 'psia', 'eva', 'jarvis', 'assessor']
+_ORDEM = ['ed', 'psia', 'eva', 'solis', 'assessor']
 _ASSUNTOS['psia'] = psia.INTIMO
 # O que o Solis já reconhece em código como rotina e finanças (rapidas.py) é do
 # Assessor, com peso de lançamento: "o que eu tenho pra fazer hoje?" é o pedido
@@ -186,7 +179,8 @@ def chamado(texto: str) -> str | None:
 
 def do_assunto(texto: str, atual: str | None = None) -> str | None:
     """A dona do assunto, ou None. Empate: fica quem está falando, se é uma das
-    empatadas; senão, a ordem de _ORDEM."""
+    empatadas; senão, a ordem de _ORDEM (o Solis fala em toda conversa nova, então
+    estar falando não o favorece). O lado técnico é do Solis."""
     import datetime as dt
 
     from . import rapidas
@@ -201,7 +195,7 @@ def do_assunto(texto: str, atual: str | None = None) -> str | None:
     if not melhor:
         return None
     empatadas = [k for k in _ORDEM if pontos[k] == melhor]
-    return atual if atual in empatadas else empatadas[0]
+    return atual if atual in empatadas and atual != 'solis' else empatadas[0]
 
 
 def quem(texto: str, atual: str | None = None, intima: bool = False) -> str:
@@ -245,13 +239,13 @@ def ajustar_tom(id_: str, tom: str) -> str:
     return tom
 
 
-# "Ed, fala mais leve", "deixa o Jarvis menos formal": pro cérebro com as ferramentas.
+# "Ed, fala mais leve", "deixa a Eva menos formal": pro cérebro com as ferramentas.
 _TOM = (r'(?:mais|menos)\s+(?:leve|formal|informal|seri[oa]|direto|direta|bravo|brava|animad[oa]|calm[oa]|engracad[oa]|carinhos[oa]|dur[oa]|'
         r'grosseir[oa]|exigente|tecnic[oa]|brincalh\w+|simpatic[oa]|frio|fria|paciente|motivador\w*)')
-PEDE_TOM = re.compile(rf'\b(?:ed|eva|jarvis|assessor|psia)\b.*\b{_TOM}|\b{_TOM}.*\b(?:ed|eva|jarvis|assessor|psia)\b|\btom d[aoe]s? (?:ed|eva|jarvis|assessor|psia|personalidades?)\b')
+PEDE_TOM = re.compile(rf'\b(?:ed|eva|assessor|psia)\b.*\b{_TOM}|\b{_TOM}.*\b(?:ed|eva|assessor|psia)\b|\btom d[aoe]s? (?:ed|eva|assessor|psia|personalidades?)\b')
 
 
-QUANDO_TOM = re.compile(r'(?i)\b(?:ed|eva|jarvis|assessor|psia|personalidades?|tom)\b')
+QUANDO_TOM = re.compile(r'(?i)\b(?:ed|eva|assessor|psia|personalidades?|tom)\b')
 
 
 def pede_tom(mensagem: str) -> bool:
@@ -263,21 +257,27 @@ async def ferramenta_do_tom(args: dict) -> str:
     try:
         tom = ajustar_tom(id_, args.get('tom'))
     except KeyError:
-        return 'Não achei essa personalidade. São: Jarvis, Eva, Ed, Assessor e PSIA.'
+        return 'Não achei essa personalidade. São: Eva, Ed, Assessor e PSIA.'
     return f'{de(id_).nome}: o tom agora é "{tom}". Vale da próxima resposta em diante.' if tom else f'{de(id_).nome}: voltou ao tom de sempre.'
 
 
-FERRAMENTA_TOM = ('ajustar_tom', 'Ajusta o tom de uma das personalidades (Jarvis, Eva, Ed, Assessor, PSIA), quando o usuário pedir. '
+FERRAMENTA_TOM = ('ajustar_tom', 'Ajusta o tom de uma das personalidades (Eva, Ed, Assessor, PSIA), quando o usuário pedir. '
                   'O tom novo troca o ajuste de antes, então junte os dois se os dois valem. Vazio volta ao de sempre.',
-                  {'type': 'object', 'properties': {'quem': {'type': 'string', 'enum': ['jarvis', 'eva', 'ed', 'assessor', 'psia']},
+                  {'type': 'object', 'properties': {'quem': {'type': 'string', 'enum': ['eva', 'ed', 'assessor', 'psia']},
                                                     'tom': {'type': 'string', 'description': 'Curto: "menos formal, com mais humor".'}},
                    'required': ['quem', 'tom']}, ferramenta_do_tom)
 
 
-def nota(p: Personalidade, entrou: bool = False) -> str:
-    """O jeito dela, como nota pro cérebro (vazia pro Solis de sempre)."""
+TECNICO = ('Um engenheiro de software sênior, calmo e preciso: vai direto ao ponto técnico, usa o termo certo e traduz em palavras '
+           'simples quando ajuda. Quando o Claude Code ou o Codex estão trabalhando, conta o que estão fazendo e por quê. Avisa '
+           'antes do que pode dar errado (perder dados, segurança, custo). Sem bajular.')
+
+
+def nota(p: Personalidade, entrou: bool = False, texto: str = '') -> str:
+    """O jeito dela, como nota pro cérebro. O Solis de sempre não tem nota; no assunto técnico
+    (`texto` é a mensagem dele), tem o jeito de engenheiro."""
     if p.id == 'solis':
-        return ''
+        return f'\n\n[O assunto é técnico. O jeito: {TECNICO}]' if texto and do_assunto(texto) == 'solis' else ''
     apresentar = (f' É a sua primeira resposta agora: comece dizendo, em poucas palavras, que é {p.chamado} '
                   f'("Aqui é {p.chamado}." ou parecido).' if entrou else '')
     tom = f' O usuário ajustou o seu tom: {t}. Siga o ajuste sem deixar de ser {p.chamado}.' if (t := tons().get(p.id)) else ''

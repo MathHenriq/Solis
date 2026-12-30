@@ -86,7 +86,7 @@ def test_o_pedido_de_plano(frase, pede):
 
 
 # — o que está sendo feito ————————————————————————————————————————————————————————
-def test_o_jarvis_ve_o_que_o_outro_faz_e_para():
+def test_o_solis_ve_o_que_o_outro_faz_e_para():
     async def rodar():
         etapas, parar = Etapas(7), asyncio.Event()
         trabalhando.comecou(7, etapas=etapas, parar=parar, laco=asyncio.get_running_loop(), pedido='arruma o login', privada=False, agente=None)
@@ -112,7 +112,7 @@ def test_o_jarvis_ve_o_que_o_outro_faz_e_para():
 
 
 @pytest.mark.parametrize('frase, pede', [
-    ('Jarvis, o que o Claude está fazendo agora?', True), ('o codex tá trabalhando?', True), ('para o Claude', True), ('o que tá rodando?', True),
+    ('Solis, o que o Claude está fazendo agora?', True), ('o codex tá trabalhando?', True), ('para o Claude', True), ('o que tá rodando?', True),
     ('o que você está achando do meu texto?', False), ('como o Claude funciona?', False)])
 def test_o_pedido_de_ver_o_trabalho(frase, pede):
     assert trabalhando.pede(frase) is pede

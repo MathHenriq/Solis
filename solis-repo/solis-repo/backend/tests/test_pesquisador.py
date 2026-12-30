@@ -103,11 +103,11 @@ def test_rodar_entrega_na_conversa_e_avisa(fontes, monkeypatch):
     monkeypatch.setattr(avisos, 'ligados', lambda: True)
     feito = asyncio.run(p.rodar(AGORA))
     [m] = banco.mensagens(feito['conversa'])
-    assert m['personalidade'] == 'jarvis' and m['cerebro'] == 'groq'
+    assert m['personalidade'] is None and m['cerebro'] == 'groq'
     assert '**ana/voz-rapida** (GitHub, 800 estrelas). Transcreve português rápido.' in m['texto']
     assert 'https://github.com/ana/voz-rapida' in m['texto']
     assert banco.titulo(feito['conversa']) == 'Novidades da semana · Atlas'
-    assert avisados == [('Jarvis · Atlas', '1 novidade da semana que serve pra você. Está nos Recentes do Solis.')]
+    assert avisados == [('Solis · Atlas', '1 novidade da semana que serve pra você. Está nos Recentes do Solis.')]
     # A ferramenta, logo depois, devolve a mesma (não pesquisa de novo). "Logo
     # depois" pelo relógio de verdade, que a ferramenta usa: com o AGORA fixo, o
     # teste quebrou no dia seguinte (26/11/2026).

@@ -2362,7 +2362,7 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
-                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou),
+                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto),
                                    agente=agente_ is not None, **({'intima': True} if intima else {})),
                 parar,
             )

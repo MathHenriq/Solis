@@ -1,4 +1,4 @@
-"""O que está sendo feito agora no Solis (docs/IDEIAS.md: o Jarvis "comanda o Claude Code e o Codex e explica o
+"""O que está sendo feito agora no Solis (docs/IDEIAS.md: o Solis "comanda o Claude Code e o Codex e explica o
 que eles estão fazendo"; 28/12/2026): as respostas em andamento nas outras conversas, com os passos de cada uma,
 e o que roda no fundo. Os fatos saem daqui; quem explica é o cérebro que perguntou."""
 from __future__ import annotations

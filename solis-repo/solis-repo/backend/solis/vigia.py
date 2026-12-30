@@ -9,7 +9,7 @@ a palavra que ele escolheu está na página e, uma vez por dia, quando vence o
 certificado. Uma falha é conferida de novo CONFIRMA segundos depois: só duas
 seguidas viram aviso (um tropeço da rede não acorda ninguém). Avisa de novo
 quando o site volta, com quanto tempo ficou fora. Quem dá a voz ao aviso é o
-Jarvis (o técnico), como as personalidades e os agentes do IDEIAS.md.
+Solis, como nos agentes do IDEIAS.md.
 
 O Matheus manda vigiar pelas ferramentas do Solis (corpo.py: vigiar_site,
 sites_vigiados, parar_de_vigiar), com qualquer cérebro.
@@ -43,7 +43,7 @@ PRAZO = 10.0                            # segundos pra responder
 LENTO_MS = 8000                         # respondeu, mas devagar demais
 CERTIFICADO_AVISO = 14                  # dias antes de vencer
 QUEDAS_GUARDADAS = 30
-AGENTE = 'Jarvis · Vigia'
+AGENTE = 'Solis · Vigia'
 # O Vigia se apresenta (não se disfarça de navegador; web.py faz o mesmo).
 CABECALHOS = {'User-Agent': 'Solis-Vigia/1.0 (confere se o site esta no ar)'}
 

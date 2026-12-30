@@ -27,9 +27,9 @@ O texto abaixo é o do Matheus, organizado. Nada foi tirado.
 
 O Matheus decidiu como esta equipe convive com as personalidades e os agentes do `IDEIAS.md`:
 
-- **Duas camadas.** As personalidades (Jarvis, Eva, Ed, Assessor, do `IDEIAS.md`) são **com quem
+- **Duas camadas.** As personalidades (o Solis, Eva, Ed, Assessor, do `IDEIAS.md`) são **com quem
   ele fala**: um rosto e uma voz por área da vida, cada uma com a sua área na memória. Os agentes
-  são **quem trabalha atrás delas**. Ele pede ao Jarvis, e o Jarvis chama os agentes (pelo
+  são **quem trabalha atrás delas**. Ele pede ao Solis, e o Solis chama os agentes (pelo
   Gerente, numa missão grande).
 - **Uma lista de agentes.** A equipe daqui e os agentes do `IDEIAS.md` se juntam.
 - **Os dois nomes.** Cada agente tem o nome próprio e o cargo, e os dois aparecem juntos, como nos
@@ -90,7 +90,7 @@ Nexus, a Athena e o Sentinel existem de verdade, com qualquer cérebro. Decidido
   todos têm as mesmas, com os mesmos cartões), o escritório. O PC e o servidor ainda não trocam os
   agentes entre si (`juntar.py`).
 
-O Vigia e o Atlas semanal dão a voz pelo Jarvis (a personalidade técnica) e rodam dentro do servidor do Solis: só
+O Vigia e o Atlas semanal dão a voz pelo Solis e rodam dentro do servidor do Solis: só
 com o PC ligado, até o cérebro na nuvem.
 
 ---

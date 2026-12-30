@@ -21,21 +21,17 @@ MODELO = pedido_ao_vivo.MODELO
 
 # A primeira de cada é a que está no código hoje (personalidades.py).
 CANDIDATAS = {
-    'jarvis': ['Charon', 'Sadaltager', 'Orus'],
     'eva': ['Sulafat', 'Vindemiatrix', 'Achernar'],
     'ed': ['Fenrir', 'Puck', 'Sadachbia'],
     'assessor': ['Schedar', 'Iapetus', 'Kore'],
 }
 FALAS = {
-    'jarvis': 'Aqui é o Jarvis. O Claude Code terminou a tarefa: mudou três arquivos e os testes passaram. Antes de '
-              'publicar, vale conferir se a chave da API não ficou no código.',
     'eva': 'Aqui é a Eva. Entendo, deve ter sido um dia pesado. Me conta: o que mais te incomodou naquela reunião?',
     'ed': 'Aqui é o Ed. Bora! Hoje é peito: supino reto, quatro séries de dez, com um minuto de descanso. E bebe água!',
     'assessor': 'Aqui é o Assessor. Anotado: gasto de cinquenta reais no mercado, hoje. No mês, os gastos somam '
                 'oitocentos e doze reais.',
 }
 JEITO = {
-    'jarvis': 'sereno, preciso, de engenheiro experiente',
     'eva': 'acolhedor e calmo, de quem escuta',
     'ed': 'animado e com energia, de treinador',
     'assessor': 'direto e organizado, de assessor executivo',

@@ -201,7 +201,7 @@ def autor(trecho: dict) -> str:
     return pessoa.rotulo() if trecho['papel'] == 'pessoa' else AUTORES.get(trecho.get('origem'), 'Solis')
 
 
-_AREAS = {'jarvis', 'eva', 'ed', 'assessor'}
+_AREAS = {'eva', 'ed', 'assessor'}
 
 
 def _por(area: str) -> str:

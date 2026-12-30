@@ -130,10 +130,10 @@ def test_de_madrugada_ou_desligado_so_o_aviso(monkeypatch, hora, ligado):
 
 def test_as_rotas():
     c = TestClient(main.app)
-    banco.guardar_nota('a', 'jarvis', 'um')
+    banco.guardar_nota('a', 'solis', 'um')
     banco.guardar_nota('b', 'assessor', 'dois')
     r = c.get('/notas').json()
-    assert [(n['nome'], n['texto']) for n in r['notas']] == [('Assessor', 'dois'), ('Jarvis', 'um')] and r['falando']
+    assert [(n['nome'], n['texto']) for n in r['notas']] == [('Assessor', 'dois'), ('Solis', 'um')] and r['falando']
     c.post(f'/notas/{r["notas"][0]["id"]}/vista')
     assert len(c.get('/notas').json()['notas']) == 1
     c.post('/notas/vistas')

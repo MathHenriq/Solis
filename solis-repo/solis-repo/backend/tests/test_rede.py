@@ -105,7 +105,7 @@ def test_a_nota_so_vem_com_bastante_coisa(monkeypatch):
     assert notas.da_memoria(dt.datetime(2026, 12, 28)) == []
     monkeypatch.setattr(rede, 'propostas', lambda: [{}] * 5)
     [n] = notas.da_memoria(dt.datetime(2026, 12, 28))
-    assert n['quem'] == 'jarvis' and '5 coisas' in n['texto']
+    assert n['quem'] == 'solis' and '5 coisas' in n['texto']
 
 
 @pytest.mark.parametrize('texto, pede', [('o que está ligado ao Power BI?', True), ('organiza a minha memória', True),

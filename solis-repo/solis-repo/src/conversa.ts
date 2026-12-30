@@ -34,7 +34,7 @@ export type Turno = {
   falha?: boolean;
   /** Quem respondeu: uma chave de NOMES_CEREBRO ('local', 'claude', 'groq'...). */
   cerebro?: string | null;
-  /** A personalidade que respondeu ('jarvis', 'eva', 'ed', 'assessor'); vazio = o Solis. */
+  /** A personalidade que respondeu ('eva', 'ed', 'assessor'); vazio = o Solis. */
   personalidade?: string | null;
   /** O que o servidor fez pra responder, em ordem, com os tempos. */
   etapas?: EtapaRecebida[];

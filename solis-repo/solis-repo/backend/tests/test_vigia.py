@@ -55,7 +55,7 @@ def test_caiu_avisa_depois_de_duas_olhadas_e_avisa_quando_volta(site):
     # ...e a segunda, 30 s depois, confirma e avisa.
     [aviso] = _volta(AGORA + dt.timedelta(minutes=5, seconds=30))
     assert aviso == 'Loja caiu: erro 503 (fora do ar ou sobrecarregado). Conferi duas vezes, a última às 14h05.'
-    assert site['avisados'] == [('Jarvis · Vigia', aviso)]
+    assert site['avisados'] == [('Solis · Vigia', aviso)]
     # Fora: não repete o aviso a cada olhada.
     assert _volta(AGORA + dt.timedelta(minutes=10, seconds=30)) == []
     site['status'] = 200
@@ -128,9 +128,9 @@ def test_pelas_ferramentas_do_solis_com_qualquer_cerebro(site):
     assert {'vigiar_site', 'sites_vigiados', 'parar_de_vigiar'} <= nomes
 
 
-def test_vigiar_site_e_assunto_do_jarvis():
-    assert personalidades.quem('vigia o site loja.com.br', None) == 'jarvis'
-    assert personalidades.quem('meus sites estão no ar?', None) == 'jarvis'
+def test_vigiar_site_e_assunto_do_solis():
+    assert personalidades.quem('vigia o site loja.com.br', None) == 'solis'
+    assert personalidades.quem('meus sites estão no ar?', None) == 'solis'
     assert personalidades.quem('abre o site da Netflix', None) == 'solis'
 
 

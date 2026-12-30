@@ -171,7 +171,7 @@ na memória.
 
 | Personalidade | Nicho | Exemplos de uso |
 | --- | --- | --- |
-| Jarvis | Desenvolvedor e auxiliar técnico | Comanda Claude Code e Codex, explica o que estão fazendo |
+| Solis | A central: o geral e o lado técnico | Comanda Claude Code e Codex, explica o que estão fazendo |
 | Eva | Carreira (e possivelmente análise de soluções) | Desabafo sobre o trabalho, planos de carreira, ideias de renda |
 | Ed | Treino, peso, alimentação | Monta treinos, marca horários, acompanha evolução |
 | Assessor | Rotina e finanças | "Anota que gastei X", lembretes, agenda, via WhatsApp |
@@ -183,7 +183,7 @@ cada um escreve na sua.
 pessoas reais com nome. O usuário ajusta o tom sem descaracterizar a personalidade.
 
 **Conversa entre personalidades** — quem foi chamado fala. As outras deixam notas laterais
-discretas ("Jarvis tem uma observação"), que o usuário abre se quiser. Ninguém interrompe um
+discretas ("o Ed tem uma observação"), que o usuário abre se quiser. Ninguém interrompe um
 desabafo com assunto alheio.
 
 **Três níveis de interrupção**
@@ -585,10 +585,10 @@ existem.
    configuração de usuário do Claude Code (`setting_sources` "user"): os hooks que o Matheus
    puser lá já valem. Pelo princípio "o Claude Code já faz? integra, não refaz", a tela de hooks
    no Solis sairia do plano até aparecer um problema real.
-4. **Personalidades e agentes — decidido (17/11/2026): duas camadas.** As personalidades (Jarvis,
+4. **Personalidades e agentes — decidido (17/11/2026): duas camadas.** As personalidades (o Solis,
    Eva, Ed, Assessor) são com quem o Matheus fala; os agentes são quem trabalha atrás delas, e as
    duas listas de agentes (a deste documento e a equipe do `AGENTES.md`) viram uma só. Ele pede ao
-   Jarvis, e o Jarvis chama os agentes. Os agentes têm os dois nomes, o próprio e o cargo ("Atlas ·
+   Solis, e o Solis chama os agentes. Os agentes têm os dois nomes, o próprio e o cargo ("Atlas ·
    Pesquisador"), que aparecem juntos nos modelos 3D do escritório. A lista unida está no
    `AGENTES.md`, seção "Decisão de 17/11/2026". Nada foi construído: é a direção pra quando a
    frente começar.

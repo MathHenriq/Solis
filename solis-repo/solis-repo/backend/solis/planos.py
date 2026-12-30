@@ -5,7 +5,7 @@ medida, o prazo e os passos.
   aviso da hora também. O plano só junta e conta.
 - **A conta é do código**: quantos passos feitos, o que atrasou, há quanto tempo está parado. O cérebro
   propõe os passos e conversa em cima disso.
-- Quem montou o plano (a Eva, o Jarvis…) é quem deixa a nota quando ele para."""
+- Quem montou o plano (a Eva, o Ed…) é quem deixa a nota quando ele para."""
 from __future__ import annotations
 
 import re

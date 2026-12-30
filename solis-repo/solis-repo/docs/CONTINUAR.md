@@ -35,6 +35,9 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
+0. **O mundo em andares** (30/12/2026): a ideia dele, o que é decisão e o que é proposta estão em `docs/ESCRITORIO.md`, com esse nome. O Jarvis saiu:
+   era o próprio Solis (no código, o lado técnico agora é dele). Falta ele dizer o que abre um andar novo. **O solzinho que acompanha** não depende
+   de decisão nenhuma.
 1. **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
@@ -120,7 +123,7 @@ Da PSIA (29/12), com o Ollama ligado:
 
 Das funções novas de 28/12, também com cérebros de verdade:
 - **os modelos básicos usam as ferramentas novas?** Uma frase de cada: "pesei 82,3", "monta uma ficha de 3 dias", "Eva, monta
-  um plano pra…", "quando cair um PDF em Downloads, move pra Contas", "Ed, seja menos grosseiro", "Jarvis, o que o Claude está
+  um plano pra…", "quando cair um PDF em Downloads, move pra Contas", "Ed, seja menos grosseiro", "Solis, o que o Claude está
   fazendo?", "o que está ligado ao Power BI?", "transforma isso numa skill". Repetir com o qwen3:8b e a Groq;
 - **a rede**: as ligações por sentido fazem sentido? Os pisos (`rede.PISO_PARECIDA` 0,55 e `PISO_REPETIDA` 0,93) são chute:
   acertar com as memórias de verdade;

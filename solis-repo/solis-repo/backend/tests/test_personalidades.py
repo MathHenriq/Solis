@@ -1,4 +1,4 @@
-"""As personalidades (personalidades.py, 25/11/2026): Jarvis, Eva, Ed e o Assessor
+"""As personalidades (personalidades.py, 25/11/2026): Eva, Ed e o Assessor
 com voz, jeito e memória próprios, pra qualquer cérebro."""
 import asyncio
 import json
@@ -16,12 +16,11 @@ from solis import banco, fala, main, ollama, personalidades as p, roteador
     ('Ed, monta um treino de peito pra hoje', 'ed'),
     ('Solis, Ed, quanto de proteína eu como por dia?', 'ed'),
     ('Oi Eva, posso te contar uma coisa?', 'eva'),
-    ('Jarvis, o que o Claude está fazendo agora?', 'jarvis'),
-    ('Jarbas, roda os testes do projeto', 'jarvis'),
+    ('o que o Claude está fazendo agora?', 'solis'),
+    ('Solis, roda os testes do projeto', 'solis'),
     ('Assessor, o que eu tenho amanhã?', 'assessor'),
     ('Solis, chama o Ed', 'ed'),
     ('quero falar com a Eva', 'eva'),
-    ('passa pro Jarvis', 'jarvis'),
     ('volta pro Solis', 'solis'),
     # Pelo assunto, sem dizer o nome.
     ('gastei 50 no mercado', 'assessor'),
@@ -37,16 +36,16 @@ from solis import banco, fala, main, ollama, personalidades as p, roteador
     ('meu chefe não reconhece nada do que eu faço', 'eva'),
     ('me ajuda a montar um plano de carreira', 'eva'),
     ('como eu me preparo pra uma entrevista de emprego?', 'eva'),
-    ('o deploy do site deu erro', 'jarvis'),
-    ('faz um commit com o que mudou', 'jarvis'),
-    ('esse código em python está lento', 'jarvis'),
-    ('o site está fora do ar?', 'jarvis'),
+    ('o deploy do site deu erro', 'solis'),
+    ('faz um commit com o que mudou', 'solis'),
+    ('esse código em python está lento', 'solis'),
+    ('o site está fora do ar?', 'solis'),
     # O que o Solis já reconhece como rotina (os pedidos rápidos) é do Assessor;
     # no empate, o dono do assunto ganha ("tarefa" ali é palavra solta).
     ('o que eu tenho pra fazer hoje?', 'assessor'),
     ('marca dentista dia 3 às 10h', 'assessor'),
     ('lança 45 de farmácia', 'assessor'),
-    ('o Claude Code travou no meio da tarefa', 'jarvis'),
+    ('o Claude Code travou no meio da tarefa', 'solis'),
     ('recebi uma proposta de emprego em outra empresa', 'eva'),
     # O geral fica com o Solis.
     ('qual é a capital da Austrália?', 'solis'),
@@ -63,11 +62,13 @@ def test_quem_esta_falando_continua_ate_outra_ser_chamada():
     # Sem nome e sem assunto de outra: quem estava falando continua.
     assert p.quem('e pra amanhã?', 'ed') == 'ed'
     assert p.quem('Solis, que horas são?', 'eva') == 'eva'
-    assert p.quem('qual é a capital da Austrália?', 'jarvis') == 'jarvis'
+    # O lado técnico é do Solis: no meio de uma conversa com o Ed, ele volta.
+    assert p.quem('faz um commit com o que mudou', 'ed') == 'solis'
     # O assunto de outra passa a vez; empate fica com quem está.
     assert p.quem('gastei 80 no cinema', 'eva') == 'assessor'
     assert p.quem('meu chefe pediu o deploy pra hoje', 'eva') == 'eva'
-    assert p.quem('meu chefe pediu o deploy pra hoje', 'jarvis') == 'jarvis'
+    # O Solis está em toda conversa nova: no empate, isso não o favorece.
+    assert p.quem('meu chefe pediu o deploy pra hoje', 'solis') == 'eva'
     # O "Solis" do começo é a palavra de chamar, não um chamado.
     assert p.chamado('Solis, que horas são?') is None
     assert p.chamado('Ed Sheeran é bom?') == 'ed'  # o nome no começo é chamado (raro, aceito)
@@ -332,7 +333,7 @@ def test_o_tom_entra_por_cima_do_jeito_e_volta():
 
 
 @pytest.mark.parametrize('frase, pede', [
-    ('Ed, seja menos grosseiro', True), ('deixa o Jarvis menos formal', True), ('quero a Eva mais direta', True),
+    ('Ed, seja menos grosseiro', True), ('deixa o Assessor menos formal', True), ('quero a Eva mais direta', True),
     ('muda o tom do Assessor', True), ('Ed, monta um treino mais curto', False), ('quero um texto mais formal', False),
     ('qual o tom de azul do site?', False)])
 def test_o_pedido_de_tom(frase, pede):
@@ -343,3 +344,22 @@ def test_o_tom_pela_conversa():
     r = asyncio.run(p.ferramenta_do_tom({'quem': 'Ed', 'tom': 'mais leve'}))
     assert 'mais leve' in r and p.tons() == {'ed': 'mais leve'}
     assert 'Não achei' in asyncio.run(p.ferramenta_do_tom({'quem': 'solis', 'tom': 'x'}))
+
+
+def test_o_solis_no_assunto_tecnico():
+    """O Jarvis era o próprio Solis (correção do Matheus, 30/12/2026): sem nome à parte, com o jeito de engenheiro."""
+    assert 'jarvis' not in p.TODAS and p.de('jarvis') is p.SOLIS
+    assert 'engenheiro' in p.nota(p.SOLIS, texto='o deploy do site deu erro')
+    assert p.nota(p.SOLIS, texto='qual é a capital da Austrália?') == '' and p.nota(p.SOLIS) == ''
+
+
+def test_o_que_era_do_jarvis_vira_do_solis():
+    c = banco.nova_conversa()
+    banco.adicionar(c, 'solis', 'o build passou', personalidade='jarvis')
+    banco.guardar_personalidade(c, 'jarvis')
+    banco.adicionar_memoria('Usa Python 3.14', 'tecnologia', False, c, area='jarvis')
+    sql = next(m for m in banco.MIGRACOES if "= 'jarvis'" in m)
+    banco._con().executescript(sql)
+    assert banco.personalidade_da_conversa(c) is None
+    assert all(m['personalidade'] is None for m in banco.mensagens(c))
+    assert all(m['area'] is None for m in banco.memorias())

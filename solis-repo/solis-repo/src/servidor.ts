@@ -150,7 +150,6 @@ export const NOMES_CEREBRO: Record<string, string> = {
 /** As personalidades (backend/solis/personalidades.py): quem respondeu, no
  *  topo da resposta. O Solis de sempre não leva nome — é o normal. */
 export const NOMES_PERSONALIDADE: Record<string, string> = {
-  jarvis: 'Jarvis',
   eva: 'Eva',
   ed: 'Ed',
   assessor: 'Assessor',
@@ -162,7 +161,6 @@ export const NOMES_PERSONALIDADE: Record<string, string> = {
  *  ao texto (--vn-persona-mix). O teste test_personalidades confere que as duas
  *  listas batem. */
 export const CORES_PERSONALIDADE: Record<string, string> = {
-  jarvis: '#5B8DEF',
   eva: '#C77DFF',
   ed: '#3DDC97',
   assessor: '#F25F5C',

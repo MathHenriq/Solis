@@ -14,7 +14,7 @@ A regra-mãe do IDEIAS.md ("nada de lorota") decide o desenho:
 - nada útil na semana: diz que não achou (melhor nenhuma que uma inútil).
 
 Entrega numa conversa nova ("Novidades da semana · Atlas", nos Recentes), com o
-aviso no Windows. Quem dá a voz é o Jarvis (o técnico), como os outros agentes.
+aviso no Windows. Quem dá a voz é o Solis, como nos outros agentes.
 Roda sozinho uma vez por semana (segunda, a partir das 9h, ou na primeira vez
 que o Solis abrir depois disso) e quando ele pede (a ferramenta
 novidades_da_semana). Só o que não é privado vai pro cérebro: a lista pública e
@@ -34,7 +34,7 @@ from . import banco, consumo, lugar
 
 log = logging.getLogger('solis.pesquisador')
 
-AGENTE = 'Jarvis · Atlas'
+AGENTE = 'Solis · Atlas'
 TITULO = 'Novidades da semana · Atlas'
 DIA, HORA = 0, dt.time(9, 0)   # segunda, 9h
 ITENS_MAX = 5
@@ -320,7 +320,7 @@ async def _rodar(agora: dt.datetime | None, avisar: bool) -> dict:
     escolhidas, cerebro = await escolher(candidatas)
     texto = relatorio(escolhidas, candidatas, contagem, agora)
     conversa = banco.nova_conversa(titulo=TITULO)
-    banco.adicionar(conversa, 'solis', texto, cerebro=cerebro, personalidade='jarvis')
+    banco.adicionar(conversa, 'solis', texto, cerebro=cerebro, personalidade=None)
     feito = {'quando': agora.isoformat(), 'conversa': conversa, 'itens': len(escolhidas), 'cerebro': cerebro,
              'candidatas': len(candidatas), 'contagem': contagem,
              # Pro "faz um protótipo da 2" (oficina.py): o endereço vem daqui, nunca do cérebro.

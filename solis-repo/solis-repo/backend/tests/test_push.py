@@ -87,13 +87,13 @@ def test_o_aviso_chega_cifrado_e_o_celular_le(servico):
     celular = Celular()
     aparelho = push.inscrever(celular.inscricao(), 'Mozilla/5.0 (Linux; Android 15) Chrome/131.0 Mobile')
     assert aparelho['aparelho'] == 'Chrome no Android' and 'p256dh' not in aparelho
-    assert asyncio.run(push.enviar('Jarvis · Vigia', 'Loja caiu: erro 503.', 'site-loja')) == 1
+    assert asyncio.run(push.enviar('Solis · Vigia', 'Loja caiu: erro 503.', 'site-loja')) == 1
     [pedido] = servico['pedidos']
     assert str(pedido.url) == ENDERECO
     assert pedido.headers['content-encoding'] == 'aes128gcm' and pedido.headers['ttl'] == str(push.GUARDA)
     assert pedido.headers['authorization'].startswith('vapid t=') and pedido.headers['authorization'].endswith(f'k={push.chave_publica()}')
     assert b'Loja caiu' not in pedido.content  # o serviço de push só vê o envelope
-    assert celular.decifrar(pedido.content) == {'titulo': 'Jarvis · Vigia', 'texto': 'Loja caiu: erro 503.', 'tag': 'site-loja'}
+    assert celular.decifrar(pedido.content) == {'titulo': 'Solis · Vigia', 'texto': 'Loja caiu: erro 503.', 'tag': 'site-loja'}
 
 
 def test_inscricao_que_acabou_sai_sozinha(servico):

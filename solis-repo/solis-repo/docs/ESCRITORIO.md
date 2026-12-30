@@ -109,7 +109,7 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
 - **Janela acesa é trabalho de verdade.** Casa sem dono fica de luz apagada e porta fechada, e acende quando alguém se muda. Nos quadros a rua
   está toda acesa, pra ele ver o lugar cheio.
 - **Você fala com o principal, e ele responde pela equipe.** Hoje só o Gerente chama outros agentes. Dar essa função ao Ed, à Eva, ao
-  Assessor e ao Jarvis está por fazer, no Solis e pra qualquer cérebro.
+  Assessor e ao Solis está por fazer, no Solis e pra qualquer cérebro.
 - **Cada objeto da rua tem função:** a cabine de telefone é onde aparecem as chamadas, a caixa de correio são as mensagens, o relógio marca a
   hora de verdade.
 - **Quem mora em qual casa se decide depois**, com ele. São quatro casas grandes, de oficina larga, e as menores pra quem vier.
@@ -117,6 +117,28 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
 **O ciclo da vila** (decisão dele, 30/12/2026): sol, chuva e noite passam sozinhos ao longo das horas, num ciclo próprio, sem seguir o tempo da
 cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar a luz é separada pela origem (o céu de cada fase, os lampiões, as lâmpadas de
 dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu a mais em cada ponto, não uma vila inteira de novo.
+
+## O mundo em andares (30/12/2026)
+
+**Dele:**
+- **O Solis é a central.** Tudo passa por ele. Não existe "Jarvis": era o próprio Solis.
+- **No 3D, o Solis é um sol pequeno que anda junto dele**, em qualquer lugar. Chamou, ele responde, como na conversa de sempre.
+- **O lugar do Solis fica embaixo da casa do lago:** desce a escada e é um laboratório de tecnologia, no maior nível visual. Tecnologia limpa, não
+  cyberpunk, com projeções que ele mexe com a mão.
+- **Andares.** O que existe (o galpão, a vila, a casa do lago) é o começo do andar 1, que ganha mais três ou quatro construções. Cada andar tem
+  outra cara; o 3 é uma cidade de tecnologia.
+- **O Claude constrói os andares sozinho**, sem instrução dele, parando quando a cota acaba e voltando quando ela volta.
+- **Tem que parecer vivo**, e um dia os amigos entram: o andar 1 pra reunião de projeto, o 2 pra quem quer jogar.
+
+**Proposto, esperando ele:**
+- **Andar novo abre com meta da vida real batida** (treino, estudo, projeto entregue), com o que o Ed, a Eva e o Assessor já medem.
+- **Dois portões na fábrica de andares:** ele aprova os quadros antes da construção, e o andar só abre depois que ele andou nele.
+- **Dois mundos separados:** o dos amigos não alcança memória, agentes nem câmeras. A casa da PSIA e o laboratório são portas fechadas pra visita.
+- **Antes de tudo, os quadros por segundo na placa dele.** É a medida que diz quanto um andar pode pesar.
+
+**O que falta pra construir sozinho:** um lugar pra guardar os arquivos pesados (a máquina da nuvem começa vazia a cada vez), a receita de um
+lugar num comando só, a conferência que compara a página com os quadros em todos os pontos de vista, e uma tarefa agendada.
+**Quanto custou até aqui**, medido no registro da sessão: galpão 4,7 h de trabalho, casa do lago 4,4 h, vila 6,0 h.
 
 ## A casa do lago, da PSIA
 

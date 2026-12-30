@@ -70,6 +70,8 @@ pedido dele em 18/11/2026.
     querer" não conta, nem a favor nem contra.
   - **Escolhas feitas por causa do cliente se repensam** quando atrapalham ele. O que já foi feito e
     também serve pra ele, fica. A revisão está em `docs/VISAO.md`, "O rumo".
+- **O Solis é a central, e não existe Jarvis** (30/12/2026). Jarvis é a IA do Tony Stark; a do Matheus é o Solis.
+  Tudo passa por ele, inclusive o lado técnico. Não usar "Jarvis" como nome de nada no Solis.
 - **Decisões em português.** Toda pergunta de decisão (as perguntas com opções, a pergunta e os
   botões da caixa de próximo passo, o resumo dela) vai em português do Brasil, nunca em inglês.
   Ele está treinando inglês, mas nas decisões importantes não quer correr o risco de entender

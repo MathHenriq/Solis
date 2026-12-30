@@ -120,7 +120,7 @@ def cotas(agora: dt.datetime) -> list[dict]:
         for c in (dados or {}).get('cotas', []):
             if c['usado'] >= COTA_ALTA and c['volta'] and dt.datetime.fromisoformat(c['volta']) > agora:
                 volta = dt.datetime.fromisoformat(c['volta'])
-                notas.append({'chave': f'cota:{nome}:{c["tipo"]}:{c["volta"]}', 'quem': 'jarvis',
+                notas.append({'chave': f'cota:{nome}:{c["tipo"]}:{c["volta"]}', 'quem': 'solis',
                               'texto': f'A cota do {nome} está em {c["usado"]}% ({c["rotulo"].lower()}). Volta '
                                        f'{_dia(volta.date(), agora.date())}, às {_hora(f"{volta:%H:%M}")}. Depois dela, o próximo '
                                        'cérebro da sua ordem responde.'})
@@ -143,7 +143,7 @@ def da_memoria(agora: dt.datetime) -> list[dict]:
     n = len(rede.propostas())
     if n < 5:
         return []
-    return [{'chave': f'bibliotecario:{agora:%Y-%m}', 'quem': 'jarvis', 'texto':
+    return [{'chave': f'bibliotecario:{agora:%Y-%m}', 'quem': 'solis', 'texto':
              f'Tem {n} coisas pra arrumar na memória, entre repetidas e temas em dobro. Estão em Conhecimento, na aba Rede.'}]
 
 

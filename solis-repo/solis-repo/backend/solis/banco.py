@@ -728,6 +728,13 @@ MIGRACOES = [
     ALTER TABLE mensagens ADD COLUMN intima INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE memorias ADD COLUMN intima INTEGER NOT NULL DEFAULT 0;
     """,
+    # 40 — o Jarvis era o próprio Solis (personalidades.py, 30/12/2026): o que ele disse
+    # e aprendeu passa a ser do Solis, que é o vazio.
+    """
+    UPDATE conversas SET personalidade = NULL WHERE personalidade = 'jarvis';
+    UPDATE mensagens SET personalidade = NULL WHERE personalidade = 'jarvis';
+    UPDATE memorias SET area = NULL WHERE area = 'jarvis';
+    """,
 ]
 
 
