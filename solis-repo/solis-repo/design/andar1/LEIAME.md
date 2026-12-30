@@ -103,7 +103,9 @@ No Solis do computador a página abre em `/andar1/` (`backend/README.md`).
   fogueira iluminava as folhas e não o chão. Cada luz virou um valor avulso.
 - **A mão e o cabo.** A espada parecia flutuar: a mão era posta no pulso. Agora a pega é medida pelas juntas dos dedos.
 - **Pose da vassoura** sai da inclinação do olhar, senão ela varre o ar.
-- **Vermelho no corpo inteiro não assusta.** O chefe brilhava todo e virava um boneco aceso; com veias e contorno, vira bicho.
+- **Vermelho no corpo inteiro não assusta.** O chefe brilhava todo e virava um boneco aceso; com veias por todo lado, um holograma. Assusta o contrário: corpo
+  escuro, poucas rachaduras e só o olho em brasa.
+- **O mundo salvo pode não abrir a tempo.** Aí o novo não é gravado por cima dele, e a tela avisa (`cofre`, em `cerebro.js`).
 
 ## De quem são os corpos
 
