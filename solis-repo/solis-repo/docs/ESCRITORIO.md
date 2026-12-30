@@ -118,6 +118,32 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
 cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar a luz é separada pela origem (o céu de cada fase, os lampiões, as lâmpadas de
 dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu a mais em cada ponto, não uma vila inteira de novo.
 
+## O prédio (30/12/2026)
+
+**Dele:** um prédio no lugar da vila, um andar por equipe, "o dos meninos cada um tem um andar" e o dele em cima.
+
+O prédio já estava meio desenhado: o galpão sempre foi "o último andar de um prédio industrial de tijolo", e o elevador de carga dele tem um mostrador que
+diz o andar. Então o prédio cresce **pra baixo do galpão**, e o elevador é o caminho e também o que esconde a troca de lugar.
+
+**Proposto, esperando o OK dele:**
+
+| Andar | Quem | O que já existe no Solis pra ele mostrar | O lugar |
+|---|---|---|---|
+| 6, a cobertura | o Matheus e o Solis | tudo, pela esfera e pelas telas | o galpão, pronto |
+| 5 | Nexus e Sentinel | código, protótipos, a oficina e a conferência antes de publicar | bancada de eletrônica e a mesa de inspeção, de luz fria |
+| 4 | Atlas e Athena | a pesquisa da semana, os documentos e a rede do Conhecimento | sala de mapas e biblioteca, com projetor |
+| 3 | Eva | os planos de carreira | estúdio de arquiteto, com o plano aberto na prancheta |
+| 2 | Assessor | agenda, tarefas, gastos | banco antigo: cofre, livro-caixa, relógio de estação |
+| 1 | Ed | treino, peso e alimentação | academia de boxe antiga, de ferro e couro |
+| Térreo | Manager e Vigia | as missões e os sites vigiados | portaria com central telefônica |
+
+- **A PSIA fica fora**, na casa do lago, e o laboratório do Solis embaixo dela, como ele já decidiu.
+- **Tubos de ar comprimido ligam os andares.** Uma missão de verdade sai da portaria numa cápsula e chega no andar de quem vai fazer. É como se vê a equipe
+  trabalhando sem precisar de personagem, que segue parado.
+- **Andar sem trabalho fica de luz baixa.** Nada finge.
+- **Ed, Eva e Assessor ainda não têm equipe**: hoje só o Gerente chama agentes. Dar isso a eles está por fazer, no Solis e pra qualquer cérebro.
+- **O primeiro sugerido é o 4:** o Atlas é o único agente que já trabalha sozinho, toda semana. Os outros só têm o que mostrar quando ele pede.
+
 ## O mundo em andares (30/12/2026)
 
 **Dele:**
@@ -269,5 +295,5 @@ Só é mostrado ao Matheus o que passar em tudo:
 ## O que ainda falta decidir
 
 - Quem mora em qual casa, e qual delas ganha a parte de dentro primeiro.
-- Se a equipe que já existe (Manager, Atlas, Nexus, Athena e Sentinel) fica nos andares debaixo do galpão, como na Oficina, ou ganha casa na vila.
+- Quem fica em cada andar do prédio, e qual andar vem primeiro (a proposta está em "O prédio").
 - Quanto tempo dura uma volta do ciclo da vila.

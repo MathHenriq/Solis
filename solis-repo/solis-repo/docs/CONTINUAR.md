@@ -35,20 +35,16 @@ Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-0. **O motor do mundo está em reavaliação** (30/12/2026): ele duvida que o three.js seja o lugar de um RPG, e com razão: foi escolhido pra um escritório parado.
-   **Não construir andar novo até ele decidir.** O critério dele agora: jogabilidade com algo diferente e um visual com personalidade valem mais que realismo. Em jogo:
-   Roblox (se for um projeto separado, com outras pessoas dentro), Unreal e Godot. O three.js fica pros lugares do Solis.
-   **Três mecânicas de combate jogáveis** esperam a escolha dele: https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9. O código está no próprio link, e não aqui: é de um
-   projeto separado do Solis, e este repositório é público. Só foram jogadas por programa.
-   **Ele escolheu começar pelo Roblox e, no lugar da arena de teste, pediu o primeiro andar inteiro lá** (30/12/2026). É um jogo original, com nome (`Degrau`, PROVISÓRIO),
-   gente, bichos, golpes e chefe nossos, e de um projeto separado: o código não fica aqui. Está no mesmo link privado, em `roblox/andar1/` (`andar1.xml` é o arquivo do Studio:
-   salvar com o final `.rbxlx`; `fonte/` e `teste/` são `.lua` guardados como `.txt`). Tem vila, horta, campo, mata, lago, ruína, torre com chefe, seis pessoas com opinião própria,
-   bichos que aprendem, quatro golpes, quatro lâminas, dia, noite, chuva, amigos e jogo salvo. Só rodou numa imitação do Roblox, do começo ao chefe, com um robô nos botões.
-   **O visual foi recusado por ele no mesmo dia, com razão**: era tudo bloco, cunha e bola, muito abaixo dos lugares do navegador. As regras do jogo ficam; o corpo do andar se refaz com
-   modelos de verdade. Antes de refazer, **um teste de uma esquina só**: três casas de cada lado da vila aprovada, num `.glb` que o Studio importa (85 peças, 427 mil triângulos), e um
-   lugar com luz pronta (`esquina.rbxlx`). Os scripts que geram estão no mesmo link, em `roblox/esquina/`. **Espera ele importar e dizer se a qualidade serve.** Se servir: casas,
-   árvores, pedras e chão do andar 1 assim, e depois bichos e gente com osso. O javali que temos é CC BY-NC: não serve num jogo que ganha dinheiro.
-   Ele também não conseguiu rodar, e falta saber o quê (o comando do MCP ou o Play do Studio) e com que mensagem. Godot e Unreal ficam pra depois.
+0. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
+   - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
+     https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).
+   - O andar feito de blocos foi recusado pelo visual e não rodou no Studio dele. **O teste da esquina, com casas de verdade num `.glb`, rodou e ele aprovou a
+     qualidade.** Então o caminho está provado: refazer casas, árvores, pedras e chão assim, depois bichos e gente. O `.glb` da esquina (48 MB) só está no PC dele.
+   - Falta achar por que o andar de blocos não rodou: a esquina rodou, então a suspeita é o código dele. A revisão mal começou e não achou nada.
+   - O javali que temos é CC BY-NC: não serve num jogo que ganha dinheiro. Godot e Unreal ficam pra depois.
+   - Três mecânicas de combate jogáveis, no mesmo link, ainda esperam a escolha dele. O critério dele: jogabilidade diferente e visual com personalidade, mais que realismo.
+   - O three.js fica pros lugares do Solis. **Não construir andar novo de mundo até ele decidir.**
+
    **O mundo em andares**: tudo em `docs/ESCRITORIO.md`, com esse nome. "Os andares nós vamos focando juntos": o andar 1 primeiro, com calma.
    - **O andar 1 está pronto pra jogar**, com link privado: https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa. Como funciona, o que foi medido, o que falta e como refazer: `design/andar1/LEIAME.md`.
      **Espera ele jogar.** Só foi testado por programa, sem placa de vídeo e sem nenhum cérebro de verdade: a fala da gente, o cardinal e a espada
@@ -58,8 +54,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O solzinho** já anda com ele no andar 1, sem voz. Falta a voz do Solis e levá-lo pro galpão, a casa e a vila sozinhos. Não depende de decisão nenhuma.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
-1. **Um prédio por equipes no lugar da vila** (30/12/2026): ele achou a vila "demais" e quer um prédio, um andar por equipe e o dele em cima. Ainda não foi
-   desenhado: confirmar com ele quem fica em cada andar antes de construir. A vila continua no andar 1. O que existe da cidade:
+1. **O FOCO: o prédio por equipes** (pedido dele em 30/12/2026, no lugar da vila, que ele achou "demais"): um andar por equipe e o dele em cima. A proposta de quem
+   fica em cada andar está em `docs/ESCRITORIO.md`, "O prédio". **Espera o OK dele; nada construído.** Depois do OK: um andar por vez, e primeiro um quadro só, pra ele
+   aprovar o visual antes da versão de andar. A vila continua no andar 1. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
