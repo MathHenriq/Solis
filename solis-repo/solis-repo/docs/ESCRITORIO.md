@@ -127,16 +127,38 @@ dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu
   cyberpunk, com projeções que ele mexe com a mão.
 - **Andares.** O que existe (o galpão, a vila, a casa do lago) é o começo do andar 1, que ganha mais três ou quatro construções. Cada andar tem
   outra cara; o 3 é uma cidade de tecnologia.
-- **O Claude constrói os andares sozinho**, sem instrução dele, parando quando a cota acaba e voltando quando ela volta.
-- **Tem que parecer vivo**, e um dia os amigos entram: o andar 1 pra reunião de projeto, o 2 pra quem quer jogar.
+- **O Claude constrói os andares em sequência, sem esperar**: 1, 2, 3 e segue. Ele olha quando quiser e diz quais ficam ("aprovei o 5, o 6 e o 7; o 8
+  não ficou legal"). Podem existir 20 prontos antes de ele olhar o primeiro. Isso tomou o lugar dos dois portões propostos antes.
+- **Cada andar tem a própria lógica visual, e pode misturar tudo:** filmes, séries, animes e o mundo real. Uma casa de série, a igreja de um filme num andar
+  dominado por uma IA, uma delegacia de comédia, uma caverna de herói num andar de cavernas.
+- **É um RPG de verdade:** inimigos com mecânicas próprias, veículos, construções, surpresas escondidas.
+- **O mundo é vivo e se adapta.** Bicho, inimigo e gente do mundo decidem pelo que viveram, aprendem o jeito de quem joga, e o lugar e o tempo mudam.
+  **Nada de regra pronta** do tipo "cortou 10 árvores, é do mal".
+- **O mundo roda sozinho, dentro do Solis.** O Matheus acompanha, permite ou nega.
+- **Os amigos entram um dia:** o andar 1 pra reunião de projeto, o 2 pra quem quer jogar.
+
+**Medido por ele em 30/12:** mais de 150 quadros por segundo nos três lugares, na placa dele. A 60 quadros, sobra mais da metade do tempo de cada
+quadro pra bicho, gente e efeito.
+
+**As mentes já existem** (`design/mundo/`, o bosque vivo): veados, corvos e lobos que aprendem quem é perigoso pelo que o corpo sentiu. O número e o que
+a medição corrigiu estão no `LEIAME.md` de lá. É a mente que vai pros andares; o corpo em 3D é a parte que falta.
+
+**Quem manda no mundo, em três camadas** (proposto):
+1. **A física e as mentes**, em código, a cada instante. Rodam sem IA nenhuma e sem internet.
+2. **A fala das pessoas do mundo**, com um modelo de linguagem, só quando alguém conversa. Por cima da mesma mente: a lembrança é da mente, a frase é
+   do modelo.
+3. **O cardinal:** de tempos em tempos um cérebro do Solis lê os fatos do mundo e propõe o que muda (uma espécie, um inimigo, um andar). O Matheus aprova
+   ou nega. Pra qualquer cérebro, como toda função do Solis.
+
+**Homenagem, sem cópia de arquivo.** Os lugares podem ser reconhecidos, porque foi o que ele pediu e o mundo é só dele. São modelados aqui, do zero: sem
+arquivo tirado de jogo ou filme, sem logo e sem o rosto de ator. **Ficam fora deste repositório, que é público.** Abrir pra mais gente que os amigos é
+outra conversa. A regra antiga ("nenhum logo, personagem ou arte deles") segue valendo pro galpão, a vila e a casa do lago.
 
 **Proposto, esperando ele:**
-- **Andar novo abre com meta da vida real batida** (treino, estudo, projeto entregue), com o que o Ed, a Eva e o Assessor já medem.
-- **Dois portões na fábrica de andares:** ele aprova os quadros antes da construção, e o andar só abre depois que ele andou nele.
 - **Dois mundos separados:** o dos amigos não alcança memória, agentes nem câmeras. A casa da PSIA e o laboratório são portas fechadas pra visita.
-- **Antes de tudo, os quadros por segundo na placa dele.** É a medida que diz quanto um andar pode pesar.
+- **Meta da vida real como missão** (treino, estudo, projeto entregue), com o que o Ed, a Eva e o Assessor já medem. Não trava andar nenhum.
 
-**O que falta pra construir sozinho:** um lugar pra guardar os arquivos pesados (a máquina da nuvem começa vazia a cada vez), a receita de um
+**O que falta pra construir sozinho:** um lugar **privado** pra guardar os arquivos pesados (a máquina da nuvem começa vazia a cada vez), a receita de um
 lugar num comando só, a conferência que compara a página com os quadros em todos os pontos de vista, e uma tarefa agendada.
 **Quanto custou até aqui**, medido no registro da sessão: galpão 4,7 h de trabalho, casa do lago 4,4 h, vila 6,0 h.
 

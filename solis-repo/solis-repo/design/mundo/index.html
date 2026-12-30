@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>O bosque vivo</title>
+<meta name="claude:search" content="Um bosque visto de cima, jogável, com veados, corvos e lobos que aprendem sozinhos quem é a pessoa pelo que sentem perto dela. A pessoa anda, corta árvore, planta e dá comida, abre a cabeça de cada bicho e lê o que ele viveu. Traz também a medição da distância de fuga por jeito de jogar. Simulação de vida artificial, laboratório de NPC vivo, jogo de ecossistema.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{--mata:#12241c;--mata2:#1b3428;--linha:#33523f;--papel:#eef4e8;--fraco:#b4c8b6;--medo:#ff8054;--conf:#7ac8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--mata);color:var(--papel);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+button{font:inherit;color:inherit;background:var(--mata2);border:1px solid var(--linha);border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{background:#26483a}button:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--papel);color:var(--mata);border-color:var(--papel);font-weight:700}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:800}h2{font-size:23px;line-height:1.1;margin:0;font-weight:800}h3{font-size:16px;margin:18px 0 6px;font-weight:700}p{margin:6px 0}
+#topo{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));max-width:min(430px,calc(100vw - 32px));text-shadow:0 1px 3px #0b1712,0 0 14px #0b1712}
+#topo p{color:var(--papel)}
+#baixo{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px;pointer-events:none}
+#baixo>*{pointer-events:auto}#maos,#tempo{display:flex;gap:4px;background:rgba(18,36,28,.88);padding:5px;border-radius:14px}
+#usar[hidden]{display:none}#usar{background:var(--conf);color:#08202f;border:0;font-weight:800;padding:6px 20px;border-radius:14px;min-height:54px}
+#conta{position:fixed;left:16px;bottom:84px;max-width:min(400px,calc(100vw - 32px));text-shadow:0 1px 3px #0b1712,0 0 10px #0b1712;pointer-events:none}#conta p{margin:2px 0}
+aside{position:fixed;right:max(12px,env(safe-area-inset-right));top:12px;bottom:84px;width:min(350px,calc(100vw - 24px));background:rgba(18,36,28,.94);border-radius:16px;padding:16px 18px;overflow:auto;overscroll-behavior:contain}
+aside[hidden]{display:none}.x{float:right;margin:-4px -6px 0 8px;min-width:44px;padding:4px}
+.fraco{color:var(--fraco)}.par{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1fr) 3.1em;gap:8px;align-items:center;margin:5px 0}.par b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.trilho{position:relative;height:12px;background:#264236;border-radius:3px}.trilho::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--fraco)}.trilho i{position:absolute;top:0;bottom:0;border-radius:3px}
+.gene .trilho::before{display:none}.gene .trilho i{left:0;background:var(--fraco)}
+ol{list-style:none;margin:0;padding:0}ol li{padding:8px 0;border-top:1px solid var(--linha)}ol li span{color:var(--fraco)}
+.acoes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#prova{width:min(720px,calc(100vw - 24px))}
+.g{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--linha)}
+.eixo{position:relative;height:26px}.eixo i{position:absolute;top:11px;height:4px;border-radius:2px;background:#6e8f7a}.eixo b{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--papel);box-shadow:0 0 0 2px var(--mata)}.eixo span{position:absolute;top:1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.regua{position:relative;height:22px;color:var(--fraco);font-size:14px}.regua span{position:absolute;transform:translateX(-50%)}.regua span:first-child{transform:none}
+@media(max-width:760px){h1{font-size:25px}#topo p{font-size:15px}aside{top:auto;height:52%;bottom:0;left:0;right:0;width:100%!important;border-radius:16px 16px 0 0}#conta{bottom:132px}.g{grid-template-columns:1fr}button{padding:6px 10px}.lado #baixo,.lado #conta{display:none}}
+@media(max-height:640px){#topo p{display:none}}
+</style></head><body>
+<canvas id="jogo" aria-label="O bosque visto de cima. Use as setas pra andar e espaço pra usar o que está na mão."></canvas>
+<header id="topo"><h1>O bosque vivo</h1><p id="onde">Preparando o bosque…</p>
+<div class="acoes"><button id="bprova">A prova</button><button id="bhist">Mudar o passado</button><button id="baneis" aria-pressed="true">O que pensam de mim</button></div></header>
+<div id="conta" aria-live="polite"></div>
+<div id="baixo"><div id="maos"></div><button id="usar">Usar</button><div id="tempo"></div></div>
+<aside id="cabeca" hidden></aside>
+<aside id="passado" hidden><button class="x" data-fecha aria-label="Fechar">✕</button><h2>Mudar o passado</h2>
+<p>O bosque é sempre o mesmo. Muda só o que você fez nele durante seis dias. Depois você entra e vê como te recebem.</p><div id="historias"></div>
+<p id="andando" class="fraco"></p><h3>Trocar de pessoa</h3><p>Os bichos separam você de um desconhecido. O que aprenderam sobre você só vale em parte pro outro.</p><button id="outra">Entrar como outra pessoa</button></aside>
+<aside id="prova" hidden></aside>
+<script type="module" src="pagina.js"></script>
+</body></html>
