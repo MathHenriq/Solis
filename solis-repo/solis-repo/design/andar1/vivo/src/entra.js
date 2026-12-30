@@ -1,5 +1,5 @@
 // O andar 1. A vila continua a página dela; este arquivo a abraça: prepara o chão e a luz de fora, entrega os ganchos e só então a liga.
-import * as THREE from 'three/webgpu'; import {T,alt,carregaTerra,dentroVila,beira,rocha,trilha,relva,D} from './base.js'; import {F,U,LUZ,preparaSombra,preparaAr} from './luzfora.js'; import {chao,tapete,PISA} from './chao.js'; import {arvores,filtraVila} from './arvores.js'; import {lugares,abre,lumes,PECA} from './lugares.js'; import {vive} from './vive.js';
+import * as THREE from 'three/webgpu'; import {T,alt,carregaTerra,dentroVila,beira,rocha,trilha,relva,D} from './base.js'; import {F,U,LUZ,preparaSombra,preparaAr} from './luzfora.js'; import {chao,tapete,PISA} from './chao.js'; import {arvores,filtraVila} from './arvores.js'; import {lugares,abre,lumes,PECA} from './lugares.js'; import {vive} from './vive.js'; import * as ecos from 'ecos';
 const Q=new URLSearchParams(location.search),TN=['madeira_c','madeira_n','relva_c','relva_n','rocha_c','rocha_n','musgo_c','musgo_n','muro_c','muro_n','pedra_a_c','pedra_a_n','pedra_b_c','pedra_b_n','pedra_d_c','pedra_d_n','toco_c','toco_n'];
 const Mu=globalThis.MUNDO={T,alt}; let M=null;
 Mu.longe=cam=>-cam.position.z>48||cam.position.x>30&&-cam.position.z>34;
@@ -20,7 +20,7 @@ Mu.monta=async X=>{ const {R,cena,cam,tex,A,VJ,malhas,extras,V8,V,k2:_,corpo,T:t
   const ceu=cena.userData.ceu,F0=V.F,passo0=F0.passo.bind(F0); F0.passo=(a,b)=>{ const p=ceu.position.clone(),e=ceu.scale.x; ceu.position.set(0,0,0); ceu.scale.setScalar(1); ceu.updateMatrixWorld(); const r=passo0(a,b); ceu.position.copy(p); ceu.scale.setScalar(e); ceu.updateMatrixWorld(); return r };
   let some=null; Mu.antes=(cam,foto)=>{ F.olho.value.copy(cam.position); cam.getWorldDirection(F.frente.value); ceu.position.copy(cam.position); ceu.scale.setScalar(4.6); ceu.updateMatrixWorld(); const x=cam.position.x,y=-cam.position.z,l=y>118||x>230; if(l!==some){ some=l; for(const o of dela) if(!o.userData.verde) o.userData.vis=!l; X.M8&&(X.M8.o.visible=!l) } PISA.value.set(foto?0:cam.position.x,foto?-999:cam.position.y-1.68,foto?0:cam.position.z); C.passo(cam); Av.passo(cam,foto); const campo=y>12||x>-20; G.L.forEach(o=>o.visible=campo); lumes(cam,U.tempo.value); M.antes?.(cam,foto); F.sombra(cam,foto) };
   Mu.passo=(dt,t)=>M.passo(dt,t); V.Mu=Mu; V.T1=T; V.alt=alt };
-await carregaTerra(); await import('../../../cidade/vivo/src/main.js');
+await carregaTerra(); ecos.terra(); await import('../../../cidade/vivo/src/main.js');
 
 // as janelas da torre acendem de baixo pra cima conforme o andar carrega (a conta é a da vila)
 const jan=[...document.querySelectorAll('#janelas rect')],rel=setInterval(()=>{ const t=document.querySelectorAll('#rua i'),n=document.querySelectorAll('#rua i.na').length,pronto=document.body.classList.contains('pronto'),k=pronto?1:t.length?n/t.length*.9:0; jan.forEach((j,i)=>j.classList.toggle('na',i<Math.round(k*jan.length))); if(pronto) clearInterval(rel) },250);

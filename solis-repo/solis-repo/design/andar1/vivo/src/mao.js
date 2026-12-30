@@ -16,7 +16,7 @@ export const POSE={
   mares:{p:[-.17,-.11,-.30],b:[-.84,.34,.34],f:[.4,.3,-.86]},
   varre:{p:[.15,-.33,-.50],b:[.10,.82,.56],f:[0,.56,-.82]}};
 export class Mao{
-  constructor(X,G,P,mats,GES){ this.X=X; this.fora=new THREE.Group(); this.fora.name='mao'; X.cena.add(this.fora); const o=this.o=clone(G.scene); this.dado={some:0,flash:0,tinta:new THREE.Color(1,1,1),brilho:new THREE.Color(0,0,0),fb:0};
+  constructor(X,G,P,mats,GES){ this.X=X; this.mats=mats; this.fora=new THREE.Group(); this.fora.name='mao'; X.cena.add(this.fora); const o=this.o=clone(G.scene); this.dado={some:0,flash:0,tinta:new THREE.Color(1,1,1),brilho:new THREE.Color(0,0,0),fb:0};
     const fora=[]; o.traverse(x=>{ if(!x.isMesh) return; if(!x.isSkinnedMesh){ fora.push(x); return } const g=x.geometry.clone(),bi=x.skeleton.bones.map(b=>/(Arm|ForeArm|Hand)/.test(b.name)),si=g.attributes.skinIndex,sw=g.attributes.skinWeight,I=g.index.array,O=[]; const peso=i=>{ let s=0; for(let k=0;k<4;k++) if(bi[si.getComponent(i,k)]) s+=sw.getComponent(i,k); return s }; for(let i=0;i<I.length;i+=3) if(peso(I[i])>.5&&peso(I[i+1])>.5&&peso(I[i+2])>.5) O.push(I[i],I[i+1],I[i+2]); if(!O.length){ fora.push(x); return } g.setIndex(O); x.geometry=g; x.material=pele(x.material,{relevo:1,grao:.09}); x.frustumCulled=false; x.userData={...this.dado,sombra:null,reflete:0}; X.extras.push(x) }); for(const x of fora) x.parent.remove(x);
     this.fora.add(o); o.updateMatrixWorld(true); const os=this.os={}; o.traverse(b=>{ if(b.isBone) os[b.name.replace(/_\d+$/,'').replace(/^.*:/,'')]=b }); let sk=null; o.traverse(x=>{ if(x.isSkinnedMesh) sk=x.skeleton });
     // a pose de fábrica (em T) diz onde cada osso aponta: daí sai o giro certo de cada um, sem número na mão

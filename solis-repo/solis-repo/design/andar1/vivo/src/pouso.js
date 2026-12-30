@@ -34,5 +34,5 @@ export function pouso(X,L,mat){ const {cena,malhas,extras,P}=X,{poe,em,novo}=L,r
   // a placa na encruzilhada e o quadro de recados perto do fogo
   peca('placa',34.8,152.2,-.5); SOLIDO.push({x:34.8,y:152.2,r:.12}); peca('placa',-40.6,19.2,.35);
   // a espada na pedra, na clareira que ninguém marca no mapa
-  const [ex,ey]=X.ESPADA; peca('pedra_espada',ex,ey,.4,1,null,-.12); SOLIDO.push({x:ex,y:ey,r:1.15});
+  const [ex,ey]=X.ESPADA; peca('pedra_espada',ex,ey,.4,1,{undefined:mat.rocha,rocha:mat.rocha},-.12); X.ESPADA_P={x:ex,y:ey,z:alt(ex,ey)+.66}; SOLIDO.push({x:ex,y:ey,r:1.15})
   return {peca,modelo,traste} }
