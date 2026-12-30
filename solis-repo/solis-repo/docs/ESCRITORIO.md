@@ -95,10 +95,10 @@ e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o
 ## A vila (30/12/2026)
 
 **Escolhida por ele entre cinco ideias**, no lugar de prédio, e depois pedida "mais animada, meio Londres", com o clima mudando ao longo
-das horas. O desenho e como refazer: `design/cidade/LEIAME.md`. São quadros parados: ainda não dá pra andar nela.
+das horas. O desenho e como refazer: `design/cidade/LEIAME.md`. **Aprovada por ele em 30/12**, pelos quadros.
 
 **Dele:** a vila, o jeito londrino e animado, cada principal no próprio lugar com a equipe respondendo a ele, e o ciclo do clima. **O resto
-abaixo é proposta**, à espera de ele ver os quadros.
+abaixo foi proposto junto dos quadros que ele aprovou.** O que cada objeto da rua vai mostrar ainda se confirma com ele, na hora de ligar.
 
 Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe dele trabalha na oficina de baixo**, atrás da vitrine.
 
@@ -114,8 +114,8 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
 - **Quem mora em qual casa se decide depois**, com ele. São quatro casas grandes, de oficina larga, e as menores pra quem vier.
 
 **O ciclo da vila** (decisão dele, 30/12/2026): sol, chuva e noite passam sozinhos ao longo das horas, num ciclo próprio, sem seguir o tempo da
-cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar cada fase precisa da própria luz calculada, e a passagem de uma
-pra outra é uma mistura das duas. Isso multiplica o peso da luz pelo número de fases: medir antes de escolher quantas.
+cidade dele. Os quadros mostram a mesma rua em cada fase. Na versão de andar a luz é separada pela origem (o céu de cada fase, os lampiões, as lâmpadas de
+dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu a mais em cada ponto, não uma vila inteira de novo.
 
 ## A casa do lago, da PSIA
 
