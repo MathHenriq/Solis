@@ -27,7 +27,7 @@ if __name__=='__main__':
     for n in N: M_[n]=mat_(n)
     for n in PL:
         d=C.mat_(n)
-        if any(x in n for x in('twig','leaves','grass','celandine','fern')): d['folha']=1; d['k']=.35; d.pop('alfa',None)
+        if any(x in n for x in('twig','leaves','grass','celandine','fern')): d['folha']=1; d['k']=.35 if 'island' not in n else .04; d.pop('alfa',None)
         if n in C.CORTA: d['alfa']='corte'
         V_[n]=d
     for k,(n,f) in enumerate(T.TAREFA):

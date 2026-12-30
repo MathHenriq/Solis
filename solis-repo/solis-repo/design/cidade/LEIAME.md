@@ -99,6 +99,10 @@ em `out/vivo/refaz.npy`, em menos de um minuto por parte.
   somado ao tamanho de um ponto do mapa de sombra.
 - **O reflexo dos lampiões na rua** saía fraco porque a lâmpada do Blender é mais forte que o vidro que se vê. Só no que reflete, o vidro ganha
   parte da força da lâmpada.
+- **A mata do fundo clara demais.** A foto de cada árvore é dela sozinha no campo, com o sol inteiro. Dentro da mata uma tapa a outra: a luz de cada
+  lado, medida no lugar, entra ao quadrado (`lado`, no `empacota.py`). O expoente saiu da comparação com dois quadros do Blender (`quadro.py`, `g` e `t`).
+- **Risco branco no lago.** No reflexo se olha de baixo pra cima, rente ao chão, e o céu passava por baixo das copas. Só ali o pé da mata é fechado.
+- **Planta que rareia com a distância cresce pra compensar.** Serve pro capim. A samambaia ficava do tamanho de um banco: ela é leve, vai inteira.
 
 ### Conferir
 

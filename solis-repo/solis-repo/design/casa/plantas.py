@@ -5,7 +5,7 @@ from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'out/vivo'); T0=time.time()
 # espécie: níveis, do perto pro longe, cada um com o alvo de triângulos (folhas, madeira)
 N={'abeto':[(140000,12000),(48000,4500)],'muda':[(70000,3600),(18000,1500)],'arvoreta':[(170000,16000),(60000,9000)],
-   'capim':[(1600,0),(430,0),(110,0)],'capim2':[(1200,0),(380,0),(110,0)],'mato':[(1800,0),(420,0)],'flor':[(1300,0),(260,0)],'dente':[(2600,0),(340,0)],'samb':[(1800,0),(420,0)],'urtiga':[(2400,0),(420,0)],
+   'capim':[(6000,0),(1500,0),(110,0)],'capim2':[(6000,0),(1500,0),(110,0)],'mato':[(1800,0),(420,0)],'flor':[(1300,0),(260,0)],'dente':[(2600,0),(340,0)],'samb':[(3000,0),(1000,0)],'urtiga':[(2400,0),(420,0)],
    'pedra':[(0,5200)],'pedra2':[(0,900),(0,180)],'galho':[(0,1400),(0,220)]}
 FOLHA=('twig','leaves','grass','shrub','celandine','dandelion','fern','nettle')
 def dados(o,m):

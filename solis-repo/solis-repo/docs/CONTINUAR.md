@@ -46,15 +46,16 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **A PSIA, o próximo passo dela**: notar padrões. O modelo do PC lê as falas íntimas com a data e o que ela já sabe, e cada observação cita
      de onde saiu; ele confirma, corrige ou arranca no caderno da mesa. Não depende de decisão dele.
    - **A vila** (escolhida por ele em 30/12, "mais animada, meio Londres"): uma rua de casas coladas entre o galpão e a trilha do lago, com o agente
-     principal em cima e a equipe na oficina de baixo. O clima muda num **ciclo próprio da vila** (sol, chuva, noite). Os quadros estão em
-     `design/cidade/quadros/`, e como refazer, no `LEIAME.md` de lá. **Aprovada por ele em 30/12.** Em construção: a versão de andar (`design/cidade/vivo/`,
-     servida em `/vila/`). Depois, decidir juntos: quem mora em qual casa e qual ganha a parte de dentro primeiro. Não escolher por ele.
+     principal em cima e a equipe na oficina de baixo. **Aprovada por ele em 30/12**, e no mesmo dia ficou pronta pra andar: https://claude.ai/artifact/SqYvmjbLpAvMb7zQceG7vz. O
+     clima muda sozinho (sol, chuva, noite, 8 minutos cada, PROVISÓRIO), e as portas do galpão e da casa do lago abrem as outras páginas. Como funciona e
+     como refazer: `design/cidade/LEIAME.md`. **Espera ele andar no PC** e dizer o que mudar, e os quadros por segundo. **Decidir com ele, sem escolher por
+     ele:** quem mora em qual casa, qual ganha a parte de dentro primeiro e quanto dura a volta do clima. As janelas acesas são só exemplo.
    - **"A equipe responde ao principal"** precisa existir no Solis: hoje só o Gerente chama agentes. Não depende de decisão dele.
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. O estado real (`GET /lugar`) continua pronto pra quando voltar.
-   - **Decidir com ele onde guardar** a malha, a luz e as texturas (uns 130 MB por prédio), que hoje só existem nas páginas. A ideia é uma Release do
-     repositório, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra os dois, em `/galpao/` e `/casa/`.
+   - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release do
+     repositório, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra os três, em `/galpao/`, `/casa/` e `/vila/`.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
@@ -134,6 +135,8 @@ Das funções novas de 28/12, também com cérebros de verdade:
   ligado? A resolução cai sozinha pra segurar 60: anotar em qual parou;
 - **a casa do lago**: abrir o link, andar do píer até a sala, subir a escada de mão, olhar a parede de cadernos de perto, tecla `E`. Quadros por
   segundo no píer (o lugar mais pesado, com a mata toda na vista) e na sala. Depois, aberta pelo servidor: a estante bate com a tela de Memória?
+- **a vila**: abrir o link, andar do galpão até o fim da trilha, teclas `1`, `2` e `3` pra trocar o tempo, tecla `E` nas janelas, `Enter` nas duas pontas. Quadros por
+  segundo no sol e na chuva (a chuva é a mais pesada: a rua é desenhada duas vezes, por causa do reflexo);
 - **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
 
 De morar no Windows (27/12), que só vale no Solis **instalado** (no `tauri dev`, só o atalho):

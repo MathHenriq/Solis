@@ -1,7 +1,7 @@
 // O verde de perto: capim, flores, pedras, moitas e as árvores perto de quem anda. Cada planta existe em dois ou três pesos; perto do olho
 // vai a inteira, longe a leve, e o que está fora da vista nem é desenhado. A lista se refaz quando a câmera anda ou vira.
 import * as THREE from 'three/webgpu'; import {attribute} from 'three/tsl'; import {planta} from './materiais.js';
-const NIV={capim:[2.8,7],capim2:[2.8,7],flor:[4],samb:[5],pedra2:[6],abeto:[14],muda:[10],ilha:[17],tufo:[9]},VENTO={capim:.055,capim2:.05,flor:.035,samb:.03,tufo:.006},RALA=new Set(['capim','capim2','flor','samb']);
+const NIV={capim:[3,7.5],capim2:[3,7.5],flor:[6],samb:[14],pedra2:[6],abeto:[14],muda:[10],ilha:[14],tufo:[9]},VENTO={capim:.055,capim2:.05,flor:.035,samb:.03,tufo:.006},RALA=new Set(['capim','capim2']);
 /** I[nome]=[_, quantas, largura, onde começa]: primeiro os lugares (3 números inteiros de 32 bits), depois o resto em meia precisão */
 export function verde(cena,I,dados,malhas,tex){
   const G={},S=[]; for(const {j,g} of malhas){ const [e,v,n]=j.n.split('|'); ((G[e]??={})[v]??=[])[+n]??=[]; G[e][v][+n].push({j,g}) } const f16=THREE.DataUtils.fromHalfFloat;
@@ -14,6 +14,6 @@ export function verde(cena,I,dados,malhas,tex){
     for(const s of S){ for(const v in s.vs) for(const l of s.vs[v]) l.n=0; const N=s.niv.map(d=>(d*esc)**2);
       for(let i=0;i<s.n;i++){ const p=i*s.str,x=s.P[p]-cx,z=s.P[p+2]-cz,d=x*x+z*z; if(!largo&&d>s.R*s.R){ const a=x*fx+z*fz,b=Math.abs(x*fz-z*fx); if(b*co-a*si>s.R) continue }
         // o capim rareia com a distância: cada moita some no seu ponto, e as que ficam crescem um pouco
-        let cresce=1; if(s.rala&&!tudo&&d>LIM*esc*esc){ const q=Math.max(.16,7.5*esc/Math.sqrt(d)); if(s.sorte[i]>q||d>(s.e==='samb'?900:4600)) continue; cresce=q**-.42 } const L=s.vs[s.V[i]]; if(!L) continue; let k=0; const D=d+(s.P[p+1]-cy)**2*(s.arv?0:1); while(k<N.length&&D>N[k]) k++; const l=L[Math.min(k,L.length-1)]; l.buf.array.set(s.P.subarray(p,p+s.str),l.n*s.str); if(cresce!==1) l.buf.array[l.n*s.str+3]*=cresce; l.n++ }
+        let cresce=1; if(s.rala&&!tudo&&d>LIM*esc*esc){ const q=Math.max(.16,7.5*esc/Math.sqrt(d)); if(s.sorte[i]>q||d>4600) continue; cresce=Math.min(1.4,q**-.42) } const L=s.vs[s.V[i]]; if(!L) continue; let k=0; const D=d+(s.P[p+1]-cy)**2*(s.arv?0:1); while(k<N.length&&D>N[k]) k++; const l=L[Math.min(k,L.length-1)]; l.buf.array.set(s.P.subarray(p,p+s.str),l.n*s.str); if(cresce!==1) l.buf.array[l.n*s.str+3]*=cresce; l.n++ }
       for(const v in s.vs) for(const l of s.vs[v]){ l.buf.clearUpdateRanges(); if(l.n){ l.buf.addUpdateRange(0,l.n*s.str); l.buf.needsUpdate=true } for(const m of l.ms){ m.geometry.instanceCount=l.n; m.visible=m.userData.vis=l.n>0; tr+=l.n*m.geometry.index.count/3 } } } u.copy(cam.position); uf.copy(f); V.tri=tr };
   const V={S,tri:0,refaz,passo(cam){ cam.getWorldDirection(f); if(u.distanceToSquared(cam.position)>.12||uf.dot(f)<.985||ult!==esc){ ult=esc; refaz(cam) } },set esc(v){ esc=v },get esc(){ return esc }}; return V }

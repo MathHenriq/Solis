@@ -95,7 +95,8 @@ e a casa do lago fizeram, porque ele já gostava dos dois. Então vem primeiro o
 ## A vila (30/12/2026)
 
 **Escolhida por ele entre cinco ideias**, no lugar de prédio, e depois pedida "mais animada, meio Londres", com o clima mudando ao longo
-das horas. O desenho e como refazer: `design/cidade/LEIAME.md`. **Aprovada por ele em 30/12**, pelos quadros.
+das horas. O desenho e como refazer: `design/cidade/LEIAME.md`. **Aprovada por ele em 30/12**, pelos quadros, e desde o mesmo dia dá pra andar
+nela, do galpão à beira da casa do lago.
 
 **Dele:** a vila, o jeito londrino e animado, cada principal no próprio lugar com a equipe respondendo a ele, e o ciclo do clima. **O resto
 abaixo foi proposto junto dos quadros que ele aprovou.** O que cada objeto da rua vai mostrar ainda se confirma com ele, na hora de ligar.
@@ -204,7 +205,8 @@ Só é mostrado ao Matheus o que passar em tudo:
    nenhum corpo, à espera de uma ideia que agrade.
 4. **Dentro do app**, com as telas nos monitores e a visão de cima; depois, o site.
 5. **A casa do lago.** Os quadros (28/12/2026) e a versão de andar (29/12/2026) estão prontos; falta a medida na placa dele e os padrões que a PSIA notar.
-6. **A vila**, entre os dois. Os quadros foram aprovados por ele (30/12/2026). Agora, andar nela; depois, a parte de dentro, uma casa por vez.
+6. **A vila**, entre os dois. Os quadros e a versão de andar estão prontos (30/12/2026); falta a medida na placa dele. Depois, a parte de dentro, uma
+   casa por vez.
 
 ## O que ainda falta decidir
 

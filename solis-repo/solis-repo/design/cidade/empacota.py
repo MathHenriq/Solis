@@ -78,8 +78,13 @@ def plantas():
             ii=(i+f(t)).ravel(); S={k:L[k][ii] for k in PARTES}; g={k:v.reshape(c,5,3,3).mean(2) for k,v in S.items()}; s=(g['dia'][:,1:]@LUMA).mean(1)+(g['chuva'][:,1:]@LUMA).mean(1); tt=(g['dia'][:,0]+g['chuva'][:,0])@LUMA; m=lambda k:(g[k]@LUMA).max(1)*.5+(g[k]@LUMA).mean(1)*.5; X.append(np.stack([*g['dia'][:,0].T,g['chuva'][:,0]@LUMA,g['noite'][:,0]@LUMA,m('rua'),m('casa'),np.clip(s/np.maximum(tt,1e-4),.15,1.6)],1))
         perto=a[:,8]<leva.MATA if n!='arvoreta' else np.ones(len(a),bool); R=np.concatenate([a[:,4:5],np.array([_euler(x) for x in a]),a[:,5:6]],1); poe(n,b3(a[perto][:,:3]),R[perto],np.concatenate(X,1)[perto]); print(n,len(a),'com folha de verdade',int(perto.sum()))
         if n!='arvoreta':
-            for k in range(len(a)): F=lambda q,w:[float(min(1.4,X[t][k,q:q+(3 if q==0 else 1)]@(LUMA if q==0 else np.ones(1))/w)) for t in range(3)]; mata.append([*b3(a[k:k+1,:3])[0],a[k,4],(0 if n=='abeto' else 3)+int(a[k,5])%3+(10 if perto[k] else 0),*F(0,aberto['dia']),*F(3,aberto['chuva']),*[float(X[t][k,5]+X[t][k,6]) for t in range(3)]])
-            for x in Z[n][Z[n][:,8]>=60]: mata.append([*b3(x[None,:3])[0],x[4],(0 if n=='abeto' else 3)+int(x[5])%3,.35,.75,1,.35,.7,1,0,0,0])
+            # a placa: quanto de luz chega em cada um dos quatro lados, nas três alturas, comparado com uma árvore sozinha no campo (a da foto)
+            lado={}
+            for k in('dia','chuva'):
+                G=np.stack([L[k][(i+f(t)).ravel()].reshape(c,5,3,3).mean(2)@LUMA for t in range(3)],1); so=np.percentile(G[:,2],92,0); r=np.minimum(G/np.maximum(so,1e-4),1.4); lado[k]=(r[:,:,:1]*.3+r[:,:,1:]*.7)**(2 if k=='dia' else 1); print('  ',k,'sozinha',so.round(3),'lados (+x -x +y -y), de baixo pra cima',lado[k].mean(0).round(2).tolist())
+            for k in range(len(a)): mata.append([*b3(a[k:k+1,:3])[0],a[k,4],(0 if n=='abeto' else 3)+int(a[k,5])%3+(10 if perto[k] else 0),*lado['dia'][k].ravel(),*lado['chuva'][k].ravel(),*[float(X[t][k,5]+X[t][k,6]) for t in range(3)]])
+            lg=a[:,8]>35
+            for x in Z[n][Z[n][:,8]>=60]: mata.append([*b3(x[None,:3])[0],x[4],(0 if n=='abeto' else 3)+int(x[5])%3,*lado['dia'][lg].mean(0).ravel(),*lado['chuva'][lg].mean(0).ravel(),0,0,0])
     CORES=None; vistos={}
     altas={(x[0],x[1]) for x in inf['folhagem'] if x[5]==3}
     for p,k,nome,i,c,alt in[x for x in inf['folhagem'] if x[5]==3 or (x[0],x[1]) not in altas]:                                                   # tufos, trepadeira e as duas árvores do jardim
@@ -90,7 +95,7 @@ def plantas():
                 if not s.any(): continue
                 # cada folha é um pedaço solto da malha
                 p_,q_,u_=P[s],Q[s],U[s]; kk=np.ascontiguousarray(np.round(p_*1e4).astype('i4')).view([('',np.int32)]*3).ravel(); _,vi=np.unique(kk,return_inverse=True); from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; t3=vi.reshape(-1,3); e=np.concatenate([t3[:,:2],t3[:,1:]]); _,cc=connected_components(coo_matrix((np.ones(len(e),'i1'),(e[:,0],e[:,1])),(vi.max()+1,)*2),False); cc=cc[t3[:,0]]
-                for nv,(af,am) in enumerate(((120000,9000),(36000,3500))):
+                for nv,(af,am) in enumerate(((240000,14000),(60000,4500))):
                     r=PL.solda(*PL.rareia(p_,q_,u_,cc,af,False,rng)) if 'leaves' in mn else PL.simples(p_,q_,u_,am); grava(f'{esp}|0|{nv}|{mn}',*r,M[mn],P[:,2].max()); print('  ',mn,len(p_)//3,'->',len(r[3]))
         else:
             from nucleo import CAT,lin; londres_ok()
