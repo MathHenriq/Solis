@@ -97,7 +97,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
 5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
-6. **As tarefas agendadas seguirem a ordem dos cérebros dele**: hoje o Claude vem primeiro; as automações já seguem a ordem.
+6. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
+   primeiro. Como funciona: `backend/README.md`, "Tarefas agendadas". Se ele gostar, o mesmo seletor serve pros agentes (hoje só o cérebro) e as automações.
 7. **Teto de gasto**: parar, avisar ou nada? E em que valor?
 8. **Escolher o cérebro sozinho por custo e qualidade**, com os votos da Arena, ou manter a ordem fixa?
 9. **Gmail, Drive e Agenda nos outros cérebros**: pedem uma credencial do Google criada por ele.
@@ -108,7 +109,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 14. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
 **Pra fazer no futuro, já decidido por ele** (não precisa perguntar de novo): cada agente com a própria base de conhecimento, em que
-ele joga um livro e o agente consulta (30/12/2026). O que já existe e o que falta: `docs/IDEIAS.md`, "Agentes".
+ele joga um livro e o agente consulta (30/12/2026); e **um agente que compara os modelos** e o custo médio por tarefa, explicando
+conforme ele aprende (31/12/2026). O que já existe e o que falta de cada um: `docs/IDEIAS.md`, "Agentes".
 
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
@@ -146,6 +148,8 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
   vem?". Medir com o qwen3:8b e a Groq se usam `repete` e `desmarcar_compromisso`;
 - **agentes**: "cria um agente que…", "pede pro Atlas comparar X e Y", uma missão pro Gerente na tela, a mesma
   coisa pela voz. Medir: escolhem o agente certo? o Gerente divide bem? quanto gasta da Groq grátis?
+- **quem faz a tarefa agendada** (31/12): criar uma com o Codex e outra com um modelo do Claude. A lista de modelos do Codex aparece (ela vem de
+  `codex debug models`, que só li na documentação)? O modelo escolhido é o que responde?
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.

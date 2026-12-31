@@ -1,4 +1,4 @@
-"""Tarefas agendadas (docs/PARIDADE.md): um pedido que o Claude faz sozinho num
+"""Tarefas agendadas (docs/PARIDADE.md): um pedido que o Solis faz sozinho num
 horário — uma vez, todo dia, nos dias úteis, toda semana ou de hora em hora —,
 como as tarefas agendadas do Claude Desktop. Cada vez que roda, abre uma
 conversa com o nome da tarefa (aparece nos Recentes) e avisa no Windows quando
@@ -7,6 +7,10 @@ acaba. Quem roda é o main (_rodar_agendada): o mesmo caminho de uma mensagem.
 O relógio é o do servidor, como o dos avisos (avisos.py): com o app fechado,
 não roda; a que venceu com o app fechado roda quando ele abrir de novo, uma
 vez só, se ainda estiver dentro de ATRASO_MAX.
+
+Quem faz (31/12/2026, pedido do Matheus): cada tarefa pode ter o cérebro e o modelo
+dela, porque ele sabe quando uma é simples. Sem escolha, o Claude primeiro e depois a
+ordem dos cérebros dele (roteador.com_a_escolha, main.enviar).
 """
 import datetime as dt
 import logging
@@ -23,6 +27,37 @@ DIAS = ('segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo')
 
 class AgendaInvalida(ValueError):
     pass
+
+
+def escolha_em_texto(cerebro: str | None, modelo: str | None) -> str:
+    """"Groq (gpt-oss-20b)", "Claude (Haiku)"; vazio: o Solis escolhe."""
+    if not cerebro:
+        return ''
+    from . import apis, cerebros
+    curto = '' if not modelo else modelo.capitalize() if cerebro == 'claude' else apis.curto(cerebro, modelo)
+    return cerebros.NOMES.get(cerebro, cerebro) + (f' ({curto})' if curto else '')
+
+
+async def escolha_dita(cerebro: str, modelo: str) -> tuple[str | None, str | None, str]:
+    """O que ele disse na conversa ("com o GPT", "no gpt-oss-20b da Groq") → (o cérebro, o modelo, por que não deu). Um modelo
+    pago da OpenRouter só pela tela, onde o preço aparece antes."""
+    from . import catalogo, cerebros
+    if not cerebro.strip():
+        return None, None, 'diga também de qual cérebro é esse modelo (Claude, Groq, OpenRouter...).' if modelo.strip() else ''
+    qual = cerebros.achar(cerebro)
+    if qual is None:
+        return None, None, f'não há o cérebro {cerebro}. Os que existem: {", ".join(cerebros.NOMES.values())}.'
+    if qual != 'local' and not cerebros.instalado(qual):
+        return None, None, f'{cerebros.NOMES[qual]} não está ligado neste Solis (Configurações → Cérebros).'
+    if not modelo.strip():
+        return qual, None, ''
+    lista = await catalogo.de(qual)
+    id_ = await catalogo.achar(qual, modelo)
+    if id_ is None:
+        return None, None, f'não achei o modelo {modelo} em {cerebros.NOMES[qual]}. Os que há: {", ".join(m["rotulo"] for m in lista[:12])}.'
+    if any((next((m for m in lista if m['id'] == id_), {}).get('preco') or {}).values()):
+        return None, None, f'{id_} é pago, e um pago ele escolhe na tela, vendo o preço: Configurações → Tarefas agendadas.'
+    return qual, id_, ''
 
 
 def validar(frequencia: str, hora: str, dia_semana: int | None = None, data: str | None = None) -> None:

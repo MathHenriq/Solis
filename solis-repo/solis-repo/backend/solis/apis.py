@@ -243,6 +243,51 @@ async def _modelo_livre(nome: str, chave: str, preferido: str,
 
 
 async def listar(nome: str, chave: str, transporte: httpx.AsyncBaseTransport | None = None) -> list[str]:
+    # O Gemini devolve "models/gemini-...", e o chat aceita sem o prefixo.
+    return [m['id'].removeprefix('models/') for m in await _lista_do_servico(nome, chave, transporte)]
+
+
+async def itens(nome: str, transporte: httpx.AsyncBaseTransport | None = None) -> list[dict]:
+    """Os modelos como o serviço conta (com preço e o que sabem fazer, quando ele diz), com a chave guardada."""
+    chave = _chave_de(nome)
+    if not chave:
+        raise ChaveRecusada()
+    return await _lista_do_servico(nome, chave, transporte)
+
+
+def curto(nome: str, modelo: str) -> str:
+    """"openai/gpt-oss-120b" → "gpt-oss-120b". Na OpenRouter, de quem é o modelo diz muito: fica inteiro."""
+    return modelo if nome == 'openrouter' else modelo.rsplit('/', 1)[-1]
+
+
+def pra_escolher(nome: str, itens: list[dict]) -> list[dict]:
+    """Os de conversa que usam ferramentas, na ordem de sugerir (catalogo.py)."""
+    ids = [i['id'].removeprefix('models/') for i in itens]
+    if nome in ('groq', 'gemini'):
+        return [{'id': i, 'rotulo': curto(nome, i)} for i in _reservas_de(nome, ids)]
+    if nome == 'mistral':
+        # O serviço repete cada modelo com vários nomes; o "-latest" é o que anda sozinho pro mais novo.
+        bons = sorted({i['id'] for i in itens if (c := i.get('capabilities') or {}).get('completion_chat', True) and c.get('function_calling', True)})
+        return [{'id': i, 'rotulo': i} for i in [b for b in bons if b.endswith('-latest')] or bons]
+    from .catalogo import PAGOS_MAX
+    gratis, pagos = [], []
+    for i in itens:
+        try:
+            preco = {k: float((i.get('pricing') or {})[p]) * 1e6 for k, p in (('entrada', 'prompt'), ('saida', 'completion'))}
+        except (KeyError, TypeError, ValueError):
+            continue
+        # Negativo: um roteador, que cobra o que escolher na hora. Sem ferramentas, ele não faz nada no Solis.
+        if min(preco.values()) < 0 or 'tools' not in (i.get('supported_parameters') or []):
+            continue
+        um = {'id': i['id'], 'rotulo': i['id'].removesuffix(':free'), 'preco': {k: round(v, 3) for k, v in preco.items()}}
+        (pagos if any(preco.values()) else gratis).append((-(i.get('created') or 0), um))
+    conhecidos = PROVEDORES[nome]['preferidos']
+    gratis.sort(key=lambda g: (next((n for n, p in enumerate(conhecidos) if p in g[1]['id']), len(conhecidos)), g[0]))
+    pagos.sort(key=lambda p: p[0])
+    return [um for _, um in gratis] + [um for _, um in pagos[:PAGOS_MAX]]
+
+
+async def _lista_do_servico(nome: str, chave: str, transporte: httpx.AsyncBaseTransport | None) -> list[dict]:
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_LISTA, transport=transporte) as c:
             r = await c.get(f"{PROVEDORES[nome]['base']}/models", headers={'Authorization': f'Bearer {chave}'})
@@ -251,14 +296,13 @@ async def listar(nome: str, chave: str, transporte: httpx.AsyncBaseTransport | N
     if nome == 'gemini' and r.status_code in (401, 403, 404):
         # Há relato de o /models do formato OpenAI do Gemini dar 401 com chave
         # boa (o chat funcionando). Antes de recusar, pergunta pela API nativa.
-        return await _listar_gemini_nativo(chave, transporte)
+        return [{'id': i} for i in await _listar_gemini_nativo(chave, transporte)]
     if r.status_code in (401, 403):
         raise ChaveRecusada()
     if r.status_code >= 400:
         raise ProvedorFora(f'{PROVEDORES[nome]["rotulo"]} respondeu {r.status_code}')
-    # O Gemini devolve "models/gemini-...", e o chat aceita sem o prefixo.
     try:
-        return [m['id'].removeprefix('models/') for m in r.json().get('data', []) if m.get('id')]
+        return [m for m in r.json().get('data', []) if m.get('id')]
     except (ValueError, AttributeError, TypeError) as e:
         raise ProvedorFora(f'{PROVEDORES[nome]["rotulo"]} mandou uma lista que não deu pra ler') from e
 
@@ -374,16 +418,16 @@ def _parou(corpo, e: Exception) -> str:
 
 async def responder(
     nome: str, sistema: str, prompt: str, etapas=MUDA, transporte: httpx.AsyncBaseTransport | None = None,
-    rapido: bool = False, corpo=None,
+    rapido: bool = False, corpo=None, qual: str | None = None,
 ) -> AsyncIterator[str]:
     """A resposta em pedaços, pelo streaming (SSE) do chat/completions.
-    `rapido` (a voz): o gpt-oss pensa pouco antes de responder.
+    `rapido` (a voz): o gpt-oss pensa pouco antes de responder. `qual`: o modelo só desta vez.
 
     `corpo` (corpo.Corpo): as ferramentas do Solis. O modelo pode pedir uma,
     ela roda aqui (com o cartão, se pede), o resultado volta como mensagem
     `tool`, e ele segue — em rodadas, até responder sem pedir nada."""
     from . import corpo as _corpo
-    chave, escolhido = _chave_de(nome), modelo(nome)
+    chave, escolhido = _chave_de(nome), qual or modelo(nome)
     if not chave or not escolhido:
         raise CerebroFalhou('sem chave')
     escolhido = await _modelo_livre(nome, chave, escolhido, transporte) or escolhido

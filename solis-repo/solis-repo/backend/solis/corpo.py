@@ -490,11 +490,17 @@ async def _agendar_tarefa(args: dict) -> str:
     quem = agentes.achar(args['agente']) if args.get('agente') else None
     if args.get('agente') and quem is None:
         return f'Não deu pra agendar: não há o agente {args["agente"]}. Os que existem: {agentes.quem_ha()}.'
+    cerebro, modelo, nao_da = await agendadas.escolha_dita(str(args.get('cerebro') or ''), str(args.get('modelo') or ''))
+    if nao_da:
+        return f'Não deu pra agendar: {nao_da}'
     a = banco.criar_agendada(args['nome'].strip()[:120], args['pedido'].strip()[:4000], args['frequencia'],
                              args['hora'], dia, data, prox.isoformat(timespec='minutes'))
     if quem:
         banco.dar_agendada(a['id'], quem['id'])
-    return (f'Agendada: {a["nome"]}{", com " + agentes.rotulo(quem) if quem else ""}, {agendadas.descrever(a).lower()}. Próxima vez: '
+    if cerebro:
+        banco.quem_faz_a_agendada(a['id'], cerebro, modelo)
+    com = ' e '.join(x for x in (agentes.rotulo(quem) if quem else '', agendadas.escolha_em_texto(cerebro, modelo)) if x)
+    return (f'Agendada: {a["nome"]}{", com " + com if com else ""}, {agendadas.descrever(a).lower()}. Próxima vez: '
             f'{prox.strftime("%d/%m às %H:%M")}. Fica em Configurações → Tarefas agendadas.')
 
 
@@ -608,12 +614,14 @@ DO_SOLIS: list[Ferramenta] = [
                'Windows quando acaba. Use quando o usuário pedir pra fazer algo todo dia, toda semana, numa data. '
                'frequencia: uma_vez (com data AAAA-MM-DD), diaria, dias_uteis, semanal (com dia_semana 0 = segunda '
                '... 6 = domingo) ou hora_em_hora (só os minutos da hora contam). hora em HH:MM. pedido: o que fazer, '
-               'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. Chame '
+               'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. '
+               'cerebro e modelo: só se ele disser qual IA faz (claude, codex pro GPT, groq, openrouter...). Chame '
                'direto, sem pedir confirmação no texto: o Solis mostra o cartão pro usuário aprovar.',
                _objeto({'nome': _TEXTO, 'pedido': _TEXTO,
                         'frequencia': {'type': 'string',
                                        'enum': ['uma_vez', 'diaria', 'dias_uteis', 'semanal', 'hora_em_hora']},
-                        'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO, 'agente': _TEXTO},
+                        'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO, 'agente': _TEXTO,
+                        'cerebro': _TEXTO, 'modelo': _TEXTO},
                        ['nome', 'pedido', 'frequencia', 'hora']), _agendar_tarefa),
     # Os agentes (agentes.py).
     Ferramenta('chamar_agente', 'Passa um trabalho pra um agente do usuário e devolve o resultado dele. Use quando o '
@@ -1032,7 +1040,7 @@ class Corpo:
         self.ajudantes = os.environ.get('SOLIS_CORPO_AJUDANTES', '1') != '0'
         self.ajudante: str | None = None
         self.sistema = ''
-        # O modelo do Ollama, quando o cérebro é o local (o ajudante roda nele).
+        # O modelo do Ollama, ou o que foi pedido só pra esta vez (o ajudante roda nele).
         self.modelo: str | None = None
         # O pedido veio pela voz: a página lida vai mais curta (web.TEXTO_MAX_VOZ),
         # e no máximo LEITURAS_VOZ leituras por resposta.
@@ -1299,7 +1307,8 @@ class Corpo:
                 texto = ''.join([p async for p in fluxo])
             else:
                 texto = ''.join([p async for p in apis.responder(self.cerebro, (self.sistema or '') + AJUDANTE_NOTA,
-                                                                  prompt, etapas, self.transporte, corpo=sub)])
+                                                                  prompt, etapas, self.transporte, corpo=sub,
+                                                                  **({'qual': self.modelo} if self.modelo else {}))])
         except Exception as e:  # noqa: BLE001 — o cérebro falhou no meio: o pai fica sabendo e segue
             self.agiu = self.agiu or sub.agiu
             return f'O ajudante não conseguiu terminar ({descricao}): {str(e)[:200]}', False

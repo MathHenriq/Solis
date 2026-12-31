@@ -111,6 +111,16 @@ def retomar(nome: str) -> None:
     _motivo_pausa.pop(nome, None)
 
 
+APELIDOS = {'gpt': 'codex', 'chatgpt': 'codex', 'openai': 'codex', 'grok': 'groq', 'ollama': 'local', 'pc': 'local', 'computador': 'local',
+            'google': 'gemini', 'claudecode': 'claude'}
+
+
+def achar(dito: str) -> str | None:
+    """O cérebro pelo nome que se fala: "Groq", "o GPT", "Open Router"; None: não há."""
+    quer = re.sub(r'[^a-z]', '', re.sub(r'^\s*(?:o|a|pel[oa]|com|n[oa])\s+', '', dito.lower()))
+    return next((c for c, r in NOMES.items() if quer in (c, re.sub(r'[^a-z]', '', r.lower()))), APELIDOS.get(quer))
+
+
 def _pasta() -> Path:
     pasta = banco.caminho_padrao().parent / 'cerebros'
     pasta.mkdir(parents=True, exist_ok=True)
@@ -209,7 +219,7 @@ async def _linhas(comando: list[str], entrada: str, etapas=MUDA, cerebro: str = 
             log.info('%s saiu com %s: %s', comando[0], proc.returncode, ''.join(erros)[-500:])
 
 
-async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = None) -> AsyncIterator[str]:
+async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = None, modelo: str | None = None) -> AsyncIterator[str]:
     """O Claude com ferramentas, pelo Claude Agent SDK (agente.py) — o primeiro
     marco da VISAO. Sem o SDK instalado (ou com SOLIS_CLAUDE_AGENTE=0), o CLI
     só de conversa, como antes."""
@@ -218,9 +228,10 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = N
             raise ImportError('desligado')
         from . import agente
     except ImportError:
-        async for pedaco in claude_sem_ferramentas(sistema, prompt, etapas):
+        async for pedaco in claude_sem_ferramentas(sistema, prompt, etapas, **({'modelo': modelo} if modelo else {})):
             yield pedaco
         return
+    so_agora = {'modelo': modelo} if modelo else {}
     # `sessao` (roteador.sessao_claude): a conversa, a sessão dela e o pedido
     # curto que a continua. Retomar que falha antes da primeira palavra (a
     # sessão sumiu do disco, por exemplo) vira uma sessão nova com o pedido
@@ -236,7 +247,7 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = N
         try:
             async for pedaco in agente.claude(sistema, sessao['prompt'], etapas, retomar=sessao['id'], ao_sessao=guardar,
                                            projeto=sessao.get('projeto'), modo=sessao.get('modo', 'pedir'),
-                                           conversa=sessao.get('conversa')):
+                                           conversa=sessao.get('conversa'), **so_agora):
                 saiu = True
                 yield pedaco
             return
@@ -248,13 +259,13 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = N
     try:
         async for pedaco in agente.claude(sistema, prompt, etapas, ao_sessao=guardar,
                                        projeto=(sessao or {}).get('projeto'), modo=(sessao or {}).get('modo', 'pedir'),
-                                       conversa=(sessao or {}).get('conversa'), **({'sem_rastro': True} if sem_rastro else {})):
+                                       conversa=(sessao or {}).get('conversa'), **({'sem_rastro': True} if sem_rastro else {}), **so_agora):
             yield pedaco
     except agente.AgenteFalhou as e:
         raise CerebroFalhou(str(e)) from e
 
 
-async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
+async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA, modelo: str | None = None) -> AsyncIterator[str]:
     with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8', dir=_pasta()) as f:
         f.write(sistema)
     linhas = None
@@ -268,6 +279,7 @@ async def claude_sem_ferramentas(sistema: str, prompt: str, etapas=MUDA) -> Asyn
             '--strict-mcp-config',
             '--no-session-persistence',
             '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
+            *(('--model', modelo) if modelo else ()),
         )
         pensou, uso, modelo = False, {}, None
         linhas = _linhas(comando, prompt, etapas, 'claude')
@@ -345,7 +357,7 @@ def _passo_do_codex(evento: dict, etapas) -> None:
             etapas.marcar('ferramenta', ferramenta='Write' if m.get('kind') == 'add' else 'Edit', alvo=str(m.get('path') or ''), ok=ok, id=f'{id_}-{n}')
 
 
-async def codex(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
+async def codex(sistema: str, prompt: str, etapas=MUDA, modelo: str | None = None) -> AsyncIterator[str]:
     # O exec não documenta prompt de sistema: as instruções vão no começo do
     # próprio prompt. O texto chega de uma vez, sem pedaços — o Codex não manda
     # deltas; vale a última agent_message do turno.
@@ -353,6 +365,7 @@ async def codex(sistema: str, prompt: str, etapas=MUDA) -> AsyncIterator[str]:
     # no exec); as que mudam algo falham, e ele diz (servidores_mcp.py).
     from . import servidores_mcp, skills
     comando = _comando('codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'read-only',
+                       *(('-m', modelo) if modelo else ()),
                        *servidores_mcp.liberadas_no_codex(), *skills.fora_do_codex(), '-')
     ultima = None
     # A chave dos servidores por endereço (bearer_token_env_var): do cofre, só nesta
@@ -384,9 +397,9 @@ EXECUTORES = {'claude': claude, 'codex': codex}
 
 async def abrir(
     nome: str, sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = None, rapido: bool = False,
-    corpo=None,
+    corpo=None, modelo: str | None = None,
 ) -> AsyncIterator[str]:
-    """Começa a resposta e só devolve depois da primeira palavra.
+    """Começa a resposta e só devolve depois da primeira palavra. `modelo`: só desta vez, no lugar do de sempre.
 
     É aqui que a falha aparece — CLI sem login, cota acabada, erro — enquanto
     ainda dá pra tentar o próximo cérebro. Depois que o texto começa a ir pra
@@ -394,12 +407,14 @@ async def abrir(
     if nome in EXECUTORES:
         # Só o Claude tem sessão; os outros recebem o histórico no pedido.
         extra = {'sessao': sessao} if sessao and nome == 'claude' else {}
+        if modelo:
+            extra['modelo'] = modelo
         fluxo = EXECUTORES[nome](sistema, prompt, etapas, **extra)
     else:
         from . import apis
         # `corpo`: as ferramentas do Solis (corpo.py), as mesmas pra todo cérebro.
         fluxo = apis.responder(nome, sistema, prompt, etapas, **({'rapido': True} if rapido else {}),
-                               **({'corpo': corpo} if corpo is not None else {}))
+                               **({'corpo': corpo} if corpo is not None else {}), **({'qual': modelo} if modelo else {}))
     # A chamada de ferramenta escrita como texto não vai pra tela nem pro banco,
     # de cérebro nenhum (marcacao.py); a primeira palavra é a de verdade.
     fluxo = marcacao.sem_marcacao(fluxo)
@@ -410,15 +425,17 @@ async def abrir(
         primeiro = await anext(fluxo)
     except StopAsyncIteration:
         await fluxo.aclose()
-        pausar(nome, None if nome in CLIS else time.time() + PAUSA_API, 'não respondeu nada')
+        if not modelo:
+            pausar(nome, None if nome in CLIS else time.time() + PAUSA_API, 'não respondeu nada')
         raise CerebroFalhou('não respondeu nada')
     except (CerebroFalhou, OSError) as e:
         await fluxo.aclose()
         if getattr(e, 'grande', None):
             raise  # a mensagem é que não coube: o cérebro segue valendo pra próxima
         # Quem já se pausou com a hora certa (a cota do Claude, o retry-after
-        # de uma API) não tem a pausa trocada pelo padrão de 30 min.
-        if pausa(nome) is None:
+        # de uma API) não tem a pausa trocada pelo padrão de 30 min. O que falhou com um modelo pedido só pra esta vez (sem
+        # crédito, nome errado) segue valendo com o de sempre.
+        if pausa(nome) is None and not modelo:
             pausar(nome, None if nome in CLIS else time.time() + PAUSA_API, str(e) or type(e).__name__)
         raise CerebroFalhou(str(e) or type(e).__name__) from e
     etapas.marcar('primeira_palavra', cerebro=nome)

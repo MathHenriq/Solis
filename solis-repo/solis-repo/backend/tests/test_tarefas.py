@@ -258,6 +258,8 @@ def test_migracao_conserta_as_datas_que_ja_entraram_assim(tmp_path):
         for tabela in ('mensagens', 'memorias'):
             c.execute(f'ALTER TABLE {tabela} DROP COLUMN intima')
         c.execute('ALTER TABLE agentes DROP COLUMN equipe')
+        for coluna in ('cerebro', 'modelo'):  # a migração 43
+            c.execute(f'ALTER TABLE agendadas DROP COLUMN {coluna}')
         c.execute('PRAGMA user_version = 25')  # antes da 26
     banco.usar(caminho)  # abre de novo: roda a 26
     assert banco.tarefas_abertas(5)[0]['prazo'] == '2026-12-01'

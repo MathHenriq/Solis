@@ -217,7 +217,7 @@ for chave, var in [('figureLabel', '--fin-total-rotulo'), ('figureValue', '--fin
     w('  %s: %s;' % (var, fin[chave]))
 w('  /* Tarefas agendadas (Configuracoes) - desenho proprio, PROVISORIO. Ver layout.configuracoes.agendadas. */')
 agd = T['layout']['configuracoes']['agendadas']
-for chave, var in [('frequencyWidth', '--agd-freq-l'), ('minuteWidth', '--agd-min-l'), ('fieldGap', '--agd-campo-gap'),
+for chave, var in [('frequencyWidth', '--agd-freq-l'), ('minuteWidth', '--agd-min-l'), ('brainWidth', '--agd-cerebro-l'), ('fieldGap', '--agd-campo-gap'),
                    ('actionsGap', '--agd-acoes-gap')]:
     w('  %s: %s;' % (var, agd[chave]))
 w('  /* Navegador (Configuracoes) - desenho proprio, APROVADO em 15/11/2026. Ver layout.configuracoes.navegador. */')

@@ -229,7 +229,7 @@ def vez_de_agora(agente: int) -> dict | None:
 
 async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: bool = False, titulo: str = '',
                     marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None,
-                    cerebro: str | None = None, onde: tuple[str, str] | None = None, no_fim: Callable[[str], None] | None = None) -> dict:
+                    cerebro: str | None = None, modelo: str | None = None, onde: tuple[str, str] | None = None, no_fim: Callable[[str], None] | None = None) -> dict:
     """Uma vez do agente, do começo ao fim: {'conversa', 'estado', 'texto'}.
     `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`).
     `onde`: (a pasta, o modo) dele, em vez da de quem chamou. `no_fim`: recebe a resposta pronta, antes de quem chamou."""
@@ -246,7 +246,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         ao_abrir(conversa)
     como, abertos, motivo = 'falhou', set(), ''
     try:
-        async for e in await enviar(conversa, pedido[:PEDIDO_MAX], {**a, 'cerebro': cerebro or a['cerebro']}, privada):
+        async for e in await enviar(conversa, pedido[:PEDIDO_MAX], {**a, 'cerebro': cerebro or a['cerebro'], 'modelo': modelo}, privada):
             etapa = e.get('etapa')
             if e.get('erro'):
                 motivo = f'{e["cerebro"]}: {e["motivo"]}' if e.get('motivo') else 'nenhum cérebro respondeu'
@@ -365,8 +365,7 @@ async def _chamar(args: dict, ctx) -> str:
         if banco.chamadas_de(ctx.conversa) >= CHAMADAS_MAX:
             return f'Já foram {CHAMADAS_MAX} chamadas nesta missão: termine com o que você já tem.'
     from . import cerebros
-    quer = str(args.get('cerebro') or '').strip().lower()
-    cerebro = next((c for c, r in cerebros.NOMES.items() if quer in (c, r.lower())), None) if quer else None
+    cerebro = cerebros.achar(quer) if (quer := str(args.get('cerebro') or '')).strip() else None
     # Privada: o cérebro do PC leu coisa privada daqui, ou a fala de agora é selada (a da PSIA também: quem
     # ele liberou pra pensar com ela foi um cérebro, e não os outros da ordem).
     privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa)) \

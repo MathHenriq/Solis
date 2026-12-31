@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
+import { EscolhaCerebro } from '../components/EscolhaCerebro';
 import {
   listarAgentes,
   type Agente,
@@ -16,7 +17,8 @@ import {
 /** Configurações → Tarefas agendadas: um pedido que o Solis faz sozinho num
  *  horário, como as tarefas agendadas do Claude Desktop (backend/solis/agendadas.py).
  *  Na hora, o Solis abre uma conversa com o nome da tarefa e avisa no Windows.
- *  Vai primeiro pro Claude e, sem ele, pros outros cérebros (19/11/2026); o
+ *  Sem escolha, vai primeiro pro Claude e, sem ele, pros outros cérebros (19/11/2026);
+ *  desde 31/12/2026 cada tarefa pode ter o cérebro e o modelo dela (EscolhaCerebro). O
  *  texto dizia "o Claude" e virou "o Solis" a pedido do Matheus, aprovado
  *  pelos prints nos 3 temas e 2 navs (19/11/2026).
  *
@@ -79,6 +81,8 @@ function Formulario({
   useEffect(() => {
     void listarAgentes().then((l) => l && definirAgentes(l));
   }, []);
+  const [cerebro, definirCerebro] = useState<string | null>(inicial?.cerebro ?? null);
+  const [modelo, definirModelo] = useState<string | null>(inicial?.modelo ?? null);
   const [salvando, definirSalvando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
 
@@ -93,6 +97,8 @@ function Formulario({
       dia_semana: frequencia === 'semanal' ? dia : null,
       data: frequencia === 'uma_vez' ? data : null,
       agente,
+      cerebro,
+      modelo,
       ativa: inicial ? inicial.ativa || frequencia === 'uma_vez' : true,
     };
     const r = await salvarAgendada(dados, inicial?.id);
@@ -195,6 +201,8 @@ function Formulario({
             style={{ ...caixa, width: 'var(--tf-hora-l)' }}
           />
         )}
+      </div>
+      <div className="flex items-center flex-wrap" style={{ gap: 'var(--mac-botao-gap)', marginTop: 'var(--mac-botao-gap)' }}>
         <select
           value={agente ?? ''}
           onChange={(e) => definirAgente(e.target.value ? Number(e.target.value) : null)}
@@ -207,6 +215,19 @@ function Formulario({
             <option key={a.id} value={a.id}>{a.cargo ? `${a.nome} · ${a.cargo}` : a.nome}</option>
           ))}
         </select>
+        <EscolhaCerebro
+          cerebro={cerebro}
+          modelo={modelo}
+          aoMudar={(c, m) => {
+            definirCerebro(c);
+            definirModelo(m);
+          }}
+          comAgente={agente !== null}
+          campo={CAMPO}
+          caixa={caixa}
+        />
+      </div>
+      <div className="flex items-center flex-wrap" style={{ gap: 'var(--mac-botao-gap)', marginTop: 'var(--mac-botao-top)' }}>
         <Botao tipo="destaque" onClick={salvar} disabled={salvando || !nome.trim() || !pedido.trim() || !hora}>
           {salvando ? 'Salvando…' : inicial ? 'Salvar' : 'Agendar'}
         </Botao>
@@ -253,7 +274,7 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
 
   const trocar = async (a: Agendada, ativa: boolean) => {
     definirLista((l) => l?.map((x) => (x.id === a.id ? { ...x, ativa } : x)));
-    const { agente: _, ...resto } = a; // sem o campo, o agente dela fica
+    const { agente: _, cerebro: __, modelo: ___, ...resto } = a; // sem o campo, quem faz não muda
     const r = await salvarAgendada({ ...resto, ativa }, a.id);
     if ('erro' in r) ler();
     else definirLista((l) => l?.map((x) => (x.id === a.id ? r : x)));
@@ -311,6 +332,7 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
               <div className="text-text-secondary" style={dica}>
                 {a.descricao}
                 {a.agente && ` · ${a.agente.nome}`}
+                {a.escolha && ` · ${a.escolha}`}
                 {a.ativa && a.proxima && ` · próxima ${quando(a.proxima)}`}
                 {!a.ativa && (a.frequencia === 'uma_vez' && a.ultima ? ' · já rodou' : ' · desligada')}
               </div>
@@ -330,7 +352,7 @@ export function CartaoAgendadas({ aoAbrirConversa }: { aoAbrirConversa?: (id: nu
                     )}
                     {a.ultima && a.ultima_conversa !== null && rodando[a.id] === undefined && (
                       <Acao onClick={() => aoAbrirConversa?.(a.ultima_conversa as number)}>
-                        {`Última: ${quando(a.ultima)}`}
+                        {`Última: ${quando(a.ultima)}${a.fez ? `, com ${a.fez}` : ''}`}
                       </Acao>
                     )}
                     <Acao onClick={() => definirEditando(a.id)}>Editar</Acao>

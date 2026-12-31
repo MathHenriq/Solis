@@ -297,12 +297,13 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PUT /cerebros` | `{"ordem": [{"nome", "ligado"}, ...]}` → guarda a ordem e o liga/desliga (Configurações → Cérebros). Nome repetido ou desconhecido dá `400`; quem ficar de fora vai pro fim. O local fica sempre ligado |
 | `PUT /cerebros/{nome}/chave` | `{"chave"}` → pros cérebros por API: confere a chave no próprio serviço (`GET /models`), escolhe o modelo, guarda a chave selada e liga o cérebro. `400` com `chave_recusada` ou `chave_vazia`, `502` com `provedor_fora`, `404` se não for um cérebro por API. A chave nunca volta em nenhuma resposta |
 | `DELETE /cerebros/{nome}/chave` | apaga a chave e o modelo e desliga o cérebro |
+| `GET /cerebros/{nome}/modelos` | os modelos dele pra escolher (`catalogo.py`) → `{"padrao", "modelos": [{"id", "rotulo", "preco"?}]}`; `preco` só na OpenRouter, em dólar por milhão de tokens. Lista vazia: o serviço não contou |
 | `POST /cerebros/{nome}/retomar` | tira o cérebro da pausa antes da hora (a cota renovou, o login foi feito). `404` se o nome não existe |
 | `GET /agendadas` | as tarefas agendadas: `id`, `nome`, `pedido`, `frequencia` (`uma_vez`, `diaria`, `dias_uteis`, `semanal`, `hora_em_hora`), `hora` (HH:MM), `dia_semana` (0 = segunda), `data`, `ativa`, `proxima`, `ultima`, `ultima_conversa` e `descricao` ("Todo dia às 8:00") |
-| `POST /agendadas` | `{"nome", "pedido", "frequencia", "hora", "dia_semana"?, "data"?}` → cria e calcula a próxima vez. `400` com `agenda_invalida` (e o `motivo`: o campo, ou "essa data já passou") ou `sem_nome_ou_pedido` |
+| `POST /agendadas` | `{"nome", "pedido", "frequencia", "hora", "dia_semana"?, "data"?, "agente"?, "cerebro"?, "modelo"?}` → cria e calcula a próxima vez. `400` com `agenda_invalida` (e o `motivo`: o campo, ou "essa data já passou") ou `sem_nome_ou_pedido` |
 | `PUT /agendadas/{id}` | o mesmo corpo, mais `ativa` → muda (desligar é `ativa: false`) |
 | `DELETE /agendadas/{id}` | apaga a tarefa (as conversas que ela abriu ficam) |
-| `POST /agendadas/{id}/rodar` | roda agora, sem mexer na próxima vez → `{"conversa"}`: onde o Claude vai responder |
+| `POST /agendadas/{id}/rodar` | roda agora, sem mexer na próxima vez → `{"conversa"}`: onde a resposta vai aparecer |
 | `GET /tela` | o controle da tela: `ligada` (desligado até o Matheus ligar) e `disponivel` (só no Windows) |
 | `PUT /tela` | `{"ligada": bool}` → liga ou desliga |
 | `GET /olhos` | os olhos (Olhos, abaixo): `camera` (`ligada`, `aberta` agora, `disponivel` só no Windows) e `memoria_tela` (`ligada`, `segundos` da janela, `quadros` guardados agora, `disponivel`) |
@@ -937,16 +938,30 @@ PowerShell", com "Solis" na linha de atribuição.
 
 ## Tarefas agendadas
 
-`solis/agendadas.py`: um pedido que o Claude faz sozinho num horário, como as tarefas agendadas do
+`solis/agendadas.py`: um pedido que o Solis faz sozinho num horário, como as tarefas agendadas do
 Claude Desktop. Um laço do servidor (`main._vigiar_agendadas`) confere a cada 30 s, como o dos
 avisos. Quando uma vence, ele marca a próxima vez antes (a conferida seguinte não roda a mesma de
 novo), abre uma conversa com o nome da tarefa e manda o pedido pelo mesmo caminho de uma mensagem,
-sempre pro Claude, com `roteador.nota_agendada` (ninguém está olhando: faça sem perguntar; o que
+com `roteador.nota_agendada` (ninguém está olhando: faça sem perguntar; o que
 pedir aprovação espera). No fim, o aviso do Windows "Tarefa agendada: nome" com o começo da
 resposta, e a tarefa guarda `ultima` e `ultima_conversa`. A de uma vez desliga depois de rodar.
 
 Com o Solis fechado não roda nada; a que venceu nesse tempo roda ao abrir se o atraso for de até
-6 h (`ATRASO_MAX`), senão pula pra próxima vez. O Claude agenda pela ferramenta
+6 h (`ATRASO_MAX`), senão pula pra próxima vez.
+
+**Quem faz** (31/12/2026, pedido do Matheus): cada tarefa pode ter o cérebro e o modelo dela, na tela ou pela conversa ("com o
+gpt-oss-20b da Groq"). Colunas `cerebro` e `modelo`, migração 43.
+- **Sem escolha:** o Claude primeiro e, sem ele, a ordem dos cérebros dele (com um agente, o cérebro do agente).
+- **O escolhido não respondeu:** a tarefa não se perde, e a reserva é do mesmo porte (`roteador.com_a_escolha`). Escolheu um grátis: o
+  Claude e o Codex ficam por último, pra não gastar a cota que ele quis poupar. Escolheu um dos dois: o outro vem logo depois. A
+  linha da tarefa diz quem fez da última vez, e o aviso conta quando não foi o escolhido.
+- **O modelo vale só ali:** não muda o de sempre daquele cérebro, e se ele falhar (nome que sumiu, sem crédito) o cérebro não fica de lado.
+- **A lista de modelos** (`catalogo.py`) vem do próprio serviço, guardada por 10 minutos. Na OpenRouter, os grátis primeiro, e os 60 pagos
+  mais novos com o preço. Um pago só se escolhe na tela: pela conversa o Solis recusa e diz o preço onde está. A do Codex vem de
+  `codex debug models`, lida com defesa porque a forma não é documentada: sem ela, dá pra escrever o nome.
+- **O privado** ("isso é privado: ...") fica no PC, seja quem for o escolhido.
+
+O Solis agenda pela ferramenta
 `mcp__solis__agendar_tarefa`, a única do Solis que pede cartão (`agente.SOLIS_PEDEM`; fica fora do
 `allowed_tools`, que passaria por cima do cartão). O cartão mostra o nome, quando e o pedido
 inteiro, e não tem "Sempre": cada agendamento se aprova um a um. Tabela `agendadas`, migração 20.

@@ -222,6 +222,20 @@ async function cerebros(caminho: string, init?: RequestInit): Promise<Cerebro[] 
 /** null: servidor desligado. */
 export const listarCerebros = () => cerebros('/cerebros');
 
+/** Em dólar por milhão de tokens; o grátis tem zero nos dois. Só a OpenRouter conta. */
+export type PrecoDoModelo = { entrada: number; saida: number };
+/** `padrao`: o que ele usa quando ninguém escolhe; null: o da conta. Lista vazia: o serviço não contou. */
+export type ModelosDoCerebro = { padrao: string | null; modelos: { id: string; rotulo: string; preco?: PrecoDoModelo }[] };
+
+export async function modelosDoCerebro(nome: string): Promise<ModelosDoCerebro | null> {
+  try {
+    const r = await fetch(`${BASE}/cerebros/${nome}/modelos`);
+    return r.ok ? ((await r.json()) as ModelosDoCerebro) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Guarda a ordem e o liga/desliga; devolve a lista como o servidor ficou. */
 export const ordenarCerebros = (ordem: Pick<Cerebro, 'nome' | 'ligado'>[]) =>
   cerebros('/cerebros', {
@@ -1755,11 +1769,21 @@ export type Agendada = {
   descricao: string;
   /** O agente que faz (Agentes); null: o Solis de sempre. */
   agente: { id: number; nome: string } | null;
+  /** O cérebro e o modelo desta tarefa; null: o Solis escolhe. */
+  cerebro: string | null;
+  modelo: string | null;
+  /** A escolha escrita: "Groq (gpt-oss-20b)"; null: automático. */
+  escolha: string | null;
+  /** Quem fez da última vez ("Claude"): nem sempre é o escolhido. */
+  fez: string | null;
 };
 
 export type NovaAgendada = Pick<Agendada, 'nome' | 'pedido' | 'frequencia' | 'hora' | 'dia_semana' | 'data'> & {
   /** O id do agente que faz; null: o Solis de sempre; sem o campo, fica o que era. */
   agente?: number | null;
+  /** O cérebro e o modelo dele; null: o Solis escolhe; sem o campo, fica o que era. */
+  cerebro?: string | null;
+  modelo?: string | null;
   ativa?: boolean;
 };
 
@@ -2480,7 +2504,7 @@ export async function salvarAgendada(dados: NovaAgendada, id?: number): Promise<
     });
     const corpo = await r.json();
     if (r.ok) return corpo as Agendada;
-    if (corpo.erro === 'sem_nome_ou_pedido') return { erro: 'Dê um nome e diga o que o Claude deve fazer.' };
+    if (corpo.erro === 'sem_nome_ou_pedido') return { erro: 'Dê um nome e diga o que o Solis deve fazer.' };
     if (corpo.motivo === 'essa data já passou') return { erro: 'Essa data e hora já passaram.' };
     return { erro: corpo.motivo ? `Confira ${corpo.motivo === 'hora' ? 'a hora' : corpo.motivo === 'data' ? 'a data' : `o ${corpo.motivo}`}.` : 'Não deu pra salvar.' };
   } catch {

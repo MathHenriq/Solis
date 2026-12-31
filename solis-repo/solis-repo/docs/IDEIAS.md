@@ -223,6 +223,15 @@ na internet "ensine" o agente).
 **Criar agente por texto** — o usuário descreve o agente em linguagem natural, sem montar nós
 (sem n8n). Agentes criados viram receitas salvas e compartilháveis.
 
+**O agente que compara os modelos** (ideia do Matheus, 31/12/2026, pra fazer no futuro) — ele pesquisa e testa os melhores modelos,
+mostra o custo médio de cada tipo de tarefa e explica do jeito que o Matheus já entende, aprofundando com o tempo.
+- **Já existe:** o consumo de cada pedido por cérebro, modelo e função (`consumo.py`); a Arena, em que ele vota sem saber de quem é a
+  resposta; a lista de modelos com o preço (`catalogo.py`); a escolha do modelo em cada tarefa agendada, onde o conselho dele vira ação;
+  o Atlas, que já lê as novidades de IA; e o modo didático.
+- **Falta:** um conjunto fixo de tarefas dele pra repetir em cada modelo (o teste próprio vale mais que ranking de internet), a conta
+  do custo por tipo de tarefa, e a nota do que ele já sabe, pra explicação subir de nível.
+- **Cuidado:** o teste gasta a cota do dia. Roda aos poucos e só com frases inventadas.
+
 **Cada agente com a própria base de conhecimento** (ideia do Matheus, 30/12/2026, pra fazer no futuro) — jogar um
 livro num agente e ele passar a responder consultando aquilo. O exemplo dele: um livro do David Goggins pro treinador.
 - **Metade já existe.** A tela Conhecimento lê PDF, `.md`, `.txt` e página da web, corta em trechos e busca por sentido, com a

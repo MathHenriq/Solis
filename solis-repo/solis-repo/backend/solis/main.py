@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -470,6 +470,14 @@ async def guardar_ajustes_claude(corpo: AjustesClaude):
     return await ler_ajustes_claude()
 
 
+@app.get('/cerebros/{nome}/modelos')
+async def ler_modelos_do_cerebro(nome: str):
+    """Os modelos dele pra escolher (catalogo.py), e o de sempre."""
+    if nome not in cerebros.NOMES:
+        return JSONResponse({'erro': 'cerebro_inexistente'}, status_code=404)
+    return {'padrao': catalogo.padrao(nome), 'modelos': await catalogo.de(nome)}
+
+
 @app.post('/cerebros/{nome}/retomar')
 async def retomar_cerebro(nome: str):
     if nome not in cerebros.NOMES:
@@ -602,8 +610,9 @@ class Envio(BaseModel):
     automacao: bool = False
     # Interno (agentes.py): o id do agente que faz este pedido.
     agente: int | None = None
-    # Interno: o cérebro pedido pra esta vez do agente (senão, o preferido dele).
+    # Interno: o cérebro escolhido pra esta vez (a tarefa agendada, ou o agente: senão, o preferido dele), e o modelo dele.
     cerebro: str | None = None
+    modelo_dele: str | None = None
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
     # celular): esta mensagem é privada — guardada selada, respondida só pelo
     # modelo local, e o que ela ensinar vira memória privada. Sem ele, o privado
@@ -649,7 +658,9 @@ async def enviar(conversa: int, envio: Envio):
         # Com o cadeado, só o local (como o "isso é privado..." no roteador), nem
         # com comando na frente: o que sai em código (hora, gasto) continua valendo.
         ordem, forcado = ['local'], False
-    if envio.pesquisa and not forcado:
+    # O pedido que diz "isso é privado" fica no PC, aqui e nos dois de baixo: até 31/12/2026 a pesquisa e a tarefa agendada
+    # punham o Claude na frente do local, e o agente punha o cérebro preferido dele.
+    if envio.pesquisa and not forcado and not trancada:
         # Pesquisa longa: o Claude primeiro (ele busca, lê, usa ajudantes e
         # cita); sem ele (a cota acabou), os de API pelo corpo do Solis — o
         # navegador pra buscar e o WebFetch pra ler (19/11/2026: as funções são
@@ -658,18 +669,17 @@ async def enviar(conversa: int, envio: Envio):
             c for c in ordem if c != 'claude' and roteador.com_corpo(c)]
         # Sem nenhum: o Claude mesmo assim, pra falhar com a mensagem certa.
         ordem, forcado = ordem or ['claude'], True
-    if envio.agendada and not envio.automacao and not forcado:
-        # A tarefa agendada vai primeiro pro Claude (é a do Claude Desktop,
-        # agendadas.py); sem ele (a cota acabou), segue nos outros, que fazem
-        # pelo corpo do Solis. Antes ia só pro Claude, e sem ele a tarefa
-        # falhava (as funções são do Solis: decisão do Matheus, 18/11/2026).
-        ordem = (['claude'] if cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
+    if envio.agendada and not envio.automacao and not forcado and not trancada:
+        # Quem ele escolheu pra esta tarefa (agendadas.py). Sem escolha, o Claude;
+        # sem ele (a cota acabou), segue nos outros, que fazem pelo corpo do Solis.
+        ordem = roteador.com_a_escolha(ordem, envio.cerebro) if envio.cerebro else \
+            (['claude'] if cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
     agente_ = banco.agente(envio.agente) if envio.agente is not None else None
     if agente_:
         agente_ = {**agente_, 'cerebro': envio.cerebro or agente_['cerebro']}
-    if agente_ and agente_['cerebro'] and cerebros.disponivel(agente_['cerebro']) and not envio.privada:
+    if agente_ and agente_['cerebro'] and not trancada:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
-        ordem = [agente_['cerebro']] + [c for c in ordem if c != agente_['cerebro']]
+        ordem = roteador.com_a_escolha(ordem, agente_['cerebro'])
     if anexos and not forcado:
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
         # local não enxerga imagem nem tem a pasta de trabalho.
@@ -686,6 +696,9 @@ async def enviar(conversa: int, envio: Envio):
     # "Ollama fora do ar" (visto em 16/11/2026).
     if not envio.modelo:
         envio.modelo = _ultimo_modelo or banco.ajuste('modelo_local') or ''
+    so_agora = {envio.cerebro: envio.modelo_dele} if envio.cerebro and envio.modelo_dele else None
+    if so_agora and envio.cerebro == 'local':
+        envio.modelo, so_agora = envio.modelo_dele, None  # sem mudar o modelo de sempre
 
     # A mensagem da pessoa é guardada antes de perguntar ao modelo: o que ela
     # disse aconteceu, mesmo que nenhum modelo responda. O aviso de erro não é
@@ -712,7 +725,7 @@ async def enviar(conversa: int, envio: Envio):
     with consumo.como(funcao, conversa, agente_['id'] if agente_ else None):
         tarefa = asyncio.create_task(
             _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
-                       envio.pesquisa, envio.agendada, agente_)
+                       envio.pesquisa, envio.agendada, agente_, so_agora)
         )
     _tarefas.add(tarefa)
     tarefa.add_done_callback(_tarefas.discard)
@@ -951,12 +964,18 @@ class Agendada(BaseModel):
     ativa: bool = True
     # O agente que faz (agentes.py); null: o Solis de sempre. Sem o campo, fica o que era.
     agente: int | None = None
+    # O cérebro e o modelo desta tarefa; null: o Solis escolhe. Sem o campo, fica o que era.
+    cerebro: str | None = None
+    modelo: str | None = None
 
 
 def _com_descricao(a: dict) -> dict:
     from . import agendadas
     quem = banco.agente_da_agendada(a['id'])
-    return {**a, 'descricao': agendadas.descrever(a),
+    fez = banco.quem_respondeu(a['ultima_conversa']) if a['ultima_conversa'] else None
+    return {**a, 'descricao': agendadas.descrever(a), 'escolha': agendadas.escolha_em_texto(a['cerebro'], a['modelo']) or None,
+            # Quem fez da última vez: nem sempre é quem ele escolheu (a cota, a internet).
+            'fez': cerebros.NOMES.get(fez),
             'agente': {'id': quem['id'], 'nome': quem['nome']} if quem else None}
 
 
@@ -970,6 +989,10 @@ def _validar_agendada(corpo: Agendada) -> JSONResponse | None:
         return JSONResponse({'erro': 'agenda_invalida', 'motivo': str(e)}, status_code=400)
     if corpo.agente is not None and not banco.agente(corpo.agente):
         return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
+    if corpo.cerebro and corpo.cerebro not in cerebros.NOMES:
+        return JSONResponse({'erro': 'cerebro_inexistente'}, status_code=404)
+    if corpo.modelo and not catalogo.nome_valido(corpo.modelo):
+        return JSONResponse({'erro': 'agenda_invalida', 'motivo': 'nome do modelo'}, status_code=400)
     return None
 
 
@@ -991,6 +1014,8 @@ async def criar_agendada(corpo: Agendada):
     a = banco.criar_agendada(corpo.nome.strip()[:120], corpo.pedido.strip()[:4000], corpo.frequencia, corpo.hora,
                              corpo.dia_semana, corpo.data, prox.isoformat(timespec='minutes'))
     banco.dar_agendada(a['id'], corpo.agente)
+    banco.quem_faz_a_agendada(a['id'], corpo.cerebro, corpo.modelo)
+    a = banco.agendada(a['id'])
     banco.registrar_acao(None, 'agendar_tarefa', {'nome': a['nome']}, agendadas.descrever(a), True)
     return _com_descricao(a)
 
@@ -1008,7 +1033,9 @@ async def editar_agendada(id_: int, corpo: Agendada):
                               prox.isoformat(timespec='minutes') if prox else None)
     if 'agente' in corpo.model_fields_set:
         banco.dar_agendada(id_, corpo.agente)
-    return _com_descricao(a)
+    if 'cerebro' in corpo.model_fields_set:
+        banco.quem_faz_a_agendada(id_, corpo.cerebro, corpo.modelo)
+    return _com_descricao(banco.agendada(id_))
 
 
 @app.delete('/agendadas/{id_}')
@@ -1036,7 +1063,7 @@ async def rodar_agendada_agora(id_: int):
 
 async def _agendada_do_agente(a: dict, quem: dict) -> int:
     """A tarefa de um agente: ele trabalha no fundo, com o histórico dele e o aviso no fim."""
-    conversa = await agentes.mandar(quem, a['pedido'], titulo=a['nome'])
+    conversa = await agentes.mandar(quem, a['pedido'], titulo=a['nome'], cerebro=a['cerebro'], modelo=a['modelo'])
     banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
                           ultima_conversa=conversa)
     return conversa
@@ -1048,24 +1075,33 @@ def _conversa_da_agendada(a: dict) -> int:
     return conversa
 
 
-async def _ate_o_fim(resposta, nome: str, conversa: int) -> None:
+async def _ate_o_fim(resposta, nome: str, conversa: int) -> str:
     """Uma resposta que roda sem ninguém olhando. Se ela parar num cartão, ele fica sabendo:
-    antes, esperava calada até ele abrir a conversa por acaso."""
+    antes, esperava calada até ele abrir a conversa por acaso. Devolve o erro, se houve."""
+    erro = ''
     if not isinstance(resposta, StreamingResponse):
-        return
+        return erro
     async for linha in resposta.body_iterator:
         if '"aprovacao"' in linha and (e := json.loads(linha)).get('etapa') == 'aprovacao':
             await avisos.esperando(nome, e.get('resumo') or '', conversa)
+        elif '"erro"' in linha:
+            erro = json.loads(linha).get('erro') or erro
+    return erro
 
 
 async def _executar_agendada(a: dict, conversa: int) -> None:
-    """O pedido da tarefa, como uma mensagem pro Claude na conversa dela; no
-    fim, o aviso do Windows com o começo da resposta."""
+    """O pedido da tarefa, como uma mensagem na conversa dela, pra quem ele
+    escolheu; no fim, o aviso do Windows com o começo da resposta."""
     try:
-        resposta = await enviar(conversa, Envio(texto=a['pedido'], agendada=a['nome']))
-        await _ate_o_fim(resposta, a['nome'], conversa)
+        resposta = await enviar(conversa, Envio(texto=a['pedido'], agendada=a['nome'], cerebro=a['cerebro'], modelo_dele=a['modelo']))
+        erro = await _ate_o_fim(resposta, a['nome'], conversa)
         ultima = next((m for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'solis'), None)
-        texto = (ultima or {}).get('texto') or 'Terminou sem resposta.'
+        texto = (ultima or {}).get('texto') or (
+            'O pedido é privado e fica no PC, e o modelo do PC não respondeu.' if erro == 'privado_sem_local' else
+            'Nenhum cérebro respondeu. Dá pra mandar rodar de novo em Configurações → Tarefas agendadas.')
+        fez = (ultima or {}).get('cerebro')
+        if a['cerebro'] and fez in cerebros.NOMES and fez != a['cerebro']:
+            texto = f'(feita com {cerebros.NOMES[fez]}: {cerebros.NOMES[a["cerebro"]]} não respondeu) {texto}'
         banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
                               ultima_conversa=conversa)
         await avisos.mostrar(f'Tarefa agendada: {a["nome"]}', ' '.join(texto.split())[:160], f'agendada-{a["id"]}-{conversa}')
@@ -1153,7 +1189,8 @@ async def apagar_automacao(id_: int):
 
 # — Agentes (agentes.py) ——————————————————————————————————————————————————————————
 async def _enviar_do_agente(conversa: int, pedido: str, agente: dict, privada: bool):
-    r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada, cerebro=agente['cerebro']))
+    r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada, cerebro=agente['cerebro'],
+                                      modelo_dele=agente.get('modelo')))
     if not isinstance(r, StreamingResponse):
         raise RuntimeError('a conversa do agente não abriu')
     return agentes.eventos(r.body_iterator)
@@ -2339,6 +2376,7 @@ async def _responder(
     pesquisa: bool = False,
     agendada: str = '',
     agente_: dict | None = None,
+    so_agora: dict[str, str] | None = None,
 ) -> None:
     resposta_id = antes_de_mexer = None
     parar = _paradas.get(conversa)
@@ -2425,7 +2463,8 @@ async def _responder(
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
                                    etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id),
-                                   agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {})),
+                                   agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {}),
+                                   **({'modelos': so_agora} if so_agora else {})),
                 parar,
             )
             if parada:

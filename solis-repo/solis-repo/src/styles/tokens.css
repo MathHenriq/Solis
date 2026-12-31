@@ -158,6 +158,7 @@
   /* Tarefas agendadas (Configuracoes) - desenho proprio, PROVISORIO. Ver layout.configuracoes.agendadas. */
   --agd-freq-l: 160px;
   --agd-min-l: 128px;
+  --agd-cerebro-l: 264px;
   --agd-campo-gap: 8px;
   --agd-acoes-gap: 16px;
   /* Navegador (Configuracoes) - desenho proprio, APROVADO em 15/11/2026. Ver layout.configuracoes.navegador. */

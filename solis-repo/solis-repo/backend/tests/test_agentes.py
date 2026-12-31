@@ -58,6 +58,8 @@ def test_quem_ja_existia_fica_na_equipe_do_solis(tmp_path):
     banco.usar(caminho)
     banco.criar_agente('Zeca', 'Cozinheiro', 'Você cozinha.', 'groq')
     banco._con().execute('ALTER TABLE agentes DROP COLUMN equipe')
+    for coluna in ('cerebro', 'modelo'):  # a migração 43
+        banco._con().execute(f'ALTER TABLE agendadas DROP COLUMN {coluna}')
     banco._con().execute('PRAGMA user_version = 40')
     banco._con().commit()
     banco.usar(caminho)

@@ -755,6 +755,11 @@ MIGRACOES = [
         criada TEXT NOT NULL
     );
     """,
+    # 43 — quem faz cada tarefa agendada (31/12/2026): o cérebro e o modelo dele. Vazios: o Solis escolhe.
+    """
+    ALTER TABLE agendadas ADD COLUMN cerebro TEXT;
+    ALTER TABLE agendadas ADD COLUMN modelo TEXT;
+    """,
 ]
 
 
@@ -2442,13 +2447,13 @@ def ultima_operacao(conversa: int) -> int | None:
 
 
 # — Tarefas agendadas ————————————————————————————————————————————————————————————
-_COLUNAS_AG = 'id, nome, pedido, frequencia, hora, dia_semana, data, ativa, proxima, ultima, ultima_conversa, criada'
+_COLUNAS_AG = 'id, nome, pedido, frequencia, hora, dia_semana, data, ativa, proxima, ultima, ultima_conversa, criada, cerebro, modelo'
 
 
 def _agendada(l) -> dict:
     return {'id': l[0], 'nome': l[1], 'pedido': l[2], 'frequencia': l[3], 'hora': l[4], 'dia_semana': l[5],
             'data': l[6], 'ativa': bool(l[7]), 'proxima': l[8], 'ultima': l[9], 'ultima_conversa': l[10],
-            'criada': l[11]}
+            'criada': l[11], 'cerebro': l[12], 'modelo': l[13]}
 
 
 def agendadas() -> list[dict]:
@@ -2494,6 +2499,17 @@ def marcar_agendada(id_: int, proxima: str | None, ativa: bool, ultima: str | No
                       (proxima, int(ativa), ultima, ultima_conversa, id_))
         else:
             c.execute('UPDATE agendadas SET proxima = ?, ativa = ? WHERE id = ?', (proxima, int(ativa), id_))
+
+
+def quem_faz_a_agendada(id_: int, cerebro: str | None, modelo: str | None) -> None:
+    with _con() as c:
+        c.execute('UPDATE agendadas SET cerebro = ?, modelo = ? WHERE id = ?', (cerebro, modelo if cerebro else None, id_))
+
+
+def quem_respondeu(conversa: int) -> str | None:
+    """O cérebro da primeira resposta: na conversa de uma tarefa agendada, quem fez a tarefa."""
+    l = _con().execute("SELECT cerebro FROM mensagens WHERE conversa = ? AND papel = 'solis' ORDER BY id LIMIT 1", (conversa,)).fetchone()
+    return l[0] if l else None
 
 
 def apagar_agendada(id_: int) -> bool:

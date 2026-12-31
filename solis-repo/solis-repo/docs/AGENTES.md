@@ -455,7 +455,7 @@ Tudo com registro de atividades e decisões.
 | Frontend | React, TypeScript, Tailwind, Tauri 2 (o que o Solis já usa) |
 | Escritório virtual | PixiJS 8, 2D, personagens e animações isométricas |
 | Backend | Python, FastAPI (o que o Solis já usa) |
-| Orquestração | LangGraph como candidato; avaliar implementação própria quando fizer sentido |
+| Orquestração | LangGraph era candidato; ficou a implementação própria (`agentes.py`, `roteador.py`). O que ele faria melhor: retomar do meio uma missão que caiu. Hoje ela aparece como interrompida e recomeça |
 | Banco | SQLite no começo (o que o Solis já usa) |
 | Comunicação | WebSocket, eventos internos |
 | Modelos | Ollama, Anthropic, OpenAI, Gemini, adaptadores futuros |

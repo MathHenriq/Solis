@@ -86,6 +86,19 @@ def ligar_online(nome: str) -> None:
 def _ordem() -> list[str]:
     return [p['nome'] for p in preferencia() if p['ligado']]
 
+
+def com_a_escolha(ordem: list[str], cerebro: str | None) -> list[str]:
+    """A ordem com o cérebro escolhido na frente. A reserva é do mesmo porte: se ele escolheu um grátis, o Claude e o Codex ficam
+    por último (escolheu pra não gastar a cota deles); se escolheu um dos dois, o outro vem logo depois."""
+    if not cerebro:
+        return ordem
+    p = cerebros.pausa(cerebro)
+    if cerebro != 'local' and not cerebros.disponivel(cerebro) and not (cerebros.instalado(cerebro) and p and p['ate'] - time.time() <= ESPERA_DA_VEZ):
+        return ordem
+    da_conta = cerebro in cerebros.CLIS
+    return [cerebro] + sorted((c for c in ordem if c != cerebro), key=lambda c: (c in cerebros.CLIS) != da_conta)
+
+
 # /claude, /codex, /local, /groq, /gemini... — um por cérebro.
 COMANDOS = {f'/{nome}': nome for nome in cerebros.NOMES}
 
@@ -783,6 +796,7 @@ async def responder(
     notas: str = '',
     agente: set[str] | bool = False,
     intima: bool = False,
+    modelos: dict[str, str] | None = None,
 ) -> tuple[AsyncIterator[str], str]:
     """(texto em pedaços, quem está respondendo). Tenta na ordem até alguém
     começar a responder.
@@ -791,6 +805,8 @@ async def responder(
     resposta, a personalidade que responde). Vai no fim da mensagem pros de
     nuvem e no sistema do local — o local recebe o histórico, não a mensagem
     com as notas (antes, o estilo nunca chegava nele).
+
+    `modelos`: o modelo de um cérebro só pra esta resposta ({'groq': 'openai/gpt-oss-20b'}), escolhido na tarefa agendada.
 
     `intima`: a mensagem é íntima (psia.py). O cérebro de confiança lê também o que
     é íntimo, e o Claude responde sem deixar a conversa em texto aberto no disco."""
@@ -928,7 +944,7 @@ async def responder(
                 # Groq, Gemini...: o corpo do Solis (as ferramentas e o navegador).
                 proprio = corpo.Corpo(conversa, etapas, cerebro=nome) if nome in com_o_corpo else None
                 if proprio is not None:
-                    proprio.voz = voz
+                    proprio.voz, proprio.modelo = voz, (modelos or {}).get(nome)
                     proprio.de_fora = bool(lida) and nome != 'claude'  # a ata (um documento) é texto de fora
                 navegar = bool(proprio and proprio.navegar)
                 terminal = bool(proprio and proprio.terminal)
@@ -976,6 +992,7 @@ async def responder(
                     sessao_claude(conversa, historico, memorias, trechos, com_notas + do_caderno, voz),
                     **({'rapido': True} if voz else {}),
                     **({'corpo': proprio} if proprio is not None else {}),
+                    **({'modelo': qual} if (qual := (modelos or {}).get(nome)) else {}),
                 )
                 if nome not in COM_FERRAMENTAS:
                     fluxo = await _sem_a_marca(fluxo)

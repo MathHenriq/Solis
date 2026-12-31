@@ -1018,9 +1018,9 @@ async def _seguir_saida(sessao: str, tarefa: str, id_: str, comando: str, por, p
 
 async def claude(sistema: str, prompt: str, etapas=MUDA, retomar: str | None = None,
                  ao_sessao=None, projeto: str | None = None, modo: str = 'pedir',
-                 conversa: int | None = None, sem_rastro: bool = False) -> AsyncIterator[str]:
+                 conversa: int | None = None, sem_rastro: bool = False, modelo: str | None = None) -> AsyncIterator[str]:
     """O texto da resposta em pedaços; as ferramentas e os pedidos de
-    aprovação viram etapas. Erro: AgenteFalhou. `retomar` continua uma sessão;
+    aprovação viram etapas. Erro: AgenteFalhou. `modelo`: só desta vez, no lugar do escolhido. `retomar` continua uma sessão;
     `ao_sessao(id)` recebe a sessão desta resposta, pra a próxima continuar."""
     laco = asyncio.get_running_loop()
     fila: asyncio.Queue = asyncio.Queue()
@@ -1029,7 +1029,7 @@ async def claude(sistema: str, prompt: str, etapas=MUDA, retomar: str | None = N
         laco.call_soon_threadsafe(fila.put_nowait, (tipo, valor))
 
     estado: dict = {}
-    escolha = ajustes()
+    escolha = {**ajustes(), **({'modelo': modelo} if modelo else {})}
     if escolha['modelo'] or escolha['esforco']:
         log.info('claude (agente): modelo %s, esforço %s', escolha['modelo'] or 'padrão', escolha['esforco'] or 'padrão')
 
