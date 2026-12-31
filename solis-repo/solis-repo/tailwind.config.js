@@ -113,7 +113,10 @@ module.exports = {
         "solis-responding": "respondPulse 1.1s ease-in-out infinite",
         // 90s por decisão do SOLIS_SIGNATURE.md: o horizonte fica visível o tempo
         // todo, então qualquer ciclo perceptível vira irritante.
-        "solis-horizon": "horizonDrift 90s ease-in-out infinite",
+        // Em 90 passos por meia volta (2 por segundo), e não a cada quadro: cada passo
+        // anda um décimo de pixel, e sem placa de vídeo o desenho contínuo custava 61%
+        // de um núcleo com a tela parada (31/12/2026, docs/PERFORMANCE.md).
+        "solis-horizon": "horizonDrift 90s steps(90) infinite",
       },
     },
   },

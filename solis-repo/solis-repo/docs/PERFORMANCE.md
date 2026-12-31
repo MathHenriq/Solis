@@ -46,6 +46,13 @@ clique, e o Chrome refaz o hover a cada quadro de um elemento que anima sob ele.
 o mesmo pulso custava zero. A correção: animar o **ícone de dentro**, com `pointer-events: none`, e
 não o botão — 72 recálculos, mesmo visual. Vale pra todo botão que anima em loop.
 
+### 1.2 Movimento lento anda em passos
+
+Medido (31/12/2026), sem placa de vídeo e com a tela parada: o horizonte, que cumpre a regra 1 e anda 0,23 px por segundo, custava
+61% de um núcleo só por ser redesenhado 60 vezes por segundo. Em `steps(90)` por meia volta (2 passos por segundo, um décimo de pixel
+cada), 5 a 7%. Vale pra todo laço em que o quadro seguinte é igual ao anterior a olho nu; com placa de vídeo, é trabalho que ela
+deixa de fazer.
+
 ## 2. Fonte: sem dependência de rede
 
 **Regra:** nada de `<link>` pra Google Fonts ou qualquer CDN de fonte em runtime. Duas opções:
