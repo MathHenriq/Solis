@@ -29,10 +29,10 @@ def linha(j):
     return r
 if __name__=='__main__':
     with mp.get_context('fork').Pool(4) as q: H=np.stack(q.map(linha,range(len(Y)),8))
-    # entre a beira e a primeira tábua de cada píer há um vão de meio metro, com degrau: vira uma rampa, senão ninguém sobe nele
+    # entre a beira e a primeira tábua de cada píer há até um metro e pouco de água rasa, com degrau: vira uma rampa, senão ninguém sobe nele
     from scipy.ndimage import distance_transform_edt as EDT; YY,XX=np.mgrid[:H.shape[0],:H.shape[1]]
     for a,b_ in((-3.4,-8.0),(10.6,-92.8)):
-        j0,i0=int((b_-Y[0])/P),int((a-X[0])/P); s=np.s_[j0-90:j0+90,i0-90:i0+90]; h=H[s].astype(float); ok=h>-32768; mg=np.array([[margem(X[i]+P/2,Y[j]+P/2) for i in range(i0-90,i0+90)] for j in range(j0-90,j0+90)]); tab=ok&(mg<.2)&(h>-620); seco=ok&~tab; d1,(p1,q1)=EDT(~tab,return_indices=True); d2,(p2,q2)=EDT(~seco,return_indices=True); vao=(d1<11)&(d2<11)&~tab&(d1+d2<13); w=d2/np.maximum(d1+d2,1e-6); print('píer: tábuas',tab.sum(),'vão',vao.sum()); r=h[p1,q1]*w+h[p2,q2]*(1-w); h[vao]=r[vao]; H[s]=h.astype('i2')
+        j0,i0=int((b_-Y[0])/P),int((a-X[0])/P); s=np.s_[j0-90:j0+90,i0-90:i0+90]; h=H[s].astype(float); ok=h>-32768; mg=np.array([[margem(X[i]+P/2,Y[j]+P/2) for i in range(i0-90,i0+90)] for j in range(j0-90,j0+90)]); tab=ok&(mg<.2)&(h>-620); seco=ok&~tab; d1,(p1,q1)=EDT(~tab,return_indices=True); d2,(p2,q2)=EDT(~seco,return_indices=True); vao=(d1<18)&(d2<18)&~tab&(d1+d2<20); w=d2/np.maximum(d1+d2,1e-6); print('píer: tábuas',tab.sum(),'vão',vao.sum()); r=h[p1,q1]*w+h[p2,q2]*(1-w); h[vao]=r[vao]; H[s]=h.astype('i2')
     # só o que se alcança a pé a partir da varanda, com degrau de até 30 cm
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; n=H.size; I=np.arange(n).reshape(H.shape); E=[]
     for a,b_ in((np.s_[:,1:],np.s_[:,:-1]),(np.s_[1:],np.s_[:-1])): k=(H[a]>-32768)&(H[b_]>-32768)&(np.abs(H[a].astype(int)-H[b_])<300); E.append(np.stack([I[a][k],I[b_][k]]))
