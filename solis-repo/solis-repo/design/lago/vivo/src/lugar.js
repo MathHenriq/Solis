@@ -7,7 +7,8 @@ export const VISTA={longe:1000,ceu:900,agua:[134,98,6,50],primeira:[-1.2,1.9,3.2
 export const NOME={sol:'Fim de tarde',chuva:'Chuva',noite:'Hora azul'},CHEGA={sol:'O sol volta',chuva:'A chuva chega',noite:'A hora azul chega'},ACESO={sol:1,chuva:1,noite:1},EXEMPLO='Janelas acesas de exemplo. Aperte E pra ver a verdade';
 const LARGO=[12.3,102],noLargo=(p,r)=>Math.hypot(p.x-LARGO[0],p.z-LARGO[1])<r;
 export const espelha=p=>noLargo(p,30),perto=espelha,veAgua=()=>true;
-export const piso=c=>noLargo({x:c.x,z:-c.y},13.6)&&c.y<-97.2&&c.y>-107?'pedra':c.y>-14&&Math.abs(c.x)<5.4&&c.z>.3||Math.hypot(c.x-11,c.y+92)<5.5&&c.y>-97?'madeira':'terra';
+// tábua: a varanda da PSIA e os dois píeres
+export const piso=c=>noLargo({x:c.x,z:-c.y},13.6)&&c.y<-97.2&&c.y>-107?'pedra':c.y>-4&&Math.abs(c.x)<5.4&&c.z>.3||c.z>-.58&&c.z<-.4&&(Math.hypot(c.x+3.9,c.y+11.6)<3.9||Math.hypot(c.x-10.5,c.y+89)<3.9)?'madeira':'terra';
 // quem abre porta: o prédio leva pra cobertura, que é o galpão; a casa da PSIA, pra dentro dela. As cinco soltas ainda não têm dono
 let CS=[]; const naFrente=([x,y,a],v)=>({x:x+v*Math.cos(a),y:y+v*Math.sin(a)});
 export const portas=casa=>[{...naFrente(CS[0],-1.4),r:3.2,t:'O prédio da equipe',l:'Enter sobe até a cobertura, o galpão',u:casa?'/galpao/':'https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC'},{x:0,y:-1.4,r:2.6,t:'A casa da PSIA',l:'Enter entra',u:casa?'/casa/':'https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj'},...CS.slice(1,-1).map(c=>({...naFrente(c,-1.2),r:2.6,t:'Sem morador ainda',l:'Quem vai morar aqui, você decide'}))];

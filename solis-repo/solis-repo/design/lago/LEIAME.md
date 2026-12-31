@@ -28,6 +28,39 @@ sh foto.sh 1600 900 64 r/#.png pier azul       # quadro final
 python ../cidade/brilho.py r/pier_azul.png quadros/pier.jpg
 ```
 
+## A versão de andar
+
+O motor é o da vila (`../cidade/LEIAME.md`, "A versão de andar" e "O motor serve a outros lugares"). Aqui fica só o que é do lago:
+
+- `leva.py`: os pedaços da malha, de onde se olha (a volta inteira, os píeres, a porta de cada casa), quanto detalhe de luz cada parte leva, e o capim que nunca
+  apareceria de onde se pisa, que fica de fora.
+- `anda.py`: onde dá pra pisar, em casas de 10 cm. Confere sozinho que o largo, os dois píeres e as sete portas se alcançam a pé a partir da varanda da PSIA.
+- `como_vila.py`: roda um script da vila com o lago no lugar dela.
+- `vivo/src/lugar.js` e `vivo/src/extra.js`: as portas, os reflexos, as treze chaves de luz e o castelo no céu.
+
+**As treze chaves de luz.** Cada andar do prédio acende sozinho (0 a 6, do térreo à cobertura), cada uma das cinco casas também (7 a 11), e a casa da PSIA (12). Aberta pelo
+servidor do Solis, a tecla `E` mostra quem está trabalhando agora (`GET /lugar`); no link, sem servidor, a verdade é tudo apagado.
+
+**Uma casa a mais** é uma linha em `lago.py` (`CASAS`) e uma chave a mais em `QUANTAS` (`vivo/src/lugar.js`). Depois, refaz a luz: ela muda em volta da casa nova.
+
+**O castelo no céu** é uma foto por hora, tirada do meio do lago, com nuvem ao vivo na frente e atrás. O modelo dele e o script da foto não ficam aqui (`docs/ESCRITORIO.md`,
+"O castelo voador").
+
+```bash
+for p in predio casas praca chao psia; do python leva.py malha $p; done
+python leva.py junta && python leva.py visto && python leva.py vira && python leva.py frente && python leva.py plantas
+python anda.py && python leva.py alvo && python como_vila.py materiais && python como_vila.py placas 8
+python leva.py assa sol 1 1                                                    # um minuto
+for r in 1 2 3; do for p in chuva dia noite rua casa; do python leva.py assa $p 16 $r; done; done      # 12,8 GB: uma por vez, com mais nada aberto
+python como_vila.py empacota ceus lut malha plantas sondas copia
+cd ../cidade/ferramentas
+node ktx.mjs ../../lago/out/vivo/tex ../../lago/out/vivo/ktx 0 1 && node pack.mjs ../../lago/out/vivo ../../lago/vivo/dados
+node tex.mjs ../../lago/out/vivo/ktx ../../lago/vivo/dados && LUGAR=../../lago/vivo node monta.mjs
+```
+
+Conferir: `PASTA=../vivo SERVIDOR=1 node ferramentas/usa.cjs` usa a página com teclado e mouse de verdade, com um servidor fingido em que o Atlas trabalha.
+`PONTOS=../../lago/ferramentas/pontos.json PASTA=../../lago/vivo node conta.cjs`, na pasta de ferramentas da vila, conta os triângulos.
+
 ## O que custou achar
 
 - **O morro atrás da casa do lago engolia o prédio** e deixava a água preta, porque ela refletia só mata. Os morros foram pra mais longe e o prédio ficou contra o céu.
