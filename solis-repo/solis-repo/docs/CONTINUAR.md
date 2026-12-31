@@ -23,8 +23,8 @@ O que está pronto na frente **O app instalado**, e serve pra ele:
 
 **28/12/2026: juntar tudo e testar depois.** O Matheus pediu pra seguir sem parar nem confirmar: primeiro as funções já
 desenhadas, pulando o que depende da opinião dele, depois os desenhos, depois ideias novas. **As que não dependiam dele
-estão prontas**, na branch `claude/eloquent-bardeen-u1p9v0`: a tabela está em `backend/README.md`, "As funções de 28/12/2026".
-Antes delas, no `main`: o compromisso que se repete, os avisos com o nome do Solis e a equipe de agentes.
+estão prontas**, e desde 31/12 no `main`: a tabela está em `backend/README.md`, "As funções de 28/12/2026".
+Antes delas: o compromisso que se repete, os avisos com o nome do Solis e a equipe de agentes.
 
 **29/12/2026: a PSIA existe.** Ela pensa com o PC e o Claude juntos (decisão dele): o que ela sabe fica selado no PC, e só os cérebros que
 ele liberou leem a conversa. Como funciona, os três níveis e a medida: `backend/README.md`, "A PSIA".
@@ -93,7 +93,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      recorte animado, sombras, bonecos de madeira e miniatura. Isso é dos agentes; bicho e inimigo do mundo ele pediu em 30/12. O estado real (`GET /lugar`) continua pronto pra quando voltar.
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
      num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
-2. **Juntar a branch no `main`**: antes ou depois da bateria?
+2. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
 5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
