@@ -1,0 +1,18 @@
+# O que o Solis precisa pra rodar como servidor numa máquina pequena (o Dockerfile da raiz do
+# repositório instala só isto). Fica de fora o que só o PC usa: o Whisper, a câmera, o "Solis"
+# de acordar e o Claude Agent SDK, que traz o Claude Code inteiro dentro.
+fastapi==0.148.0
+uvicorn==0.54.0
+httpx==0.28.1
+cryptography==50.0.2  # o cofre fora do Windows (cofre.py, AES-GCM)
+numpy==2.5.4
+mcp==2.3.0
+pypdf==7.0.0
+trafilatura==2.3.1
+pypdfium2==5.15.1
+pillow==13.0.0
+av==19.0.2
+edge-tts==7.3.1
+wsproto==1.3.2
+websockets==17.4  # o PC ligando no servidor como corpo dele (corpo_remoto.py)
+pyyaml==6.0.3

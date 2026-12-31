@@ -1,0 +1,12 @@
+# Só o app entra na imagem do servidor (Dockerfile).
+*
+!solis-repo/solis-repo
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+solis-repo/solis-repo/design
+solis-repo/solis-repo/referencias
+solis-repo/solis-repo/src-tauri
+solis-repo/solis-repo/scripts
+solis-repo/solis-repo/backend/tests

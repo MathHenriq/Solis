@@ -1,19 +1,6 @@
-fastapi==0.148.0
-uvicorn==0.54.0
-httpx==0.28.1
-cryptography==50.0.2  # o cofre fora do Windows (cofre.py, AES-GCM): o Solis como servidor
-numpy==2.5.4
-mcp==2.3.0
-pypdf==7.0.0
-trafilatura==2.3.1
-pypdfium2==5.15.1
-pillow==13.0.0
+# Tudo: o do servidor pequeno mais o que só o PC usa.
+-r requirements-nuvem.txt
 opencv-python-headless==5.1.0.95  # a câmera sob demanda (camera.py)
 faster-whisper==1.2.1
-av==19.0.2
-edge-tts==7.3.1
 pvporcupine==4.0.3
-wsproto==1.3.2
-websockets==17.4  # o PC ligando no servidor como corpo dele (corpo_remoto.py)
 claude-agent-sdk==0.2.180
-pyyaml==6.0.3

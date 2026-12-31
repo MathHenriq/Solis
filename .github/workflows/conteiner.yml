@@ -1,0 +1,45 @@
+# O Solis num contêiner de 512 MB (Dockerfile): monta e confere de fora. A senha, a tela, a hora de São Paulo, o que foi
+# guardado sobrevivendo a uma atualização, a voz de graça da Microsoft e quanta memória ele usa.
+name: O Solis num contêiner pequeno
+
+on:
+  push:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'solis-repo/solis-repo/backend/requirements*.txt'
+      - 'solis-repo/solis-repo/backend/entrar.sh'
+      - 'solis-repo/solis-repo/backend/solis/nuvem.py'
+      - '.github/workflows/conteiner.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conteiner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t solis .
+      - name: Confere de fora
+        run: |
+          set -e
+          B=http://127.0.0.1:8765
+          liga() { docker rm -f s >/dev/null 2>&1 || true
+            docker run -d --name s --memory 512m --memory-swap 512m --cpus 1 -p 127.0.0.1:8765:8765 -v dados:/dados solis
+            for i in $(seq 60); do curl -sf -o /dev/null $B/saude && return; sleep 0.5; done; docker logs s; exit 1; }
+          codigo() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          liga
+          T=$(docker exec s cat /dados/token); echo "::add-mask::$T"; H="Authorization: Bearer $T"
+          test "$(codigo $B/conversas)" = 401
+          test "$(codigo -H "$H" $B/conversas)" = 200
+          curl -s -H "$H" $B/ | grep -q '<div id="root"'
+          docker exec s date | grep -q -- '-03'
+          docker exec s sh -c 'grep -q "^Uid:.*999" /proc/1/status'
+          curl -sf -H "$H" -H 'content-type: application/json' -d '{"titulo":"Exame","dia":"2030-01-02","hora":"08:00","privado":true}' $B/agenda >/dev/null
+          curl -sf -H "$H" -H 'content-type: application/json' -d '{"texto":"Bom dia. Hoje você tem dentista às três da tarde."}' -o fala.mp3 -w 'voz %{http_code} %{size_download} bytes em %{time_total} s\n' $B/fala | tee voz.txt
+          liga
+          curl -s -H "$H" "$B/agenda?de=2030-01-01&ate=2030-01-03" | grep -q Exame
+          echo "::notice title=O contêiner::$(docker image inspect solis --format '{{.Size}}' | awk '{printf "%.0f MB no disco", $1/1048576}') · $(docker stats --no-stream --format '{{.MemUsage}}' s) de memória · $(cat voz.txt)"
