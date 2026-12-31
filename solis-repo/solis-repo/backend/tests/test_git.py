@@ -36,6 +36,11 @@ def test_fora_de_repositorio(tmp_path):
     assert git.estado(str(tmp_path)) == {'repo': False}
 
 
+def test_o_ramo_de_um_repositorio_sem_commit(tmp_path):
+    _g(tmp_path, 'init', '-q', '-b', 'trunk')
+    assert git.estado(str(tmp_path))['ramo'] == 'trunk'  # aparecia "No", de "No commits yet on trunk"
+
+
 def test_estado_com_mudado_novo_e_apagado(repo):
     pasta, _ = repo
     (pasta / 'app.py').write_text('def soma(a, b):\n    return a + b\n\n\ndef sub(a, b):\n    return a - b\n', encoding='utf-8')

@@ -71,6 +71,7 @@ def estado(pasta: str) -> dict:
     saida = _git(raiz, 'status', '--porcelain=v1', '-b', '-z', '--untracked-files=all')
     partes = saida.split('\0')
     cabeca = partes[0][3:] if partes and partes[0].startswith('## ') else ''
+    cabeca = cabeca.removeprefix('No commits yet on ')  # o repositório novo, sem commit
     ramo, upstream, frente, atras = cabeca, None, 0, 0
     if '...' in cabeca:
         ramo, resto = cabeca.split('...', 1)
@@ -83,9 +84,7 @@ def estado(pasta: str) -> dict:
                 elif n == 'behind':
                     atras = int(qual or 0)
     elif ' ' in cabeca:
-        ramo = cabeca.split(' ')[0]  # "No commits yet on main"
-    if ramo.startswith('No commits yet on '):
-        ramo = ramo[len('No commits yet on '):]
+        ramo = cabeca.split(' ')[0]  # "HEAD (no branch)"
 
     arquivos: list[dict] = []
     i = 1
