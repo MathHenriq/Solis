@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import {vec2,vec3,float,texture,mix,min,select,length,If} from 'three/tsl';
 export const RUA={x0:0,x1:1,y0:0,y1:1,yc:0,face:1,z:.16};                                              // só a altura do largo de pedra, onde o chão molhado espelha
-export const VISTA={longe:1000,ceu:900,agua:[134,98,6,50],primeira:[-1.2,1.9,3.2],arvore:32},COMECO={x:-1.9,y:-2.1,z:.5,g:0,i:.17},NEVOA=[[-75,-1,-9],[90,16,128]];
+export const VISTA={longe:1000,ceu:900,agua:[134,98,6,50],primeira:[-1.2,1.9,3.2],arvore:32,perto:.11,risco:.030},COMECO={x:-1.9,y:-2.1,z:.5,g:0,i:.17},NEVOA=[[-75,-1,-9],[90,16,128]];
 export const NOME={sol:'Fim de tarde',chuva:'Chuva',noite:'Hora azul'},CHEGA={sol:'O sol volta',chuva:'A chuva chega',noite:'A hora azul chega'},ACESO={sol:1,chuva:1,noite:1},EXEMPLO='Janelas acesas de exemplo. Aperte E pra ver a verdade';
 const LARGO=[12.3,102],noLargo=(p,r)=>Math.hypot(p.x-LARGO[0],p.z-LARGO[1])<r;
 export const espelha=p=>noLargo(p,30),perto=espelha,veAgua=()=>true;

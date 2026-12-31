@@ -4,7 +4,7 @@ O prédio, as casas, a praça e a casa da PSIA são pedaços separados: casa nov
 import sys,os; A_=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[A_,A_+'/../cidade',A_+'/../casa',A_+'/../galpao']
 exec(compile(open(A_+'/../cidade/leva.py').read().split("if __name__=='__main__':")[0],'cidade/leva.py','exec'),globals())
 import lago,casa,clima,quadro as _q; from lago import LOTES,PREDIO,margem,no_lote,beira,ANEL
-clima.FASES.update(sol=_q.FASES['tarde'],noite=_q.FASES['azul'])                            # as horas do lago são as dos quadros aprovados: a tarde e a hora azul
+clima.FASES.update(sol=_q.FASES['tarde'],noite=_q.FASES['azul']); _c=clima.FASES['chuva']; clima.FASES['chuva']=(*_c[:7],.005,*_c[8:])                            # as horas do lago são as dos quadros aprovados: a tarde e a hora azul
 PRE='l_'; PARTES=('predio','casas','praca','chao','psia'); SO_LUZ=('verde','mata'); LEVES=('psia',); TIROS=2500000; LIMITE=6500; MATA=9.
 CLARO+=('janacesa','solzinho','letreiro','capsula','tela0','tela1','velinha_'); DECASA+=('janacesa','face','tela0','tela1')
 CASAS=[(round(L[0],3),round(L[1],3),round(L[2],5),L[3],L[4]-.5 if i==0 else L[4]) for i,L in enumerate(LOTES)]+[(0,0,-math.pi/2+math.pi,2*casa.HX,casa.FD)]     # o prédio, as cinco e a da PSIA: frente (x, y), rumo da terra, largura e fundo

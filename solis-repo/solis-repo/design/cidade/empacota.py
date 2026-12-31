@@ -17,6 +17,18 @@ def tons(L,n):
     r={}
     for k in('chuva','noite'): c=np.median(L[k][:n][(L[k][:n]@LUMA)>=np.percentile(L[k][:n]@LUMA,60)],0); r[k]=(c/(c@LUMA)).round(4).tolist()
     a=(L['rua']+L['casa'])[:n]; c=a[(a@LUMA)>.1].mean(0) if (a@LUMA).max()>.1 else np.array([1.6,.9,.35]); r['lamp']=(c/(c@LUMA)).round(4).tolist(); return r
+def tapa(G,e,n):
+    """O ponto da parede que fica atrás de uma peça colada nela (a folha da janela, uma placa) não vê céu nenhum, mas pega a lâmpada inteira de quem está colado, e a claridade vaza
+    em volta. Reconhece pelo céu que falta ali e sobra no vizinho, cresce pra dentro da peça, e troca a luz de lâmpada pela dos vizinhos de fora."""
+    c=G['chuva']@LUMA; me=np.bincount(e[:,0],c[e[:,1]],n)/np.maximum(np.bincount(e[:,0],minlength=n),1); ent=(c<me*.06)&(me>.01)
+    for _ in range(8): ent|=(c<.003)&(np.bincount(e[:,0],ent[e[:,1]].astype('f4'),n)>0)
+    if not ent.any(): return
+    for k in('rua','casa'):
+        bom=~ent; x=G[k]
+        for _ in range(12):
+            w=bom[e[:,1]].astype('f4'); sw=np.bincount(e[:,0],w,n); novo=~bom&(sw>0)
+            if not novo.any(): break
+            x[novo]=np.stack([np.bincount(e[:,0],x[e[:,1],q]*w,n) for q in range(3)],1)[novo]/sw[novo,None]; bom=bom|novo
 def _uma(i):
     """uma malha pronta: os trechos dela e os bytes"""
     d,inf,M,L=_uma.dados; n,i0,nv,av=inf['malha'][i]; neg=0; A,T=d[f'{i}_a'],d[f'{i}_t']; P,Q,U,Z,X=A[:,:3],A[:,3:6],A[:,6:8],A[:,8],A[:,9:]; m=M[n]; C={}; W=[]; J=[]
@@ -25,7 +37,8 @@ def _uma(i):
         G={k:L[k][i0:i0+nv]+(L['sol'][i0:i0+nv] if k=='dia' and '~fora' in n else 0) for k in PARTES}
         if av>=0: G={k:.38*v+.62*L[k][av:av+nv] for k,v in G.items()}                                      # a cortina junta o que bate na frente com o que passa de trás
         e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]]); e=e[(Q[e[:,0]]*Q[e[:,1]]).sum(1)>.7]; k=np.ascontiguousarray(np.concatenate([np.round(P*1e4),np.round(Q*8)],1).astype('i4')).view([('',np.int32)]*6).ravel(); _,g=np.unique(k,return_inverse=True); ng=g.max()+1; ct=np.bincount(g,minlength=ng); PG=np.stack([np.bincount(g,P[:,c],ng)/ct for c in range(3)],1)
-        for k,a in G.items(): x=np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1); x,q=E.limpa_luz(x,g[e],PG,ng,len(P)>60); C[k]=x[g].astype('f4'); neg+=q if k=='chuva' else 0
+        G={k:np.stack([np.bincount(g,a[:,c],ng)/ct for c in range(3)],1) for k,a in G.items()}; tapa(G,g[e],ng)
+        for k,x in G.items(): x,q=E.limpa_luz(x,g[e],PG,ng,len(P)>60); C[k]=x[g].astype('f4'); neg+=q if k=='chuva' else 0
     if 'uv' in m and 'terreno' not in m:
         U=U/m['uv'][0]
         if m['uv'][1]: U=np.stack([-U[:,1],U[:,0]],1)
