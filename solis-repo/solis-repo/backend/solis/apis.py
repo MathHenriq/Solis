@@ -38,7 +38,7 @@ PROVEDORES = {
         'base': 'https://api.groq.com/openai/v1',
         'site': 'https://console.groq.com/keys',
         'preferidos': ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'],
-        'nota': 'Grátis, perto de 1.000 pedidos por dia. Modelos abertos, muito rápidos.',
+        'nota': 'Grátis, com limite por modelo (o cartão do consumo mostra o de agora). Modelos abertos, muito rápidos.',
     },
     'gemini': {
         'rotulo': 'Gemini',
@@ -92,7 +92,8 @@ class Limite(CerebroFalhou):
 # grátis, 18/11/2026: 8.000 tokens por minuto no gpt-oss-120b, ~3.000 por pedido
 # com as ferramentas) espera o que o serviço disse e segue, em vez de largar a
 # tarefa no meio. Até este tanto por espera, e estas vezes.
-ESPERA_NO_MEIO_MAX = 30.0
+ESPERA_NO_MEIO_MAX = 62.0  # escrevendo; o limite é por minuto, e com 30 s a tarefa caía faltando pouco (31/12/2026)
+ESPERA_NO_MEIO_VOZ = 30.0
 ESPERAS_NO_MEIO = 3
 
 
@@ -470,11 +471,16 @@ async def responder(
                                             _sem_assinaturas(mensagens)
                                         continue
                                 if isinstance(e, Lotado):
+                                    # Nenhum modelo dele atende este pedido agora: de lado só até o
+                                    # primeiro voltar. Antes caía na pausa de 30 min, por um pedido
+                                    # grande demais pra um modelo (31/12/2026, a Groq inteira).
+                                    if volta := _primeiro_livre(nome, None):
+                                        pausar(nome, volta, str(e))
                                     raise
                                 # No meio da tarefa (já rodou ferramenta), o limite
                                 # por minuto se espera; no começo, cai pro próximo.
                                 quanto = (e.ate - time.time()) if e.ate else 10.0
-                                if rodada == 0 or esperas == ESPERAS_NO_MEIO or quanto > ESPERA_NO_MEIO_MAX:
+                                if rodada == 0 or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
                                     pausar(nome, _primeiro_livre(nome, e.ate), 'o limite grátis acabou')
                                     raise
                                 esperas += 1

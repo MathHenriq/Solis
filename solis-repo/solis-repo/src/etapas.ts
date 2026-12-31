@@ -420,6 +420,8 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
       saida.push({ estado: 'falhou', texto: `${maiuscula(nome)} não respondeu: ${queda.motivo ?? 'sem motivo'}` });
     } else if (palavra) {
       saida.push({ estado: 'feita', texto: `${maiuscula(nome)} pensou por ${segundos(palavra.t - e.t)}` });
+    } else if (vivo && tentativa[tentativa.length - 1]?.etapa === 'esperando') {
+      saida.push({ estado: 'atual', texto: `Limite por minuto: ${nome} volta em ${Math.ceil(tentativa[tentativa.length - 1]?.segundos ?? 0)} s` });
     } else if (vivo && !esperando) {
       const passou = e.recebida ? Math.max(0, Math.floor((agora - e.recebida) / 1000)) : 0;
       // Claude e Codex sobem um processo antes de pensar; até a primeira linha

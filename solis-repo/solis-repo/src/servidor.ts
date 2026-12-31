@@ -284,6 +284,8 @@ export type Etapa = {
   t: number;
   cerebro?: string;
   motivo?: string;
+  /** Quanto falta pro limite por minuto de um cérebro voltar (a etapa `esperando`). */
+  segundos?: number;
   memorias?: number;
   trechos?: number;
   /** Trechos dos arquivos do Conhecimento que entraram no pedido. */
@@ -409,6 +411,7 @@ export async function votarResposta(mensagem: number, voto: Voto): Promise<boole
   }
 }
 export type Falha =
+  | { tipo: 'cerebro-de-lado'; cerebro: string; motivo: string; volta: number }
   | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'privado-sem-local' | 'psia-sem-cerebro' }
   /** Um cérebro escolhido com /claude, /groq... não respondeu. */
   | { tipo: 'sem-cerebro'; cerebro: string };
@@ -897,7 +900,9 @@ export type Ouvintes = {
 
 /** O erro que o servidor manda dentro do stream, já aberto, no lugar da
  *  resposta. Mesmos nomes do JSON de erro das outras rotas. */
-function falhaDoStream(e: { erro: string; cerebro?: string }): Falha {
+function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; volta?: number }): Falha {
+  if (e.erro === 'cerebro_de_lado')
+    return { tipo: 'cerebro-de-lado', cerebro: e.cerebro ?? 'cérebro', motivo: e.motivo ?? 'sem motivo', volta: e.volta ?? 60 };
   if (e.erro === 'cerebro_indisponivel') return { tipo: 'sem-cerebro', cerebro: e.cerebro ?? 'cérebro' };
   if (e.erro === 'modelo_inexistente') return { tipo: 'sem-modelo' };
   if (e.erro === 'ollama_indisponivel') return { tipo: 'sem-ollama' };

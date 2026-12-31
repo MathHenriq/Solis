@@ -98,7 +98,7 @@ async def ferramenta(args: dict, ctx) -> str:
 
 QUANDO = re.compile(r'(?i)\b(?:o que|como|quem|qual|j[áa]|ainda|p[áa]ra|parar|cancela|status)\b.{0,60}\b(?:claude|codex|gpt|nexus|atlas|sentinel|gerente|agentes?|ajudantes?|eles?|todos|trabalh\w+|rodando|fazendo)\b')
 _PEDE = re.compile(r'(?i)\b(?:claude|codex|gpt|nexus|agentes?|voc[êe]s|eles|algu[ée]m)\b.{0,30}\b(?:t[áa]|est[áa]|est[ãa]o|t[ãa]o|anda\w*)\b.{0,20}\b(?:fazendo|trabalhando|rodando|terminando|parad\w+)\b'
-                   r'|\b(?:p[áa]ra|parar|cancela|interrompe)\b (?:o|a|os) (?:claude|codex|gpt|nexus|agentes?)\b|\bo que (?:t[áa]|est[áa]) rodando\b')
+                   r'|\b(?:p[áa]ra|parar|cancela|interrompe)\b (?:o|a|os) (?:claude|codex|gpt|nexus|agentes?)\b|\bo que (?:t[áa]|est[áa]) rodando\b|\bo que (?:[ée] que )?(?:voc[êe]|o solis|tu) (?:t[áa]|est[áa]) fazendo\b')
 
 
 def pede(mensagem: str) -> bool:

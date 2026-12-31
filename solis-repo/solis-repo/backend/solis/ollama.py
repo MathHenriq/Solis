@@ -280,12 +280,15 @@ def contexto(memorias: list[dict], trechos: list[dict] | None = None, resumo: st
         hoje = date.today()
         linhas = [f'- [{_quando({"prazo": c["dia"], "hora": c["hora"]})}] {c["texto"]}' for c in agenda]
         partes.append(
-            f'Agenda do usuário, de hoje ({DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}) aos próximos 7 dias:\n'
+            f'Agenda do usuário, de hoje ({DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}) aos próximos {AGENDA_DIAS} dias (além disso, não está aqui):\n'
             + '\n'.join(linhas)
         )
     return '\n\n'.join(partes)
 
 
+# "Semana que vem", dita na segunda, vai até 13 dias à frente: com 7, a Groq dizia "não há outros" sem ver o fim
+# da semana (31/12/2026).
+AGENDA_DIAS = 14
 DIAS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 
 

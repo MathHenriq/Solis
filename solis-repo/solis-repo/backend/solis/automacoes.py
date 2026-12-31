@@ -54,8 +54,10 @@ def _texto(v, limite=300) -> str:
 
 def _pasta(bruto, o_que: str) -> str:
     from . import agente, organizar
+    # "Move pra pasta Contas": o modelo manda "pasta Contas", e virava uma pasta com esse nome (31/12/2026).
+    limpo = re.sub(r'(?i)^(?:pra |para )?(?:a |minha )?pasta\s+(?:d[eoa]s?\s+)?(?=\S)', '', str(bruto or '').strip())
     try:
-        p = organizar._caminho(bruto, None)
+        p = organizar._caminho(limpo, None)
     except organizar.NaoDeu:
         raise Invalida(f'Faltou a pasta {o_que}.') from None
     if not agente._dentro(str(p)):

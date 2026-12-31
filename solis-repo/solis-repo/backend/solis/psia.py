@@ -156,8 +156,26 @@ _COISA = re.compile(
     r'|reais|conta de|km|kg|quilos|litros?|reuniao|agenda|compromisso|tarefa|prazo|entregar|instal\w+|bateria|gabinete|carro|passagem|viagem|download|skill|agente|atlas|claude|codex|solis)\b')
 
 
+# Fato do dia a dia: "eu torço pro Palmeiras e estudo análise de dados à noite". Com o modelo do PC fora, a suspeita
+# valia como íntimo e a frase ficava sem quem respondesse (31/12/2026). Só passa se cada pedaço começa assim e nada na
+# frase puxa pra dentro dele: na dúvida, continua sendo suspeita.
+_FATO = re.compile(
+    r'(?:eu )?(?:tambem )?(?:torco (?:pr[oa]|pel[oa])|estudo|trabalho (?:com|como|de|na|no|em)|prefiro|treino|jogo|assisto|moro (?:em|no|na)'
+    r'|sou (?:analista|programador\w*|dev\w*|estudante|engenheir\w+|professor\w*|formad\w+|vegetarian\w+|canhot\w+))\b')
+_PRA_DENTRO = re.compile(
+    rf'\b(?:mim|comigo|sozinh\w+|ningu\w+|nunca|nao|demais|mas|porque|pra (?:nao|esquecer|fugir|provar)|desde|cansad\w+|so|sinto|medo|pressao|fingir|escondid\w+|remedio\w*|droga\w*|doen\w+|saude|homem|homens|mulher\w*|{_GENTE})\b')
+
+
+def fato_comum(texto: str) -> bool:
+    t = _simples(texto).strip(' .!')
+    pedacos = [p.strip() for p in re.split(r',| e ', t) if p.strip()]
+    return bool(pedacos) and len(t) <= 100 and not _PRA_DENTRO.search(t) and all(_FATO.match(p) for p in pedacos)
+
+
 def talvez(texto: str) -> bool:
     """Suspeita: ele falando dele ou de alguém dele, sem pedir nada nem falar de coisa."""
+    if fato_comum(texto):
+        return False
     t = _simples(texto)
     if '?' in (texto or '') and not re.match(r'(?:sera que|voce acha que|por ?que) (?:eu|ela|ele|meu|minha)\b', t):
         return False

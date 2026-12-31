@@ -369,6 +369,7 @@ QUANDO = re.compile(
 # não fica guardado em lugar nenhum. "Creatina faz mal?" não é um deles: responde sem.
 _PEDE = re.compile(
     r'\b(?:mont[ae]r?|cri[ae]r?|fa(?:z|ca|zer)|muda|mudar|troca|trocar|atualiza|guarda|salva|anota|registra|apaga)\b.{0,40}\b(?:treino|ficha|dieta|meta|peso|refeicao|exercicio)'
+    r'|\b(?:fiz|levantei|puxei|fechei)\b.{0,60}(?:\b(?:supino|agachamento|terra|rosca|remada|leg press|barra|flex(?:ao|oes)|esteira|cardio|series?|repeticoes)\b|\b\d+\s?x\s?\d+)'
     r'|\b(?:treinei|malhei|corri|pedalei|nadei)\b|\b(?:comi|almocei|jantei|lanchei|tomei cafe)\b'
     r'|\b(?:meu|minha|meus|minhas)\s+(?:treino|treinos|ficha|fichas|evolucao|peso|dieta|proteina|calorias|metas?|carga|cargas)\b'
     r'|\bquant[ao]s? (?:de )?(?:calorias?|proteinas?|treinos?|vezes)\b.{0,20}\b(?:eu|comi|treinei|fiz)\b|\bevoluindo\b')

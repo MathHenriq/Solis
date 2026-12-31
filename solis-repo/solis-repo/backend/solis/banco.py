@@ -1126,6 +1126,15 @@ def _etapas(valor: str | None) -> list[dict] | None:
         return None  # selado e ilegível neste computador
 
 
+def completar_mensagem(mensagem: int, extra: str) -> None:
+    """Põe mais um pedaço no fim da mensagem, selada ou não como ela estava."""
+    with _con() as c:
+        l = c.execute('SELECT texto FROM mensagens WHERE id = ?', (mensagem,)).fetchone()
+        if l:
+            novo = cofre.abrir(l['texto']) + extra
+            c.execute('UPDATE mensagens SET texto = ? WHERE id = ?', (cofre.selar(novo) if cofre.selado(l['texto']) else novo, mensagem))
+
+
 def guardar_etapas(mensagem: int, etapas: list[dict]) -> None:
     valor = json.dumps(etapas, ensure_ascii=False)
     conversa = _con().execute('SELECT conversa FROM mensagens WHERE id = ?', (mensagem,)).fetchone()

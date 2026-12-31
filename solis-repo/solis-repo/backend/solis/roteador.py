@@ -16,13 +16,15 @@ Pro que vai pra nuvem, o que é privado fica de fora: memória privada, mensagem
 privada (no histórico ou como trecho antigo), e o resumo de uma conversa que
 tenha qualquer coisa privada — não dá pra saber o que um resumo carrega.
 """
+import asyncio
 import os
 import re
+import time
 import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
+from . import agentes, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -115,6 +117,19 @@ SISTEMA_NUVEM = (
 )
 
 
+# Quem tem as ferramentas (os de API) anota ele mesmo, e só confirma o que a ferramenta confirmou. Medido em
+# 31/12/2026 com a Groq: com o texto de cima ("confirme o que ficou anotado"), "treino toda terça e quinta às 19h"
+# voltava "Lembrete anotado", e o aprendizado, que vem depois, não guardava nada.
+_SOZINHO = SISTEMA_NUVEM[SISTEMA_NUVEM.index('O que o Solis faz sozinho,'):SISTEMA_NUVEM.index('O que fica com o modelo local')]
+SISTEMA_LEVE = SISTEMA_NUVEM.replace(_SOZINHO, (
+    'O Solis guarda memórias sozinho, depois da sua resposta. A data e a hora de agora estão no contexto: você sabe '
+    'que horas são.\n\n'))
+ANOTA_VOCE = (
+    'Tarefa, lembrete, compromisso, gasto, treino, plano: quem guarda é você, chamando a ferramenta. Só diga que anotou, '
+    'marcou, mudou ou cancelou depois que ela responder que fez; se ela recusar, conte o motivo. Dia e hora saem do '
+    'calendário do contexto. ')
+
+
 # O modelo local com o corpo do Solis (as do Solis e o terminal), nos pedidos
 # que não são de arquivo. Medido em 19/11/2026 (docs/ESCOPO.md), 16 perguntas
 # de arquivo, 6 de conversa e 3 do corpo:
@@ -200,14 +215,23 @@ OLHOS = ('E você enxerga, pelos olhos do Solis: mcp__solis__olhar_camera quando
          '(a de agora, ou o que passou nela no último minuto). Nunca diga que não consegue ver sem chamar. ')
 
 
-SISTEMA_CORPO = SISTEMA_NUVEM.replace(
-    'Você não roda comandos nem acessa a internet nesta resposta. ',
+SISTEMA_CORPO = SISTEMA_LEVE.replace(
+    'Você não roda comandos nem acessa a internet nesta resposta. ', ANOTA_VOCE +
     'Você tem as ferramentas do Solis (mcp__solis__: hora, criar_lembrete, marcar_compromisso, ver_agenda, '
     'ver_tarefas, buscar_memoria, agendar_tarefa): prefira elas pra lembretes e agenda. ' + REUNIAO
     + OLHOS + ORGANIZAR + 'Chame as ferramentas '
     'direto, sem perguntar antes no texto: quando uma ação precisa da aprovação do usuário, o próprio Solis mostra '
     'um cartão pra ele e só faz se ele aprovar (se ele recusar, a ferramenta te diz, e você respeita). ',
 )
+
+
+# Com o assunto reconhecido (assuntos.py): poucas ferramentas, poucas instruções.
+SISTEMA_ASSUNTO = SISTEMA_LEVE.replace(
+    'Você não roda comandos nem acessa a internet nesta resposta. ', ANOTA_VOCE
+    + 'Chame a ferramenta direto, sem perguntar antes no texto: quando uma ação precisa da aprovação do usuário, o Solis mostra um '
+    'cartão, e só faz se ele aprovar. Se ele pediu mais de uma coisa, faça todas. Pra algo que as ferramentas daqui não fazem, chame '
+    'mcp__solis__mais_ferramentas com o assunto. Nunca diga que fez, abriu ou pesquisou algo que nenhuma ferramenta fez. Feito o que ele '
+    'pediu, confirme em uma ou duas frases, sem emendar o que ele não pediu. ')
 
 
 # Pela voz, o kit enxuto (corpo.MAIS): as instruções das ferramentas guardadas
@@ -262,11 +286,13 @@ NOTA_TELA = (
 
 def sistema_para(nome: str, navegar: bool = False, com_o_corpo: bool = False, terminal: bool = False,
                  arquivos: bool = False, tela: bool = False, editar: bool = False,
-                 skills: list[dict] | None = None, kit_da_voz: bool = False) -> str:
+                 skills: list[dict] | None = None, kit_da_voz: bool = False, por_assunto: bool = False) -> str:
     """`kit_da_voz`: o corpo com o kit enxuto (corpo.MAIS): sem as instruções
     das guardadas, que vão em instrucoes_do_kit."""
     if nome == 'claude':
         return SISTEMA_CLAUDE
+    if com_o_corpo and por_assunto:
+        return SISTEMA_ASSUNTO + nota_skills(skills or [])
     if com_o_corpo and kit_da_voz:
         return (SISTEMA_CORPO_VOZ + (NOTA_TERMINAL if terminal else '') + (navegador.instrucoes() if navegar else '')
                 + (NOTA_TELA if tela else '') + NOTA_KIT_VOZ)
@@ -274,7 +300,7 @@ def sistema_para(nome: str, navegar: bool = False, com_o_corpo: bool = False, te
         return (SISTEMA_CORPO + (NOTA_ARQUIVOS if arquivos else '') + (NOTA_EDITAR if editar else '')
                 + (NOTA_TERMINAL if terminal else '') + (navegador.instrucoes() if navegar else '')
                 + (NOTA_TELA if tela else '') + nota_skills(skills or []))
-    return SISTEMA_NUVEM
+    return SISTEMA_LEVE if com_corpo(nome) else SISTEMA_NUVEM
 
 
 def instrucoes_do_kit(arquivos: bool, editar: bool, skills: list[dict]) -> str:
@@ -308,6 +334,12 @@ NOTA_PASSAR = (
     'usuário que pode estar num arquivo dele (contrato, gastos, documento, planilha, reunião) precisa: não diga que '
     'não sabe, responda a marca.'
 )
+# Os de API têm as ferramentas do Solis à mão: anotar também passa (31/12/2026), senão a resposta
+# confirma o que ninguém guardou.
+NOTA_PASSAR_COM_CORPO = NOTA_PASSAR.replace(
+    ', conversa, e lembrete, tarefa ou compromisso pra anotar não precisam disso: responda normalmente, com o que você sabe.',
+    ' e conversa não precisam disso: responda normalmente. Pedido pra anotar, lembrar, marcar, mudar ou cancelar (agenda, tarefa, '
+    'gasto, treino, plano) precisa: responda a marca.')
 # Com o corpo: o que ainda falta a eles (a tela, a busca na web; sem o
 # terminal, também os comandos e os arquivos).
 def _sem_o_resto(navegar: bool, terminal: bool = False, arquivos: bool = False, tela: bool = False,
@@ -392,7 +424,8 @@ def notas_do_cerebro(nome: str, depois: list[str], navegar: bool = False, com_o_
             if falta.startswith('Nesta') else '')
             + (NOTA_HOJE_NO_NAVEGADOR if pelo_navegador else NOTA_HOJE_NA_WEB if pela_web else ''))
     elif nome not in COM_FERRAMENTAS and nome != 'local':
-        notas += NOTA_PASSAR if com_corpo(nome) or any(c in COM_FERRAMENTAS for c in depois) else NOTA_NAO_CONSEGUE
+        notas += (NOTA_PASSAR_COM_CORPO if com_corpo(nome) else
+                  NOTA_PASSAR if any(c in COM_FERRAMENTAS for c in depois) else NOTA_NAO_CONSEGUE)
         if com_corpo(nome) and (servidores := _servidores_mcp()):
             notas += (f' O usuário também tem ferramentas de fora (servidores MCP): {", ".join(servidores)}. Pedido que '
                       f'use uma delas precisa das ferramentas: responda {PASSA}.')
@@ -582,7 +615,10 @@ def escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
         nuvem = [c for c in _ordem() if c != 'local' and cerebros.disponivel(c)]
         return texto, [c for c in nuvem if c not in cerebros.CLIS] + ['local'] \
             + [c for c in nuvem if c in cerebros.CLIS], False
-    return texto, [c for c in _ordem() if c == 'local' or cerebros.disponivel(c)], False
+    fila = [c for c in _ordem() if c == 'local' or cerebros.disponivel(c)]
+    if fila == ['local'] and (volta := _volta_logo(_ordem())):
+        fila.append(volta)  # só no limite do minuto: se o local não atender, espera por ele
+    return texto, fila, False
 
 
 # Os arquivos de texto do projeto vão inteiros pros cérebros que não leem
@@ -769,6 +805,7 @@ async def responder(
     # o pedido vai leve; se o cérebro de API responde a marca, ele mesmo tenta
     # de novo com o corpo (e os de API depois dele também o recebem).
     com_o_corpo: set[str] = set()
+    grupos: set[str] = set()
     # Pergunta de arquivo (a mesma regra que antes mandava pro local) já vai com
     # o corpo: medido com a Groq (18/11/2026), sem as ferramentas ela respondia
     # "não sei" em vez de pedir.
@@ -789,15 +826,17 @@ async def responder(
     # Ligar o PC pela rede (acordar.py): só o servidor liga o PC.
     elif quer_ligar_pc(mensagem) and _no_servidor():
         com_o_corpo = {c for c in fila if com_corpo(c)}
-    # Um agente trabalhando, um pedido que fala de um, ou quem responde tem uma equipe (agentes.py).
-    elif agente or agentes.citado(mensagem) or agentes.tem_equipe(conversa):
+    # Um agente trabalhando: o corpo inteiro, ele não sabe de antemão do que vai precisar (agentes.py).
+    elif agente:
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Trabalho de código que parou no meio (caderno.py): "continua" não diz que precisa de arquivo.
     elif caderno.tem_trabalho(conversa) or entrevista.ligada(conversa):
         com_o_corpo = {c for c in fila if com_corpo(c)}
-    # O treino (treino.py), o Conselho e o Raio-X: sem as ferramentas a resposta viria só em texto, sem
-    # nada guardado nem lido.
-    elif treino.pede(mensagem) or personalidades.pede_tom(mensagem) or planos.pede(mensagem) or trabalhando.pede(mensagem) or rede.QUANDO.search(mensagem) or skills.QUANDO.search(mensagem) or automacoes.QUANDO.search(mensagem) or oficina.pede(mensagem) or automacoes.MARCA in mensagem or mesa.QUANDO.search(mensagem) or raiox.pede(mensagem, conversa):
+    elif raiox.pede(mensagem, conversa) or automacoes.MARCA in mensagem:
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+    # O assunto que o código reconhece (assuntos.py: a agenda, o dinheiro, o treino, um agente...): sem as
+    # ferramentas a resposta viria só em texto, sem nada guardado nem lido. Vão só as dele.
+    elif NOTA_PESQUISA not in mensagem and (grupos := _assuntos(mensagem, conversa, historico)):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # O botão Pesquisa: precisa de buscar e ler na internet, então já vai com o corpo.
     elif NOTA_PESQUISA in mensagem:
@@ -815,18 +854,24 @@ async def responder(
     # ferramenta: ele sempre a chama, e o gancho dele marca o texto de fora.
     lida = ''
     if ler_a_reuniao(mensagem) and any(c != 'claude' for c in fila):
-        import asyncio
         from . import reuniao
         lida, qual = await asyncio.to_thread(reuniao.para_o_pedido, mensagem, conversa)
         etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + 'ata_da_reuniao', alvo=qual, ok=bool(qual),
                       id='reuniao-antes')
     de_novo = None
+    esperados: set[str] = set()
     while fila:
         nome = fila.pop(0)
         # A segunda vez do mesmo cérebro, agora com o corpo, é a mesma tentativa na tela.
         if nome != de_novo:
             etapas.marcar('cerebro', cerebro=nome)
         de_novo = None
+        # O limite do minuto volta em segundos: quando não sobrou mais ninguém, espera por ele.
+        if nome != 'local' and (p := cerebros.pausa(nome)) and p['ate'] - time.time() <= ESPERA_DA_VEZ:
+            quanto = max(p['ate'] - time.time(), 0) + 0.5
+            etapas.marcar('esperando', cerebro=nome, segundos=round(quanto, 1))
+            await asyncio.sleep(quanto)
+            cerebros.retomar(nome)
         do_caderno = caderno.nota(conversa, nome) + entrevista.nota(conversa)
         try:
             if nome == 'local':
@@ -882,14 +927,20 @@ async def responder(
                 na_tela = bool(proprio and proprio.tela)
                 edita = bool(proprio and proprio.editar)
                 com_skills = proprio.lista_skills() if proprio is not None else []
+                if proprio is not None and grupos:
+                    proprio.grupos = set(grupos)
+                    proprio.instrucoes = {'arquivos': (NOTA_ARQUIVOS if arquivos else '') + (NOTA_EDITAR if edita else '') + ' ' + ORGANIZAR,
+                                          'terminal': NOTA_TERMINAL, 'tela': '\n\n' + OLHOS + (NOTA_TELA if na_tela else ''),
+                                          'internet': navegador.instrucoes() if navegar else NOTA_HOJE_NA_WEB}
                 resto = (nota_projeto(conversa, le_arquivos=nome == 'claude')
-                         + notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
-                                            edita, bool(proprio and proprio.web)))
+                         + (_do_assunto(grupos) if proprio is not None and grupos else
+                            notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
+                                             edita, bool(proprio and proprio.web))))
                 sistema = sistema_para(nome, navegar, proprio is not None, terminal, arquivos, na_tela, edita,
-                                       com_skills) + resto
+                                       com_skills, por_assunto=bool(grupos)) + resto
                 if proprio is not None:
                     proprio.sistema = sistema  # o ajudante (Agent) começa com as instruções inteiras
-                    if voz:
+                    if voz and not grupos:
                         # O kit enxuto da voz: as instruções das guardadas vão quando ele pede.
                         proprio.instrucoes_do_kit = instrucoes_do_kit(arquivos, edita, com_skills)
                         sistema = sistema_para(nome, navegar, True, terminal, arquivos, na_tela, edita, com_skills,
@@ -906,7 +957,8 @@ async def responder(
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
-                        + do_caderno + lida if nome != 'claude' else com_notas + do_caderno,
+                        + do_caderno + lida + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
+                        if nome != 'claude' else com_notas + do_caderno,
                         voz=voz,
                     ),
                     etapas,
@@ -937,7 +989,57 @@ async def responder(
             erros[nome] = e
             caderno.esquecer(conversa, nome)
             etapas.marcar('queda', cerebro=nome, motivo=_motivo(e))
+            # O último da fila caiu: quem só está no limite do minuto ganha mais uma vez.
+            if not fila and not voz and (volta := _volta_logo([c for c in ordem if c not in esperados])):
+                esperados.add(volta)
+                fila = [volta]
     raise NinguemRespondeu(ordem, erros)
+
+
+# Até quanto o Solis espera pelo limite do minuto de um cérebro, quando nenhum outro atende. Pela voz, nada.
+ESPERA_DA_VEZ = 62.0
+
+
+def _volta_logo(quais: list[str]) -> str | None:
+    """O cérebro de API que está só no limite do minuto e volta primeiro."""
+    voltam = {c: p['ate'] for c in quais if com_corpo(c) and (p := cerebros.pausa(c)) and p['ate'] - time.time() <= ESPERA_DA_VEZ}
+    return min(voltam, key=voltam.get) if voltam else None
+
+
+def _assuntos(mensagem: str, conversa: int, historico: list[dict]) -> set[str]:
+    """Os assuntos do pedido. Sem assunto nela, a fala curta ("e na quinta também", "agora apaga") e a que responde
+    uma pergunta do Solis ("é pra trabalhar com dados, pode montar") são do assunto de antes. Quem tem equipe
+    (o Ed, a Eva) leva também a de chamar um agente."""
+    achados = assuntos.do_pedido(mensagem)
+    seguida, i = mensagem, len(historico) - 1  # a última do histórico é a própria mensagem
+    while not achados and i > 0 and len(historico) - i <= SEGUIDAS * 2:
+        i -= 1
+        m = historico[i]
+        if m['papel'] == 'pessoa':
+            seguida = m['texto']
+            achados = assuntos.do_pedido(seguida)
+        elif len(seguida) > SEGUIDA_MAX and '?' not in m['texto'][-200:]:
+            break
+    if agentes.tem_equipe(conversa):
+        achados |= {'agentes'}
+    return achados
+
+
+SEGUIDA_MAX = 60
+SEGUIDAS = 3  # quantas falas dele pra trás
+
+
+def _do_assunto(grupos: set[str]) -> str:
+    """O que o assunto precisa saber. Na agenda, o calendário: sem ele a Groq escreveu "terça-feira, 03/01/2027",
+    que é domingo (31/12/2026)."""
+    from datetime import datetime
+    nota = '\n\n' + memoria.calendario(datetime.now(), 15) if grupos & {'agenda', 'horario', 'planos'} else ''
+    return nota + ('' if memoria.aprende_agora() else NOTA_SEM_MEMORIA)
+
+
+# As ferramentas guardam o resto; só a memória depende do aprendizado.
+NOTA_SEM_MEMORIA = ('\n\nAgora o aprendizado do Solis está desligado: nada desta conversa vira memória. Se ele pedir pra guardar um fato, '
+                    'diga que agora não dá.')
 
 
 def _motivo(e: Exception) -> str:

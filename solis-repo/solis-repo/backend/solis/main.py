@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -2363,25 +2363,26 @@ async def _responder(
         if rapida:
             # A mensagem com o cadeado (Envio.privada): a resposta e a tarefa também.
             rapida['privada'] = rapida['privada'] or memoria._mensagem_privada(mensagem_id)
-            t = rapida['tarefa']
-            if t:
-                banco.adicionar_tarefa(t['texto'], t['prazo'], t['hora'], conversa, privada=rapida['privada'])
-            if rapida.get('lancamento'):
-                from . import financas
-                l = rapida['lancamento']
-                lid = banco.adicionar_lancamento(l['dia'], l['centavos'], l['tipo'], l['categoria'], l['descricao'],
-                                                 l['forma'], conversa)
-                rapida['texto'] = financas.confirmacao(l, lid)
-            if rapida.get('peso'):
-                rapida['texto'] = treino.peso_em_texto(treino.pesar(rapida['peso']['kg'], rapida['peso']['dia']))
+            cada = rapida.get('varios') or [rapida]  # dois pedidos na mesma frase: um de cada
+            for r in cada:
+                if t := r['tarefa']:
+                    banco.adicionar_tarefa(t['texto'], t['prazo'], t['hora'], conversa, privada=rapida['privada'])
+                if l := r.get('lancamento'):
+                    from . import financas
+                    lid = banco.adicionar_lancamento(l['dia'], l['centavos'], l['tipo'], l['categoria'], l['descricao'],
+                                                     l['forma'], conversa)
+                    r['texto'] = financas.confirmacao(l, lid)
+                if r.get('peso'):
+                    r['texto'] = treino.peso_em_texto(treino.pesar(r['peso']['kg'], r['peso']['dia']))
+            rapida['texto'] = ' '.join(r['texto'] for r in cada)
             etapas.marcar('rapida', tipo=rapida['tipo'])
             etapas.texto(rapida['texto'])
             resposta_id = banco.adicionar(conversa, 'solis', rapida['texto'], privada=rapida['privada'], cerebro='solis',
                                           personalidade=quem.id, intima=intima)
             fim(cerebro='solis', mensagem=resposta_id)
-            if t:
+            if anotadas := [r['tarefa'] for r in cada if r['tarefa']]:
                 # A mesma etapa do aprendizado: a tela mostra "Tarefa anotada".
-                etapas.marcar('aprendizado', novas=0, textos=[], tarefas=[t], compromissos=[])
+                etapas.marcar('aprendizado', novas=0, textos=[], tarefas=anotadas, compromissos=[])
             return
 
         # Só o fim da conversa vai inteiro; o começo vai como resumo. O que ficou
@@ -2437,7 +2438,7 @@ async def _responder(
             if intima and not forcado:
                 etapas.erro('psia_sem_cerebro')
                 return
-            etapas.erro(**_ninguem_respondeu(e, forcado))
+            etapas.erro(**_ninguem_respondeu(e, forcado, aberta=not (intima or memoria._mensagem_privada(mensagem_id))))
             return
 
         resposta = []
@@ -2484,7 +2485,7 @@ async def _responder(
             # do usuário, e nada dele vira memória, tarefa ou compromisso.
             return
         try:
-            await _depois(etapas, modelo, conversa, texto, historico, mensagem_id, ''.join(resposta), area=quem.id)
+            await _depois(etapas, modelo, conversa, texto, historico, mensagem_id, ''.join(resposta), area=quem.id, resposta_id=resposta_id)
         except Exception:
             # Sem evento de erro: a resposta já está na tela, inteira, e um
             # aviso agora a trocaria pelo erro de uma etapa de fundo.
@@ -2507,7 +2508,7 @@ async def _responder(
 
 
 async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, historico: list[dict], mensagem_id: int,
-                  resposta: str = '', area: str | None = None):
+                  resposta: str = '', area: str | None = None, resposta_id: int | None = None):
     """Depois que a resposta terminou de chegar, nesta ordem: dar título (se a
     conversa ainda não tem — é rápido, e a lista do painel troca a primeira
     fala por ele), aprender (extrair memórias da mensagem), indexar (vetorizar
@@ -2531,12 +2532,22 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
         etapas.marcar('titulo', titulo=titulo)
     criadas: list[dict] = list(etapas.anotadas)
     marcados: list[dict] = []
-    if memoria.nao_entendeu(resposta) and not memoria.eh_pedido(texto):
+    feitas = assuntos.feitas(etapas.lista)
+    if not memoria.eh_pedido(texto) and (memoria.nao_entendeu(resposta) or assuntos.so_dado(texto, feitas)):
         novas = []
     else:
         novas = await memoria.aprender(
-            modelo, conversa, texto, historico[-3:-1], mensagem_id, tarefas=criadas, compromissos=marcados, area=area
+            modelo, conversa, texto, historico[-3:-1], mensagem_id, tarefas=criadas, compromissos=marcados, area=area,
+            **({'so_memorias': True} if feitas & assuntos.DA_AGENDA else {}),
         )
+    # A trava contra a confirmação falsa: a resposta disse que anotou (ou cancelou), nenhuma ferramenta fez, e o
+    # aprendizado também não achou o que guardar. O Solis conta, em código, e a correção fica na conversa.
+    if not (criadas or marcados or feitas & assuntos.GUARDAM) and assuntos.prometeu(texto, resposta):
+        extra = assuntos.correcao(texto)
+        etapas.marcar('correcao')
+        etapas.texto(extra)
+        if resposta_id is not None:
+            banco.completar_mensagem(resposta_id, extra)
     etapas.marcar(
         'aprendizado', novas=len(novas or []), textos=novas or [], tarefas=criadas, compromissos=marcados, modelo=modelo
     )
@@ -2567,7 +2578,7 @@ async def _modelo_de_fundo(modelo_da_conversa: str) -> str:
     return MODELO_FUNDO if MODELO_FUNDO in instalados else modelo_da_conversa
 
 
-def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool) -> dict:
+def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool = False) -> dict:
     """O erro diz QUEM falhou, porque o conserto muda: ligar o Ollama, instalar
     um modelo, ou olhar o login e a cota de um CLI."""
     if forcado and e.ordem != ['local']:
@@ -2580,6 +2591,12 @@ def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool) -> dict:
         # privado...") não tem quem responda aqui — e "o Ollama está fora" não
         # faria sentido no celular.
         return {'erro': 'privado_sem_local'}
+    # Quem ele escolheu está no limite grátis: dizer isso, e quando volta. "O Ollama está fora" mandaria ele
+    # consertar a coisa errada (31/12/2026). `aberta`: a mensagem podia ir pra nuvem; o privado segue com o erro de sempre.
+    for nome in roteador._ordem() if aberta else []:
+        if nome in apis.PROVEDORES and (p := cerebros.pausa(nome)):
+            return {'erro': 'cerebro_de_lado', 'cerebro': cerebros.NOMES[nome], 'motivo': p['motivo'],
+                    'volta': max(1, round(p['ate'] - time.time()))}
     return {'erro': 'ollama_indisponivel'}
 
 
@@ -2628,7 +2645,7 @@ def _tarefas_no_pedido() -> list[dict]:
 
 
 # Os compromissos de hoje aos próximos dias que vão em cada pedido.
-AGENDA_DIAS = 7
+AGENDA_DIAS = ollama.AGENDA_DIAS
 AGENDA_NO_PEDIDO = 20
 
 

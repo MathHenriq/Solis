@@ -1,0 +1,306 @@
+"""O assunto do pedido, as ferramentas que vão com ele e a trava contra a confirmação falsa (assuntos.py, 31/12/2026)."""
+import asyncio
+import datetime as dt
+import json
+import time
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from solis import apis, assuntos, banco, cerebros, corpo, main, memoria, psia, rapidas, roteador
+from test_apis import Gravador, _groq_com_reservas, coletar, resposta_sse, servico
+
+AGORA = dt.datetime(2026, 12, 31, 14, 0)
+
+
+@pytest.mark.parametrize('frase, quais', [
+    ('treino toda terça e quinta às 19h', {'agenda'}),
+    ('cancela o treino do dia 7', {'agenda'}),
+    ('o que eu tenho marcado pra semana que vem?', {'agenda'}),
+    ('me lembra de pagar a luz dia 5', {'agenda'}),
+    ('todo dia às 8h me manda um resumo das notícias de IA', {'horario'}),
+    ('quanto tá o dólar?', {'hoje'}),
+    ('comi 2 ovos e um pão', {'treino'}),
+    ('fiz supino com 40 quilos, 4 séries de 10', {'treino'}),
+    ('Eva, monta um plano pra eu aprender SQL', {'planos'}),
+    ('cria um agente que revisa textos', {'agentes'}),
+    ('cria uma ferramenta que converte quilo em libra', {'oficina'}),
+    ('Ed, seja menos grosseiro comigo', {'personalidades'}),
+    ('quantos dias faltam pro dia 15 de março?', {'datas'}),
+])
+def test_o_assunto_do_pedido(frase, quais):
+    assert assuntos.do_pedido(frase) == quais
+
+
+@pytest.mark.parametrize('frase', [
+    'quem descobriu o Brasil?', 'me explica regressão linear', 'escreve um email pro cliente', 'como cancelar uma assinatura da netflix?',
+    'quero marcar minha posição nesse debate', 'oi', 'anota que eu gosto de café', 'cria uma ferramenta em python que soma',
+])
+def test_conversa_nao_tem_assunto(frase):
+    assert assuntos.do_pedido(frase) == set()
+
+
+def _corpo(frase, **mais):
+    c = banco.nova_conversa()
+    banco.adicionar(c, 'pessoa', frase)
+    k = corpo.Corpo(c, cerebro='groq', navegar=False)
+    k.grupos = assuntos.do_pedido(frase)
+    return k
+
+
+def _nomes(specs):
+    return {s['function']['name'].removeprefix(corpo.SOLIS) for s in specs}
+
+
+def test_so_as_ferramentas_do_assunto_vao_no_pedido():
+    k = _corpo('treino toda terça e quinta às 19h')
+    specs = asyncio.run(k.especificacoes())
+    assert {'marcar_compromisso', 'desmarcar_compromisso', 'criar_lembrete', 'ver_agenda'} <= _nomes(specs)
+    assert not {'guardar_ficha', 'lancar', 'Write', 'criar_peca'} & _nomes(specs)
+    inteiro = corpo.Corpo(k.conversa, cerebro='groq', navegar=False)
+    assert len(json.dumps(specs)) < len(json.dumps(asyncio.run(inteiro.especificacoes()))) / 3
+
+
+def test_o_cerebro_abre_outro_assunto_quando_precisa():
+    k = _corpo('me lembra de pagar a luz dia 5')
+    asyncio.run(k.especificacoes())
+    assert 'Pronto' in asyncio.run(k.rodar(corpo.MAIS, {'assunto': 'dinheiro'})) and k.kit_mudou
+    assert {'lancar', 'criar_lembrete'} <= _nomes(asyncio.run(k.especificacoes()))
+    assert 'não existe aqui' in asyncio.run(k.rodar(corpo.MAIS, {'assunto': 'foguete'}))
+
+
+def test_todo_assunto_aponta_pra_ferramenta_que_existe():
+    existem = {f.nome for f in corpo.DO_SOLIS}
+    for a in assuntos.ditos():
+        assert assuntos.nomes({a}) <= existem, a
+    assert (assuntos.GUARDAM | assuntos.DA_AGENDA | assuntos.SO_DADO) <= existem
+
+
+def test_a_resposta_a_uma_pergunta_do_solis_segue_no_assunto():
+    c = banco.nova_conversa()
+    def hist(*falas):
+        return [{'papel': p, 'texto': t} for p, t in falas]
+    eva = hist(('pessoa', 'Eva, monta um plano pra eu aprender SQL'), ('solis', 'Pra quê você quer SQL?'),
+               ('pessoa', 'é pra trabalhar com dados, tenho 1 hora por dia de segunda a sexta. pode montar e guardar'))
+    assert 'planos' in roteador._assuntos(eva[-1]['texto'], c, eva)
+    curta = hist(('pessoa', 'marca treino terça às 19h'), ('solis', 'Marcado.'), ('pessoa', 'e na quinta também'))
+    assert 'agenda' in roteador._assuntos(curta[-1]['texto'], c, curta)
+    longa = hist(('pessoa', 'marca treino terça às 19h'), ('solis', 'Marcado.'),
+                 ('pessoa', 'agora me explica com calma a diferença entre média, mediana e moda, com um exemplo de cada'))
+    assert roteador._assuntos(longa[-1]['texto'], c, longa) == set()
+
+
+# — A trava ——————————————————————————————————————————————————————————————————————————————————
+
+@pytest.mark.parametrize('pedido, resposta, mentiu', [
+    ('treino toda terça às 19h', '✅ Lembrete anotado: treino toda terça.', True),
+    ('cancela o treino do dia 7', 'Treino do dia 7 foi cancelado.', True),
+    ('me lembra de pagar a luz dia 5', 'Pode deixar, te aviso no dia 5.', True),
+    ('me lembra de pagar a luz dia 5', 'Não foi anotado: faltou a hora.', False),
+    ('treino toda terça às 19h', 'Qual academia?', False),
+    ('o que eu tenho na agenda amanhã?', 'O dentista está marcado pras 14h.', False),
+    ('me explica média móvel', 'A janela é marcada pelo período.', False),
+])
+def test_prometeu(pedido, resposta, mentiu):
+    assert assuntos.prometeu(pedido, resposta) is mentiu
+
+
+def _conversar(monkeypatch, texto, resposta, ferramenta=None, aprende=None):
+    async def abrir(nome, sistema, prompt, etapas, **k):
+        if ferramenta:
+            etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + ferramenta, ok=True, alvo='', id='x')
+
+        async def fala():
+            yield resposta
+        return fala()
+
+    async def extrair(*a, **k):
+        return aprende or {'memorias': [], 'tarefas': [], 'compromissos': []}
+    monkeypatch.setattr(cerebros, 'abrir', abrir)
+    monkeypatch.setattr(roteador, 'escolher', lambda t, voz=False: (t, ['groq'], False))
+    monkeypatch.setattr(memoria, 'extrair', extrair)
+    c = TestClient(main.app)
+    conversa = c.post('/conversas').json()['id']
+    r = c.post(f'/conversas/{conversa}/mensagens', json={'texto': texto})
+    linhas = [json.loads(l) for l in r.text.splitlines() if l]
+    return ''.join(l.get('texto', '') for l in linhas), banco.mensagens(conversa)[-1]['texto'], linhas
+
+
+def test_o_solis_corrige_a_confirmacao_falsa(monkeypatch):
+    dita, guardada, linhas = _conversar(monkeypatch, 'treino toda terça e quinta às 19h', 'Lembrete anotado!')
+    assert 'isso não ficou anotado' in dita and guardada == dita
+    assert any(l.get('etapa') == 'correcao' for l in linhas)
+
+
+def test_a_confirmacao_verdadeira_fica_como_esta(monkeypatch):
+    dita, guardada, _ = _conversar(monkeypatch, 'treino toda terça às 19h', 'Marcado!', ferramenta='marcar_compromisso')
+    assert dita == guardada == 'Marcado!'
+
+
+def test_quem_ja_mexeu_na_agenda_nao_anota_de_novo(monkeypatch):
+    """"Cancela o treino do dia 7": o aprendizado lia um treino no dia 7, e o que saiu voltava."""
+    _conversar(monkeypatch, 'tira o treino do dia 7', 'Cancelado.', ferramenta='desmarcar_compromisso',
+               aprende={'memorias': [], 'tarefas': [], 'compromissos': [{'titulo': 'Treino', 'dia': '2027-01-07', 'hora': '19:00', 'duracao': 0, 'onde': ''}]})
+    assert banco.compromissos('2027-01-07', '2027-01-07') == []
+
+
+def test_pedido_que_e_so_numero_nao_gasta_um_aprendizado():
+    assert assuntos.so_dado('comi 2 ovos e um pão', {'anotar_comida'})
+    assert not assuntos.so_dado('comi 2 ovos, sou alérgico a camarão', {'anotar_comida'})
+    assert not assuntos.so_dado('me lembra do aniversário da minha mãe dia 5', {'criar_lembrete'})
+    assert not assuntos.so_dado('oi', set())
+
+
+# — Dois pedidos na mesma frase ————————————————————————————————————————————————————————————————
+
+@pytest.mark.parametrize('frase, tipos', [
+    ('gastei 50 no mercado e me lembra de pagar a luz amanhã às 10h', ['lancamento', 'lembrete']),
+    ('paguei 120 de luz e gastei 30 de uber', ['lancamento', 'lancamento']),
+    ('pesei 82 e gastei 30 de uber', ['peso', 'lancamento']),
+])
+def test_dois_pedidos_que_o_codigo_resolve(frase, tipos):
+    assert [r['tipo'] for r in rapidas.responder(frase, AGORA)['varios']] == tipos
+
+
+@pytest.mark.parametrize('frase', [
+    'marca dentista sexta às 15h e me lembra de levar o exame',
+    'me lembra de pagar a luz amanhã às 10h e marca dentista sexta às 15h',
+])
+def test_com_um_que_e_do_modelo_vai_a_frase_inteira(frase):
+    assert rapidas.responder(frase, AGORA) is None
+
+
+@pytest.mark.parametrize('frase', [
+    'comprei pão e paguei 12,90 no cartão', 'gastei 25 e 50 no almoço', 'me avisa às 15h pra ligar pro João e pra Maria',
+    'me lembra de comprar pão e leite às 18h',
+])
+def test_um_pedido_so_continua_um(frase):
+    r = rapidas.responder(frase, AGORA)
+    assert r and 'varios' not in r
+
+
+def test_os_dois_pedidos_ficam_guardados():
+    c = TestClient(main.app)
+    conversa = c.post('/conversas').json()['id']
+    r = c.post(f'/conversas/{conversa}/mensagens', json={'texto': 'gastei 50 no mercado e me lembra de ligar pra Ana amanhã às 10h'})
+    assert 'R$ 50,00' in r.text and 'Te aviso amanhã às 10h' in r.text
+    assert [t['texto'] for t in banco.tarefas_abertas(5)] == ['Ligar pra Ana']
+
+
+# — Desmarcar ————————————————————————————————————————————————————————————————————————————————
+
+@pytest.mark.parametrize('dito, achados', [
+    ('Treino toda terça e quinta', ['Treino']), ('treino das 19h', ['Treino']), ('Reunião com a Bia', ['Reunião com Bia']),
+    ('reunião', ['Reunião com Bia', 'Reunião com o orientador']), ('dentista', []),
+    ('o compromisso de amanhã', ['Treino', 'Reunião com Bia', 'Reunião com o orientador']),
+])
+def test_acha_o_compromisso_pelo_jeito_de_falar(dito, achados):
+    itens = [{'titulo': t} for t in ('Treino', 'Reunião com Bia', 'Reunião com o orientador')]
+    assert [c['titulo'] for c in corpo._os_que_batem(dito, itens)] == achados
+
+
+# — O limite do minuto ———————————————————————————————————————————————————————————————————————————
+
+def test_pedido_grande_demais_nao_poe_o_servico_de_castigo():
+    """31/12/2026: dois modelos no limite do minuto, o terceiro disse 413, e a Groq inteira ficou 30 min de lado."""
+    _groq_com_reservas()
+
+    def rota(req):
+        if json.loads(req.content)['model'] == 'openai/gpt-oss-120b':
+            return httpx.Response(413, text='{"error":{"message":"Request too large for model"}}')
+        return httpx.Response(429, text='tokens per minute (TPM)', headers={'retry-after': '20'})
+    with pytest.raises(cerebros.CerebroFalhou):
+        coletar(apis.responder('groq', 'sis', 'monta uma ficha', Gravador(), servico(rota)))
+    assert cerebros.pausa('groq')['ate'] - time.time() <= 60
+
+
+def test_sem_mais_ninguem_espera_o_limite_do_minuto(monkeypatch):
+    vezes = []
+
+    async def abrir(nome, *a, **k):
+        vezes.append(nome)
+        if len(vezes) == 1:
+            cerebros.pausar(nome, time.time() + 0.2, 'o limite grátis acabou')
+            raise cerebros.CerebroFalhou('o limite grátis acabou')
+
+        async def fala():
+            yield 'Pronto.'
+        return fala()
+    monkeypatch.setattr(cerebros, 'abrir', abrir)
+    g = Gravador()
+
+    async def tudo():
+        fluxo, quem = await roteador.responder(['groq'], '', 1, [], [], [], None, 'oi', g)
+        return ''.join([p async for p in fluxo]), quem
+    assert asyncio.run(tudo()) == ('Pronto.', 'groq') and vezes == ['groq', 'groq']
+    assert any(e == 'esperando' for e, _ in g.lista)
+
+
+def test_pela_voz_nao_espera(monkeypatch):
+    async def abrir(nome, *a, **k):
+        cerebros.pausar(nome, time.time() + 30, 'o limite grátis acabou')
+        raise cerebros.CerebroFalhou('o limite grátis acabou')
+    monkeypatch.setattr(cerebros, 'abrir', abrir)
+    with pytest.raises(roteador.NinguemRespondeu):
+        asyncio.run(roteador.responder(['groq'], '', 1, [], [], [], None, 'oi', Gravador(), voz=True))
+
+
+def test_o_erro_diz_quem_esta_no_limite_mas_nao_no_privado(monkeypatch):
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq', 'local'])
+    cerebros.pausar('groq', time.time() + 600, 'o limite grátis acabou')
+    e = roteador.NinguemRespondeu(['local'], {})
+    assert main._ninguem_respondeu(e, False, aberta=True)['erro'] == 'cerebro_de_lado'
+    assert main._ninguem_respondeu(e, False)['erro'] == 'ollama_indisponivel'
+
+
+# — Fato comum não é desabafo ————————————————————————————————————————————————————————————————————
+
+def test_fato_comum_nao_vai_pra_psia():
+    assert not psia.talvez('eu torço pro Palmeiras e estudo análise de dados à noite')
+    for f in ('eu uso remédio pra dormir', 'eu moro sozinho desde que ela saiu', 'eu estudo pra não pensar nela', 'eu trabalho com dados e não aguento meu chefe'):
+        assert not psia.fato_comum(f), f
+
+
+def test_nenhum_desabafo_das_frases_de_teste_vira_fato_comum():
+    with open('tests/dados/intimo.json', encoding='utf-8') as arq:
+        d = json.load(arq)
+    assert [f for p in ('ajuste', 'prova', 'prova2', 'prova3') for f in d[p]['intimo'] if psia.fato_comum(f)] == []
+
+
+# — O que a medição com a Groq de verdade ensinou ————————————————————————————————————————————————————
+
+def test_quem_ja_disse_que_pode_nao_ouve_a_pergunta_de_novo():
+    assert 'já deu o sim' in assuntos.lembrete_final({'planos'}, 'tenho 1 hora por dia. pode montar e guardar')
+    assert 'já deu o sim' not in assuntos.lembrete_final({'planos'}, 'Eva, monta um plano pra eu aprender SQL')
+    assert assuntos.lembrete_final(set(), 'pode montar') == ''
+
+
+def test_pasta_dita_com_a_palavra_pasta(tmp_path, monkeypatch):
+    from solis import agente, automacoes, organizar
+    (tmp_path / 'Downloads').mkdir()
+    (tmp_path / 'Contas').mkdir()
+    pedidos = []
+    monkeypatch.setattr(organizar, '_caminho', lambda b, _: pedidos.append(b) or tmp_path / b)
+    monkeypatch.setattr(agente, '_dentro', lambda p: True)
+    monkeypatch.setattr(organizar, '_proibido', lambda p, destino=False: '')
+    a = automacoes.montar({'nome': 'Contas', 'quando': 'arquivo_novo', 'pasta': 'Downloads', 'arquivo': 'pdf',
+                           'passos': [{'faz': 'mover', 'texto': 'pasta Contas'}]})
+    assert pedidos == ['Downloads', 'Contas'] and a['passos'][0]['texto'] == str(tmp_path / 'Contas')
+
+
+def test_peca_que_nao_saiu_diz_o_motivo_e_nao_repete(monkeypatch):
+    from types import SimpleNamespace
+
+    from solis import oficina
+
+    async def parou(*a, **k):
+        return {'conversa': 1, 'estado': 'falhou', 'texto': ''}
+    monkeypatch.setattr(oficina, '_desenvolver', parou)
+    disse = asyncio.run(oficina.criar_peca({'nome': 'quilo em libra', 'o_que_faz': 'converte'}, SimpleNamespace(conversa=1, marcar=None)))
+    assert 'Não chame criar_peca de novo' in disse and 'peca.json' not in disse
+
+
+def test_o_que_o_solis_esta_fazendo_olha_de_verdade():
+    assert 'trabalhando' in assuntos.do_pedido('o que você está fazendo agora?')
+    assert 'trabalhando' not in assuntos.do_pedido('o que você acha desse texto?')

@@ -284,6 +284,10 @@ async def criar_peca(args: dict, ctx) -> str:
         r = await _no_laco(_desenvolver(_bancada(nome), _pedido_da_peca(nome, o_que, str(args.get('exemplo') or '')), ctx, pela_voz, f'Peça: {nome}'))
         if r is None:
             return f'O Nexus começou a escrever a peça "{nome}" no fundo. Diga em uma frase que ele avisa quando acabar, e que aí é só pedir "instala a peça {nome}".'
+        if r['estado'] != 'feito':
+            # Antes dizia só que faltavam os arquivos, e o cérebro mandava escrever de novo, quatro vezes (31/12/2026).
+            return (f'O Nexus parou antes de acabar a peça "{nome}": {(r["texto"] or "nenhum cérebro conseguiu responder agora")[:400]} '
+                    'Não chame criar_peca de novo agora: conte isso ao usuário e diga que dá pra tentar mais tarde ou com outro cérebro.')
         p = ler_bancada(nome)
     except NaoDeu as e:
         return f'Não deu: {e}'
@@ -367,6 +371,7 @@ async def construir_prototipo(args: dict, ctx) -> str:
 
 
 QUANDO = re.compile(r'(?i)\bpe[çc]as?\b.{0,40}\b(?:solis|nova|instal|cri|tir|us)|\b(?:cri|instal|tir|us|mont|escrev)\w*.{0,30}\bpe[çc]a\b|prot[óo]tip|'
+                    r'\bcri(?:a|e|ar) (?:uma |um )?ferramenta\b(?!.{0,60}\b(?:python|javascript|excel|sql|c[óo]digo)\b)|'
                     r'\b(?:uma|nova) (?:fun[çc][ãa]o|ferramenta) (?:nova|pra voc[êe]|que voc[êe]|no solis|pro solis|sua)|\baprende a fazer\b|\btesta (?:a novidade|a \d|o \d)')
 
 

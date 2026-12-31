@@ -114,7 +114,7 @@ INSTRUCAO_COMPROMISSOS = (
     'minutos se ele disse (ou o fim), senão 0; o lugar ou meio ("Google Meet", "academia") ou "". '
     'O que já aconteceu ou foi cancelado não é compromisso.'
 )
-CANCELADO = re.compile(r'\b(cancelad[oa]s?|cancelou|desmarcad[oa]s?|desmarquei|adiad[oa]s?|adiou)\b', re.IGNORECASE)
+CANCELADO = re.compile(r'\b(cancel\w+|desmar[cq]\w+|adi(?:ad[oa]s?|ou|ei|a|e|ar))\b', re.IGNORECASE)
 
 DIAS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 CALENDARIO_DIAS = 35
@@ -180,10 +180,10 @@ ESQUEMA_COMPLETO = {
 }
 
 
-def calendario(agora: dt.datetime) -> str:
+def calendario(agora: dt.datetime, dias: int | None = None) -> str:
     """O dia de hoje e os próximos, cada um com a data."""
     linhas = [f'Agora: {DIAS[agora.weekday()]}, {agora:%d/%m/%Y}, {agora:%H:%M}.', 'Calendário dos próximos dias:']
-    for i in range(CALENDARIO_DIAS):
+    for i in range(dias or CALENDARIO_DIAS):
         d = agora.date() + dt.timedelta(days=i)
         extra = ' (hoje)' if i == 0 else ' (amanhã)' if i == 1 else ''
         linhas.append(f'{DIAS[d.weekday()]} {d:%d/%m} = {d:%Y-%m-%d}{extra}')
@@ -581,6 +581,7 @@ async def aprender(
     agora: dt.datetime | None = None,
     compromissos: list[dict] | None = None,
     area: str | None = None,
+    so_memorias: bool = False,
 ) -> list[str]:
     """Extrai e guarda o que houver de novo na `mensagem`; devolve o texto das
     memórias que guardou (a tela mostra cada uma). Nunca levanta: roda depois
@@ -594,6 +595,8 @@ async def aprender(
 
     As tarefas tiradas da mensagem são guardadas também, e cada uma entra em
     `tarefas` (texto, prazo, hora), pra a tela mostrar. Na importada, não.
+    `so_memorias`: quem respondeu já mexeu na agenda pela ferramenta; tirar de novo
+    da mensagem repetiria o compromisso, ou poria de volta o que ele cancelou.
     `agora`: a hora local (fixa nos testes)."""
     agora = agora or dt.datetime.now()
     pedido = eh_pedido(mensagem) and antiga is None
@@ -627,6 +630,9 @@ async def aprender(
 
     if CANCELADO.search(mensagem):
         marcados = []
+    feitos = [x['texto'] for x in achadas] + [x['titulo'] for x in marcados]
+    if so_memorias:
+        achadas, marcados = [], []
     titulos = [c['titulo'].strip() for c in marcados]
     # A tarefa que repete um compromisso sai: ele é o compromisso. E a que
     # repete a já anotada na hora (lembrete_rapido) também.
@@ -636,7 +642,7 @@ async def aprender(
     if not pedido:
         achadas = [t for t in achadas if t.get('prazo') or not pedido_pro_solis(t['texto'], mensagem)]
     # A memória que só repete uma tarefa ou um compromisso sai (o sigilo dela fica).
-    textos_tarefas = [t['texto'].strip() for t in achadas] + titulos
+    textos_tarefas = [t['texto'].strip() for t in achadas] + titulos + [f.strip() for f in feitos if so_memorias]
     repetidas = [m for m in novas if _eh_a_tarefa(m.get('texto', ''), textos_tarefas)]
     novas = [m for m in novas if m not in repetidas]
 

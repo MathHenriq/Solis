@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
+from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -259,6 +259,26 @@ async def _marcar_compromisso(args: dict, ctx=None) -> str:
 DESMARCAR_DIAS = 90
 
 
+# O que o modelo põe no título e não é o nome do compromisso: "Treino de quinta às 19h", "o compromisso de amanhã".
+_NAO_E_TITULO = {'compromisso', 'compromissos', 'evento', 'agenda', 'hoje', 'amanha', 'dia', 'toda', 'todo', 'todas', 'todos', 'segunda', 'terca', 'quarta',
+                 'quinta', 'sexta', 'sabado', 'domingo', 'feira', 'semana', 'com', 'para', 'pra', 'dos', 'das'}
+
+
+def _os_que_batem(titulo: str, itens: list[dict]) -> list[dict]:
+    """Os compromissos que têm mais palavras do título pedido. Exigir todas deixava "treino de quinta" sem achar o
+    "Treino", e a reunião nunca saía: "reunião" não contava como palavra (31/12/2026). Sem nome nenhum, valem os do dia."""
+    from . import reuniao
+
+    def limpas(t: str) -> set[str]:
+        return {w for w in re.split(r'[^a-z0-9]+', reuniao._sem_acento(t)) if len(w) >= 3 and w not in _NAO_E_TITULO and not re.fullmatch(r'\d+h?\d*', w)}
+    alvo = limpas(titulo)
+    if not alvo:
+        return itens
+    pontos = [reuniao._bate(alvo, limpas(c['titulo'])) for c in itens]
+    melhor = max(pontos, default=0)
+    return [c for c, p in zip(itens, pontos) if p == melhor] if melhor else []
+
+
 async def _desmarcar_compromisso(args: dict) -> str:
     from . import reuniao
     try:
@@ -268,11 +288,12 @@ async def _desmarcar_compromisso(args: dict) -> str:
     hoje = _hoje()
     itens = [c for c in banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat())
              if not c['privado']]
-    alvo = reuniao.palavras(args.get('titulo') or '')
-    achados = [c for c in itens if alvo and reuniao._bate(alvo, reuniao.palavras(c['titulo'])) == len(alvo)]
+    achados = _os_que_batem(str(args.get('titulo') or ''), itens)
     if not achados:
+        from . import agendas_de_fora
         return ('Não achei esse compromisso na agenda do Solis' + (f' em {dia}' if dia else '')
-                + '. O de uma agenda de fora (Google, Outlook) se desmarca lá. Confira com ver_agenda.')
+                + ('. O de uma agenda de fora (Google, Outlook) se desmarca lá.' if agendas_de_fora.lista() else '.')
+                + (' O que tem: ' + '; '.join(dict.fromkeys(f'{c["titulo"]}, {c["dia"]}' for c in itens[:8])) + '.' if itens else ' Não há nenhum.'))
     c = achados[0]
     outros = {o['id'] for o in achados} - {c['id']}
     if outros and (dia or not c['repete']):
@@ -505,8 +526,8 @@ DO_SOLIS: list[Ferramenta] = [
                'Windows quando acaba. Use quando o usuário pedir pra fazer algo todo dia, toda semana, numa data. '
                'frequencia: uma_vez (com data AAAA-MM-DD), diaria, dias_uteis, semanal (com dia_semana 0 = segunda '
                '... 6 = domingo) ou hora_em_hora (só os minutos da hora contam). hora em HH:MM. pedido: o que fazer, '
-               'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. O '
-               'usuário aprova antes de agendar.',
+               'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. Chame '
+               'direto, sem pedir confirmação no texto: o Solis mostra o cartão pro usuário aprovar.',
                _objeto({'nome': _TEXTO, 'pedido': _TEXTO,
                         'frequencia': {'type': 'string',
                                        'enum': ['uma_vez', 'diaria', 'dias_uteis', 'semanal', 'hora_em_hora']},
@@ -942,6 +963,11 @@ class Corpo:
         self.kit_mudou = False
         self.instrucoes_do_kit = ''
         self._assunto: str | None = None  # as últimas falas (_fora_do_assunto)
+        # Os assuntos deste pedido (assuntos.py, posto pelo roteador): só as ferramentas
+        # deles vão, e o mais_ferramentas abre outro pelo nome. Vazio: o corpo inteiro.
+        # `instrucoes`: o texto de cada assunto que precisa de um, dado quando ele abre.
+        self.grupos: set[str] = set()
+        self.instrucoes: dict[str, str] = {}
         self.transporte = None  # o do pedido do cérebro (apis.responder põe aqui; nos testes, o simulado)
         self._skills: list[dict] | None = None
         # As ordens escondidas tiradas do texto de fora (injecao.py): o Solis
@@ -1020,7 +1046,62 @@ class Corpo:
             coisas.append('os conectores (' + ', '.join(servidores) + ')')
         return coisas
 
+    def _do_grupo(self, grupo: str) -> bool:
+        """O assunto existe aqui agora? (o navegador ligado, um conector posto...)"""
+        return {'arquivos': self.arquivos or self.editar, 'internet': self.web or self.navegar, 'terminal': self.terminal,
+                'conectores': bool(self._do_mcp())}.get(grupo, True)
+
+    async def _dos_grupos(self) -> list[dict]:
+        """As ferramentas dos assuntos abertos (assuntos.py), e a que abre os outros."""
+        quais = assuntos.nomes(self.grupos)
+        if 'arquivos' in self.grupos:
+            quais |= set(organizar.NOMES) | (set(escritorio.NOMES) if escritorio.oferecer() else set())
+        if 'internet' in self.grupos:
+            quais |= {'vigiar_site', 'sites_vigiados', 'parar_de_vigiar', 'novidades_da_semana'}
+        if 'tela' in self.grupos:
+            quais |= {'olhar_camera', 'olhar_tela'}
+        if 'projeto' in self.grupos:
+            quais |= {'conferir_projeto', 'raio_x', 'anotar_no_caderno', 'dividir_projeto', 'aprovar_especificacao'}
+        specs = [_funcao(f.completo, f.dita, f.parametros) for f in DO_SOLIS
+                 if f.nome in quais and not (f.se and not f.se(self.conversa))]
+        if 'arquivos' in self.grupos:
+            if self.arquivos:
+                specs += [_funcao(SOLIS + f['function']['name'], f['function']['description'], f['function']['parameters'])
+                          for f in pc.FERRAMENTAS]
+            if self.editar:
+                specs += [_funcao(n, d, p) for n, d, p in editar.ESPECIFICACOES]
+        if 'internet' in self.grupos:
+            if self.web:
+                specs.append(_funcao(WEBFETCH, *_WEBFETCH_SPEC))
+            if self.navegar:
+                specs += await self._do_navegador()
+        if 'terminal' in self.grupos and self.terminal:
+            specs.append(copy.deepcopy(_TERMINAL))
+        if 'tela' in self.grupos and self.tela:
+            specs += [_funcao(SOLIS + n, d, p) for n, d, p in _DA_TELA if n in self._da_tela()]
+        if 'conectores' in self.grupos:
+            specs += [_funcao(n, (f.get('descricao') or '').split('\n')[0][:300],
+                              _curto(f.get('esquema') or {'type': 'object', 'properties': {}})) for n, (_, f) in self._do_mcp().items()]
+        if 'projeto' in self.grupos and self._abre_ajudante():
+            specs.append(_funcao(AGENTE, *_AGENTE_SPEC))
+        if self.lista_skills():
+            specs.append(self._spec_skill())
+        fechados = {n: d for n, d in assuntos.ditos().items() if n not in self.grupos and self._do_grupo(n)}
+        specs.append(_funcao(MAIS, 'Abre outro assunto do Solis, quando o pedido precisar de algo que não está aqui: '
+                                   + '; '.join(f'{n} ({d})' for n, d in fechados.items()) + '. Chame antes de dizer que não consegue.',
+                             _objeto({'assunto': {'type': 'string', 'enum': sorted(fechados)}}, ['assunto'])))
+        return specs
+
+    def _spec_skill(self) -> dict:
+        return _funcao(SKILL, 'Devolve as instruções de uma skill do usuário (um roteiro que ele escreveu), '
+                              'pra você seguir neste pedido. As skills e quando usar estão no sistema.',
+                       {'type': 'object', 'required': ['skill'], 'properties': {'skill': {
+                           'type': 'string', 'enum': [s['nome'] for s in self.lista_skills()],
+                           'description': 'O nome da skill.'}}})
+
     async def especificacoes(self) -> list[dict]:
+        if self.grupos:
+            return await self._dos_grupos()
         enxuto = self._kit_da_voz()
         sem_escritorio = not escritorio.oferecer()
         fora = self._fora_do_assunto()
@@ -1052,11 +1133,7 @@ class Corpo:
         if self._abre_ajudante():
             specs.append(_funcao(AGENTE, *_AGENTE_SPEC))
         if self.lista_skills():
-            specs.append(_funcao(SKILL, 'Devolve as instruções de uma skill do usuário (um roteiro que ele escreveu), '
-                                        'pra você seguir neste pedido. As skills e quando usar estão no sistema.',
-                                 {'type': 'object', 'required': ['skill'], 'properties': {'skill': {
-                                     'type': 'string', 'enum': [s['nome'] for s in self.lista_skills()],
-                                     'description': 'O nome da skill.'}}}))
+            specs.append(self._spec_skill())
         if self.terminal:
             specs.append(copy.deepcopy(_TERMINAL))
         if self.tela:
@@ -1172,6 +1249,13 @@ class Corpo:
             nome = SOLIS + nome
         if not self.tem(nome):
             return f'Essa ferramenta não existe aqui: {nome}.'
+        if nome == MAIS and self.grupos:
+            qual = str(entrada.get('assunto') or '').strip().lower()
+            if qual not in assuntos.ditos() or not self._do_grupo(qual):
+                return 'Esse assunto não existe aqui. Os que existem: ' + ', '.join(n for n in assuntos.ditos() if self._do_grupo(n)) + '.'
+            self.grupos.add(qual)
+            self.kit_mudou = True
+            return f'Pronto: as ferramentas de {assuntos.ditos()[qual]} já estão aqui. Use agora a que o pedido precisa.' + self.instrucoes.get(qual, '')
         if nome == MAIS:
             # Só abre a lista (nada roda no PC): sem cartão.
             coisas = self._guardadas()
@@ -1422,6 +1506,16 @@ class Corpo:
         alvo = navegador.alvo(nome, entrada, pagina) if navegador.acao(nome) else aprovacoes._alvo(nome, entrada)
         # `saida`: a do terminal fica no passo, pra abrir depois (como a do Claude).
         self.etapas.marcar('ferramenta', ferramenta=nome, alvo=alvo, ok=ok, id=id_, **extra)
+
+
+_MODULOS = {'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
+            'personalidades': [personalidades.FERRAMENTA_TOM], 'skills': [skills.FERRAMENTA], 'trabalhando': [trabalhando.FERRAMENTA],
+            'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)]}
+
+
+def do_modulo(nome: str) -> set[str]:
+    """Os nomes das ferramentas que um módulo traz (assuntos.nomes)."""
+    return {f[0] for f in _MODULOS[nome]}
 
 
 def instrucoes_local(c: 'Corpo') -> str:

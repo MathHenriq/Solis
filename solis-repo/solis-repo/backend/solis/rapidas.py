@@ -76,9 +76,25 @@ def _lista(itens: list[str]) -> str:
     return itens[0] if len(itens) == 1 else ', '.join(itens[:-1]) + ' e ' + itens[-1]
 
 
+# Os que anotam: dois deles na mesma frase saem os dois em código.
+ANOTAM = {'lembrete', 'lancamento', 'peso'}
+
+
 def responder(texto: str, agora: dt.datetime) -> dict | None:
     """{'tipo', 'texto', 'tarefa' (pra anotar, ou None), 'privada'} — ou None,
-    e aí o pedido vai pro modelo."""
+    e aí o pedido vai pro modelo. Com dois pedidos na frase, `varios` traz um de cada
+    (se o código resolve todos); se um deles é do modelo, vai a frase inteira pra ele."""
+    from . import assuntos
+    partes = assuntos.partes(texto)
+    if len(partes) < 2:
+        return _um(texto, agora)
+    cada = [_um(p, agora) for p in partes]
+    if not all(c and c['tipo'] in ANOTAM for c in cada):
+        return None
+    return {'tipo': cada[0]['tipo'], 'texto': None, 'tarefa': None, 'privada': any(c['privada'] for c in cada), 'varios': cada}
+
+
+def _um(texto: str, agora: dt.datetime) -> dict | None:
     limpo = _limpo(texto)
     if not limpo or len(limpo.split()) > 20:
         return None

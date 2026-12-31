@@ -59,6 +59,11 @@ function aviso(falha: Falha): string {
       return 'Nenhum modelo de conversa instalado. Baixar um em Modelos locais.';
     case 'sem-cerebro':
       return `O ${falha.cerebro} não respondeu. Verificar o login e a cota dele, ou mandar de novo sem o comando.`;
+    case 'cerebro-de-lado': {
+      const min = Math.ceil(falha.volta / 60);
+      const quando = falha.volta < 90 ? `${falha.volta} segundos` : min < 90 ? `${min} minutos` : `${Math.round(min / 60)} horas`;
+      return `Ninguém pôde responder agora. ${falha.cerebro}: ${falha.motivo}, volta em ${quando}. Com outro cérebro ligado em Configurações, eu passo pra ele.`;
+    }
     case 'psia-sem-cerebro':
       return 'A PSIA só responde pelos cérebros que você liberou pra ela e pelo modelo do seu PC, e nenhum respondeu agora. Não mandei pra mais ninguém.';
     case 'privado-sem-local':
