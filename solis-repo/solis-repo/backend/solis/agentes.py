@@ -371,9 +371,10 @@ async def _chamar(args: dict, ctx) -> str:
             return f'Já foram {CHAMADAS_MAX} chamadas nesta missão: termine com o que você já tem.'
     from . import cerebros
     cerebro = cerebros.achar(quer) if (quer := str(args.get('cerebro') or '')).strip() else None
-    # Privada: o cérebro do PC leu coisa privada daqui, ou a fala de agora é selada (a da PSIA também: quem
+    from . import psia
+    # Privada: quem chama leu coisa privada daqui (o PC, ou quem ele liberou), ou a fala de agora é selada (a da PSIA também: quem
     # ele liberou pra pensar com ela foi um cérebro, e não os outros da ordem).
-    privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa)) \
+    privada = bool((ctx.privado or psia.le_privado(getattr(ctx, 'cerebro', ''))) and ctx.conversa is not None and banco.tem_privada(ctx.conversa)) \
         or banco.ultima_fala_selada(ctx.conversa)
     if ctx.conversa in pela_voz or (args.get('ao_fundo') is True and not vez):
         await mandar(a, pedido, de=ctx.conversa, privada=privada, cerebro=cerebro, trazer=True)

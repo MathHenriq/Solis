@@ -79,10 +79,10 @@ def _documentos():
 # (id, nome, o que faz, ícone, selos, como funciona, a conferência)
 CATALOGO = [
     ('conversa', 'Conversa', 'Responder e fazer pelas ferramentas', 'conversa', [NUVEM, 'ou 5,6 GB de vídeo no PC'],
-     'O texto vai pra primeira IA da sua ordem que estiver no ar. Se ela falhar, a próxima responde. O que você marca como privado só o modelo do PC lê, '
+     'O texto vai pra primeira IA da sua ordem que estiver no ar. Se ela falhar, a próxima responde. O que é privado só vai pras que você liberou, '
      'e o qwen3:8b ocupa 5,6 GB da placa. Custa a cota da IA que respondeu: a conta está em Configurações → Cérebros.', _com_cerebro(1, True)),
     ('ouvir', 'Ouvir você', 'Transformar a sua fala em texto', 'microfone', [NUVEM, GRATIS, 'ou 0,5 a 1,2 GB de vídeo no PC'],
-     'O áudio vai pra Groq, que transcreve de graça dentro da cota. Sem internet, ou com o cadeado, o Whisper transcreve no PC. O áudio não fica guardado.', _voz),
+     'O áudio vai pra Groq, que transcreve de graça dentro da cota. Sem internet, o Whisper transcreve no PC. O áudio não fica guardado.', _voz),
     ('falar', 'Falar com você', 'Responder em voz alta', 'fala', [NUVEM, 'ou no seu PC'],
      'A voz escolhida em Configurações → Voz fala pela nuvem; a do PC é a reserva. Só o texto da resposta sai daqui.', None),
     ('camera', 'Câmera', 'Olhar o que você mostra, quando você pede', 'visao', [NUVEM, 'ou 6,6 GB de vídeo no PC'],
@@ -97,7 +97,7 @@ CATALOGO = [
     ('documentos', 'Documentos', 'Criar e ler Word, Excel, PowerPoint e PDF', 'documento', [PC, GRATIS],
      'A IA escreve o conteúdo e bibliotecas no seu PC montam o arquivo.', _documentos),
     ('memoria', 'Memória e Conhecimento', 'Lembrar de você e achar nos seus arquivos', 'memoria', [PC, GRATIS],
-     'Tudo fica num banco de dados no seu PC. A busca roda aqui. Vão pra IA online só os trechos que têm a ver com a pergunta, e os privados nunca.', None),
+     'Tudo fica num banco de dados do Solis. A busca roda nele. Vão pra IA online só os trechos que têm a ver com a pergunta, e os privados só pras que você liberou.', None),
     ('agenda', 'Agenda, tarefas e finanças', 'Anotar e lembrar', 'agenda', [PC, GRATIS],
      'O básico ("que horas são", "gastei 30 no mercado") sai em código, sem IA: na hora e sem gastar cota. O resto a IA entende e o Solis guarda no PC.', None),
     ('treino', 'Treino', 'Peso, fichas, carga e alimentação, com o Ed', 'treino', [PC, 'A IA monta a ficha e estima calorias'],

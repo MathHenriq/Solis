@@ -27,6 +27,14 @@ def banco_temporario(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def ninguem_liberado(monkeypatch):
+    """Os testes do privado foram escritos com a regra "só o PC lê", que continua existindo: é a
+    lista vazia. O que vale de fábrica desde 31/12/2026 está em test_privado_na_nuvem.py."""
+    from solis import psia
+    monkeypatch.setattr(psia, 'LIBERADOS', [])
+
+
+@pytest.fixture(autouse=True)
 def sem_subida_de_verdade(monkeypatch):
     """`with TestClient(main.app)` roda a subida do servidor (main._vida): liga o
     log, o Ollama (se estiver parado), o Atlas pedindo aos cérebros, a voz gravando

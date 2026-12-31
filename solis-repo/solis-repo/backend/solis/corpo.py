@@ -221,6 +221,13 @@ def _selado(ctx, texto: str) -> bool:
     return bool(memoria.SENSIVEL.search(texto)) or banco.ultima_fala_selada(getattr(ctx, 'conversa', None))
 
 
+def _que_ve(itens: list[dict], ctx) -> list[dict]:
+    """O que o cérebro que chamou a ferramenta pode ler (psia.pode_ler): o privado, só quem ele liberou."""
+    from . import psia
+    quem = getattr(ctx, 'cerebro', '')
+    return [i for i in itens if psia.pode_ler(i, quem, False)]
+
+
 def _dito(dia: str, hora: str | None = None) -> str:
     """"terça (05/01) às 19h": com o dia da semana, que o modelo inventava ("quinta-feira, 5 de janeiro", 31/12/2026)."""
     from . import agenda_dita
@@ -299,7 +306,7 @@ def _os_que_batem(titulo: str, itens: list[dict]) -> list[dict]:
     return [c for c, p in zip(itens, pontos) if p == melhor] if melhor else []
 
 
-async def _remarcar_compromisso(args: dict) -> str:
+async def _remarcar_compromisso(args: dict, ctx=None) -> str:
     try:
         dia, novo = _dia_iso(args.get('dia')), _dia_iso(args.get('novo_dia'))
         hora = _hora_valida(args.get('nova_hora'))
@@ -310,7 +317,7 @@ async def _remarcar_compromisso(args: dict) -> str:
     if passou := _ja_foi(novo):
         return f'Não remarquei: {passou}'
     hoje = _hoje()
-    itens = [c for c in banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat()) if not c['privado']]
+    itens = _que_ve(banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat()), ctx)
     achados = _os_que_batem(str(args.get('titulo') or ''), itens)
     ids = {c['id']: c for c in reversed(achados)}
     if len(ids) != 1:
@@ -323,9 +330,9 @@ async def _remarcar_compromisso(args: dict) -> str:
             + (f' Os outros ({c["repete"]}) ' + ('mudaram junto.' if todos else 'continuam como estavam.') if c['repete'] else ''))
 
 
-async def _mudar_tarefa(args: dict) -> str:
+async def _mudar_tarefa(args: dict, ctx=None) -> str:
     acao = str(args.get('acao') or '').strip().lower()
-    abertas = [t for t in banco.tarefas_abertas(200) if not t.get('privada')]
+    abertas = _que_ve(banco.tarefas_abertas(200), ctx)
     alvo = palavras_do_nome(str(args.get('texto') or ''))
     achadas = [t for t in abertas if alvo and alvo <= palavras_do_nome(t['texto'])] or [t for t in abertas if alvo & palavras_do_nome(t['texto'])]
     if len(achadas) != 1:
@@ -352,14 +359,13 @@ async def _mudar_tarefa(args: dict) -> str:
     return f'Adiada: {t["texto"]}, pra {_dito(dia, hora or t.get("hora"))}.'
 
 
-async def _desmarcar_compromisso(args: dict) -> str:
+async def _desmarcar_compromisso(args: dict, ctx=None) -> str:
     try:
         dia = _dia_iso(args.get('dia'))
     except ValueError as e:
         return f'Não desmarquei: "{e}" não é um dia. Mande em AAAA-MM-DD.'
     hoje = _hoje()
-    itens = [c for c in banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat())
-             if not c['privado']]
+    itens = _que_ve(banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat()), ctx)
     achados = _os_que_batem(str(args.get('titulo') or ''), itens)
     if not achados:
         from . import agendas_de_fora
@@ -379,11 +385,13 @@ async def _desmarcar_compromisso(args: dict) -> str:
     return f'Desmarcado: {c["titulo"]}, {quando}.' + (f' Os outros ({c["repete"]}) continuam.' if c['repete'] else '')
 
 
-async def _ver_agenda(args: dict) -> str:
+async def _ver_agenda(args: dict, ctx=None) -> str:
     from datetime import date
 
     from . import agendas_de_fora
-    itens = [c for c in banco.compromissos(args['de'], args['ate'], 100) if not c.get('privado')]
+    todos = banco.compromissos(args['de'], args['ate'], 100)
+    itens = _que_ve(todos, ctx)
+    escondidos = len(todos) - len(itens)
     try:  # as agendas de fora (Google, Outlook) pelo link iCal
         de, ate = date.fromisoformat(str(args['de'])[:10]), date.fromisoformat(str(args['ate'])[:10])
         itens += await asyncio.to_thread(agendas_de_fora.eventos, de, ate)
@@ -393,17 +401,20 @@ async def _ver_agenda(args: dict) -> str:
     linhas = [f'{c["dia"]} ({repeticao.NOMES[date.fromisoformat(c["dia"]).weekday()]}) {c.get("hora") or ""} {c["titulo"]}' + (f' ({c["onde"]})' if c.get('onde') else '')
               + (f' [{c["fonte"]}]' if c.get('fonte') else '')
               + (f' [{c["repete"]}]' if c.get('repete') else '') for c in itens[:100]]
-    return '\n'.join(linhas) or 'Nada na agenda nesse período (o que é privado não aparece aqui).'
+    if escondidos:  # sem isto ele diria "sua tarde está livre" com uma consulta marcada
+        linhas.append(f'(Há {escondidos} {"compromisso privado" if escondidos == 1 else "compromissos privados"} que você não pode ver: '
+                      'diga que ele vê na tela Agenda.)')
+    return '\n'.join(linhas) or 'Nada na agenda nesse período.'
 
 
-async def _ver_tarefas(args: dict) -> str:
+async def _ver_tarefas(args: dict, ctx=None) -> str:
     linhas = [f'{t.get("prazo") or "sem prazo"} {t.get("hora") or ""} {t["texto"]}'
-              for t in banco.tarefas_abertas(50) if not t.get('privada')]
+              for t in _que_ve(banco.tarefas_abertas(50), ctx)]
     return '\n'.join(linhas) or 'Nenhuma tarefa aberta.'
 
 
-async def _buscar_memoria(args: dict) -> str:
-    achadas = [m for m in banco.buscar_memorias(args['busca'], 20) if not m.get('privada')]
+async def _buscar_memoria(args: dict, ctx=None) -> str:
+    achadas = _que_ve(banco.buscar_memorias(args['busca'], 20), ctx)
     return '\n'.join(f'- {m["texto"]}' for m in achadas) or 'Nada guardado sobre isso.'
 
 
@@ -561,25 +572,25 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('desmarcar_compromisso', 'Tira um compromisso da Agenda, quando ele disser que cancelou ou desmarcou. '
                'Num que se repete, tira só o do dia; com todos=true, dali em diante.',
                _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o próximo).'},
-                        'todos': {'type': 'boolean'}}, ['titulo']), _desmarcar_compromisso),
+                        'todos': {'type': 'boolean'}}, ['titulo']), _desmarcar_compromisso, contexto=True),
     Ferramenta('remarcar_compromisso', 'Muda o dia ou a hora de um compromisso da Agenda. Num que se repete, muda só o do dia; com '
                'todos=true, dali em diante.',
                _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'Onde ele está, AAAA-MM-DD (vazio = o próximo).'},
                         'novo_dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o mesmo).'},
                         'nova_hora': {'type': 'string', 'description': 'HH:MM (vazio = a mesma).'}, 'todos': {'type': 'boolean'}}, ['titulo']),
-               _remarcar_compromisso),
+               _remarcar_compromisso, contexto=True),
     Ferramenta('mudar_tarefa', 'Conclui (ele disse que fez), apaga ou adia uma tarefa ou um lembrete da tela Tarefas.',
                _objeto({'texto': {'type': 'string', 'description': 'As palavras da tarefa.'}, 'acao': {'type': 'string', 'enum': ['concluir', 'apagar', 'adiar']},
                         'dia': {'type': 'string', 'description': 'adiar: AAAA-MM-DD.'}, 'hora': {'type': 'string', 'description': 'adiar: HH:MM.'}}, ['texto', 'acao']),
-               _mudar_tarefa),
+               _mudar_tarefa, contexto=True),
     Ferramenta('ver_agenda', 'Os compromissos do usuário entre duas datas (AAAA-MM-DD, as duas inclusas).',
-               _objeto({'de': _TEXTO, 'ate': _TEXTO}), _ver_agenda),
-    Ferramenta('ver_tarefas', 'As tarefas abertas do usuário, com prazo e hora.', _objeto({}), _ver_tarefas),
+               _objeto({'de': _TEXTO, 'ate': _TEXTO}), _ver_agenda, contexto=True),
+    Ferramenta('ver_tarefas', 'As tarefas abertas do usuário, com prazo e hora.', _objeto({}), _ver_tarefas, contexto=True),
     # "Cheguei, reunião em 20 minutos, resume a ata" (reuniao.py): a reunião da
     # agenda e a ata da última, com as tarefas dele como estão hoje.
     Ferramenta('ata_da_reuniao', reuniao.DESCRICAO, reuniao.PARAMETROS, reuniao.ferramenta, contexto=True),
     Ferramenta('buscar_memoria', 'Procura nas memórias que o Solis guarda sobre o usuário.',
-               _objeto({'busca': _TEXTO}), _buscar_memoria),
+               _objeto({'busca': _TEXTO}), _buscar_memoria, contexto=True),
     Ferramenta('vigiar_site', 'O Vigia: passa a conferir um site do usuário a cada 5 minutos e avisa no Windows se ele '
                'cair (e quando voltar), sem gastar cérebro. endereco: o site (ex.: "meusite.com.br"). nome: como '
                'chamar (opcional). palavra: um texto que tem que aparecer na página, pra saber que ela não quebrou '
@@ -1469,7 +1480,7 @@ class Corpo:
             f = _POR_NOME[nome]
             try:
                 if f.contexto:
-                    ctx = olhos.Contexto(marcar=self.etapas.marcar, privado=self.cerebro == 'local',
+                    ctx = olhos.Contexto(marcar=self.etapas.marcar, privado=self.cerebro == 'local', cerebro=self.cerebro,
                                          tiradas=self.tiradas, conversa=self.conversa, projeto=info['pasta'])
                     saida, ok = await f.rodar(entrada, ctx), True
                 else:

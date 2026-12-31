@@ -12,8 +12,8 @@ som 1,37 s depois do fim da fala (mediana).
 A ponte: a tela manda o microfone (PCM 16 bits, 16 kHz, mono) em pedaços; o
 Gemini decide quando a pessoa parou (o VAD dele) e devolve a voz (PCM 16 bits,
 24 kHz) aos pedaços, que vão direto pra tela; as transcrições das duas falas
-viram as mensagens da conversa. O que é privado (memórias, mensagens) não vai
-no contexto. Nesta conversa o Gemini não age: não tem ferramentas.
+viram as mensagens da conversa. O que é privado e ele não liberou pro Gemini (memórias,
+mensagens) não vai no contexto. Nesta conversa o Gemini não age: não tem ferramentas.
 
 Sem o Gemini (sem a chave, a faixa grátis acabou, a conexão caiu), a conversa
 segue pela reserva da Groq (conduzir_reserva, no fim deste arquivo)."""
@@ -256,7 +256,7 @@ def pcm24(audio: bytes) -> bytes:
 
 async def _responder_nuvem(conversa: int | None, texto: str) -> str:
     from . import apis, marcacao
-    pedacos = [p async for p in apis.responder('groq', sistema(conversa), texto, rapido=True)]
+    pedacos = [p async for p in apis.responder('groq', sistema(conversa, 'groq'), texto, rapido=True)]
     # A chamada de ferramenta escrita como texto não vira fala (marcacao.py).
     return marcacao.limpar(''.join(pedacos)).strip()
 
@@ -406,7 +406,7 @@ async def conduzir_reserva(
         return None
 
     async def resposta_de(texto: str) -> tuple[str, str]:
-        if memoria.eh_privado(texto):
+        if memoria.eh_privado(texto) and psia.so_liberados(['groq'], texto) == ['local']:
             if local:
                 try:
                     return (await local(SISTEMA, texto)).strip() or FRASE_PRIVADO, 'local'

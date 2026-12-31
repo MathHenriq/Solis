@@ -7,14 +7,16 @@ onde foi.
 1. Comando na frente da mensagem manda: /claude, /codex, /local, /groq... Sem plano B —
    se o escolhido falhar, o Matheus fica sabendo em vez de receber resposta de
    outro sem pedir.
-2. Mensagem dita em sigilo ("isso é privado...") só vai pro local.
+2. Mensagem dita em sigilo ("isso é privado...") só vai pra quem ele liberou pro privado
+   (psia.liberados), e pro local. Lista vazia: só o local.
 3. O resto segue a ordem de preferência (SOLIS_CEREBROS), pulando quem está
    fora (não instalado, cota acabada) e caindo pro próximo se falhar antes da
    primeira palavra.
 
-Pro que vai pra nuvem, o que é privado fica de fora: memória privada, mensagem
+Pra quem ele não liberou, o que é privado fica de fora: memória privada, mensagem
 privada (no histórico ou como trecho antigo), e o resumo de uma conversa que
-tenha qualquer coisa privada — não dá pra saber o que um resumo carrega.
+tenha qualquer coisa privada — não dá pra saber o que um resumo carrega. A porta é
+uma só, psia.pode_ler; senha e chave não passam por ela nem pra quem ele liberou.
 """
 import asyncio
 import logging
@@ -41,8 +43,8 @@ def preferencia() -> list[dict]:
 
     O que a tela guardou vence o ORDEM. Cérebro que não está em nenhum dos dois
     (um que entrou depois da escolha) vai pro fim, desligado: ligar um cérebro
-    de nuvem é decisão do Matheus, não do Solis. O local nunca desliga — é por
-    ele que passa o que é privado."""
+    de nuvem é decisão do Matheus, não do Solis. O local nunca desliga: é a
+    reserva sem internet, e quem lê senha e o que ele não liberou."""
     guardada = banco.ajuste('cerebros')
     if guardada is None:
         guardada = [{'nome': c, 'ligado': True} for c in ORDEM if c in cerebros.NOMES]
@@ -120,7 +122,7 @@ SISTEMA_NUVEM = (
     'a hora, contando a partir de Agora (no contexto) — nunca diga que não consegue '
     'lembrar ou avisar, nem mande usar o celular ou outro app pra isso. A data e a hora '
     'de agora estão no contexto: você sabe que horas são.\n\n'
-    'O que fica com o modelo local do Solis, não com você: o que for privado. Você não roda comandos nem acessa a internet nesta resposta. '
+    'O que você não recebe, e não deve adivinhar: senhas, chaves e o que o usuário deixou só no PC dele. Você não roda comandos nem acessa a internet nesta resposta. '
     'Junto da mensagem vêm as memórias que o Solis guarda sobre o usuário e o contexto '
     'da conversa — use o que ajudar.\n\n'
     # Sem esta frase, "grave isso" recebia "não consigo gravar daqui" — falso: o
@@ -136,7 +138,7 @@ SISTEMA_NUVEM = (
 # Quem tem as ferramentas (os de API) anota ele mesmo, e só confirma o que a ferramenta confirmou. Medido em
 # 31/12/2026 com a Groq: com o texto de cima ("confirme o que ficou anotado"), "treino toda terça e quinta às 19h"
 # voltava "Lembrete anotado", e o aprendizado, que vem depois, não guardava nada.
-_SOZINHO = SISTEMA_NUVEM[SISTEMA_NUVEM.index('O que o Solis faz sozinho,'):SISTEMA_NUVEM.index('O que fica com o modelo local')]
+_SOZINHO = SISTEMA_NUVEM[SISTEMA_NUVEM.index('O que o Solis faz sozinho,'):SISTEMA_NUVEM.index('O que você não recebe, e não deve')]
 SISTEMA_LEVE = SISTEMA_NUVEM.replace(_SOZINHO, (
     'O Solis guarda memórias sozinho, depois da sua resposta. A data e a hora de agora estão no contexto: você sabe '
     'que horas são.\n\n'))
@@ -605,6 +607,14 @@ def ler_a_reuniao(texto: str) -> bool:
 
 
 def escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
+    """A ordem de _escolher; no que é dito em sigilo, só quem ele liberou e o local."""
+    limpo, ordem, forcado = _escolher(texto, voz)
+    if not forcado and memoria.eh_privado(texto):
+        ordem = psia.so_liberados(ordem, texto)
+    return limpo, ordem, forcado
+
+
+def _escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
     """(texto sem o comando, ordem a tentar, se foi forçado).
 
     Pela voz (a resposta vai ser falada), os de API primeiro (Groq, Gemini...,
@@ -613,13 +623,10 @@ def escolher(texto: str, voz: bool = False) -> tuple[str, list[str], bool]:
     primeira palavra em 0,6–0,7 s e acertou as 5; o local (qwen3:8b, com o
     Ollama ligado e o aprendizado de cada resposta no mesmo modelo) deu 0,6 a
     53 s e errou fatos; o Claude, 3,5 a 14 s. Decisão do Matheus: Groq
-    primeiro. Hora, data e lembrete saem antes, em código (rapidas.py), e o
-    privado continua só no local."""
+    primeiro. Hora, data e lembrete saem antes, em código (rapidas.py)."""
     primeira, _, resto = texto.strip().partition(' ')
     if primeira.lower() in COMANDOS and resto.strip():
         return resto.strip(), [COMANDOS[primeira.lower()]], True
-    if memoria.eh_privado(texto):
-        return texto, ['local'], False
     # Pergunta sobre os arquivos: online primeiro, como o resto (decisão do
     # Matheus, 18/11/2026: os de API "podem, como o Claude" ler as pastas
     # autorizadas, pelo corpo). Só vai direto pro local quando ninguém da nuvem
@@ -767,15 +774,15 @@ def sessao_claude(conversa, historico, memorias, trechos, mensagem, voz: bool = 
     anteriores = historico[:-1]
     if not id_ or not historico or any(m.get('id') is None for m in historico):
         return sessao
-    # A resposta íntima não ficou na sessão (sem rastro no disco): não conta como dele.
-    ultimo = max((m['id'] for m in anteriores if m.get('cerebro') == 'claude' and not m.get('intima')), default=None)
+    # A resposta privada não ficou na sessão (sem rastro no disco): não conta como dele.
+    ultimo = max((m['id'] for m in anteriores if m.get('cerebro') == 'claude' and not m.get('privada')), default=None)
     if ultimo is None:
         return sessao
-    depois = [m for m in anteriores if m['id'] > ultimo and not m['privada']]
+    depois = [m for m in anteriores if m['id'] > ultimo and psia.pode_ler(m, 'claude', False)]
     sessao['id'] = id_
     sessao['prompt'] = prompt_nuvem(
-        [m for m in memorias if not m['privada']],
-        [t for t in trechos if not t['privada']],
+        [m for m in memorias if psia.pode_ler(m, 'claude', False)],
+        [t for t in trechos if psia.pode_ler(t, 'claude', False)],
         None,
         depois + historico[-1:],
         mensagem,
@@ -999,8 +1006,7 @@ async def responder(
                     prompt_nuvem(
                         [m for m in memorias if psia.pode_ler(m, nome, intima)],
                         [t for t in trechos if psia.pode_ler(t, nome, intima)],
-                        None if (banco.tem_trancada(conversa) if intima and nome in psia.confianca() else banco.tem_privada(conversa))
-                        else resumo,
+                        resumo if psia.le_conversa(conversa, nome, intima, resumo) else None,
                         [m for m in historico if psia.pode_ler(m, nome, intima) or m is historico[-1]],
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
@@ -1011,6 +1017,8 @@ async def responder(
                     ),
                     etapas,
                     sessao=None if nome != 'claude' else {**psia.SEM_RASTRO, 'conversa': conversa} if intima else
+                    {**psia.SEM_RASTRO, 'conversa': conversa, 'projeto': onde['pasta'], 'modo': onde['modo']}
+                    if historico and historico[-1].get('privada') and (onde := banco.projeto_da_conversa(conversa)) else
                     sessao_claude(conversa, historico, memorias, trechos, com_notas + do_caderno, voz),
                     **({'rapido': True} if voz else {}),
                     **({'corpo': proprio} if proprio is not None else {}),

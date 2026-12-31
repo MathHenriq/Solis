@@ -232,9 +232,9 @@ async def push_remover(corpo: QualAparelho):
 # — Juntar o PC e o servidor (juntar.py) ————————————————————————————————————————
 
 @app.get('/juntar')
-async def juntar_exportar():
-    """O que pode viajar deste Solis (sem o privado). Como servidor, com a senha."""
-    return await asyncio.to_thread(juntar.exportar)
+async def juntar_exportar(privado: int = 1):
+    """O que pode viajar deste Solis. Como servidor, com a senha. `?privado=0`: quem pede não está numa conexão cifrada."""
+    return await asyncio.to_thread(juntar.exportar, bool(privado))
 
 
 @app.post('/juntar')
@@ -748,8 +748,8 @@ class Envio(BaseModel):
     cerebro: str | None = None
     modelo_dele: str | None = None
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
-    # celular): esta mensagem é privada — guardada selada, respondida só pelo
-    # modelo local, e o que ela ensinar vira memória privada. Sem ele, o privado
+    # celular): esta mensagem é privada — guardada selada, respondida só por quem
+    # ele liberou (psia.liberados), e o que ela ensinar vira memória privada. Sem ele, o privado
     # continua valendo pelas palavras ("isso é privado...").
     privada: bool = False
 # Referência forte às respostas em andamento: sem ela o coletor de lixo pode
@@ -789,12 +789,12 @@ async def enviar(conversa: int, envio: Envio):
     # O íntimo (psia.py): antes de qualquer cérebro ver a mensagem.
     intima = not trancada and envio.agente is None and await psia.eh_intimo(texto, conversa)
     if envio.privada:
-        # Com o cadeado, só o local (como o "isso é privado..." no roteador), nem
-        # com comando na frente: o que sai em código (hora, gasto) continua valendo.
-        ordem, forcado = ['local'], False
-    # O pedido que diz "isso é privado" fica no PC, aqui e nos dois de baixo: até 31/12/2026 a pesquisa e a tarefa agendada
-    # punham o Claude na frente do local, e o agente punha o cérebro preferido dele.
-    if envio.pesquisa and not forcado and not trancada:
+        # Com o cadeado, nem com comando na frente: o que sai em código (hora, gasto) continua valendo, e a ordem é
+        # filtrada no fim, como a do "isso é privado...". O comando que chama quem não pode ler vira a ordem de sempre.
+        if forcado and not psia.le_privado(ordem[0]):
+            ordem = roteador.escolher(texto, voz=envio.voz)[1]
+        comando = forcado = False
+    if envio.pesquisa and not forcado:
         # Pesquisa longa: o Claude primeiro (ele busca, lê, usa ajudantes e
         # cita); sem ele (a cota acabou), os de API pelo corpo do Solis — o
         # navegador pra buscar e o WebFetch pra ler (19/11/2026: as funções são
@@ -803,7 +803,7 @@ async def enviar(conversa: int, envio: Envio):
             c for c in ordem if c != 'claude' and roteador.com_corpo(c)]
         # Sem nenhum: o Claude mesmo assim, pra falhar com a mensagem certa.
         ordem, forcado = ordem or ['claude'], True
-    if envio.agendada and not envio.automacao and not forcado and not trancada:
+    if envio.agendada and not envio.automacao and not forcado:
         # Quem ele escolheu pra esta tarefa (agendadas.py). Sem escolha, o Claude;
         # sem ele (a cota acabou), segue nos outros, que fazem pelo corpo do Solis.
         ordem = roteador.com_a_escolha(ordem, envio.cerebro) if envio.cerebro else \
@@ -811,7 +811,7 @@ async def enviar(conversa: int, envio: Envio):
     agente_ = banco.agente(envio.agente) if envio.agente is not None else None
     if agente_:
         agente_ = {**agente_, 'cerebro': envio.cerebro or agente_['cerebro']}
-    if agente_ and agente_['cerebro'] and not trancada:
+    if agente_ and agente_['cerebro']:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
         ordem = roteador.com_a_escolha(ordem, agente_['cerebro'])
     if anexos and not forcado:
@@ -821,6 +821,11 @@ async def enviar(conversa: int, envio: Envio):
     if intima and not comando:
         # Só quem ele liberou, e o PC. Com um comando na frente ("/groq ..."), quem mandou foi ele.
         ordem, forcado = psia.ordem(), False
+    if trancada and not comando:
+        # Por último, depois de a pesquisa, a tarefa agendada, o agente e o anexo escolherem quem vai na frente: aqui só
+        # passa quem ele liberou pro privado, e o PC.
+        ordem = psia.so_liberados(ordem, texto)
+        forcado = forcado and ordem != ['local']
     global _ultimo_modelo
     if envio.modelo and envio.modelo != _ultimo_modelo:
         _ultimo_modelo = envio.modelo
@@ -1232,7 +1237,7 @@ async def _executar_agendada(a: dict, conversa: int) -> None:
         ultima = next((m for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'solis'), None)
         falhou = not (ultima or {}).get('texto')
         texto = (ultima or {}).get('texto') or (
-            'O pedido é privado e fica no PC, e o modelo do PC não respondeu.' if erro == 'privado_sem_local' else
+            'O pedido é privado, e nenhum cérebro que pode ler o privado respondeu.' if erro == 'privado_sem_local' else
             'Nenhum cérebro respondeu. Dá pra mandar rodar de novo em Configurações → Tarefas agendadas.')
         fez = (ultima or {}).get('cerebro')
         if a['cerebro'] and fez in cerebros.NOMES and fez != a['cerebro']:
@@ -2679,7 +2684,9 @@ async def _responder(
             if intima and not forcado:
                 etapas.erro('psia_sem_cerebro')
                 return
-            etapas.erro(**_ninguem_respondeu(e, forcado, aberta=not (intima or memoria._mensagem_privada(mensagem_id)), letras=len(texto)))
+            selada = intima or memoria._mensagem_privada(mensagem_id)
+            etapas.erro(**_ninguem_respondeu(e, forcado, aberta=not selada or len(e.ordem) > 1, letras=len(texto),
+                                             **({'so': e.ordem} if selada else {})))
             return
 
         resposta = []
@@ -2760,11 +2767,10 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
     mensagem nova (a pergunta do Solis que ela talvez responda), não o histórico
     inteiro.
 
-    Rodam no modelo local, qualquer que seja o cérebro que respondeu: leem
-    tudo, inclusive o que é privado, e não gastam cota. E no modelo de fundo
+    Rodam no modelo local, qualquer que seja o cérebro que respondeu: não gastam cota. E no modelo de fundo
     (MODELO_FUNDO), não no da conversa. A exceção (16/11/2026, decisão do
-    Matheus): com o Ollama fora, o aprendizado do que não é privado vai pra
-    Groq (memoria.aprender) — senão nada era guardado.
+    Matheus): com o Ollama fora, o aprendizado vai pra Groq (memoria.aprender) —
+    senão nada era guardado. O privado, se ele a liberou pra isso (psia.liberados).
 
     Quando o Solis respondeu que não entendeu, não aprende (a não ser que
     seja um pedido de guardar): a mensagem não era pra ele ou chegou errada."""
@@ -2827,33 +2833,35 @@ def _sem_tecnico(motivo: str) -> str:
     return re.split(r'[:{\n]', motivo)[0].strip()[:120]
 
 
-def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool = False, letras: int = 0) -> dict:
+def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool = False, letras: int = 0,
+                       so: list[str] | None = None) -> dict:
     """O erro diz QUEM falhou, porque o conserto muda: ligar o Ollama, instalar
-    um modelo, ou olhar o login e a cota de um CLI."""
+    um modelo, ou olhar o login e a cota de um CLI. `so`: quem podia ler a mensagem (a privada)."""
     for nome, erro in e.erros.items():
         if grande := getattr(erro, 'grande', None):
             pede, cabe = grande
             return {'erro': 'grande_demais', 'cerebro': cerebros.NOMES[nome], 'letras': letras,
                     'cabem': max(0, int(letras - (pede - 0.9 * cabe) * 3.5) // 500 * 500)}
     if forcado and e.ordem != ['local']:
-        [nome] = e.ordem
+        nome = e.ordem[0]  # a pesquisa tem mais de um: o primeiro é o que ele esperava
         return {'erro': 'cerebro_indisponivel', 'cerebro': cerebros.NOMES[nome]}
     if isinstance(e.erros.get('local'), ollama.ModeloInexistente):
         return {'erro': 'modelo_inexistente'}
     if e.ordem == ['local'] and nuvem.ligado():
-        # Como servidor não há modelo local: o privado (o cadeado, "isso é
-        # privado...") não tem quem responda aqui — e "o Ollama está fora" não
+        # Como servidor não há modelo local: o privado sem ninguém liberado (ou
+        # uma senha) não tem quem responda aqui — e "o Ollama está fora" não
         # faria sentido no celular.
         return {'erro': 'privado_sem_local'}
     if e.ordem == ['local'] and not aberta and not forcado:
         return {'erro': 'privado_sem_local', 'no_pc': True}  # o cadeado, com o Ollama desligado: dizer que nada saiu daqui
     # Quem ele escolheu está no limite grátis: dizer isso, e quando volta. "O Ollama está fora" mandaria ele
     # consertar a coisa errada (31/12/2026). `aberta`: a mensagem podia ir pra nuvem; o privado segue com o erro de sempre.
-    for nome in roteador._ordem() if aberta else []:
+    da_vez = [n for n in roteador._ordem() if so is None or n in so] if aberta else []
+    for nome in da_vez:
         if nome in apis.PROVEDORES and (p := cerebros.pausa(nome)):
             return {'erro': 'cerebro_de_lado', 'cerebro': cerebros.NOMES[nome], 'motivo': _sem_tecnico(p['motivo']),
                     'volta': max(1, round(p['ate'] - time.time()))}
-    for nome in roteador._ordem() if aberta else []:
+    for nome in da_vez:
         if nome != 'local' and isinstance(erro := e.erros.get(nome), cerebros.CerebroFalhou):
             return {'erro': 'cerebro_falhou', 'cerebro': cerebros.NOMES[nome], 'motivo': _sem_tecnico(str(erro))}
     if aberta and not any(cerebros.instalado(n) for n in (*cerebros.CLIS, *apis.PROVEDORES)):
@@ -3227,11 +3235,11 @@ async def transcrever_voz(request: Request):
     opus; mp4 no iPhone), e o texto de volta, online primeiro
     (transcricao.apertar_pra_falar). Nada é guardado: o áudio só vive neste pedido."""
     # A resposta vai ser falada: a leitora abre enquanto o texto sai (com o
-    # cadeado, a fala é só a local, e não precisa dela).
+    # cadeado, a fala não é dela, que é do Gemini).
     if request.query_params.get('privado') != '1':
         _aquecer_leitora()
     try:
-        # ?privado=1: o cadeado da tela ligado — a fala não sai daqui.
+        # ?privado=1: o cadeado da tela ligado — a fala só sai se ele liberou a Groq pro privado.
         return await transcricao.apertar_pra_falar(await request.body(),
                                                    privado=request.query_params.get('privado') == '1')
     except voz.SemModelo as e:
@@ -3318,8 +3326,8 @@ async def ditado(ws: WebSocket):
     amostras = array.array('h')
     amostras.frombytes(pcm[:len(pcm) // 2 * 2])
     try:
-        if ws.query_params.get('privado') == '1':
-            # O cadeado da tela ligado: a fala não sai daqui (nem a conferida na nuvem).
+        if ws.query_params.get('privado') == '1' and not psia.le_privado('groq'):
+            # O cadeado da tela ligado, e a Groq (quem transcreve) fora dos liberados: a fala não sai daqui.
             texto = (await voz.transcrever(ativacao._wav(amostras)))['texto']
         else:
             texto = await transcricao.escuta('comando', ativacao._wav(amostras))
@@ -3720,6 +3728,24 @@ async def guardar_psia(corpo: dict):
         return JSONResponse({'erro': 'cerebros_invalidos'}, status_code=400)
     psia.guardar_confianca([str(c) for c in corpo['cerebros']])
     return await ler_psia()
+
+
+@app.get('/privado')
+async def ler_privado():
+    """Quem pode ler o que é privado, fora o modelo do PC (psia.liberados). `aviso`: o que ele precisa saber daquele serviço."""
+    libera = psia.liberados()
+    return {'cerebros': [{'id': n, 'nome': cerebros.NOMES[n], 'confia': n in libera, 'disponivel': cerebros.disponivel(n),
+                          'aviso': psia.AVISOS.get(n, '')}
+                         for n in [*libera, *(c for c in cerebros.NOMES if c not in libera)] if n in cerebros.NOMES and n != 'local']}
+
+
+@app.put('/privado')
+async def guardar_privado(corpo: dict):
+    """{"cerebros": ["claude", "groq"]}. Vazio: o privado só sai do banco pro modelo do PC."""
+    if not isinstance(corpo.get('cerebros'), list):
+        return JSONResponse({'erro': 'cerebros_invalidos'}, status_code=400)
+    psia.guardar_liberados([str(c) for c in corpo['cerebros']])
+    return await ler_privado()
 
 
 @app.get('/psia/notou')
@@ -4353,7 +4379,7 @@ async def conversa_por_voz(ws: WebSocket):
             tarefa.add_done_callback(_tarefas.discard)
 
     async def local(instrucao: str, texto: str) -> str:
-        # O privado, pela reserva: o modelo daqui, nunca a nuvem.
+        # O privado, pela reserva, quando a Groq não está entre os liberados: o modelo daqui.
         return await ollama.responder_texto(await _modelo_de_fundo(MODELO_FUNDO), instrucao, texto, pensar=False)
 
     motivo = 'erro' if sessao_cm is None else ''

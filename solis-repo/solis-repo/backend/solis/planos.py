@@ -125,13 +125,14 @@ def _data(dia: str | None) -> str:
     return f'{dia[8:]}/{dia[5:7]}/{dia[:4]}' if dia else 'sem data'
 
 
-def em_texto(p: dict) -> str:
+def em_texto(p: dict, cerebro: str = '') -> str:
+    from . import psia
     linhas = [f'Plano #{p["id"]} "{p["titulo"]}"' + (f', até {_data(p["prazo"])}' if p['prazo'] else '')
               + f': {p["feitos"]} de {len(p["passos"])} passos feitos' + (f', {p["atrasados"]} atrasado(s)' if p['atrasados'] else '') + '.']
     if p['medida']:
         linhas.append(f'Como saber que deu certo: {p["medida"]}')
-    # O passo privado conta, mas o texto não vai pra uma IA de fora.
-    linhas += [f'- [{"x" if t["feita"] else " "}] {"(passo privado)" if t["privada"] else t["texto"]} ({_data(t["prazo"])})' for t in p['passos']]
+    # O passo privado conta sempre; o texto, só pra quem ele liberou.
+    linhas += [f'- [{"x" if t["feita"] else " "}] {t["texto"] if psia.pode_ler(t, cerebro, False) else "(passo privado)"} ({_data(t["prazo"])})' for t in p['passos']]
     return '\n'.join(linhas)
 
 
@@ -169,17 +170,26 @@ def _quem(conversa: int | None) -> str:
     return personalidades.da_conversa(conversa)
 
 
+def _selado(ctx) -> bool:
+    """O que nasce do modelo do PC, ou de uma fala selada, nasce selado."""
+    return bool(ctx.privado) or banco.ultima_fala_selada(ctx.conversa)
+
+
+def _dele(ctx) -> str:
+    return getattr(ctx, 'cerebro', '')
+
+
 async def _montar(args: dict, ctx) -> str:
     try:
         p = montar(args.get('objetivo') or '', args.get('passos') or [], args.get('medida') or '', args.get('prazo') or '',
-                   _quem(ctx.conversa), ctx.conversa, bool(ctx.privado))
+                   _quem(ctx.conversa), ctx.conversa, _selado(ctx))
     except Nao as e:
         return f'Não guardei: {e}'
-    return 'Guardado; cada passo virou uma tarefa na tela Tarefas.\n' + em_texto(p)
+    return 'Guardado; cada passo virou uma tarefa na tela Tarefas.\n' + em_texto(p, _dele(ctx))
 
 
 async def _ver(args: dict, ctx) -> str:
-    return '\n\n'.join(em_texto(p) for p in listar()) or 'Nenhum plano aberto.'
+    return '\n\n'.join(em_texto(p, _dele(ctx)) for p in listar()) or 'Nenhum plano aberto.'
 
 
 async def _mudar(args: dict, ctx) -> str:
@@ -187,7 +197,7 @@ async def _mudar(args: dict, ctx) -> str:
         if args.get('acao') == 'fechar':
             p = fechar(args.get('numero'))
             return f'Plano "{p["titulo"]}" fechado com {p["feitos"]} de {len(p["passos"])} passos feitos. O que sobrou continua nas Tarefas.'
-        return em_texto(acrescentar(_aberto(args.get('numero'))['id'], args.get('passos') or [], ctx.conversa, bool(ctx.privado)))
+        return em_texto(acrescentar(_aberto(args.get('numero'))['id'], args.get('passos') or [], ctx.conversa, _selado(ctx)), _dele(ctx))
     except Nao as e:
         return f'Não mudei: {e}'
 

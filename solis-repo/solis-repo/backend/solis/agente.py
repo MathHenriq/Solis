@@ -11,7 +11,7 @@ Permissões — o que é livre e o que pede o Matheus:
   DENTRO das pastas autorizadas (Ferramentas → Arquivos) e da pasta de trabalho;
 - pede aprovação (um cartão na conversa, POST /aprovacoes/{id}): escrever,
   editar, rodar comando, ler fora das pastas autorizadas, e qualquer outra coisa.
-O que é privado não chega aqui: o roteador tira do prompt (como antes).
+O que ele não liberou pro Claude não chega aqui: o roteador tira do prompt (psia.pode_ler).
 
 Autenticação: o Claude logado na conta do Matheus (o mesmo CLI de sempre). Num
 produto vendido, a política da Anthropic exige chave de API (docs/VISAO.md).
@@ -196,7 +196,7 @@ def _ferramentas_solis(viva: '_Viva | None' = None):
         async def rodar(args):
             if f.contexto:
                 return texto(await f.rodar(args, olhos.Contexto(
-                    marcar=marcar, conversa=getattr(viva, 'conversa', None), projeto=getattr(viva, 'projeto', None))))
+                    marcar=marcar, conversa=getattr(viva, 'conversa', None), projeto=getattr(viva, 'projeto', None), cerebro='claude')))
             return texto(await f.rodar(args))
         return rodar
 

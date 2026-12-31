@@ -1,8 +1,8 @@
 """O que a PSIA nota (docs/ESCRITORIO.md → A casa do lago; 31/12/2026): ela lê o conjunto
 do que ele contou e aponta o que se repete, em vez de guardar fatos soltos.
 
-Duas origens, e nenhuma sai do PC:
-- **o que ele disse**: o modelo do PC lê as falas íntimas, com a data, e as memórias
+Duas origens:
+- **o que ele disse**: o modelo do PC (ou a Groq, sem ele e se ele confia nela pra isso) lê as falas íntimas, com a data, e as memórias
   íntimas, e propõe até PROPOSTAS observações. Cada uma diz de quais falas saiu, e o
   código confere antes de guardar (`conferir`): fontes que existem, FONTES_MIN delas, em
   mais de um dia, com palavras em comum com o que a observação diz. Modelo pequeno inventa
@@ -179,7 +179,13 @@ async def ler() -> dict:
             banco.adicionar_observacao(frase, [chave])
             novas.append(frase)
     if len(material) >= FONTES_MIN:
-        r = await ollama.responder_json(MODELO_FUNDO, INSTRUCAO, _escrever(material, ja), ESQUEMA)
+        if quem_le() == 'groq':
+            from . import apis
+            while len(material) > FONTES_MIN and len(_escrever(material, ja)) > NUVEM_LETRAS:
+                material.pop(0)  # o minuto da Groq grátis não aguenta tudo: as mais velhas ela já leu antes
+            r = await apis.responder_json('groq', INSTRUCAO, _escrever(material, ja), ESQUEMA)
+        else:
+            r = await ollama.responder_json(MODELO_FUNDO, INSTRUCAO, _escrever(material, ja), ESQUEMA)
         for o in (r.get('observacoes') or [])[:PROPOSTAS]:
             texto = ' '.join(str(o.get('texto') or '').split())
             fontes = [material[n - 1] for n in dict.fromkeys(o.get('de') or []) if isinstance(n, int) and 0 < n <= len(material)]
@@ -194,6 +200,15 @@ async def ler() -> dict:
     return {'novas': novas, 'recusadas': recusadas, 'falas': len(material)}
 
 
+NUVEM_LETRAS = 12_000
+
+
+def quem_le() -> str | None:
+    """O modelo do PC; sem ele, a Groq, se ele confia nela pra PSIA (psia.confianca)."""
+    from . import memoria
+    return 'local' if not ollama.fora() else 'groq' if 'groq' in psia.confianca() and memoria.na_nuvem() else None
+
+
 def hora_de_ler() -> bool:
     leu = banco.ajuste('psia_leu') or {}
     if leu.get('quando') and dt.datetime.now() - dt.datetime.fromisoformat(leu['quando']) < ENTRE:
@@ -201,7 +216,7 @@ def hora_de_ler() -> bool:
     if banco.quantas_intimas(int(leu.get('ate') or 0)) < NOVAS:
         return False
     ultima = banco.ultima_mensagem_em()
-    return not ollama.fora() and not (ultima and dt.datetime.now().astimezone() - _hora(ultima) < SOSSEGO)
+    return bool(quem_le()) and not (ultima and dt.datetime.now().astimezone() - _hora(ultima) < SOSSEGO)
 
 
 async def vigiar() -> None:
@@ -211,7 +226,7 @@ async def vigiar() -> None:
             if hora_de_ler():
                 await ler()
         except (ollama.OllamaIndisponivel, ollama.ModeloInexistente):
-            pass  # sem o modelo do PC ela não lê: fica pra próxima
+            pass  # o modelo do PC caiu no meio: fica pra próxima
         except Exception:
             log.exception('a leitura da PSIA falhou')
 

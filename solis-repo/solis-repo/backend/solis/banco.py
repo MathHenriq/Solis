@@ -1200,8 +1200,14 @@ def com_quem_agora(desde: str) -> str | None:
     return l['personalidade'] if l else None
 
 
+def tem_intima(conversa: int) -> bool:
+    return _con().execute(
+        'SELECT 1 FROM mensagens WHERE conversa = ? AND intima = 1 LIMIT 1', (conversa,)
+    ).fetchone() is not None
+
+
 def tem_trancada(conversa: int) -> bool:
-    """Tem algo que nem o cérebro de confiança lê (privado sem ser íntimo)."""
+    """Tem algo privado sem ser íntimo."""
     return _con().execute(
         'SELECT 1 FROM mensagens WHERE conversa = ? AND privada = 1 AND intima = 0 LIMIT 1', (conversa,)
     ).fetchone() is not None

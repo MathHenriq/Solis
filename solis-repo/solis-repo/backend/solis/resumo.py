@@ -104,11 +104,11 @@ NUVEM_LETRAS, NUVEM_FALA = 14_000, 2_000
 
 
 async def _na_nuvem(conversa: int, anterior: str | None, velhas: list[dict], eu: str) -> tuple[str, int] | None:
-    """(o resumo, até que mensagem ele vai), sem o Ollama. A regra é a do aprendizado (o Matheus, 16/11/2026): só o que não é
-    privado, e aqui a conversa inteira conta, porque o resumo de antes pode trazer o que era. Sem isto, num PC sem modelo
+    """(o resumo, até que mensagem ele vai), sem o Ollama. A regra é a do aprendizado: com algo privado, só se ele liberou a
+    Groq pra isso, e aqui a conversa inteira conta, porque o resumo de antes pode trazer o que era. Sem isto, num PC sem modelo
     local, da mensagem 31 em diante o Solis esquecia o começo da conversa."""
-    from . import apis, memoria
-    if banco.tem_privada(conversa) or not memoria.na_nuvem():
+    from . import apis, memoria, psia
+    if not memoria.na_nuvem() or not psia.le_conversa(conversa, 'groq', True, ' '.join([anterior or '', *(m['texto'] for m in velhas)])):
         return None
     linhas, ate = [], 0
     for m in velhas:

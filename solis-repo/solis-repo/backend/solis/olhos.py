@@ -30,6 +30,8 @@ class Contexto:
     # voltar atrás de mover, copiar e apagar).
     conversa: int | None = None
     projeto: str | None = None
+    # Quem chamou a ferramenta: é por ele que psia.pode_ler decide o que ela mostra.
+    cerebro: str = ''
 
 
 CAMERA_DESCRICAO = (

@@ -6,10 +6,16 @@ que só ela tem: o nível ÍNTIMO, entre o comum e o trancado.
 
 - **comum**: qualquer cérebro da ordem dele lê;
 - **íntimo**: como ele se sente, as brigas, os medos, e tudo o que é dito a ela. Fica
-  selado no banco como o privado e some da nuvem do mesmo jeito, com uma porta só: a
-  resposta de uma mensagem íntima, por um cérebro em que ele confia (`confianca()`, o
-  Claude de saída; ele libera outros em Configurações). Sem nenhum, o modelo do PC;
-- **trancado**: o cadeado, "isso é privado", senha, dinheiro e documento. Só o PC.
+  selado no banco como o privado, com uma porta só: a resposta de uma mensagem íntima,
+  por um cérebro em que ele confia (`confianca()`), e o modelo do PC por último. Num
+  pedido comum ele não aparece: um desabafo não entra numa pergunta de planilha;
+- **privado**: o cadeado, "isso é privado", saúde, dinheiro e documento. Selado no banco,
+  fora dos avisos e das mensagens pra fora, e lido só por quem ele liberou (`liberados()`).
+  Até 31/12/2026 era só o modelo do PC. O Matheus mudou: "pode subir na nuvem", porque o
+  modelo local raramente chega perto de um grande. A lista vazia é a regra antiga.
+
+Senha e chave não vão pra cérebro nenhum de fora, esteja quem estiver na lista
+(`credencial()`): pra responder não precisa, e é o que mais estraga se vazar.
 
 No banco, íntimo é `privada = 1` e `intima = 1`: todo caminho que já barrava o privado
 barra o íntimo sem saber que ele existe, e quem esquecer de olhar a marca nova erra
@@ -32,6 +38,14 @@ from . import banco, ollama
 
 log = logging.getLogger('solis.psia')
 
+# Quem lê o privado enquanto ele não escolhe. A Groq não treina com o que recebe. O Claude e o Codex são as
+# assinaturas dele (o treino se desliga na conta de cada um). O Gemini grátis fica de fora: os termos do Google
+# dizem que pessoas podem ler o que passa e pedem pra não mandar nada pessoal (conferido em 31/12/2026).
+LIBERADOS = ['claude', 'codex', 'groq']
+AVISOS = {
+    'gemini': 'No plano grátis, pessoas do Google podem ler o que passa por ele.',
+    'openrouter': 'Cada modelo é de uma empresa, e parte dos grátis guarda o que recebe.',
+}
 CONFIANCA = ['claude']
 # A sessão do Claude pra uma resposta íntima (cerebros.claude): nem guardada, nem retomada.
 SEM_RASTRO = {'id': None, 'prompt': None, 'projeto': None, 'modo': 'pedir', 'sem_rastro': True}
@@ -115,7 +129,11 @@ CRISE = re.compile(
 AJUDA = ('Se você estiver em perigo agora, ligue 192 (SAMU). Pra conversar com alguém a qualquer hora, o CVV atende de graça no 188, '
          'e também por chat em cvv.org.br.')
 
-# O que não vai nem pro cérebro de confiança, mesmo dito a ela.
+# O que nunca vai pra fora, nem pra quem ele liberou.
+_CREDENCIAL = re.compile(
+    r'\b(senhas?|chaves? (?:de|da) (?:api|acesso|seguranca|recuperacao)|api key|token|cvv|codigo de (?:seguranca|recuperacao)'
+    r'|frase de recuperacao)\b')
+# O que, mesmo dito a ela, não é íntimo: fica privado.
 _TRANCADO = re.compile(r'\b(senhas?|cpf|rg|cnh|passaporte|cartao|conta bancaria|agencia|pix|chave de api|token)\b')
 
 
@@ -129,8 +147,13 @@ def crise(texto: str) -> bool:
     return bool(CRISE.search(_simples(texto)))
 
 
+def credencial(texto: str) -> bool:
+    """Senha, chave, token: só o PC."""
+    return bool(_CREDENCIAL.search(_simples(texto)))
+
+
 def trancado(texto: str) -> bool:
-    """Senha, documento e conta: nem o cérebro de confiança lê."""
+    """Senha, documento e conta: privado, e não íntimo."""
     return bool(_TRANCADO.search(_simples(texto)))
 
 
@@ -232,9 +255,15 @@ def com_ela() -> bool:
 
 
 async def fica_no_pc(texto: str, inteira: bool = True) -> bool:
-    """Pra voz: o que o Whisper daqui ouviu não vai pra transcrição de fora. `inteira`: a
-    fala acabou; num pedaço dela, só a regra (a suspeita pediria o modelo a cada pedaço)."""
+    """Pra voz: o que o Whisper daqui ouviu não vai pra transcrição de fora (a Groq), se ele não a
+    liberou. `inteira`: a fala acabou; num pedaço dela, só a regra (a suspeita pediria o modelo a cada pedaço)."""
     from . import memoria, personalidades
+    if credencial(texto):
+        return True
+    if le_privado('groq') and 'groq' in confianca():
+        return False
+    if le_privado('groq'):
+        return intimo(texto) or personalidades.chamado(texto) == 'psia' or com_ela() or (inteira and await eh_intimo(texto))
     if memoria.eh_privado(texto) or intimo(texto) or personalidades.chamado(texto) == 'psia' or com_ela():
         return True
     return inteira and await eh_intimo(texto)
@@ -242,15 +271,43 @@ async def fica_no_pc(texto: str, inteira: bool = True) -> bool:
 
 # — Quem pode ler ————————————————————————————————————————————————————————————————————
 
+def liberados() -> list[str]:
+    """Os cérebros de fora que podem ler o que é privado. Vazia: só o modelo do PC."""
+    guardada = banco.ajuste('privado_liberado')
+    return [c for c in guardada if isinstance(c, str)] if isinstance(guardada, list) else list(LIBERADOS)
+
+
+def guardar_liberados(nomes: list[str]) -> list[str]:
+    limpa = _de_fora(nomes)
+    banco.guardar_ajuste('privado_liberado', limpa)
+    return limpa
+
+
+def le_privado(cerebro: str | None) -> bool:
+    return cerebro == 'local' or (cerebro or '').removesuffix('-live') in liberados()
+
+
+def so_liberados(ordem: list[str], texto: str = '') -> list[str]:
+    """A ordem de uma mensagem privada: quem ele liberou, na ordem que já valia, e o PC. Senha dita em segredo, só o PC."""
+    if credencial(texto):
+        return ['local']
+    return list(dict.fromkeys([c for c in ordem if le_privado(c)] + ['local']))
+
+
 def confianca() -> list[str]:
-    """Os cérebros de fora em que ele confia pra falar com ela, na ordem dele."""
+    """Os cérebros de fora em que ele confia pra falar com ela, na ordem dele. Enquanto ele não
+    escolhe os dela, valem o Claude e os que leem o privado."""
     guardada = banco.ajuste('psia_confianca')
-    return [c for c in guardada if isinstance(c, str)] if isinstance(guardada, list) else list(CONFIANCA)
+    return [c for c in guardada if isinstance(c, str)] if isinstance(guardada, list) else list(dict.fromkeys(CONFIANCA + liberados()))
+
+
+def _de_fora(nomes: list[str]) -> list[str]:
+    from . import cerebros
+    return [n for n in dict.fromkeys(nomes) if n in cerebros.NOMES and n != 'local']
 
 
 def guardar_confianca(nomes: list[str]) -> list[str]:
-    from . import cerebros
-    limpa = [n for n in dict.fromkeys(nomes) if n in cerebros.NOMES and n != 'local']
+    limpa = _de_fora(nomes)
     banco.guardar_ajuste('psia_confianca', limpa)
     return limpa
 
@@ -262,10 +319,22 @@ def ordem() -> list[str]:
 
 
 def pode_ler(item: dict, cerebro: str, intima: bool) -> bool:
-    """A única porta. `item`: uma memória, uma mensagem ou um trecho, com `privada` e `intima`.
-    `intima`: a mensagem de agora é íntima. O cérebro do PC não passa por aqui: ele lê tudo."""
-    if item.get('privada'):
-        return bool(intima and item.get('intima') and cerebro in confianca())
+    """A única porta. `item`: uma memória, uma mensagem, um trecho, uma tarefa ou um compromisso, com
+    `privada` (ou `privado`) e `intima`. `intima`: a mensagem de agora é íntima. O PC lê tudo."""
+    if cerebro == 'local':
+        return True
+    if item.get('privada') or item.get('privado'):
+        if credencial(f'{item.get("texto") or ""} {item.get("titulo") or ""}'):
+            return False
+        return bool(intima and cerebro in confianca()) if item.get('intima') else le_privado(cerebro)
     # O que foi guardado antes de o íntimo existir não tem a marca: a regra confere na saída.
     # Um arquivo dele sobre ansiedade não é desabafo.
     return bool(item.get('arquivo')) or cerebro in confianca() or not intimo(item.get('texto') or '')
+
+
+def le_conversa(conversa: int, cerebro: str, intima: bool, resumo: str | None = None) -> bool:
+    """O cérebro pode ler tudo o que há na conversa: é o que vale pro resumo dela, que mistura tudo."""
+    if cerebro == 'local' or not banco.tem_privada(conversa):
+        return True
+    return not (banco.tem_trancada(conversa) and not le_privado(cerebro)) and not (
+        banco.tem_intima(conversa) and not (intima and cerebro in confianca())) and not credencial(resumo or '')

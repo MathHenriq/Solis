@@ -110,12 +110,13 @@ def _parecidas(vetores: dict[str, np.ndarray]) -> list[tuple[str, str, float]]:
     return [(a, b, s) for (a, b), s in pares.items()]
 
 
-def montar(privado: bool = True) -> dict:
-    """`{nos, ligacoes, total}`. Sem `privado`, o que é privado fica de fora por inteiro
-    (o pedido vai pra um cérebro online)."""
-    todas = [m for m in banco.memorias_com_origem() if privado or not m['privada']]
+def montar(privado: bool = True, cerebro: str = '') -> dict:
+    """`{nos, ligacoes, total}`. Sem `privado`, só o que o `cerebro` que pediu pode ler (psia.pode_ler)."""
+    from . import psia
+    le = privado or psia.le_privado(cerebro)
+    todas = [m for m in banco.memorias_com_origem() if privado or psia.pode_ler(m, cerebro, False)]
     memorias = todas[:MAX_MEMORIAS]
-    documentos = [d for d in banco.documentos() if privado or not d['privado']]
+    documentos = [d for d in banco.documentos() if le or not d['privado']]
     nos: dict[str, dict] = {}
     ligacoes: list[dict] = []
 
@@ -144,7 +145,7 @@ def montar(privado: bool = True) -> dict:
     do_projeto = {c: p for p in projetos for c in banco.conversas_do_projeto(p)}
     origem = {m['conversa'] for m in memorias if m['conversa'] is not None}
     for c in banco.titulos_das_conversas(origem | set(do_projeto)):
-        if c['privada'] and not privado:
+        if c['privada'] and not (privado or psia.le_conversa(c['id'], cerebro, False, c['titulo'])):
             continue
         eu = f'c{c["id"]}'
         nos[eu] = {'id': eu, 'tipo': 'conversa', 'nome': c['titulo'], 'quando': c['criada'], 'privado': c['privada'],
@@ -262,9 +263,9 @@ QUANDO = re.compile(
 PARTES = {'memoria': 'Memórias', 'arquivo': 'Arquivos', 'conversa': 'Conversas', 'projeto': 'Projetos', 'tema': 'Temas', 'nome': 'Nomes'}
 
 
-def ligado_a(assunto: str, privado: bool = False) -> str:
+def ligado_a(assunto: str, privado: bool = False, cerebro: str = '') -> str:
     """O que está a até dois passos do que bate com `assunto`, em texto."""
-    r = montar(privado)
+    r = montar(privado, cerebro)
     nos = {n['id']: n for n in r['nos']}
     procurado = _chave(assunto)
     achados = {i for i, n in nos.items() if procurado and procurado in _chave(n['nome'])}
@@ -288,7 +289,7 @@ def ligado_a(assunto: str, privado: bool = False) -> str:
 
 async def _ver_ligacoes(args: dict, ctx) -> str:
     if str(args.get('assunto') or '').strip():
-        return ligado_a(str(args['assunto']).strip(), bool(ctx.privado))
+        return ligado_a(str(args['assunto']).strip(), bool(ctx.privado), getattr(ctx, 'cerebro', ''))
     n = len(propostas())
     return (f'O bibliotecário achou {n} {"coisa" if n == 1 else "coisas"} pra arrumar na memória. Ele vê e decide uma por uma em '
             'Conhecimento, na aba Rede.') if n else 'A memória está arrumada: nada repetido, nem tema em dobro.'

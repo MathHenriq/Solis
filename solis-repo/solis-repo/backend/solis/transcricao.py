@@ -278,7 +278,7 @@ async def apertar_pra_falar(audio: bytes, privado: bool = False) -> dict:
     servidor na nuvem não tem. Sem a Groq (sem internet, sem a chave), o daqui.
 
     O privado (decisão do Matheus, 26/11/2026: o cadeado na tela):
-    - `privado` (o cadeado ligado): só daqui, nunca a nuvem;
+    - `privado` (o cadeado ligado): só daqui, a não ser que ele tenha liberado a Groq pro privado (31/12/2026);
     - no PC: o pequeno confere pelas palavras ("isso é privado...") antes da Groq,
       como sempre — na placa de vídeo custa 0,2 s;
     - como servidor (sem placa): direto pra Groq, sem conferir — no processador a
@@ -287,7 +287,7 @@ async def apertar_pra_falar(audio: bytes, privado: bool = False) -> dict:
     `audio`: o que o navegador gravou (webm/opus no Chrome, mp4/aac no iPhone).
     {texto, segundos, duracao}; voz.AudioRuim e voz.SemModelo como voz.transcrever."""
     from . import nuvem as modo_servidor
-    if privado or not online():
+    if (privado and not psia.le_privado('groq')) or not online():
         return await voz.transcrever(audio)
     import array
     t0 = time.monotonic()

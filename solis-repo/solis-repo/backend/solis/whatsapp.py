@@ -394,10 +394,18 @@ PARAMETROS = {'type': 'object', 'properties': {
 
 
 def privado_aqui(texto: str, ctx) -> bool:
-    """A conversa tem algo privado; ou quem escreve é o modelo do PC, que lê o privado, e o texto tem cara de saúde, dinheiro ou documento."""
-    from . import memoria
+    """A conversa tem algo privado; ou quem escreve lê o privado (o PC, ou um cérebro que ele liberou) e o texto traz saúde,
+    dinheiro ou documento que não estava no pedido dele. "Me manda no zap: comprar remédio" é ele quem está dizendo."""
+    from . import memoria, psia
     conversa = getattr(ctx, 'conversa', None)
-    return (conversa is not None and banco.tem_privada(conversa)) or bool(getattr(ctx, 'privado', False) and memoria.SENSIVEL.search(texto))
+    if conversa is not None and banco.tem_privada(conversa):
+        return True
+    if getattr(ctx, 'privado', False):
+        return bool(memoria.SENSIVEL.search(texto))
+    if not psia.le_privado(getattr(ctx, 'cerebro', '')):
+        return False
+    pedido = next((m['texto'].lower() for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'pessoa'), '') if conversa is not None else ''
+    return any(a.group().lower() not in pedido for a in memoria.SENSIVEL.finditer(texto))
 
 
 async def ferramenta(args: dict, ctx=None) -> str:

@@ -165,7 +165,7 @@ _CABECA = re.compile(r'\*\*Reunião de (\d{2})/(\d{2}), (\d{2}):(\d{2})\*\*')
 def atas_do_solis(privado_ok: bool = False) -> list[dict]:
     """As reuniões que a legenda guardou (conversas "Reunião · assunto"), com a
     data da reunião (a do cabeçalho da ata) e o texto da ata. As do cadeado só
-    com `privado_ok` (o modelo local)."""
+    com `privado_ok` (o modelo local, ou quem ele liberou pro privado)."""
     atas = []
     for c in banco.conversas('', 5000):
         titulo = c.get('titulo') or ''
@@ -404,8 +404,9 @@ def resumo(assunto: str = '', minutos=None, privado_ok: bool = False, conversa: 
 
 async def ferramenta(args: dict, ctx) -> str:
     import asyncio
+    from . import psia
     return await asyncio.to_thread(resumo, str(args.get('assunto') or ''), args.get('minutos'),
-                                   bool(getattr(ctx, 'privado', False)), getattr(ctx, 'conversa', None))
+                                   bool(getattr(ctx, 'privado', False)) or psia.le_privado(getattr(ctx, 'cerebro', '')), getattr(ctx, 'conversa', None))
 
 
 # — Lida antes do cérebro ———————————————————————————————————————————————————————————

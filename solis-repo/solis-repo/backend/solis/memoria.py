@@ -32,8 +32,8 @@ PEDIDO = re.compile(r'\b(grave|guarde|anote|memorize|lembre(-se)?|registre)\b', 
 # que o modelo não tenha achado o assunto sensível.
 PRIVADO = re.compile(r'\b(privad[oa]s?|confidencia(l|is)|sigilos[oa]s?|segredo)\b', re.IGNORECASE)
 
-# Tarefa de saúde, dinheiro ou documento é privada (a regra do Solis: isso nunca
-# sai da máquina). Por palavra, e não pelo modelo: pedido o campo `privada` na
+# Tarefa de saúde, dinheiro ou documento é privada: selada, fora dos avisos, e só pra
+# quem ele liberou (psia.liberados). Por palavra, e não pelo modelo: pedido o campo `privada` na
 # tarefa, o qwen3:8b acertou 9 e 10 de 11 casos em duas medições (09/11/2026) —
 # a fatura do cartão e o psiquiatra saíam pra nuvem — e cada frase a mais na
 # instrução fazia ele errar outra coisa (a data de "quinta", "grave" virando
@@ -524,7 +524,7 @@ def na_nuvem() -> bool:
 
 
 def aprende_agora() -> bool:
-    """Alguém vai aprender com o que não é privado: o Ollama, ou a Groq no lugar dele."""
+    """Alguém vai aprender com o que ele diz: o Ollama, ou a Groq no lugar dele."""
     return not ollama.fora() or na_nuvem()
 
 
@@ -606,8 +606,8 @@ async def aprender_os_que_ficaram(modelo: str) -> int:
         dita = dt.datetime.fromisoformat(m['criada']) if m else None
         idade = dt.datetime.now(dt.timezone.utc) - dita if dita else None
         if m and idade.days < FILA_DIAS:
-            if ollama.fora() and (m.get('privada') or not na_nuvem()):
-                continue  # a privada só se lê no PC: espera o Ollama
+            if ollama.fora() and not (na_nuvem() and psia.pode_ler(m, 'groq', bool(m.get('intima')))):
+                continue  # só o PC lê esta: espera o Ollama
             banco.guardar_ajuste(FILA, [x for x in banco.ajuste(FILA) or [] if x['id'] != f['id']])
             antes = [x for x in banco.mensagens(m['conversa']) if x['id'] < m['id']][-2:]
             # "Amanhã" é o amanhã do dia em que ele disse.
@@ -675,13 +675,15 @@ async def aprender(
             resposta = await extrair('local', modelo, mensagem, candidatas, contexto, agora, antiga, pedido)
         except ollama.OllamaIndisponivel:
             # O Ollama fora: o que não é privado aprende na Groq (decisão do
-            # Matheus, 16/11/2026). Sem o privado também no que vai junto: as
-            # memórias parecidas e as falas de antes.
-            if privado or _mensagem_privada(mensagem_id) or not na_nuvem():
+            # Matheus, 16/11/2026). O privado também, se ele a liberou pra isso
+            # (31/12/2026): na mensagem, nas memórias parecidas e nas falas de antes.
+            def pode(m: dict) -> bool:
+                return psia.pode_ler(m, 'groq', intima)
+            if not na_nuvem() or not pode({'texto': mensagem, 'privada': privado or _mensagem_privada(mensagem_id), 'intima': intima}):
                 raise
-            candidatas = [m for m in candidatas if not m.get('privada')]
+            candidatas = [m for m in candidatas if pode(m)]
             resposta = await extrair(
-                'groq', MODELO_NUVEM, mensagem, candidatas, [m for m in contexto if not m.get('privada')],
+                'groq', MODELO_NUVEM, mensagem, candidatas, [m for m in contexto if pode(m)],
                 agora, antiga, pedido,
             )
         novas = resposta.get('memorias', [])

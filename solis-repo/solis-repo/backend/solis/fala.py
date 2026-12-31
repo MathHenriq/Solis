@@ -152,6 +152,17 @@ def privado(texto: str, conversa: int | None) -> bool:
     )
 
 
+def _nuvem_pode(texto: str, conversa: int | None) -> list:
+    """As vozes de fora que podem falar isto. O privado sai depois que ele libera alguém (psia.liberados), e pelo
+    Gemini só se o Gemini está entre os liberados."""
+    from . import psia
+    if not privado(texto, conversa):
+        return NUVEM
+    if not psia.liberados() or psia.credencial(texto):
+        return []
+    return [c for c in NUVEM if c[0] != 'gemini' or psia.le_privado('gemini')]
+
+
 # — As vozes ———————————————————————————————————————————————————————————————————————
 
 def modelo_gemini() -> str:
@@ -420,7 +431,7 @@ async def falar(texto: str, conversa: int | None = None, voz: str | None = None,
     lingua_ = lingua(texto)
     p = _personalidade(conversa, quem)
     vozes = _vozes_de(p, voz)
-    cadeia = LOCAL if privado(texto, conversa) else NUVEM + LOCAL
+    cadeia = _nuvem_pode(texto, conversa) + LOCAL
     if voz or p.id != 'solis':
         # Ouvir uma voz do Gemini antes de escolher: quem fala é o Gemini, não
         # a Fish que viria antes dele na cadeia. E as personalidades não falam
@@ -483,7 +494,7 @@ async def falar_aos_pedacos(texto: str, conversa: int | None = None, quem: str |
     áudio enquanto gera — medido com a chave do Matheus (11/11/2026): o
     primeiro pedaço em 0,7–0,8 s, contra ~3 s do áudio inteiro. Se a Fish
     falhar antes do primeiro pedaço, segue a cadeia de sempre (inteiro).
-    Privado nunca chega aqui na Fish: a cadeia dele é só a local."""
+    O privado não é lido ao vivo: vai pela cadeia de `falar`, com as vozes que podem."""
     limpo = limpar(texto)
     if not limpo:
         raise SemVoz('nada pra falar')

@@ -75,7 +75,7 @@ TODAS: dict[str, Personalidade] = {p.id: p for p in [
         'ficaram. Cuida da agenda, dos lembretes, das tarefas e do dinheiro (gastos, entradas, o resumo do mês). '
         'Não recomenda investimento: organiza e mostra os números.',
         'Schedar', 'en-US-BrianMultilingualNeural', ('pm_alex', 1.12), '#F25F5C'),
-    # A voz dela é sempre a do PC: a conversa íntima não vai pra voz de fora (fala.privado).
+    # A conversa íntima é privada: só sai pelas vozes que ele liberou (fala._nuvem_pode), senão pela do PC.
     Personalidade(
         'psia', 'PSIA', 'a', 'como ele está por dentro',
         'Uma presença calma, que conhece a história dele e está do lado dele sem passar a mão na cabeça. Escuta antes '

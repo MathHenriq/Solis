@@ -6,9 +6,12 @@ dito e aprendido pelo celular. É uma cópia nos dois sentidos, que pode rodar
 quantas vezes for: cada linha que viaja ganha uma identidade (uid, a tabela
 `juntados`) e ninguém recebe duas vezes a mesma coisa.
 
+O privado viaja desde 31/12/2026 (decisão do Matheus: "pode subir na nuvem"): vai aberto
+dentro da conexão cifrada, e o outro lado o sela com a chave dele. Sem nenhum cérebro
+liberado pro privado (psia.liberados), ele fica onde nasceu, como antes.
+
 O que NÃO viaja, e por quê:
-- o privado (mensagem, memória, tarefa, compromisso, título selado): a regra do
-  Matheus, "o que é privado não vai pra nuvem" — fica só onde nasceu;
+- senha e chave (psia.credencial), e o privado inteiro se o endereço não for cifrado;
 - as finanças e o Conhecimento: decisão dele, ainda em aberto (IDEIAS.md);
 - as conversas importadas (ChatGPT): o arquivo inteiro do passado fica no PC; as
   memórias que vieram dele viajam;
@@ -28,11 +31,11 @@ import json
 import logging
 import uuid
 
-from . import banco, cofre, pessoa
+from . import banco, cofre, pessoa, psia
 
 log = logging.getLogger('solis.juntar')
 
-VERSAO = 1
+VERSAO = 2  # 2: as marcas de privado e de íntimo (um lado antigo guardaria o privado aberto)
 
 
 # — As identidades ————————————————————————————————————————————————————————————
@@ -67,50 +70,71 @@ def _marcar(c, tabela: str, local: int, uid: str, criada: str) -> None:
 
 # — Exportar —————————————————————————————————————————————————————————————————
 
-def exportar() -> dict:
-    """Tudo o que pode viajar daqui, com as identidades."""
+def _abrir(texto: str | None, selada: bool, privado: bool) -> str | None:
+    """O texto que pode viajar, ou None. `selada`: a linha é privada; `privado`: o privado viaja."""
+    aberto = cofre.abrir(texto)
+    if not (selada or cofre.selado(texto)):
+        return texto
+    return aberto if privado and aberto and aberto != cofre.ILEGIVEL and not psia.credencial(aberto) else None
+
+
+def exportar(privado: bool = True) -> dict:
+    """Tudo o que pode viajar daqui, com as identidades. `privado`: a conexão é cifrada."""
+    privado = privado and bool(psia.liberados())
     with banco._con() as c:
         conversas, mensagens = [], []
         for cv in c.execute("SELECT id, criada, titulo, personalidade FROM conversas WHERE origem = 'solis' ORDER BY id").fetchall():
-            msgs = c.execute(
-                'SELECT id, papel, texto, criada, cerebro, personalidade FROM mensagens '
-                'WHERE conversa = ? AND privada = 0 ORDER BY id', (cv['id'],)).fetchall()
-            msgs = [m for m in msgs if not cofre.selado(m['texto'])]
+            msgs = [{**dict(m), 'texto': t} for m in c.execute(
+                'SELECT id, papel, texto, criada, cerebro, personalidade, privada, intima FROM mensagens '
+                'WHERE conversa = ? ORDER BY id', (cv['id'],)).fetchall()
+                if (t := _abrir(m['texto'], m['privada'], privado)) is not None]
             if not msgs:
-                continue  # vazia, ou só com o privado
+                continue  # vazia, ou só com o que não viaja
             cuid = _uid_local(c, 'conversas', cv['id'], cv['criada'])
             conversas.append({'uid': cuid, 'criada': cv['criada'], 'personalidade': cv['personalidade'],
-                              'titulo': None if cofre.selado(cv['titulo']) else cv['titulo']})
+                              'titulo': _abrir(cv['titulo'], False, privado)})
             for m in msgs:
                 mensagens.append({'uid': _uid_local(c, 'mensagens', m['id'], m['criada']), 'conversa': cuid,
                                   'papel': m['papel'], 'texto': m['texto'], 'criada': m['criada'],
-                                  'cerebro': m['cerebro'], 'personalidade': m['personalidade']})
+                                  'cerebro': m['cerebro'], 'personalidade': m['personalidade'], **_marcas(m)})
 
         memorias = []
-        for m in c.execute('SELECT id, texto, tema, pedido, conversa, criada, area FROM memorias '
-                           'WHERE privada = 0 AND substituida_por IS NULL ORDER BY id').fetchall():
-            if cofre.selado(m['texto']):
+        for m in c.execute('SELECT id, texto, tema, pedido, conversa, criada, area, privada, intima FROM memorias '
+                           'WHERE substituida_por IS NULL ORDER BY id').fetchall():
+            if (texto := _abrir(m['texto'], m['privada'], privado)) is None:
                 continue
             substituiu = [_uid_local(c, 'memorias', v['id'], v['criada']) for v in c.execute(
                 'SELECT id, criada FROM memorias WHERE substituida_por = ?', (m['id'],)).fetchall()]
             cv = c.execute('SELECT criada FROM conversas WHERE id = ?', (m['conversa'],)).fetchone() if m['conversa'] else None
-            memorias.append({'uid': _uid_local(c, 'memorias', m['id'], m['criada']), 'texto': m['texto'],
+            memorias.append({'uid': _uid_local(c, 'memorias', m['id'], m['criada']), 'texto': texto, **_marcas(m),
                              'tema': m['tema'], 'pedido': bool(m['pedido']), 'criada': m['criada'], 'area': m['area'],
                              'conversa': _uid_local(c, 'conversas', m['conversa'], cv['criada']) if cv else None,
                              'substituiu': substituiu})
 
-        tarefas = [{'uid': _uid_local(c, 'tarefas', t['id'], t['criada']), 'texto': t['texto'], 'prazo': t['prazo'],
-                    'hora': t['hora'], 'criada': t['criada'], 'feita': t['feita']}
-                   for t in c.execute('SELECT id, texto, prazo, hora, criada, feita FROM tarefas WHERE privada = 0 ORDER BY id').fetchall()]
-        compromissos = [{'uid': _uid_local(c, 'compromissos', a['id'], a['criado']), 'titulo': a['titulo'],
-                         'dia': a['dia'], 'hora': a['hora'], 'duracao': a['duracao'], 'onde': a['onde'], 'criado': a['criado'],
+        tarefas = [{'uid': _uid_local(c, 'tarefas', t['id'], t['criada']), 'texto': texto, 'prazo': t['prazo'],
+                    'hora': t['hora'], 'criada': t['criada'], 'feita': t['feita'], **_marcas(t)}
+                   for t in c.execute('SELECT id, texto, prazo, hora, criada, feita, privada FROM tarefas ORDER BY id').fetchall()
+                   if (texto := _abrir(t['texto'], t['privada'], privado)) is not None]
+        compromissos = [{'uid': _uid_local(c, 'compromissos', a['id'], a['criado']), 'titulo': titulo, **_marcas({'privada': a['privado']}),
+                         'dia': a['dia'], 'hora': a['hora'], 'duracao': a['duracao'], 'onde': _abrir(a['onde'], a['privado'], privado), 'criado': a['criado'],
                          'repete': {'regra': a['regra'], 'ate': a['ate'], 'sem': a['sem']} if a['regra'] else None}
-                        for a in c.execute('SELECT m.id, titulo, dia, hora, duracao, onde, criado, r.regra, r.ate, r.sem '
+                        for a in c.execute('SELECT m.id, titulo, dia, hora, duracao, onde, criado, privado, r.regra, r.ate, r.sem '
                                            'FROM compromissos m LEFT JOIN repeticoes r ON r.compromisso = m.id '
-                                           'WHERE privado = 0 ORDER BY m.id').fetchall()]
+                                           'ORDER BY m.id').fetchall()
+                        if (titulo := _abrir(a['titulo'], a['privado'], privado)) is not None]
     # O nome da pessoa (pessoa.py): o outro lado não pergunta de novo.
     return {'versao': VERSAO, 'pessoa': banco.ajuste('pessoa'), 'conversas': conversas, 'mensagens': mensagens, 'memorias': memorias,
             'tarefas': tarefas, 'compromissos': compromissos}
+
+
+def _marcas(linha) -> dict:
+    """Só o que é privado leva a marca: o pacote do resto fica como era."""
+    marcas = dict(linha)
+    return {k: True for k in ('privada', 'intima') if marcas.get(k)}
+
+
+def _selar(texto: str | None, linha: dict) -> str | None:
+    return cofre.selar(texto) if linha.get('privada') and texto else texto
 
 
 # — Importar —————————————————————————————————————————————————————————————————
@@ -138,6 +162,7 @@ def importar(pacote: dict) -> dict:
     if not isinstance(pacote, dict) or pacote.get('versao') != VERSAO:
         raise PacoteInvalido(f'pacote de outra versão ({pacote.get("versao") if isinstance(pacote, dict) else "?"}); atualize os dois lados')
     novos = {'conversas': 0, 'mensagens': 0, 'memorias': 0, 'tarefas': 0, 'compromissos': 0, 'feitas': 0}
+    com_privado: set[int] = set()
     with banco._con() as c:
         for cv in pacote.get('conversas', []):
             local = _local_de(c, 'conversas', cv['uid'])
@@ -152,15 +177,22 @@ def importar(pacote: dict) -> dict:
 
         for m in pacote.get('mensagens', []):
             if _conhecida(c, m['uid']):
+                # Lá ela passou a privada depois da última viagem (o aprendizado achou o sigilo): aqui também.
+                if m.get('privada') and (daqui := _local_de(c, 'mensagens', m['uid'])) and c.execute(
+                        'UPDATE mensagens SET privada = 1, intima = ? WHERE id = ? AND privada = 0', (int(bool(m.get('intima'))), daqui)).rowcount:
+                    com_privado.add(c.execute('SELECT conversa FROM mensagens WHERE id = ?', (daqui,)).fetchone()['conversa'])
                 continue
             conversa = _local_de(c, 'conversas', m['conversa'])
             if conversa is None or not banco_existe(c, conversa):
                 continue  # a conversa daqui foi apagada: a mensagem não volta sozinha
             if m['papel'] not in ('pessoa', 'solis'):
                 continue
-            local = c.execute('INSERT INTO mensagens (conversa, papel, texto, criada, cerebro, personalidade) '
-                              'VALUES (?, ?, ?, ?, ?, ?)',
-                              (conversa, m['papel'], m['texto'], m['criada'], m.get('cerebro'), m.get('personalidade'))).lastrowid
+            local = c.execute('INSERT INTO mensagens (conversa, papel, texto, criada, cerebro, personalidade, privada, intima) '
+                              'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                              (conversa, m['papel'], _selar(m['texto'], m), m['criada'], m.get('cerebro'), m.get('personalidade'),
+                               int(bool(m.get('privada'))), int(bool(m.get('intima'))))).lastrowid
+            if m.get('privada'):
+                com_privado.add(conversa)
             _marcar(c, 'mensagens', local, m['uid'], m['criada'])
             novos['mensagens'] += 1
 
@@ -168,9 +200,9 @@ def importar(pacote: dict) -> dict:
             if _conhecida(c, m['uid']):
                 continue
             conversa = _local_de(c, 'conversas', m.get('conversa'))
-            local = c.execute('INSERT INTO memorias (texto, tema, pedido, privada, conversa, criada, area) '
-                              'VALUES (?, ?, ?, 0, ?, ?, ?)',
-                              (m['texto'], m['tema'], int(bool(m.get('pedido'))),
+            local = c.execute('INSERT INTO memorias (texto, tema, pedido, privada, intima, conversa, criada, area) '
+                              'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                              (_selar(m['texto'], m), m['tema'], int(bool(m.get('pedido'))), int(bool(m.get('privada'))), int(bool(m.get('intima'))),
                                conversa if conversa and banco_existe(c, conversa) else None,
                                m['criada'], m.get('area'))).lastrowid
             _marcar(c, 'memorias', local, m['uid'], m['criada'])
@@ -184,8 +216,8 @@ def importar(pacote: dict) -> dict:
         for t in pacote.get('tarefas', []):
             local = _local_de(c, 'tarefas', t['uid'])
             if local is None and not _conhecida(c, t['uid']):
-                local = c.execute('INSERT INTO tarefas (texto, prazo, hora, privada, criada, feita) VALUES (?, ?, ?, 0, ?, ?)',
-                                  (t['texto'], t.get('prazo'), t.get('hora'), t['criada'], t.get('feita'))).lastrowid
+                local = c.execute('INSERT INTO tarefas (texto, prazo, hora, privada, criada, feita) VALUES (?, ?, ?, ?, ?, ?)',
+                                  (_selar(t['texto'], t), t.get('prazo'), t.get('hora'), int(bool(t.get('privada'))), t['criada'], t.get('feita'))).lastrowid
                 _marcar(c, 'tarefas', local, t['uid'], t['criada'])
                 novos['tarefas'] += 1
             elif local is not None and t.get('feita'):
@@ -199,13 +231,16 @@ def importar(pacote: dict) -> dict:
                 _juntar_repeticao(c, _local_de(c, 'compromissos', a['uid']), repete)
                 continue
             local = c.execute('INSERT INTO compromissos (titulo, dia, hora, duracao, onde, privado, criado) '
-                              'VALUES (?, ?, ?, ?, ?, 0, ?)',
-                              (a['titulo'], a['dia'], a.get('hora'), a.get('duracao'), a.get('onde'), a['criado'])).lastrowid
+                              'VALUES (?, ?, ?, ?, ?, ?, ?)',
+                              (_selar(a['titulo'], a), a['dia'], a.get('hora'), a.get('duracao'), _selar(a.get('onde'), a),
+                               int(bool(a.get('privada'))), a['criado'])).lastrowid
             if repete:
                 c.execute('INSERT INTO repeticoes (compromisso, regra, ate, sem) VALUES (?, ?, ?, ?)',
                           (local, repete['regra'], repete['ate'], repete['sem']))
             _marcar(c, 'compromissos', local, a['uid'], a['criado'])
             novos['compromissos'] += 1
+    for conversa in com_privado:  # o título, o resumo e as etapas podem repetir o que é privado
+        banco._selar_conversa(banco._con(), conversa)
     de_la = pacote.get('pessoa')
     if isinstance(de_la, dict) and isinstance(de_la.get('nome'), str) and pessoa.nome() is None:
         with contextlib.suppress(ValueError):  # um nome que aqui não valeria fica de fora
@@ -227,6 +262,8 @@ def banco_existe(c, conversa: int) -> bool:
 # senha (nuvem.Porteiro).
 
 import datetime as _dt  # noqa: E402
+import ipaddress  # noqa: E402
+from urllib.parse import urlsplit  # noqa: E402
 
 import httpx  # noqa: E402
 
@@ -258,6 +295,19 @@ def guardar_servidor(endereco: str, token: str | None) -> dict:
     return servidor()
 
 
+def cifrada(endereco: str) -> bool:
+    """O caminho até lá é cifrado: https, a rede do Tailscale (que cifra por baixo) ou esta máquina."""
+    u = urlsplit(endereco)
+    maquina = u.hostname or ''
+    if u.scheme == 'https' or maquina == 'localhost' or maquina.endswith('.ts.net'):
+        return True
+    try:
+        ip = ipaddress.ip_address(maquina)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip in ipaddress.ip_network('100.64.0.0/10' if ip.version == 4 else 'fd7a:115c:a1e0::/48')
+
+
 async def juntar_com_servidor() -> dict:
     """Traz do servidor e leva pra ele. {trazidos, levados, quando}."""
     s = banco.ajuste('servidor') or {}
@@ -267,13 +317,14 @@ async def juntar_com_servidor() -> dict:
     cabecalho = {'Authorization': f'Bearer {token}'}
     try:
         async with httpx.AsyncClient(timeout=PRAZO, transport=_transporte, follow_redirects=False) as cliente:
-            r = await cliente.get(f'{endereco}/juntar', headers=cabecalho)
+            seguro = cifrada(endereco)
+            r = await cliente.get(f'{endereco}/juntar' + ('' if seguro else '?privado=0'), headers=cabecalho)
             if r.status_code == 401:
                 raise NaoJuntou('O servidor não aceitou a senha.')
             if r.status_code != 200:
                 raise NaoJuntou(f'O servidor respondeu {r.status_code} (ele está atualizado?).')
             trazidos = importar(r.json())
-            r = await cliente.post(f'{endereco}/juntar', headers=cabecalho, json=exportar())
+            r = await cliente.post(f'{endereco}/juntar', headers=cabecalho, json=exportar(seguro))
             if r.status_code != 200:
                 raise NaoJuntou(f'O servidor não guardou ({r.status_code}): {r.text[:200]}')
             levados = r.json()
