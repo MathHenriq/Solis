@@ -13,9 +13,10 @@ for fase in F:
         for k,o in enumerate(sorted(col.objects,key=lambda o:o.name)):
             t=bpy.data.objects.new('t',o.data); t.matrix_world=o.matrix_world; s.collection.objects.link(t); bpy.context.view_layer.update(); P=[t.matrix_world@V(q) for q in t.bound_box]; h=max(q.z for q in P); r=max(math.hypot(q.x,q.y) for q in P); L=max(2*r,h/2)*1.02; Q.append({'esp':esp,'var':k,'larg':L,'alt':2*L,'h':h}); cam.ortho_scale=2*L; q_=len(Q)-1
             if SO and SO[fase] and q_ not in SO[fase]: bpy.data.objects.remove(t); continue
-            F[fase][q_]=[]
+            g_=f'{OUT}/foto_{fase}{q_}.npy'; F[fase][q_]=[]
+            if os.path.exists(g_): F[fase][q_]=list(np.load(g_)); bpy.data.objects.remove(t); print(fase,esp,k,'já fotografada',flush=True); continue          # caiu no meio? continua de onde parou
             for i in range(N): a=i*math.tau/N; co.location=(math.sin(a)*60,-math.cos(a)*60,L); co.rotation_euler=(math.pi/2,0,a); s.render.filepath=OUT+'/_p.exr'; bpy.ops.render.render(write_still=True); F[fase][q_].append(le(s.render.filepath))
-            bpy.data.objects.remove(t); print(fase,esp,k,round(time.time()-T,1),flush=True)
+            np.save(g_,np.stack(F[fase][q_])); bpy.data.objects.remove(t); print(fase,esp,k,round(time.time()-T,1),flush=True)
     J=Q
 K=dict(TEM['foto']) if TEM else {}
 for fase,D_ in F.items():                                                   # cor em raiz quadrada, sangrada pra fora do recorte pra não fazer contorno
@@ -26,4 +27,4 @@ for fase,D_ in F.items():                                                   # co
         for k in range(N):
             a=np.array(L[k],'f4'); al=np.clip(a[...,3],0,1); c_=np.where(al[...,None]>.02,a[...,:3]/np.maximum(al,.02)[...,None],0); x=ndimage.distance_transform_edt(al<.25,return_distances=False,return_indices=True); c_=c_[x[0],x[1]]; al[:6]=al[-1:]=0; al[:,:6]=al[:,-6:]=0; O[:,k*W:(k+1)*W,:3]=np.sqrt(np.clip(c_/K[fase],0,1))*255+.5; O[:,k*W:(k+1)*W,3]=al*255
         Image.fromarray(O).save(f'{OUT}/tex/placa_{fase}{q}.png',compress_level=1)
-json.dump({'J':J,'foto':K},open(OUT+'/placas_vila.json','w')); print(K,'pronto',round(time.time()-T,1))
+json.dump({'J':J,'foto':K},open(OUT+'/placas_vila.json','w')); [os.remove(f'{OUT}/foto_{f}{q}.npy') for f in F for q in F[f]]; print(K,'pronto',round(time.time()-T,1))
