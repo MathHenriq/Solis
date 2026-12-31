@@ -86,8 +86,11 @@ pedido dele em 18/11/2026.
   transcrição da voz vai pela nuvem, e o Whisper turbo local é o modo offline. Ao desenhar ou
   mexer numa função, propor o online como principal e o local como reserva, e medir e mostrar o
   custo do online. Grátis por enquanto está ok; quando aparecer custo, avaliar pelo tamanho (US$ 10
-  é diferente de US$ 100). Exceção que segue valendo: o que é privado não vai pra nuvem (perguntar
-  quando os dois conflitarem).
+  é diferente de US$ 100).
+- **O privado pode ir pra nuvem** (31/12/2026, muda a regra de antes: "pode subir na nuvem"). O modelo
+  local fica como opção, porque "raramente vai ter um desempenho próximo de um modelo grande". Quem lê é
+  uma lista que ele controla (Configurações → Cérebros). Seguem valendo: cifrado no banco, fora do
+  WhatsApp, da ligação e dos avisos, e **o privado que tem senha não vai pra cérebro nenhum de fora**.
 - **As funções são do Solis, não do Claude** (18/11/2026). Navegador, controle da tela, arquivos,
   terminal, agentes: tudo precisa funcionar com qualquer cérebro (quando os tokens do Claude
   acabarem, outro assume), e o Solis tem que controlar o computador por completo; isso não é

@@ -113,7 +113,7 @@ enquanto pensa). Modelo
 - **Uma placa de 8 GB não faz tudo ao mesmo tempo.** Modelo de conversa (5,2 GB) + Whisper (~1 GB)
   + voz na GPU (3,6 GB medidos) não cabem. Daí o **modo sem placa** e a preferência pela nuvem (o
   desktop como servidor foi descartado: GTX 1650, e usado por outra pessoa).
-- **O que é privado não sai da máquina** — vale pra cada pilar.
+- **O que é privado só vai pra quem ele liberou** (31/12/2026; antes não saía da máquina) — vale pra cada pilar.
 
 ## A barra de qualidade
 

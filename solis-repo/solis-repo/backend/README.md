@@ -154,8 +154,10 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
     `POST /juntar` no servidor.
   - **O que viaja:** as conversas do Solis, as mensagens, as memórias que valem (e quais elas
     substituíram), as tarefas (e se foram feitas) e os compromissos.
-  - **O que não viaja:** o privado, as finanças, o Conhecimento, as conversas importadas e os
-    resumos.
+  - **O privado viaja desde 31/12/2026**, se algum cérebro de fora pode lê-lo (ver "Quem lê o que é
+    privado"): vai por conexão cifrada (https, a Tailscale ou a própria máquina), e cada lado o sela
+    com a chave dele. Senha não vai. Os dois lados precisam desta versão.
+  - **O que não viaja:** as finanças, o Conhecimento, as conversas importadas e os resumos.
   - **Rodar de novo não duplica nada.** A identidade de cada linha fica na tabela `juntados`, que
     serve de lápide: o que foi apagado de um lado não volta pelo outro.
   - **Limite:** apagar e editar uma mensagem não viajam.
@@ -204,12 +206,11 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 - **A voz pelo celular:** o navegador grava, e `POST /voz` transcreve.
   - **Sem o cadeado:** vai direto pro Whisper da Groq. Como servidor, sem placa de vídeo, a
     conferência do privado custaria 2,1 a 3,2 s por fala.
-  - **Com o cadeado (`?privado=1`):** a transcrição é feita só no servidor, por isso o servidor
-    precisa do Whisper pequeno em `~/Solis/whisper/faster-whisper-small`.
-  - A mensagem com o cadeado (`privada: true` no envio) é respondida só pelo modelo local. No
-    servidor, que não tem modelo local, a resposta é o erro `privado_sem_local`. As respostas em
-    código (hora, gasto, lembrete) continuam valendo.
-  - Uma resposta privada só é falada pela voz local (Kokoro). Sem ela no servidor, fica só escrita.
+  - **Com o cadeado (`?privado=1`, e `privada: true` no envio):** a mensagem fica selada, e transcreve,
+    responde e fala só quem ele liberou ("Quem lê o que é privado"). Sem a Groq liberada, a
+    transcrição é no servidor, que aí precisa do Whisper pequeno em `~/Solis/whisper/faster-whisper-small`.
+    Sem ninguém liberado, ou se for uma senha, o erro é `privado_sem_local`. As respostas em código
+    (hora, gasto, lembrete) continuam valendo.
   - Como servidor, o microfone da máquina nunca abre.
 - **Teste automático:** a cada mudança no backend, o GitHub roda todos os testes num Ubuntu e sobe o
   servidor assim (`.github/workflows/servidor.yml`, na raiz do repositório).
@@ -395,7 +396,7 @@ mensagem, com o tema "Pedido direto".
 **Sem cérebro na hora** (31/12/2026): a cota da Groq no fim e o Ollama desligado faziam o aprendizado falhar calado, e o que foi
 contado se perdia. Agora o número da mensagem (nunca o texto) entra numa fila (`memoria.FILA`), tentada a cada 10 minutos por até 14
 dias. "Amanhã" é lido com a data do dia em que foi dito; depois de 24 horas, só a memória entra, e não a tarefa ou o compromisso. A
-mensagem privada espera o modelo do PC.
+mensagem privada espera o modelo do PC, se a Groq não estiver liberada pra ela.
 
 **Memória que muda.** O extrator vê as 15 memórias mais ligadas à mensagem, numeradas, e pode
 dizer que a nova substitui uma delas ("saí da Syngenta, agora trabalho na Vale"). A antiga não
@@ -405,7 +406,20 @@ o que era privado continua privado depois de atualizado.
 
 **Privada.** O modelo marca como privada o que for saúde, senha, finanças ou documento
 pessoal; e se a mensagem disser "privado", "confidencial", "sigiloso" ou "segredo", tudo que
-sair dela é privado, concorde o modelo ou não. Nada privado vai pros cérebros de nuvem.
+sair dela é privado, concorde o modelo ou não.
+
+**Quem lê o que é privado** (31/12/2026, decisão dele: "pode subir na nuvem"). Até esse dia, só o modelo do PC lia. Agora é uma lista, em
+Configurações → Cérebros (`GET` e `PUT /privado`, `psia.liberados`): de fábrica, Claude, Codex e Groq. O Gemini grátis (pessoas do Google
+podem ler o que passa) e a OpenRouter (cada modelo é de uma empresa) começam desligados. Com todos desligados, volta a regra antiga.
+- **Uma porta só:** `psia.pode_ler`, `psia.le_conversa` e `psia.so_liberados` valem pro contexto, as ferramentas, a rede, o aprendizado, o
+  resumo, a transcrição, a voz e a ata. Quem não está liberado responde o comum sem ver o privado, e na agenda sabe só que existe um.
+- **O que "privado" ainda garante:** cifrado no disco, fora dos avisos, do WhatsApp e da ligação, fora do Conselho, do caderno, do MCP e do Gemini ao vivo.
+- **O que é privado e fala de senha, chave ou token não vai pra ninguém de fora** (`psia.credencial`), nem com o cérebro liberado: só o
+  modelo do PC. Memória com senha já nasce privada. Uma senha escrita numa mensagem comum, sem o cadeado, vai pra quem responder, como
+  sempre foi. Falada: no PC o Whisper pequeno a reconhece e segura; pelo celular, o áudio já vai pra Groq.
+- **O Claude responde o privado sem deixar a conversa em texto aberto no disco** (a mesma sessão sem rastro da PSIA). Numa pergunta comum,
+  uma memória privada que tenha a ver pode entrar, e aí fica na sessão normal do Claude Code, em `~/.claude`.
+- **Fora do Solis:** se o Claude e o ChatGPT treinam com as conversas se desliga na conta de cada um. A Groq diz que não treina com o que recebe pela API.
 
 **Criptografada** (`solis/cofre.py`). O que é privado fica selado no `solis.db` com a DPAPI do
 Windows, amarrada à sua conta: a memória, a mensagem que o disse e a resposta a ela, e — numa
@@ -440,11 +454,11 @@ Cérebros.
   chave recusada, por um dia.
 - **O preço do grátis**, que a tela mostra em cada um: o Gemini grátis pode usar o que recebe pra
   melhorar os produtos do Google; o Mistral treina até ser desligado no console; no OpenRouter
-  quem roda o modelo grátis pode guardar o pedido. O que é privado não chega a nenhum deles.
+  quem roda o modelo grátis pode guardar o pedido. O que é privado só chega a quem ele liberou.
 
 - **Ordem de preferência:** escolhida em Configurações → Cérebros (ordem e liga/desliga,
   guardados no banco, tabela `ajustes`). Até a primeira escolha vale `SOLIS_CEREBROS` (padrão
-  `claude,codex,local`). O local nunca desliga: é por ele que passa o que é privado. Cérebro
+  `claude,codex,local`). O local nunca desliga: é a reserva sem internet, e o único que lê uma senha privada. Cérebro
   desligado só responde chamado pelo comando. Quem não está instalado é pulado; quem falha antes
   da primeira palavra (sem login, cota acabada, travado) também, e fica de lado por um tempo — o
   Claude diz quando a cota renova; o Codex, 30 minutos. A tela mostra até quando e por quê, e
@@ -455,19 +469,19 @@ Cérebros.
 - **Comando na mensagem:** `/claude`, `/codex`, `/local`, `/groq`, `/gemini`, `/mistral` ou
   `/openrouter` na frente escolhe quem responde (mesmo desligado), sem
   plano B — se falhar, o aviso diz isso em vez de outro responder sem pedir.
-- **Sigilo:** mensagem com "privado", "confidencial", "sigiloso" ou "segredo" só vai pro local.
+- **Sigilo:** mensagem com "privado", "confidencial", "sigiloso" ou "segredo" só vai pra quem ele liberou.
 - **Pergunta sobre os arquivos** (a regra `do_pc`): segue a ordem, online primeiro (decisão do
   Matheus, 18/11/2026), já com o corpo nos de API; só vai direto pro local quando ninguém da nuvem
   na ordem lê arquivo.
-- **O que nunca vai pra nuvem:** memória privada, mensagem privada (no histórico ou como trecho
-  antigo) e o resumo de uma conversa que tenha algo privado.
-- **Extração de memória, vetores e resumo rodam sempre no modelo local**, qualquer que seja
-  quem respondeu: leem o que é privado e não podem gastar cota.
+- **O que só vai pra quem ele liberou:** memória privada, mensagem privada (no histórico ou como
+  trecho antigo) e o resumo de uma conversa que tenha algo privado. Senha privada, pra ninguém.
+- **Extração de memória, vetores e resumo rodam no modelo local**, qualquer que seja quem
+  respondeu, pra não gastar cota. Sem ele, a extração e o resumo vão pra Groq.
 - **O Claude responde pelo Claude Agent SDK, com ferramentas** (`solis/agente.py`, 11/11/2026 — o
   primeiro marco do `docs/VISAO.md`): ler, escrever e editar arquivos, terminal, pesquisar e ler
   na web, subagentes, e as do próprio Solis por MCP no processo (`mcp__solis__`: hora,
-  criar_lembrete, marcar_compromisso, ver_agenda, ver_tarefas, buscar_memoria — sem o que é
-  privado). Livre: a web, as do Solis e ler/buscar dentro das pastas autorizadas (Ferramentas →
+  criar_lembrete, marcar_compromisso, ver_agenda, ver_tarefas, buscar_memoria — com o
+  privado só se ele liberou o cérebro). Livre: a web, as do Solis e ler/buscar dentro das pastas autorizadas (Ferramentas →
   Arquivos) e da pasta de trabalho (`%APPDATA%\Solis\trabalho`, onde ele roda). Pede aprovação
   num cartão na conversa: escrever, editar, rodar comando, ler fora das pastas e o resto; sem
   resposta em 10 minutos, é recusado. Cada resposta vai pro registro (`acoes`). O SDK roda numa
@@ -690,7 +704,7 @@ O Matheus entrega PDFs, `.md`, `.txt` e páginas da web pela tela Conhecimento
   entram no pedido, com o nome do arquivo e a página (ou o endereço), numa seção própria. Pergunta
   em português acha texto em inglês (ver Busca por significado).
 - **Privado:** fonte marcada como privada tem o nome e o texto selados pelo cofre, fica fora do
-  índice de busca e nunca vai pros cérebros de nuvem — o mesmo filtro dos trechos de conversa.
+  índice de busca e só vai pros cérebros que ele liberou — o mesmo filtro dos trechos de conversa.
 - **Banco:** a conexão é uma só, então ler o PDF roda numa thread mas guardar não — escrever de
   várias threads embaralhava as transações quando vários arquivos chegavam juntos.
 - O MCP (`buscar_na_memoria`) devolve os trechos de arquivo à parte, com o nome e a página.
@@ -714,8 +728,8 @@ no código:
 - tarefa com palavra de saúde, dinheiro ou documento é privada (pedido ao modelo, ele acertava 9 ou
   10 de 11). Errar pra mais privada só tira a tarefa do pedido à nuvem.
 
-As 20 abertas mais próximas do prazo vão em cada pedido ao modelo, com a data de hoje; a privada não
-vai pra nuvem. Conversa importada não vira tarefa.
+As 20 abertas mais próximas do prazo vão em cada pedido ao modelo, com a data de hoje; a privada só
+pra quem ele liberou. Conversa importada não vira tarefa.
 
 **Compromissos (Agenda).** A mesma pergunta tira também os compromissos: o que tem dia (e quase
 sempre hora) em que o Matheus vai estar em algum lugar — reunião, consulta, aula, viagem —, com a
@@ -723,7 +737,7 @@ duração e o lugar se ditos. "Pagar", "entregar", "marcar a consulta" continuam
 qwen3:8b em 22 mensagens (09/11/2026): 18/18 compromissos, 18/18 tarefas, 22/22 memórias, ~13 s. No
 código: mensagem que cancela, desmarca ou adia não cria compromisso, e a tarefa que repete um
 compromisso sai. Os dos próximos 7 dias (até 20) vão no pedido ao modelo; o privado (pedido de
-sigilo, memória privada da mesma mensagem, ou saúde e dinheiro no título) não vai pra nuvem.
+sigilo, memória privada da mesma mensagem, ou saúde e dinheiro no título) só vai pra quem ele liberou.
 
 **O que se repete** (28/12/2026, `solis/repeticao.py`): "toda terça e quinta às 20h", "dias úteis",
 "terça sim, terça não", "todo dia 10", "toda primeira segunda do mês", "até junho". O modelo continua
@@ -742,7 +756,8 @@ pela rota `/fala/ajustes`. O `gemini-3.8-flash-tts` grátis dá só 10 pedidos p
 o serviço de leitura do Edge pelo `edge-tts`: sem chave, sem garantia — medido de 1,3 a 9 s por
 frase) → Kokoro local (`kokoro-onnx`, pf_dora em português e af_heart em inglês, em
 `%LOCALAPPDATA%\Solis\voz\kokoro`). A que falhar por limite ou chave (401/403/429) descansa 10 min.
-Privado (conversa com algo privado, ou saúde, dinheiro e documento no texto) só vai pra local. O
+Privado (conversa com algo privado, ou saúde, dinheiro e documento no texto) não passa pelo Gemini, a não ser
+que ele o libere; sem ninguém liberado, ou com senha no texto, só a local. O
 texto é limpo pra fala (sem markdown, código vira "um trecho de código", endereço vira "o link") e
 cortado em pedaços — o primeiro com até 90 caracteres, pra começar a falar logo. Os 64 últimos
 pedaços ficam em memória. A Kokoro instala à parte: `pip install --ignore-requires-python -r
@@ -1040,7 +1055,7 @@ gpt-oss-20b da Groq"). Colunas `cerebro` e `modelo`, migração 43.
 - **A lista de modelos** (`catalogo.py`) vem do próprio serviço, guardada por 10 minutos. Na OpenRouter, os grátis primeiro, e os 60 pagos
   mais novos com o preço. Um pago só se escolhe na tela: pela conversa o Solis recusa e diz o preço onde está. A do Codex vem de
   `codex debug models`, lida com defesa porque a forma não é documentada: sem ela, dá pra escrever o nome.
-- **O privado** ("isso é privado: ...") fica no PC, seja quem for o escolhido.
+- **O privado** ("isso é privado: ...") só vai pra quem ele liberou, seja quem for o escolhido.
 
 O Solis agenda pela ferramenta
 `mcp__solis__agendar_tarefa`, a única do Solis que pede cartão (`agente.SOLIS_PEDEM`; fica fora do
@@ -1279,7 +1294,7 @@ kit da voz) faz o trabalho em código, sem gastar cérebro:
 3. **As tarefas dele daquela ata, como estão hoje** (`banco.tarefas_da_conversa`): feita, em aberto
    até tal dia, ou "EM ABERTO, atrasada 5 dias". As dos outros, como a ata disse.
 
-O que é do cadeado (ata privada, compromisso privado) só vai pro modelo local. Ler um documento
+O que é do cadeado (ata privada, compromisso privado) só vai pra quem ele liberou. Ler um documento
 fica no registro de ações.
 
 **Entender sem palavra-chave:** o pedido de reunião ou ata já vai com as ferramentas
@@ -1497,8 +1512,8 @@ A cada mensagem nova, entram no pedido ao modelo:
 **Conversa longa.** Quando as mensagens depois do resumo passam de 30, as mais velhas entram no
 resumo e ficam as 20 últimas inteiras. Resumir em lote, e não a cada mensagem, evita uma
 terceira chamada ao modelo em toda resposta. O que virou resumo ainda pode voltar como trecho
-exato pela busca. Quem resume é o modelo do PC; sem ele (31/12/2026), a Groq, só se a conversa não tiver nada
-privado. Antes, num PC sem modelo local, da mensagem 31 em diante o começo se perdia.
+exato pela busca. Quem resume é o modelo do PC; sem ele (31/12/2026), a Groq, só se ela puder ler
+tudo o que há na conversa. Antes, num PC sem modelo local, da mensagem 31 em diante o começo se perdia.
 
 **Sem o modelo de embeddings** (31/12/2026), a busca vai pelas palavras (`solis/palavras.py`), nas mesmas memórias, conversas e
 arquivos: roda em qualquer PC, sem baixar nada. Antes, num PC sem o Ollama, os documentos e as conversas antigas sumiam sem aviso.
@@ -1549,11 +1564,11 @@ A personalidade que cuida de como ele está por dentro (`solis/psia.py`). A deci
 selado no PC; pra responder, o cérebro de confiança recebe a conversa e as memórias daquele assunto.
 
 **Três níveis.** O comum, qualquer cérebro lê. O **íntimo** é selado no banco (`privada = 1` e `intima = 1`) e só chega a quem ele
-liberou, só quando a fala de agora também é íntima. O **trancado** (o cadeado, "isso é privado", senha, documento, conta) só o PC lê,
-mesmo na conversa com ela. Como o íntimo também é `privada`, todo filtro que já existia o barra: só `psia.pode_ler` abre a porta.
+liberou, só quando a fala de agora também é íntima. O **trancado** (o cadeado, "isso é privado", senha, documento, conta) segue a
+lista de "Quem lê o que é privado", mesmo na conversa com ela. Como o íntimo também é `privada`, todo filtro que já existia o barra: só `psia.pode_ler` abre a porta.
 
-**Quem ele liberou** está em Configurações, "Com quem a PSIA pensa" (`GET` e `PUT /psia`), e começa com o Claude. Vazio, ela só fala
-pelo PC. Sem ninguém no ar, ela diz isso e não passa a fala pra outro cérebro. Um comando na frente (`/groq ...`) manda mais: quem
+**Quem ele liberou** está em Configurações, "Com quem a PSIA pensa" (`GET` e `PUT /psia`), e, até ele escolher, é o Claude
+primeiro e depois a lista do privado. Vazio, ela só fala pelo PC. Sem ninguém no ar, ela diz isso e não passa a fala pra outro cérebro. Um comando na frente (`/groq ...`) manda mais: quem
 escolheu foi ele.
 
 **Como uma fala é reconhecida**, antes de qualquer cérebro a ver:
@@ -1574,15 +1589,15 @@ inventadas, e a conferência pelo modelo **não foi medida**: `design/medir-inti
   (antes nascia público; valia também pro privado).
 - **O Claude responde sem rastro:** a sessão do CLI ficaria em texto aberto em `~/.claude/projects`, então essas conversas rodam com
   `--no-session-persistence`. O preço: o histórico vai inteiro em cada mensagem, e gasta mais da cota.
-- **A voz:** o pedido por "Solis" é ouvido primeiro pelo Whisper do PC; íntimo, não vai pra Groq nem pro Gemini, e a resposta sai na
-  voz local. No **modo Conversa** o microfone vai direto pro Google, então a primeira fala íntima já passou por lá quando é
+- **A voz:** o pedido por "Solis" é ouvido primeiro pelo Whisper do PC; íntimo, não vai pro Gemini, e só vai pra Groq (que transcreve) e
+  pras vozes de fora se ele as liberou; senão, transcreve e fala no PC. No **modo Conversa** o microfone vai direto pro Google, então a primeira fala íntima já passou por lá quando é
   reconhecida; dali em diante a conversa troca pra reserva, que transcreve no PC. Começando com a PSIA, nada passa.
 - **A crise:** numa fala de risco, os telefones 192 e 188 chegam sempre, escritos em código, responda quem responder.
 
 ### O que ela nota (31/12/2026)
 
-`solis/padroes.py`. Uma vez por dia, com pelo menos 4 falas íntimas novas e ele sem usar o Solis há 10 minutos, o **modelo do PC** lê as falas
-íntimas com a data e as memórias dela, e propõe até 3 coisas que se repetem. O trancado não entra. Nada disso sai do PC.
+`solis/padroes.py`. Uma vez por dia, com pelo menos 4 falas íntimas novas e ele sem usar o Solis há 10 minutos, o **modelo do PC** (ou a Groq, sem ele, se ela estiver liberada pra PSIA) lê as falas
+íntimas com a data e as memórias dela, e propõe até 3 coisas que se repetem. O trancado não entra.
 
 **O código confere cada uma antes de guardar**, porque modelo pequeno inventa ligação: ela cita pelo menos 3 falas que existem, de 2 dias
 diferentes, com palavras em comum com o que diz; não dá nome de doença; e não repete o que já foi notado.
