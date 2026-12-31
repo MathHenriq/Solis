@@ -147,14 +147,13 @@ code { font-family: var(--mono); font-size: 13px; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Atualizado em 30/12/2026</div>
+    <div class="eyebrow">Atualizado em 31/12/2026</div>
     <h1>Progresso do Solis</h1>
     <p class="lead"><strong>O rumo mudou: o Solis agora é só pra você, o seu workspace.</strong>
       Todo plano passa a responder uma pergunta: isso resolve algo que você vive e vai usar? O que era só pra vender saiu da fila.</p>
-    <p class="lead"><strong>Quase tudo o que estava desenhado agora existe; falta provar no seu PC.</strong>
-      Em 28/12 entraram de uma vez o consumo, as notas, o Guardião, o Conselho e a Arena, o caderno do projeto, o Raio-X, o Treino,
-      as automações, a oficina, os planos e a rede do Conhecimento. Tudo foi testado na nuvem com um cérebro de mentira: nada disso
-      foi medido com a Groq, o Gemini, o Claude ou o Codex de verdade. O resto espera uma decisão sua ou a bateria.</p>
+    <p class="lead"><strong>O foco agora é o Solis 100% funcional, uma frente por vez.</strong> Em 31/12 as funções começaram a ser
+      medidas com um cérebro de verdade, a Groq grátis: a medida confere no banco se a função fez o que disse, e não se a resposta soou bem.
+      Muita coisa que passava com o cérebro de mentira falhava com o de verdade; o que falhou está sendo consertado. O quadro abaixo diz o que já passou.</p>
   </header>
 
   <section aria-labelledby="t-mapa">
@@ -182,7 +181,7 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
       <div class="frente">
         <div class="nome">Agentes</div><div><span class="pill mid">Começou</span></div>
-        <div class="det">O Vigia e o Atlas · Pesquisador funcionam (25/11), com qualquer cérebro: o Vigia confere seus sites a cada 5 min, em código, e avisa no Windows; o Atlas traz toda segunda as novidades de IA que servem pra você, lidas das fontes, sem link inventado. A equipe chegou (28/12): o Gerente, que divide a missão e chama os outros, o Desenvolvedor, a Documentadora e o Revisor, mais os que você criar conversando, numa tela com o que cada um está fazendo de verdade. Falta: ver com os cérebros de verdade, os seus sites e o seu voto nas novidades.</div>
+        <div class="det">O Vigia e o Atlas · Pesquisador funcionam (25/11), com qualquer cérebro: o Vigia confere seus sites a cada 5 min, em código, e avisa no Windows; o Atlas traz toda segunda as novidades de IA que servem pra você, lidas das fontes, sem link inventado. A equipe chegou (28/12): o Gerente, que divide a missão e chama os outros, o Desenvolvedor, a Documentadora e o Revisor, mais os que você criar conversando, numa tela com o que cada um está fazendo de verdade. Medida com a Groq de verdade em 31/12. Falta: os seus sites e o seu voto nas novidades.</div>
       </div>
       <div class="frente">
         <div class="nome">Cérebro na nuvem e celular</div><div><span class="pill no">Não começou</span></div>
@@ -220,6 +219,29 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="nome">Se um dia for vender</div><div><span class="pill no">Parado</span></div>
         <div class="det">Fora da fila desde 27/12: contas, planos, LGPD, assinatura do instalador. Só volta se você disser. 9 itens guardados.</div>
       </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-prova">
+    <h2 id="t-prova">O que já passou com um cérebro de verdade</h2>
+    <p class="sub">Groq grátis, 31/12/2026, com frases inventadas. O limite real, medido: 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos.</p>
+    <div class="mapa">
+      <div class="frente"><div class="nome">Agenda e tarefas</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Marcar, repetir, remarcar, cancelar uma data só, riscar tarefa e perguntar o que tem no dia. O dia da semana e a data são calculados em código: o modelo errava a conta. A frase inteira entendida é resolvida na hora, sem gastar pedido.</div></div>
+      <div class="frente"><div class="nome">Voz</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">O caminho do pedido falado até a resposta, com o texto já transcrito: quando não dá pra responder, ela diz o motivo em vez de calar. O microfone e a caixa de som só dá pra testar no seu PC.</div></div>
+      <div class="frente"><div class="nome">Treino, peso e comida</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Anotar o peso, a comida e o treino feito, e montar a ficha. As metas agora se guardam ao sair do campo; antes se perdiam.</div></div>
+      <div class="frente"><div class="nome">Dinheiro, planos e memória</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Lançar e perguntar gasto, montar e fechar um plano, guardar e usar uma memória. Uma ordem sua ao Solis não vira mais "memória sobre você".</div></div>
+      <div class="frente"><div class="nome">Automações, skills e jeito de falar</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Criar uma automação, uma tarefa agendada e uma skill, e mudar o tom de uma personalidade pela conversa.</div></div>
+      <div class="frente"><div class="nome">Agentes</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">O Atlas lê dois projetos do GitHub e compara em 61 s (antes caía). O Gerente passou a missão pro Atlas, leu a resposta e discordou dela com motivo, em 195 s, mais da metade esperando o limite grátis. Falta ver ele dividir entre dois ou mais.</div></div>
+      <div class="frente"><div class="nome">Peças da oficina</div><div><span class="pill mid">Em parte</span></div>
+        <div class="det">Uma peça nova foi escrita, testada e instalada em 97 s; das outras tentativas, nenhuma chegou ao fim: ou o código veio com erro, e a conferência recusou, ou o limite do minuto acabou. Agora o erro volta pro Nexus corrigir, e a resposta comprida sai em partes. Falta medir de novo com a cota cheia. No seu PC quem escreve é o Claude.</div></div>
+      <div class="frente"><div class="nome">Conselho</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Propostas, críticas cruzadas, votos e a síntese no fim, em 247 s, quase tudo esperando o limite grátis. As duas cadeiras eram o mesmo modelo, o único que dava pra usar aqui: a discordância entre cérebros diferentes só aparece no seu PC. A Arena ainda não foi medida.</div></div>
     </div>
   </section>
 
@@ -558,6 +580,10 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">31/12</span><span>O Solis medido com a Groq de verdade, função por função, e o que falhou consertado: data errada na agenda, "anotei" sem ter anotado, voz que calava, agente que caía na primeira página lida. O quadro lá em cima diz o que já passou.</span></li>
+        <li><span class="d">31/12</span><span>O que você conta quando nenhum cérebro está livre não se perde mais: entra numa fila, e o Solis aprende quando um deles volta.</span></li>
+        <li><span class="d">31/12</span><span>O cartão de Consumo mostra o teto de tokens por dia da Groq, que ela só conta quando recusa.</span></li>
+        <li><span class="d">31/12</span><span><a href="https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e">A comunidade do lago</a> abre em PC sem placa de vídeo: 18 pontos em fotos de 360 graus, no mesmo link. Você olha em volta e toca no círculo pra ir ao próximo.</span></li>
         <li><span class="d">31/12</span><span>Dá pra andar em volta do lago: <a href="https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e">a comunidade do lago</a>, com o prédio da equipe, as cinco casas, a casa da PSIA e o castelo voador no céu. O fim de tarde, a chuva e a hora azul passam sozinhos, e as luzes escorrem na água. Aberta no seu PC, acende só o andar de quem está trabalhando.</span></li>
         <li><span class="d">31/12</span><span>O Solis anda junto de você no 3D: um solzinho que flutua do seu lado na <a href="https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj">casa do lago</a>, na vila e na comunidade do lago, como já fazia no andar 1. Aberta no seu PC, ele chega perto quando você o chama, gira quando pensa e bate os raios quando fala. No link ele só acompanha.</span></li>
         <li><span class="d">31/12</span><span>A PSIA nota o que se repete no que você conta a ela, sempre com as falas de onde saiu, e só guarda o que aparece pelo menos 3 vezes em dias diferentes. A leitura é feita só no seu PC. Você confirma, corrige ou arranca a página na tela Memória. Testado com um modelo de mentira; falta ver com o de verdade se o que ela nota presta.</span></li>
