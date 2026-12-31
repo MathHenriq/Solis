@@ -239,3 +239,32 @@ def test_como_servidor_o_microfone_do_pc_nunca_abre(monkeypatch):
     from solis import microfone
     monkeypatch.setenv('SOLIS_SERVIDOR', '1')
     assert microfone._nativo() is False
+
+
+def test_o_mesmo_whisper_nao_abre_duas_vezes(monkeypatch, tmp_path):
+    """31/12/2026: no servidor a palavra e a fala usam o pequeno, e cada um abria o seu (1.164 MB num ARM)."""
+    import gc
+    import sys
+    import types
+    from solis import transcricao
+    abertos = []
+
+    class Falso:
+        def __init__(self, pasta, device, compute_type):
+            abertos.append((pasta.replace('\\', '/').rsplit('/', 1)[-1], device))
+
+    monkeypatch.setitem(sys.modules, 'faster_whisper', types.SimpleNamespace(WhisperModel=Falso))
+    monkeypatch.setattr(voz, 'PASTA', tmp_path)
+    (tmp_path / transcricao.MODELO_PALAVRA).mkdir()
+    (tmp_path / transcricao.MODELO_PALAVRA / 'model.bin').touch()
+    monkeypatch.setattr(voz, 'DISPOSITIVO', 'cpu')
+    monkeypatch.setattr(voz, '_modelo', None)
+    monkeypatch.setattr(transcricao, '_pequeno', None)
+    assert voz._carregar() is transcricao._carregar_pequeno()
+    assert abertos == [(transcricao.MODELO_PALAVRA, 'cpu')]
+    # Os dois soltam, ele sai da memória; e abre de novo quando precisar.
+    voz._modelo = transcricao._pequeno = None
+    gc.collect()
+    assert not voz._abertos
+    voz._carregar()
+    assert len(abertos) == 2

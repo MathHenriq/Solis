@@ -107,18 +107,17 @@ def pequeno_disponivel() -> bool:
 def _carregar_pequeno():
     global _pequeno
     if _pequeno is None:
-        from faster_whisper import WhisperModel
         onde = voz._onde()
         if onde == 'cuda' and voz.CUBLAS_DO_OLLAMA.exists() and str(voz.CUBLAS_DO_OLLAMA) not in os.environ['PATH']:
             os.environ['PATH'] = str(voz.CUBLAS_DO_OLLAMA) + os.pathsep + os.environ['PATH']
         t0 = time.perf_counter()
         try:
-            _pequeno = WhisperModel(str(voz.PASTA / MODELO_PALAVRA), device=onde, compute_type=voz.TIPOS[onde])
+            _pequeno = voz.abrir(MODELO_PALAVRA, onde)
         except Exception as e:  # noqa: BLE001
             if onde != 'cuda':
                 raise
             log.warning('whisper da palavra sem GPU (%s); indo pra CPU', e)
-            _pequeno = WhisperModel(str(voz.PASTA / MODELO_PALAVRA), device='cpu', compute_type=voz.TIPOS['cpu'])
+            _pequeno = voz.abrir(MODELO_PALAVRA, 'cpu')
         log.info('whisper da palavra (%s) carregado em %.1f s', MODELO_PALAVRA, time.perf_counter() - t0)
     return _pequeno
 

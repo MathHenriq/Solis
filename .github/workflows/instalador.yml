@@ -67,6 +67,9 @@ jobs:
           mb() { echo $(( $(systemctl show solis -p "$1" --value) / 1048576 )); }
           echo "::notice title=Fala com o cadeado (Whisper pequeno no processador · ${{ matrix.maquina }})::$voz%0Amemória do Solis: $(mb MemoryCurrent) MB agora, $(mb MemoryPeak) MB no pico"
 
+          # A máquina grátis tem 2 GB: o Whisper aberto duas vezes (31/12/2026) dava 1.164 MB no ARM, e passava calado.
+          if [ "$(uname -m)" = aarch64 ]; then test "$(mb MemoryPeak)" -lt 900; fi
+
           # A voz local: a resposta privada falada. Como o serviço: o usuário solis,
           # de dentro da pasta dele (a do runner ele não lê).
           cat > /tmp/kokoro.py <<'PY'

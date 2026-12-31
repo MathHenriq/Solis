@@ -33,6 +33,7 @@ import os
 import re
 import threading
 import time
+import weakref
 from collections import Counter
 from pathlib import Path
 
@@ -182,6 +183,22 @@ def _onde() -> str:
     return 'cpu' if _sem_gpu else 'cuda'
 
 
+_abertos: weakref.WeakValueDictionary = weakref.WeakValueDictionary()
+_abrir_trava = threading.Lock()
+
+
+def abrir(qual: str, onde: str):
+    """O modelo `qual`, aberto uma vez só. Aqui (a fala) e em transcricao.py (a palavra "Solis") pode ser o mesmo arquivo: no servidor é
+    sempre, o pequeno, e cada um abria o seu. Medido em 31/12/2026 num ARM: 1.164 MB de memória com os dois. Some quando ninguém mais o segura."""
+    from faster_whisper import WhisperModel
+    with _abrir_trava:
+        modelo = _abertos.get((qual, onde))
+        if modelo is None:
+            modelo = WhisperModel(str(PASTA / qual), device=onde, compute_type=TIPOS[onde])
+            _abertos[(qual, onde)] = modelo
+        return modelo
+
+
 def _carregar():
     global _modelo, _dispositivo, _sem_gpu, _carregado
     # Um modelo melhor chegou na pasta (o turbo baixado depois): troca sem reiniciar.
@@ -194,19 +211,18 @@ def _carregar():
         qual = modelo_em_uso()
         if qual != MODELO:
             log.warning('o whisper %s não está em %s: usando a reserva %s', MODELO, PASTA, qual)
-        from faster_whisper import WhisperModel
         onde = _onde()
         if onde == 'cuda' and CUBLAS_DO_OLLAMA.exists() and str(CUBLAS_DO_OLLAMA) not in os.environ['PATH']:
             os.environ['PATH'] = str(CUBLAS_DO_OLLAMA) + os.pathsep + os.environ['PATH']
         t0 = time.perf_counter()
         try:
-            _modelo = WhisperModel(str(PASTA / qual), device=onde, compute_type=TIPOS[onde])
+            _modelo = abrir(qual, onde)
         except Exception as e:
             if onde != 'cuda' or DISPOSITIVO != 'auto':
                 raise
             log.warning('whisper sem GPU (%s); indo pra CPU', e)
             _sem_gpu, onde = True, 'cpu'
-            _modelo = WhisperModel(str(PASTA / qual), device=onde, compute_type=TIPOS[onde])
+            _modelo = abrir(qual, onde)
         _dispositivo, _carregado = onde, qual
         log.info('whisper %s carregado (%s/%s) em %.1f s', qual, onde, TIPOS[onde], time.perf_counter() - t0)
     return _modelo
