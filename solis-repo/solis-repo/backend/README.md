@@ -14,20 +14,21 @@ pip install -r requirements.txt -r requirements-dev.txt
 
 ## Todo dia
 
-Três coisas rodando, cada uma no seu terminal:
+Um comando só (31/12/2026). O servidor liga junto com a tela, e não precisa mais de outro terminal:
 
 ```powershell
-ollama serve                         # se o Ollama já não abriu sozinho na bandeja
-npm run backend                      # na raiz do app; usa o Python do .venv sozinho
-npm run dev                          # o front, em http://localhost:1420
+.\scripts\app-dev.ps1               # o app, na janela dele; ou `npm run dev`, em http://localhost:1420
 ```
 
-O `npm run backend` (`backend/subir.mjs`) acha o Python do `.venv` sem precisar ativá-lo, e sem
-`.venv` ele não sobe — diz como criar, em vez de rodar com o Python do sistema, que tem outras
-bibliotecas. Outra porta: `npm run backend -- --port 8766`.
-
-A tela de Modelos locais diz quem está faltando: "Servidor do Solis desligado" é o
-`npm run backend`; "Ollama fora do ar" é o `ollama serve`.
+- **Quem liga é o Vite** (`backend/junto.mjs`), com o mesmo `solis.no_app` do app instalado. Se o servidor cair, volta
+  em 2 a 3 s, até 5 vezes seguidas; quando a tela fecha, ele desliga junto. Já tem um na porta 8765? Usa o que está lá.
+- **A tela percebe sozinha quando ele volta** (`olharAVolta`, em `src/servidor.ts`). Antes, a tela que perguntava com ele fora
+  dizia "desligado" até você trocar de tela: 9 de 10 ficavam presas. Se você já escreveu algo nela, ela não se refaz, pra não apagar.
+- **Pra mexer no Python,** `npm run backend` antes, em outro terminal: ele recarrega ao salvar, e a tela usa esse. Outra
+  porta: `npm run backend -- --port 8766`. Só a tela, sem servidor: `SOLIS_SEM_SERVIDOR=1`.
+- **Sem o `.venv`** ele não sobe, e diz como criar, em vez de rodar com o Python do sistema, que tem outras bibliotecas.
+- **O Ollama** é à parte: `ollama serve`, se ele já não abriu sozinho na bandeja.
+- **Conferir:** `node scripts/testar-junto.mjs`, com as portas livres. Num Windows do GitHub: `.github/workflows/junto.yml`.
 
 ## O app instalado
 
@@ -43,7 +44,7 @@ estiver **neste** `.venv`. O cliente não precisa de Python, Node, administrador
 - **Ligar e desligar** (`src-tauri/src/lib.rs`, `solis/no_app.py`): o app liga o servidor sem
   janela e segura o stdin dele. Solta a ponta (fechou, travou ou foi morto), o servidor desliga
   com calma. Se ele cair, o app religa (até 5 vezes seguidas). Os programas que o Solis abriu a
-  pedido seguem abertos. Com a 8765 já ocupada (o `npm run backend`), o app usa o que está lá.
+  pedido seguem abertos. Com a 8765 já ocupada (o Solis do desenvolvimento), o app usa o que está lá.
 - **Onde fica**: o programa em `%LOCALAPPDATA%\Programs\Solis` (`src-tauri/instalador.nsh`; o padrão
   do Tauri era a pasta dos modelos de voz), os dados em `%APPDATA%\Solis`, como sempre.
   Desinstalar não toca nos dados nem nos modelos.

@@ -37,6 +37,8 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 - **Num PC sem modelo local** (31/12: ele está usando um sem placa de vídeo): a busca vai pelas palavras (`design/medir-busca.py`: 21 de 24), a conversa longa é
   resumida na Groq se não tiver nada privado, o que não deu pra aprender entra numa fila, e pedido grande demais perde o começo da conversa em vez de falhar.
   Segue só no modelo do PC, por regra: o privado e a leitura da PSIA.
+- **"O servidor está sempre desligado" (31/12):** no desenvolvimento ele pedia um segundo terminal, e a tela ficava presa em "desligado" mesmo depois de ele
+  voltar. Os dois consertados: `backend/README.md`, "Todo dia". Longe do PC, só a nuvem resolve: item 0 abaixo.
 - **Falta medir com cérebro de verdade:** a Arena, o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
   microfone, e tudo isso com o Claude e o Codex (só no notebook).
 
@@ -44,7 +46,14 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-0. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
+0. **O servidor na nuvem, primeiro da fila** (31/12/2026: "Mas o servidor não deveria ficar na nuvem?"). Ele já preferia assim desde 11/11 (`docs/VISAO.md`, "Nuvem
+   primeiro"); ficou parado na escolha da máquina. **Espera ele escolher e criar a conta.** As 4 opções e os preços: `docs/IDEIAS.md`, "O servidor do cérebro na nuvem".
+   - **Pronto:** o instalador de um comando, a tela no celular com senha, a voz, os avisos, e o PC como corpo do servidor (`backend/README.md`, "Como servidor").
+   - **Falta, e não depende da conta:** um Solis só. Hoje o app do PC usa o servidor dele, e os dois se juntam por um botão ("Juntar agora"), que não leva tarefas
+     agendadas, agentes, automações, planos, treino nem finanças. O certo é o da nuvem ser o principal e o app do PC falar com ele. Com os dois ligados, o
+     resumo do dia e os avisos sairiam em dobro.
+   - **Decidir com ele:** o que é privado continua só no PC? Aí, com o PC desligado, o Solis do celular não vê isso.
+1. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
    - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
      https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).
    - O andar feito de blocos foi recusado pelo visual e não rodou no Studio dele. **O teste da esquina, com casas de verdade num `.glb`, rodou e ele aprovou a
@@ -64,7 +73,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      app, no mesmo PC. No galpão não entra, porque lá o Solis já é a esfera (escolha minha: se ele quiser o solzinho lá também, é só dizer). Falta ele ver em movimento.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
-1. **A comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
+2. **A comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
    na outra, e cinco casas soltas em volta. O que é dele e o que foi proposto: `docs/ESCRITORIO.md`, "A comunidade do lago" e "O prédio" (um andar por equipe, o dele em
    cima). O código e os quadros: `design/lago/LEIAME.md`. **Aprovada por ele em 31/12, "inicialmente"**: vai ganhar mais
    coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu (o código está no
@@ -93,26 +102,26 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      recorte animado, sombras, bonecos de madeira e miniatura. Isso é dos agentes; bicho e inimigo do mundo ele pediu em 30/12. O estado real (`GET /lugar`) continua pronto pra quando voltar.
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
      num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
-2. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
-3. **Mensagem e ligação** (31/12/2026; a pesquisa e a escolha dele: `docs/MENSAGEM_E_LIGACAO.md`). **Construído, com o grátis e o pago trocáveis:** mensagem quando algo cai, dá
+3. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
+4. **Mensagem e ligação** (31/12/2026; a pesquisa e a escolha dele: `docs/MENSAGEM_E_LIGACAO.md`). **Construído, com o grátis e o pago trocáveis:** mensagem quando algo cai, dá
    errado ou termina, o resumo do dia com uma mensagem por agente, e a ligação. Como funciona: `backend/README.md`, "No WhatsApp dele", "O resumo do dia", "A ligação" e
    "Quando o próprio Solis cai". Nada saiu de verdade ainda.
    - **Espera ele**, em Configurações → Celular e servidor: criar o app na Meta e ligar o WhatsApp; no Telegram, um nome de usuário e `/start` pro robô. A Twilio, só se a grátis não servir.
    - **Decidir com ele depois de usar:** a hora do resumo (20h), se um compromisso também liga, e se de noite também.
    - Falta: receber mensagem (um túnel no PC resolve enquanto ele está ligado), a conversa dos dois lados na ligação, e mais gente recebendo (até umas cinco pessoas, no futuro).
    - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele, pra todas as redes sociais.
-4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
-5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
-6. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
+5. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
+6. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
+7. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
    primeiro. Como funciona: `backend/README.md`, "Tarefas agendadas". Se ele gostar, o mesmo seletor serve pros agentes (hoje só o cérebro) e as automações.
-7. **Teto de gasto**: parar, avisar ou nada? E em que valor?
-8. **Escolher o cérebro sozinho por custo e qualidade**, com os votos da Arena, ou manter a ordem fixa?
-9. **Gmail, Drive e Agenda nos outros cérebros**: pedem uma credencial do Google criada por ele.
-10. **A Eva faz também a análise de soluções?**
-11. **As câmeras**: quais são e o que notar.
-12. **Servidor na nuvem**, **despertador do PC** e **vozes das personalidades**: as opções já estão levantadas.
-13. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
-14. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
+8. **Teto de gasto**: parar, avisar ou nada? E em que valor?
+9. **Escolher o cérebro sozinho por custo e qualidade**, com os votos da Arena, ou manter a ordem fixa?
+10. **Gmail, Drive e Agenda nos outros cérebros**: pedem uma credencial do Google criada por ele.
+11. **A Eva faz também a análise de soluções?**
+12. **As câmeras**: quais são e o que notar.
+13. **Despertador do PC** e **vozes das personalidades**: as opções já estão levantadas.
+14. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
+15. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
 **Pra fazer no futuro, já decidido por ele** (não precisa perguntar de novo): cada agente com a própria base de conhecimento, em que
 ele joga um livro e o agente consulta (30/12/2026); e **um agente que compara os modelos** e o custo médio por tarefa, explicando
@@ -165,6 +174,7 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
 - **as regras do projeto** (31/12): numa conversa com a pasta do Solis, pedir a mesma mudança pequena ao Codex e à Groq. Eles seguem o
   `CLAUDE.md`? O Caderno, na barra do projeto, mostra quais arquivos de regras valem.
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
+- **o servidor liga junto** (31/12): `.\scripts\app-dev.ps1`, sem abrir outro terminal. O Solis abre já ligado? Fechar a janela desliga o servidor?
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.
 

@@ -136,6 +136,9 @@ O que foi medido antes de escolher (os scripts estão em `design/nuvem/`):
   cérebros não dá pra medir sem um servidor lá: as APIs atendem perto (23–36 ms), mas pensam onde a
   empresa quiser.
 
+**Conferido de novo em 31/12/2026** (em sites de terceiros; as páginas oficiais não abriram daqui): a Hostinger segue anunciada a R$ 29,99 no contrato de 24 meses,
+e a Oracle segue grátis com a máquina pela metade. A Oracle também pode suspender a conta parada por 30 dias. Confirmar o valor na hora de fechar.
+
 As quatro opções (dólar a R$ 5,88 pela PTAX do Banco Central de 25/11; com os 3,5% de IOF do
 cartão, R$ 6,09):
 

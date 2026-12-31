@@ -82,7 +82,7 @@ Tudo escuta só em `127.0.0.1`: nada sai da máquina e nada entra pela rede.
 
 - Ferramentas mostra dados de exemplo (Tarefas e Agenda já têm dados reais, 09/11/2026).
 - O piso de similaridade da busca foi escolhido sem dados reais; precisa calibrar no notebook.
-- O servidor precisa ser ligado à mão (`npm run backend`).
+- ~~O servidor precisa ser ligado à mão~~: desde 31/12/2026 ele liga junto com a tela (`backend/README.md`, "Todo dia").
 
 ## Próximas tarefas — do primeiro teste real (1º de novembro de 2026)
 
