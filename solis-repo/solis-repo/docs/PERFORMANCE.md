@@ -53,6 +53,9 @@ Medido (31/12/2026), sem placa de vídeo e com a tela parada: o horizonte, que c
 cada), 5 a 7%. Vale pra todo laço em que o quadro seguinte é igual ao anterior a olho nu; com placa de vídeo, é trabalho que ela
 deixa de fazer.
 
+O mesmo vale pra medidor: um contador de quadros por segundo (`requestAnimationFrame` chamando a si mesmo) obriga a tela a ser redesenhada pra ser
+contada. No passeio em fotos do lago, ele sozinho custava 31% de um núcleo com tudo parado. Só fica ligado onde o número é usado.
+
 ## 2. Fonte: sem dependência de rede
 
 **Regra:** nada de `<link>` pra Google Fonts ou qualquer CDN de fonte em runtime. Duas opções:
