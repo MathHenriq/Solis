@@ -381,7 +381,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     if nome == CRIAR_AGENTE:
         # As instruções inteiras: é por elas que ele vai trabalhar sozinho.
         from . import agentes
-        pedido['alvo'] = pedido['resumo']
+        pedido['resumo'] = pedido['alvo'] = agentes.resumo_criar(entrada, conversa)  # com a equipe em que ele entra
         pedido['entrada'] = str(entrada.get('instrucoes') or '')[:agentes.INSTRUCOES_MAX]
     if navegador.acao(nome):
         # No navegador: o que vai fazer e em qual site; o que vai escrever (ou

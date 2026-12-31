@@ -735,6 +735,10 @@ MIGRACOES = [
     UPDATE mensagens SET personalidade = NULL WHERE personalidade = 'jarvis';
     UPDATE memorias SET area = NULL WHERE area = 'jarvis';
     """,
+    # 41 — a quem o agente responde (agentes.py, 31/12/2026): o Solis, a Eva, o Ed ou o Assessor.
+    """
+    ALTER TABLE agentes ADD COLUMN equipe TEXT NOT NULL DEFAULT 'solis';
+    """,
 ]
 
 
@@ -2377,24 +2381,24 @@ def apagar_agendada(id_: int) -> bool:
 # — Agentes (agentes.py) —————————————————————————————————————————————————————————
 def agentes() -> list[dict]:
     return [{**dict(l), 'chefe': bool(l['chefe'])} for l in _con().execute(
-        'SELECT id, nome, cargo, instrucoes, cerebro, chefe FROM agentes ORDER BY chefe DESC, id')]
+        'SELECT id, nome, cargo, instrucoes, cerebro, chefe, equipe FROM agentes ORDER BY chefe DESC, id')]
 
 
 def agente(id_: int) -> dict | None:
     return next((a for a in agentes() if a['id'] == id_), None)
 
 
-def criar_agente(nome: str, cargo: str, instrucoes: str, cerebro: str | None = None) -> dict:
+def criar_agente(nome: str, cargo: str, instrucoes: str, cerebro: str | None = None, equipe: str = 'solis') -> dict:
     with _con() as c:
-        id_ = c.execute('INSERT INTO agentes (nome, cargo, instrucoes, cerebro) VALUES (?, ?, ?, ?)',
-                        (nome, cargo, instrucoes, cerebro)).lastrowid
+        id_ = c.execute('INSERT INTO agentes (nome, cargo, instrucoes, cerebro, equipe) VALUES (?, ?, ?, ?, ?)',
+                        (nome, cargo, instrucoes, cerebro, equipe)).lastrowid
     return agente(id_)
 
 
-def mudar_agente(id_: int, nome: str, cargo: str, instrucoes: str, cerebro: str | None) -> dict | None:
+def mudar_agente(id_: int, nome: str, cargo: str, instrucoes: str, cerebro: str | None, equipe: str = 'solis') -> dict | None:
     with _con() as c:
-        c.execute('UPDATE agentes SET nome = ?, cargo = ?, instrucoes = ?, cerebro = ? WHERE id = ?',
-                  (nome, cargo, instrucoes, cerebro, id_))
+        c.execute('UPDATE agentes SET nome = ?, cargo = ?, instrucoes = ?, cerebro = ?, equipe = ? WHERE id = ?',
+                  (nome, cargo, instrucoes, cerebro, equipe, id_))
     return agente(id_)
 
 

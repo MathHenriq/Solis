@@ -80,6 +80,8 @@ Nexus, a Athena e o Sentinel existem de verdade, com qualquer cérebro. Decidido
   parar e os cérebros de reserva são os de sempre, e o histórico dele é a lista dessas conversas.
 - **Só o Gerente chama os outros**, até 6 vezes por missão, e nunca outro gerente: sem isso, agente
   chamando agente não teria fim nem custo previsível.
+- **Cada agente responde a alguém** (31/12/2026): ao Solis, à Eva, ao Ed ou ao Assessor. Quando o Ed responde, ele sabe quem é da
+  equipe dele, passa o trabalho e é ele quem conta o resultado. Hoje os cinco são do Solis; quem entra em cada equipe é o Matheus que diz.
 - **Os cartões do agente aparecem na conversa que o chamou**, com o nome dele.
 - **O estado é o de verdade** (seção 4.2): trabalhando, esperando você, terminou, falhou, parado,
   interrompido. Nada simulado.

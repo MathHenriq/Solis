@@ -75,7 +75,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      clima muda sozinho (sol, chuva, noite, 8 minutos cada, PROVISÓRIO), e as portas do galpão e da casa do lago abrem as outras páginas. Como funciona e
      como refazer: `design/cidade/LEIAME.md`. Mais de 150 quadros por segundo no PC dele. **Decidir com ele, sem escolher por
      ele:** quem mora em qual casa, qual ganha a parte de dentro primeiro e quanto dura a volta do clima. As janelas acesas são só exemplo.
-   - **"A equipe responde ao principal"** precisa existir no Solis: hoje só o Gerente chama agentes. Não depende de decisão dele.
+   - **"A equipe responde ao principal" existe** (31/12/2026): `backend/README.md`, com esse nome. **Decidir com ele** quem entra na equipe do
+     Ed, da Eva e do Assessor; hoje os cinco agentes são do Solis. Dá pra criar pela conversa ("Ed, cria um agente que…").
    - **O personagem está parado: não propor por conta própria.** Recusados: esculpir por código (o Atlas dá medo; os outros ficam com cara de
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. Isso é dos agentes; bicho e inimigo do mundo ele pediu em 30/12. O estado real (`GET /lugar`) continua pronto pra quando voltar.
@@ -133,6 +134,7 @@ De 28/12, com cérebros de verdade (na nuvem, só o de mentira):
   vem?". Medir com o qwen3:8b e a Groq se usam `repete` e `desmarcar_compromisso`;
 - **agentes**: "cria um agente que…", "pede pro Atlas comparar X e Y", uma missão pro Gerente na tela, a mesma
   coisa pela voz. Medir: escolhem o agente certo? o Gerente divide bem? quanto gasta da Groq grátis?
+- **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
 - repetir a medição das ferramentas: são três a mais (`desmarcar_compromisso`, `chamar_agente`, `criar_agente`);
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.

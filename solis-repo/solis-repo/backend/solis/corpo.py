@@ -410,9 +410,9 @@ async def _chamar_agente(args: dict, ctx: 'olhos.Contexto') -> str:
     return await agentes.chamar(args, ctx)
 
 
-async def _criar_agente(args: dict) -> str:
+async def _criar_agente(args: dict, ctx: 'olhos.Contexto') -> str:
     from . import agentes
-    return await agentes.criar(args)
+    return await agentes.criar(args, ctx.conversa)
 
 
 def _os_agentes() -> str:
@@ -523,8 +523,11 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta('criar_agente', 'Cria um agente do usuário (ou muda as instruções do que já tem esse nome). Use só '
                'quando ele pedir um agente. nome: curto, um nome próprio; se ele não disser, escolha. cargo: o que ele '
                'é, em uma ou duas palavras. instrucoes: escritas pro agente ("Você..."): o que ele faz, como faz, o que '
-               'entrega e o que não deve fazer, só com o que o usuário disse. O usuário lê e aprova antes.',
-               _objeto({'nome': _TEXTO, 'cargo': _TEXTO, 'instrucoes': _TEXTO}), _criar_agente),
+               'entrega e o que não deve fazer, só com o que o usuário disse. equipe: só se ele disser de quem o agente é '
+               '("um agente pro Ed"). O usuário lê e aprova antes.',
+               _objeto({'nome': _TEXTO, 'cargo': _TEXTO, 'instrucoes': _TEXTO,
+                        'equipe': {'type': 'string', 'enum': ['solis', 'eva', 'ed', 'assessor']}},
+                       ['nome', 'cargo', 'instrucoes']), _criar_agente, contexto=True),
     # Os olhos (olhos.py): a câmera e a tela viram texto pelo modelo de visão,
     # pra qualquer cérebro.
     Ferramenta('olhar_camera', olhos.CAMERA_DESCRICAO,

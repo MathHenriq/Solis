@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState, type CSSProperties, type KeyboardEven
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
-import { Abas, BotaoBorda, LinhaColuna, TelaColuna } from '../components/TelaNova';
+import { Abas, BotaoBorda, GrupoColuna, LinhaColuna, TelaColuna } from '../components/TelaNova';
 import {
   COMO_LIGAR,
+  EQUIPES,
   apagarAgente,
   listarAgentes,
   listarCerebros,
@@ -15,6 +16,7 @@ import {
   type Agente,
   type CamposAgente,
   type Cerebro,
+  type Equipe,
   type EstadoAgente,
   type Vez,
 } from '../servidor';
@@ -43,7 +45,9 @@ const ESTADO: Record<EstadoAgente, string> = {
   interrompida: 'Interrompido no meio',
 };
 const VIVO: EstadoAgente[] = ['trabalhando', 'esperando'];
-const VAZIO: CamposAgente = { nome: '', cargo: '', instrucoes: '', cerebro: null };
+const VAZIO: CamposAgente = { nome: '', cargo: '', instrucoes: '', cerebro: null, equipe: 'solis' };
+const DONOS = Object.keys(EQUIPES) as Equipe[];
+const ARTIGO: Record<Equipe, string> = { solis: 'do', eva: 'da', ed: 'do', assessor: 'do' };
 
 const CAMPO =
   'bg-transparent outline-none text-text-primary placeholder:text-text-placeholder border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]';
@@ -92,7 +96,7 @@ function Formulario({ inicial, aoSalvar, aoCancelar }: {
   const salvar = async () => {
     if (!pronto) return;
     definirSalvando(true);
-    const r = await salvarAgente({ nome: c.nome, cargo: c.cargo, instrucoes: c.instrucoes, cerebro: c.cerebro }, inicial?.id);
+    const r = await salvarAgente({ nome: c.nome, cargo: c.cargo, instrucoes: c.instrucoes, cerebro: c.cerebro, equipe: c.equipe }, inicial?.id);
     definirSalvando(false);
     if ('erro' in r) definirErro(r.erro);
     else aoSalvar(r);
@@ -122,6 +126,14 @@ function Formulario({ inicial, aoSalvar, aoCancelar }: {
           <option value="">Qualquer cérebro, na sua ordem</option>
           {cerebros.map((x) => <option key={x.nome} value={x.nome}>{`Primeiro: ${x.rotulo}`}</option>)}
         </select>
+        {!inicial?.chefe && (
+          <select
+            value={c.equipe} onChange={(e) => mudar({ equipe: e.target.value as Equipe })} aria-label="A quem ele responde"
+            className={`solis-data text-text-secondary bg-canvas ${CAMPO}`} style={CAIXA}
+          >
+            {DONOS.map((d) => <option key={d} value={d}>{`Equipe ${ARTIGO[d]} ${EQUIPES[d]}`}</option>)}
+          </select>
+        )}
         <Botao tipo="destaque" onClick={() => void salvar()} disabled={!pronto}>
           {salvando ? 'Salvando…' : inicial ? 'Salvar' : 'Criar agente'}
         </Botao>
@@ -267,6 +279,10 @@ export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => 
     ler();
   };
 
+  // Por equipe, quem é de quem. Só com o Solis tendo gente, a lista segue sem título, como era.
+  const equipes = DONOS.map((d) => ({ d, dela: lista?.filter((a) => a.equipe === d) ?? [] })).filter((e) => e.dela.length);
+  const comTitulo = equipes.some((e) => e.d !== 'solis');
+
   const topo = <Abas abas={ABAS} ativa={aba} aoTrocar={definirAba} rotulo="Seções de Agentes" />;
   if (aba !== 'equipe') {
     return (
@@ -298,38 +314,43 @@ export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => 
           <Formulario aoSalvar={salvo} aoCancelar={() => definirEditando(null)} />
         </LinhaColuna>
       )}
-      {lista?.map((a) => (
-        <div key={a.id}>
-          {editando === a.id ? (
-            <LinhaColuna fixa>
-              <Formulario inicial={a} aoSalvar={salvo} aoCancelar={() => definirEditando(null)} />
-            </LinhaColuna>
-          ) : (
-            <>
-              <LinhaColuna
-                aoClicar={() => definirAberto((x) => (x === a.id ? null : a.id))}
-                rotulo={`${a.nome}, ${a.cargo}. ${resumoDe(a)}`}
-              >
-                <div className="text-text-primary" style={{ fontSize: 'var(--mem-item-texto)', lineHeight: 'var(--mem-item-lh)' }}>
-                  {a.nome}
-                  {a.cargo && <span className="text-text-secondary">{` · ${a.cargo}`}</span>}
-                </div>
-                <div
-                  className={`truncate ${VIVO.includes(a.estado) ? 'text-accent' : a.estado === 'falhou' ? 'text-[var(--erro)]' : 'text-text-secondary'}`}
-                  style={{ ...MIUDO, marginTop: 'var(--mem-origem-top)' }}
-                >
-                  {resumoDe(a)}
-                </div>
-              </LinhaColuna>
-              {aberto === a.id && (
-                <Aberto
-                  a={a} aoMudar={ler} aoAbrirConversa={aoAbrirConversa}
-                  aoEditar={() => definirEditando(a.id)}
-                />
+      {equipes.map(({ d, dela }, i) => (
+        <section key={d} aria-label={`Equipe ${ARTIGO[d]} ${EQUIPES[d]}`}>
+          {comTitulo && <GrupoColuna primeiro={i === 0}>{`Equipe ${ARTIGO[d]} ${EQUIPES[d]}`}</GrupoColuna>}
+          {dela.map((a) => (
+            <div key={a.id}>
+              {editando === a.id ? (
+                <LinhaColuna fixa>
+                  <Formulario inicial={a} aoSalvar={salvo} aoCancelar={() => definirEditando(null)} />
+                </LinhaColuna>
+              ) : (
+                <>
+                  <LinhaColuna
+                    aoClicar={() => definirAberto((x) => (x === a.id ? null : a.id))}
+                    rotulo={`${a.nome}, ${a.cargo}. ${resumoDe(a)}`}
+                  >
+                    <div className="text-text-primary" style={{ fontSize: 'var(--mem-item-texto)', lineHeight: 'var(--mem-item-lh)' }}>
+                      {a.nome}
+                      {a.cargo && <span className="text-text-secondary">{` · ${a.cargo}`}</span>}
+                    </div>
+                    <div
+                      className={`truncate ${VIVO.includes(a.estado) ? 'text-accent' : a.estado === 'falhou' ? 'text-[var(--erro)]' : 'text-text-secondary'}`}
+                      style={{ ...MIUDO, marginTop: 'var(--mem-origem-top)' }}
+                    >
+                      {resumoDe(a)}
+                    </div>
+                  </LinhaColuna>
+                  {aberto === a.id && (
+                    <Aberto
+                      a={a} aoMudar={ler} aoAbrirConversa={aoAbrirConversa}
+                      aoEditar={() => definirEditando(a.id)}
+                    />
+                  )}
+                </>
               )}
-            </>
-          )}
-        </div>
+            </div>
+          ))}
+        </section>
       ))}
     </TelaColuna>
   );

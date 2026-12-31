@@ -6,7 +6,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import agentes, aprovacoes, banco, cerebros, corpo, main, olhos, roteador
+from solis import agentes, aprovacoes, banco, cerebros, corpo, main, olhos, personalidades, roteador
 
 
 @pytest.fixture
@@ -50,6 +50,19 @@ def test_a_equipe_de_nascenca():
     for dito in ('atlas', 'o pesquisador', 'Atlas · Pesquisador', 'ATLAS'):
         assert agentes.achar(dito)['nome'] == 'Atlas'
     assert agentes.achar('') is None and agentes.achar('Fulano') is None
+
+
+def test_quem_ja_existia_fica_na_equipe_do_solis(tmp_path):
+    """O banco dele, de antes das equipes (versão 40), com um agente que ele criou."""
+    caminho = tmp_path / 'velho.db'
+    banco.usar(caminho)
+    banco.criar_agente('Zeca', 'Cozinheiro', 'Você cozinha.', 'groq')
+    banco._con().execute('ALTER TABLE agentes DROP COLUMN equipe')
+    banco._con().execute('PRAGMA user_version = 40')
+    banco._con().commit()
+    banco.usar(caminho)
+    assert {a['equipe'] for a in banco.agentes()} == {'solis'} and len(banco.agentes()) == 6
+    assert agentes.achar('Zeca')['cerebro'] == 'groq'
 
 
 def test_chamar_faz_o_trabalho_numa_conversa_dele(cerebro):
@@ -217,6 +230,71 @@ def test_criar_pede_o_cartao_com_as_instrucoes_inteiras():
     assert (a['nome'], a['cargo'], a['instrucoes']) == ('Caçador', 'Vagas', 'Só remotas.')
 
 
+def _do_ed():
+    banco.criar_agente('Zeca', 'Cozinheiro', 'Você monta cardápio.', equipe='ed')
+    conversa = banco.nova_conversa()
+    personalidades.escolher(conversa, 'Ed, monta meu cardápio')
+    return conversa
+
+
+def test_a_equipe_responde_a_quem_responde_na_conversa(cerebro, monkeypatch):
+    conversa = _do_ed()
+    nota = agentes.nota_da_equipe('ed')
+    assert 'Zeca · Cozinheiro' in nota and 'Atlas' not in nota and 'responda você' in nota
+    # Quem não tem equipe não gasta nada com isso, e o Solis já vê todos na ferramenta.
+    assert agentes.nota_da_equipe('eva') == agentes.nota_da_equipe('solis') == agentes.nota_da_equipe('psia') == ''
+    assert agentes.tem_equipe(conversa) and not agentes.tem_equipe(banco.nova_conversa())
+    assert 'Zeca · Cozinheiro (na equipe do Ed)' in agentes.quem_ha()
+    # Na resposta dele a nota vai, e o agente sabe pra quem trabalha.
+    async def nada(*a, **k):
+        pass
+    monkeypatch.setattr(main, '_depois', nada)
+    TestClient(main.app).post(f'/conversas/{conversa}/mensagens', json={'texto': 'Ed, e o de amanhã?'})
+    assert 'A sua equipe:\n- Zeca · Cozinheiro' in cerebro.vistos[-1]['notas']
+    chamar('Zeca', conversa=conversa)
+    assert 'Você é da equipe do Ed' in cerebro.vistos[-1]['notas']
+
+
+def test_do_fundo_quem_conta_e_o_dono_da_equipe(cerebro, monkeypatch):
+    monkeypatch.setattr(agentes.avisos, 'mostrar', lambda *a, **k: asyncio.sleep(0))
+    conversa = _do_ed()
+
+    async def tudo():
+        await agentes.chamar({'agente': 'Zeca', 'pedido': 'x', 'ao_fundo': True}, ctx(conversa))
+        await asyncio.gather(*agentes._tarefas)
+    asyncio.run(tudo())
+    ultima = banco.mensagens(conversa)[-1]
+    assert ultima['personalidade'] == 'ed' and 'Zeca · Cozinheiro terminou' in ultima['texto']
+
+
+def test_o_agente_criado_com_o_ed_nasce_na_equipe_dele():
+    conversa = _do_ed()
+    entrada = {'nome': 'Rita', 'cargo': 'Corrida', 'instrucoes': 'Você monta planilha de corrida.'}
+    assert agentes.resumo_criar(entrada, conversa) == 'Criar o agente Rita · Corrida, na equipe do Ed'
+    assert 'na equipe do Ed' in asyncio.run(agentes.criar(entrada, conversa))
+    # Mudar por outra conversa não tira da equipe; dizendo de quem é, muda, e o cartão conta.
+    asyncio.run(agentes.criar({**entrada, 'instrucoes': 'Só na rua.'}, None))
+    assert agentes.achar('Rita')['equipe'] == 'ed'
+    assert agentes.resumo_criar({**entrada, 'equipe': 'eva'}) == 'Mudar o agente Rita · Corrida, que passa pra equipe da Eva'
+    # A PSIA não tem equipe: o que for criado ali responde ao Solis.
+    psia = banco.nova_conversa()
+    personalidades.escolher(psia, 'PSIA, posso falar?')
+    assert agentes.equipe_pedida({}, psia) == 'solis'
+
+
+def test_o_que_foi_dito_a_psia_nao_vai_pro_cerebro_de_outro(cerebro):
+    """O Claude, liberado por ele, pensa com a PSIA e chama um agente: o pedido só pode rodar no PC."""
+    minha = banco.nova_conversa()
+    banco.adicionar(minha, 'pessoa', 'ando me sentindo sozinho', intima=True)
+    chamar('Atlas', 'como lidar com isso', conversa=minha)
+    v = cerebro.vistos[0]
+    assert v['ordem'] == ['local'] and banco.mensagens(v['conversa'])[0]['privada']
+    # Uma fala comum depois, na mesma conversa, volta à ordem dele.
+    banco.adicionar(minha, 'pessoa', 'qual o preço do pneu?')
+    chamar('Atlas', 'preço de pneu', conversa=minha)
+    assert cerebro.vistos[1]['ordem'] == ['groq', 'claude', 'local']
+
+
 def test_as_ferramentas_dizem_quem_existe_agora():
     banco.criar_agente('Zeca', 'Cozinheiro', 'Você cozinha.')
     specs = asyncio.run(corpo.Corpo(None, navegar=False, cerebro='groq').especificacoes())
@@ -262,6 +340,9 @@ def test_rotas():
     for ruim in ({'nome': 'cacador'}, {'nome': ''}, {'nome': 'X', 'instrucoes': ' '}, {'nome': 'X', 'cerebro': 'hal'}):
         assert cli.post('/agentes', json={**novo, **ruim}).status_code == 400
     assert cli.put(f'/agentes/{a["id"]}', json={**novo, 'cerebro': None}).json()['cerebro'] is None
+    assert a['equipe'] == 'solis' and cli.post('/agentes', json={**novo, 'nome': 'Y', 'equipe': 'psia'}).status_code == 400
+    assert cli.put(f'/agentes/{a["id"]}', json={**novo, 'equipe': 'ed'}).json()['equipe'] == 'ed'
+    assert cli.put(f'/agentes/{a["id"]}', json=novo).json()['equipe'] == 'ed'  # sem dizer, fica onde está
     assert cli.post(f'/agentes/{a["id"]}/chamar', json={'pedido': ' '}).status_code == 400
     assert cli.post('/agentes/99/chamar', json={'pedido': 'x'}).status_code == 404
     assert cli.get(f'/agentes/{a["id"]}/vezes').json() == {'vezes': []}

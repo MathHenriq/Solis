@@ -1302,6 +1302,8 @@ class Agente(BaseModel):
     cargo: str = ''
     instrucoes: str
     cerebro: str | None = None
+    # A quem ele responde (agentes.EQUIPES). Sem dizer: o Solis, ou a que ele já tem.
+    equipe: str | None = None
 
 
 class PedidoAoAgente(BaseModel):
@@ -1439,7 +1441,7 @@ async def listar_agentes():
 @app.post('/agentes')
 async def criar_agente(corpo: Agente):
     try:
-        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro)
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, equipe=corpo.equipe)
     except agentes.Invalido as e:
         return _agente_invalido(e)
     return _agente_na_tela(banco.criar_agente(**campos))
@@ -1447,10 +1449,10 @@ async def criar_agente(corpo: Agente):
 
 @app.put('/agentes/{id_}')
 async def mudar_agente(id_: int, corpo: Agente):
-    if not banco.agente(id_):
+    if not (antes := banco.agente(id_)):
         return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
     try:
-        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, id_)
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, id_, corpo.equipe or antes['equipe'])
     except agentes.Invalido as e:
         return _agente_invalido(e)
     return _agente_na_tela(banco.mudar_agente(id_, **campos))
@@ -2406,7 +2408,7 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada),
-                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto),
+                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id),
                                    agente=agente_ is not None, **({'intima': True} if intima else {})),
                 parar,
             )

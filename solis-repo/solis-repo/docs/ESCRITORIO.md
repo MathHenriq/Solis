@@ -109,8 +109,8 @@ Uma rua de tijolo com casas coladas. **O agente principal mora em cima; a equipe
   troca de lugar se esconde. O barco e o lago de praça, propostos em 29/12, saíram.
 - **Janela acesa é trabalho de verdade.** Casa sem dono fica de luz apagada e porta fechada, e acende quando alguém se muda. Nos quadros a rua
   está toda acesa, pra ele ver o lugar cheio.
-- **Você fala com o principal, e ele responde pela equipe.** Hoje só o Gerente chama outros agentes. Dar essa função ao Ed, à Eva, ao
-  Assessor e ao Solis está por fazer, no Solis e pra qualquer cérebro.
+- **Você fala com o principal, e ele responde pela equipe.** Existe no Solis desde 31/12/2026, em qualquer cérebro: `backend/README.md`, "A
+  equipe responde ao principal".
 - **Cada objeto da rua tem função:** a cabine de telefone é onde aparecem as chamadas, a caixa de correio são as mensagens, o relógio marca a
   hora de verdade.
 - **Quem mora em qual casa se decide depois**, com ele. São quatro casas grandes, de oficina larga, e as menores pra quem vier.
@@ -181,7 +181,7 @@ diz o andar. Então o prédio cresce **pra baixo do galpão**, e o elevador é o
 - **Tubos de ar comprimido ligam os andares.** Uma missão de verdade sai da portaria numa cápsula e chega no andar de quem vai fazer. É como se vê a equipe
   trabalhando sem precisar de personagem, que segue parado.
 - **Andar sem trabalho fica de luz baixa.** Nada finge.
-- **Ed, Eva e Assessor ainda não têm equipe**: hoje só o Gerente chama agentes. Dar isso a eles está por fazer, no Solis e pra qualquer cérebro.
+- **Ed, Eva e Assessor já podem ter equipe** (31/12/2026), mas ninguém entrou nelas ainda: quem são, o Matheus que diz.
 - **O primeiro sugerido é o 4:** o Atlas é o único agente que já trabalha sozinho, toda semana. Os outros só têm o que mostrar quando ele pede.
 
 ## O mundo em andares (30/12/2026)

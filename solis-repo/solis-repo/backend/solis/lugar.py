@@ -95,7 +95,7 @@ def _segundos(quando: str | None) -> int | None:
 
 def _do_agente(a: dict) -> dict:
     vez = agentes.vez_de_agora(a['id'])
-    base = {'id': a['id'], 'nome': a['nome'], 'cargo': a['cargo'], 'estado': agentes.estado(vez)}
+    base = {'id': a['id'], 'nome': a['nome'], 'cargo': a['cargo'], 'equipe': a['equipe'], 'estado': agentes.estado(vez)}
     if vez and base['estado'] in ('trabalhando', 'esperando'):
         # Sem a resposta registrada (o instante entre abrir a vez e começar), só se sabe que trabalha.
         t = trabalhando._agora.get(vez['conversa'])

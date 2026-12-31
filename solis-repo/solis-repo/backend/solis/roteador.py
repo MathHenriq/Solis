@@ -789,8 +789,8 @@ async def responder(
     # Ligar o PC pela rede (acordar.py): só o servidor liga o PC.
     elif quer_ligar_pc(mensagem) and _no_servidor():
         com_o_corpo = {c for c in fila if com_corpo(c)}
-    # Um agente trabalhando, ou um pedido que fala de um (agentes.py).
-    elif agente or agentes.citado(mensagem):
+    # Um agente trabalhando, um pedido que fala de um, ou quem responde tem uma equipe (agentes.py).
+    elif agente or agentes.citado(mensagem) or agentes.tem_equipe(conversa):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Trabalho de código que parou no meio (caderno.py): "continua" não diz que precisa de arquivo.
     elif caderno.tem_trabalho(conversa) or entrevista.ligada(conversa):

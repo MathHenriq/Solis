@@ -15,6 +15,12 @@ Quem chama:
 - o Gerente (`chefe`): é o único agente que chama outros, até CHAMADAS_MAX por
   missão, e nunca outro chefe. Sem isso, um agente chamando outro não teria fim.
 
+A equipe (31/12/2026): cada agente responde a alguém, ao Solis, à Eva, ao Ed ou ao
+Assessor (`equipe`). Quando o Ed responde numa conversa, ele sabe quem é da equipe
+dele, passa o trabalho e é ele quem conta o resultado. Um agente criado enquanto o Ed
+fala nasce na equipe do Ed. A PSIA não tem equipe: o que ele conta a ela não é passado
+adiante, e um agente chamado de uma fala selada só trabalha no cérebro do PC.
+
 O estado que a tela mostra é o de verdade: `trabalhando` só com a conversa
 rodando agora neste servidor, `esperando` só com um cartão aberto. Se o servidor
 caiu no meio, a vez aparece como interrompida.
@@ -29,11 +35,12 @@ import time
 import unicodedata
 from typing import AsyncIterator, Awaitable, Callable
 
-from . import avisos, banco
+from . import avisos, banco, personalidades
 
 log = logging.getLogger('solis.agentes')
 
 CHAMADAS_MAX = 6
+EQUIPES = ('solis', 'eva', 'ed', 'assessor')
 NOME_MAX, CARGO_MAX, INSTRUCOES_MAX, PEDIDO_MAX = 40, 60, 6000, 4000
 
 # As vezes rodando agora (vez → tem cartão esperando), e as conversas onde ele
@@ -79,8 +86,24 @@ def achar(nome: str) -> dict | None:
     return None
 
 
+def da_equipe(quem: str) -> list[dict]:
+    return [a for a in banco.agentes() if a['equipe'] == quem]
+
+
+def tem_equipe(conversa: int | None) -> bool:
+    """Quem está respondendo aqui (o Ed, a Eva, o Assessor) tem gente: a resposta vai com as ferramentas."""
+    quem = personalidades.da_conversa(conversa)
+    return quem != 'solis' and bool(da_equipe(quem))
+
+
+def _na_equipe(quem: str) -> str:
+    """'na equipe do Ed' (o Solis não precisa dizer: é o de sempre)."""
+    p = personalidades.de(quem)
+    return '' if p.id == 'solis' else f'na equipe d{p.chamado}'
+
+
 def quem_ha() -> str:
-    return ', '.join(rotulo(a) for a in banco.agentes()) or 'nenhum ainda'
+    return ', '.join(rotulo(a) + (f' ({e})' if (e := _na_equipe(a['equipe'])) else '') for a in banco.agentes()) or 'nenhum ainda'
 
 
 # "Pesquisa isso enquanto eu vejo aquilo" (pedido dele em 11/11): vai pro fundo e volta sozinho.
@@ -98,7 +121,8 @@ def citado(texto: str) -> bool:
                for a in banco.agentes())
 
 
-def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: int | None = None) -> dict:
+def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: int | None = None,
+            equipe: str | None = None) -> dict:
     from . import cerebros
     nome, cargo, instrucoes = ' '.join(nome.split()), ' '.join(cargo.split()), instrucoes.strip()
     if not nome or len(nome) > NOME_MAX:
@@ -107,27 +131,48 @@ def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: in
         raise Invalido('instruções')
     if cerebro and cerebro not in cerebros.NOMES:
         raise Invalido('cérebro')
+    if equipe and equipe not in EQUIPES:
+        raise Invalido('equipe')
     if any(_simples(a['nome']) == _simples(nome) and a['id'] != id_ for a in banco.agentes()):
         raise Invalido('nome repetido')
     return {'nome': nome, 'cargo': cargo[:CARGO_MAX], 'instrucoes': instrucoes[:INSTRUCOES_MAX],
-            'cerebro': cerebro or None}
+            'cerebro': cerebro or None, 'equipe': equipe or 'solis'}
 
 
 def nota(a: dict) -> str:
     """Quem o cérebro é nesta resposta."""
     equipe = ''
     if a['chefe']:
-        outros = '\n'.join(f'- {rotulo(x)}: {x["instrucoes"][:200]}' for x in banco.agentes() if not x['chefe'])
+        outros = _um_por_linha(x for x in banco.agentes() if not x['chefe'])
         equipe = (f'\nA sua equipe (chame com mcp__solis__chamar_agente, no máximo {CHAMADAS_MAX} chamadas; quem é '
                   f'chamado não vê esta conversa, então o pedido leva tudo o que ele precisa saber):\n{outros}\nNuma pasta de projeto com '
                   'mais de uma parte: escreva o plano com mcp__solis__anotar_no_caderno, separe as pastas com '
                   'mcp__solis__dividir_projeto, e no fim confira você mesmo o todo funcionando (rode os testes, abra o que '
                   'foi feito): partes prontas não garantem que juntas funcionam.')
+    elif a['equipe'] != 'solis':
+        p = personalidades.de(a['equipe'])
+        equipe = f'\nVocê é da equipe d{p.chamado}, que cuida de {p.nicho}: quem lê o seu resultado primeiro é {p.artigo} {p.nome}.'
     return (f'\n\n[Nesta conversa você é {rotulo(a)}, um agente do Solis. As suas instruções:\n{a["instrucoes"]}'
             f'{equipe}\nVocê trabalha sozinho: o usuário pode não estar olhando agora. Faça o trabalho inteiro com as '
             'suas ferramentas, sem perguntar, e termine com o resultado pronto pra ler. Diga o que não conseguiu fazer '
             'ou confirmar; nunca invente um resultado. O que precisa da aprovação do usuário mostra um cartão pra '
             'ele.]')
+
+
+def _um_por_linha(quais) -> str:
+    return '\n'.join(f'- {rotulo(x)}: {x["instrucoes"][:200]}' for x in quais)
+
+
+def nota_da_equipe(quem: str) -> str:
+    """Pra quem responde na conversa: a equipe dele, e que ele responde por ela. Sem equipe, nada
+    (o Solis já vê todos na própria ferramenta)."""
+    dele = da_equipe(quem) if quem != 'solis' else []
+    if not dele:
+        return ''
+    return (f'\n\n[A sua equipe:\n{_um_por_linha(dele)}\nQuando o pedido é da especialidade de um deles, ou dá trabalho '
+            'que ele faz melhor, passe com mcp__solis__chamar_agente (ele não vê esta conversa: o pedido leva tudo o que '
+            'precisa saber). Depois responda você, no seu jeito, com o resultado, e diga quem fez. O que é uma conversa ou '
+            'uma pergunta rápida, responda você mesmo, sem chamar ninguém.]')
 
 
 def estado(vez: dict | None) -> str:
@@ -204,7 +249,8 @@ async def _entregar(de: int, a: dict, r: dict, privada: bool) -> None:
     ultima = banco.mensagens(r['conversa'])[-1:] if r['conversa'] else []
     texto = (f'**{rotulo(a)} terminou.**\n\n{r["texto"]}' if r['estado'] == 'feito'
              else f'**{rotulo(a)} não conseguiu terminar.** O que ele fez está na tela Agentes.')
-    banco.adicionar(de, 'solis', texto, privada=privada, cerebro=(ultima[0]['cerebro'] if ultima else None) or 'solis')
+    banco.adicionar(de, 'solis', texto, privada=privada, cerebro=(ultima[0]['cerebro'] if ultima else None) or 'solis',
+                    personalidade=personalidades.da_conversa(de))  # quem responde pela equipe
 
 
 def no_fundo_de(conversa: int) -> list[dict]:
@@ -279,7 +325,10 @@ async def _chamar(args: dict, ctx) -> str:
     from . import cerebros
     quer = str(args.get('cerebro') or '').strip().lower()
     cerebro = next((c for c, r in cerebros.NOMES.items() if quer in (c, r.lower())), None) if quer else None
-    privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa))
+    # Privada: o cérebro do PC leu coisa privada daqui, ou a fala de agora é selada (a da PSIA também: quem
+    # ele liberou pra pensar com ela foi um cérebro, e não os outros da ordem).
+    privada = bool(ctx.privado and ctx.conversa is not None and banco.tem_privada(ctx.conversa)) \
+        or banco.ultima_fala_selada(ctx.conversa)
     if ctx.conversa in pela_voz or (args.get('ao_fundo') is True and not vez):
         await mandar(a, pedido, de=ctx.conversa, privada=privada, cerebro=cerebro, trazer=True)
         return (f'{rotulo(a)} começou a trabalhar nisso agora, no fundo. Diga ao usuário, em uma frase, que ele recebe '
@@ -291,27 +340,43 @@ async def _chamar(args: dict, ctx) -> str:
     return f'{rotulo(a)} não terminou ({"foi parado" if r["estado"] == "parou" else "falhou no meio"}).{ate}'
 
 
-async def criar(args: dict) -> str:
+def equipe_pedida(args: dict, conversa: int | None, antes: dict | None = None) -> str:
+    """A dita no pedido; senão a que o agente já tem; senão a de quem está respondendo."""
+    dita = re.sub(r'^(o|a) ', '', _simples(str(args.get('equipe') or '')))
+    if dita in EQUIPES:
+        return dita
+    if antes:
+        return antes['equipe']
+    quem = personalidades.da_conversa(conversa)
+    return quem if quem in EQUIPES else 'solis'
+
+
+async def criar(args: dict, conversa: int | None = None) -> str:
     """Cria, ou muda o que já existe com o mesmo nome (o cartão diz qual dos dois)."""
     antes = achar(str(args.get('nome') or ''))
     try:
         campos = validar(antes['nome'] if antes else str(args.get('nome') or ''),
                          str(args.get('cargo') or (antes or {}).get('cargo') or ''), str(args.get('instrucoes') or ''),
-                         (antes or {}).get('cerebro'), (antes or {}).get('id'))
+                         (antes or {}).get('cerebro'), (antes or {}).get('id'), equipe_pedida(args, conversa, antes))
     except Invalido as e:
         return f'Não deu pra criar: confira {e}.'
     if antes:
         banco.mudar_agente(antes['id'], **campos)
         return f'Mudei as instruções de {rotulo({**antes, **campos})}.'
     a = banco.criar_agente(**campos)
-    return (f'Criado: {rotulo(a)}. Está na tela Agentes. Pra ele trabalhar agora, mcp__solis__chamar_agente; num '
+    onde = f', {e}' if (e := _na_equipe(a['equipe'])) else ''
+    return (f'Criado: {rotulo(a)}{onde}. Está na tela Agentes. Pra ele trabalhar agora, mcp__solis__chamar_agente; num '
             'horário, mcp__solis__agendar_tarefa com agente.')
 
 
-def resumo_criar(entrada: dict) -> str:
+def resumo_criar(entrada: dict, conversa: int | None = None) -> str:
     antes = achar(str(entrada.get('nome') or ''))
     r = rotulo({'nome': str(entrada.get('nome') or ''), 'cargo': str(entrada.get('cargo') or '')})
-    return f'Mudar o agente {rotulo(antes)}' if antes else f'Criar o agente {r}'
+    equipe = equipe_pedida(entrada, conversa, antes)
+    if antes:
+        muda = f', que passa pra equipe d{personalidades.de(equipe).chamado}' if equipe != antes['equipe'] else ''
+        return f'Mudar o agente {rotulo(antes)}{muda}'
+    return f'Criar o agente {r}' + (f', {e}' if (e := _na_equipe(equipe)) else '')
 
 
 def eventos(linhas: AsyncIterator[str]) -> AsyncIterator[dict]:

@@ -2504,12 +2504,17 @@ export type Vez = {
   cerebro: string | null;
 };
 
+/** A quem um agente responde (agentes.EQUIPES). A PSIA não tem equipe: o que ele conta a ela não é passado adiante. */
+export const EQUIPES = { solis: 'Solis', eva: 'Eva', ed: 'Ed', assessor: 'Assessor' } as const;
+export type Equipe = keyof typeof EQUIPES;
+
 export type CamposAgente = {
   nome: string;
   cargo: string;
   instrucoes: string;
   /** O cérebro que vai primeiro (cerebros.NOMES); null: a ordem de sempre. */
   cerebro: string | null;
+  equipe: Equipe;
 };
 
 export type Agente = CamposAgente & {

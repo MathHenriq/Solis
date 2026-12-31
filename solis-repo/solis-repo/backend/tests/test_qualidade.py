@@ -101,6 +101,7 @@ def test_o_historico_entra_uma_vez_quando_o_registro_nasce(tmp_path):
     banco._con().execute('ALTER TABLE memorias DROP COLUMN area')
     for tabela in ('mensagens', 'memorias'):
         banco._con().execute(f'ALTER TABLE {tabela} DROP COLUMN intima')
+    banco._con().execute('ALTER TABLE agentes DROP COLUMN equipe')
     con.commit()
     banco.usar(caminho)
     banco.usar(caminho)

@@ -241,6 +241,7 @@ def test_migracao_10_mantem_os_documentos(tmp_path):
     banco._con().execute('ALTER TABLE memorias DROP COLUMN area')
     for tabela in ('mensagens', 'memorias'):
         banco._con().execute(f'ALTER TABLE {tabela} DROP COLUMN intima')
+    banco._con().execute('ALTER TABLE agentes DROP COLUMN equipe')
     c.execute('PRAGMA user_version = 9')
     c.commit()
     banco.usar(caminho)

@@ -929,7 +929,18 @@ instruções e, se ele quiser, o cérebro que vai primeiro. Cinco vêm de nascen
 - **Peso**: as duas ferramentas somam ~1.270 caracteres aos ~17.700 das outras por pedido escrito (7%); na
   voz, zero (chegam pelo `mais_ferramentas`).
 
-Provado com cérebro de mentira. Se os modelos escolhem bem o agente e se o Gerente divide bem ainda não foi medido.
+**A equipe responde ao principal** (31/12/2026). Cada agente tem uma `equipe`: `solis`, `eva`, `ed` ou `assessor` (migração 41; os cinco de
+nascença são do Solis).
+- Quando o Ed responde e tem gente, a nota da resposta diz quem são (`nota_da_equipe`), manda passar o que for da especialidade deles e
+  responder ele mesmo, dizendo quem fez. A conversa vai com as ferramentas, senão ele não teria como chamar. Sem equipe, nada muda nem pesa.
+- O resultado que chega do fundo entra na conversa assinado por quem responde nela. O agente sabe pra quem trabalha.
+- "Ed, cria um agente que…" nasce na equipe do Ed, e o cartão mostra isso antes. Na tela, a lista se separa por equipe quando há mais de uma.
+- **A PSIA não tem equipe.** O que ele conta a ela não é passado adiante.
+- **Furo fechado no caminho:** com a PSIA pensando pelo Claude, um agente chamado dali rodava como conversa comum, e o pedido podia ir pra
+  qualquer cérebro da ordem. Agora, chamado de uma fala selada, ele só trabalha no PC, e a conversa dele também fica selada.
+
+Provado com cérebro de mentira. Se os modelos escolhem bem o agente e se o Gerente divide bem ainda não foi medido; nem se o Ed, com uma
+equipe, chama na hora certa ou chama demais.
 
 ## Controle da tela
 
