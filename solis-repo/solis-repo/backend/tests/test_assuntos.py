@@ -315,6 +315,32 @@ def test_a_hora_do_limite_escrita_na_mensagem(texto, segundos):
     assert (e.value.ate is None) == (segundos is None)
 
 
+@pytest.mark.parametrize('codigo, recusa', [
+    (413, 'Request too large for model `q` on tokens per minute (TPM): Limit 8000, Requested {n}, please reduce'),
+    (429, 'Request too large for model `q` on input tokens per minute (ITPM): Limit 8000, Requested {n}, please reduce'),
+])
+def test_conversa_comprida_perde_o_comeco_e_nao_a_resposta(codigo, recusa):
+    """Com meia dúzia de respostas compridas, a Groq recusava o pedido em todos os modelos, e a conversa parava de vez (31/12/2026)."""
+    _groq_com_reservas()
+    vistos = []
+
+    def rota(req):
+        texto = json.loads(req.content)['messages'][1]['content']
+        n = len(req.content) // 3
+        vistos.append(n)
+        if n > 8000:
+            return httpx.Response(codigo, text=recusa.format(n=n))
+        vistos.append(texto)
+        return resposta_sse({'choices': [{'delta': {'content': 'Fechado.'}}]})
+    falas = [{'id': i, 'papel': 'pessoa' if i % 2 else 'solis', 'texto': f'fala {i:02} ' + 'palavra ' * 450, 'privada': False} for i in range(1, 12)]
+    prompt = roteador.prompt_nuvem([], [], None, falas + [{'papel': 'pessoa', 'texto': 'qual ficou melhor?'}], 'qual ficou melhor?')
+    g = Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', prompt, g, servico(rota)))) == 'Fechado.'
+    foi = vistos[-1]
+    assert vistos[0] > 8000 and foi.endswith('qual ficou melhor?') and 'fala 11 ' in foi and 'fala 01 ' not in foi and 'não coube' in foi
+    assert ('encurtado', {'cerebro': 'groq', 'conversa': True}) in g.lista and not any(e == 'modelo' for e, _ in g.lista)
+
+
 def test_encurtar_nao_mexe_no_que_ja_e_curto():
     m = [{'role': 'system', 'content': 's' * 9000}, {'role': 'tool', 'content': 'curto'}]
     assert not apis._encurtar(m, 9000, 8000) and m[1]['content'] == 'curto' and len(m[0]['content']) == 9000

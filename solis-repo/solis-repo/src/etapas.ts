@@ -46,6 +46,7 @@ const plural = (n: number, um: string, varios: string, nenhum: string) =>
 /** "4,2 s": com uma casa, vírgula decimal. */
 /** A página lida era maior que o limite do minuto (apis._encurtar). */
 const LI_PARTE = 'Usei só uma parte do que li: o resto não coube no limite grátis';
+const SEM_O_COMECO = 'A conversa está comprida: o começo dela não coube no limite grátis';
 
 export const segundos = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
 
@@ -403,7 +404,8 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
             : { estado: 'feita', texto, titulo, saida: doTerminal },
         );
       } else if (f.etapa === 'encurtado') {
-        if (!saida.some((p) => p.texto === LI_PARTE)) saida.push({ estado: 'feita', texto: LI_PARTE });
+        const texto = f.conversa ? SEM_O_COMECO : LI_PARTE;
+        if (!saida.some((p) => p.texto === texto)) saida.push({ estado: 'feita', texto });
       } else if (f.etapa === 'correcao') {
         saida.push({ estado: 'falhou', texto: 'Eu disse que guardei, mas não tinha guardado: corrigi' });
       } else if (f.etapa === 'aprovacao_resposta') {

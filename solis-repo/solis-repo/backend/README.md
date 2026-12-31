@@ -502,6 +502,8 @@ Cérebros.
   - **Espera** o primeiro modelo a voltar, no meio da tarefa (`apis.py`) ou quando não sobrou ninguém (`roteador.py`, até 3 vezes e sem
     começar outra depois de 90 s; pela voz, nunca). A hora vem no `retry-after`; no meio do streaming, escrita na mensagem do erro
     (`apis._espera_dita`). A mesa do Conselho espera do mesmo jeito (`mesa._esperar_a_vez`).
+  - **Conversa comprida perde o começo, e não a resposta** (`apis._encurtar_conversa`): só quando o serviço recusa pelo tamanho, tira das falas
+    mais antigas o que sobrou, e a tela conta. A mensagem nova vai sempre inteira.
   - **Resposta comprida sai em partes**: a Groq recusa antes de começar o pedido cuja resposta ela *estima* passar de 1.000 tokens, sem
     dizer quando volta, e esperar não resolvia nunca. O pedido vai de novo com um teto de 950 e sem raciocínio, e o que faltar vem no
     seguinte, continuando de onde parou (`apis._com_teto`, até 4 partes; pela voz, não).
@@ -545,7 +547,7 @@ mesmos eventos vão pra tela (no stream) e pro log do servidor — no terminal e
 | `queda` | este cérebro falhou; vai o próximo | `cerebro`, `motivo` |
 | `modelo` | trocou de modelo no mesmo serviço (limite ou lotado) | `cerebro`, `modelo`, `antes`, `motivo` |
 | `esperando` | o limite do minuto: espera e tenta de novo | `cerebro`, `segundos` |
-| `encurtado` | a leitura não cabia no pedido e foi cortada | `cerebro` |
+| `encurtado` | a leitura, ou o começo da conversa (`conversa`), não cabia no pedido e foi cortada | `cerebro`, `conversa` |
 | `correcao` | a resposta dizia ter feito algo que nenhuma ferramenta fez, e o Solis corrigiu | — |
 | `fim` | a resposta terminou; a tela libera o campo | `cerebro`, `cortada` se caiu no meio, `parada` se o Matheus parou |
 | `titulo` | depois da resposta, só na primeira vez: o título que a conversa ganhou | `titulo` |
@@ -1392,7 +1394,8 @@ A cada mensagem nova, entram no pedido ao modelo:
 **Conversa longa.** Quando as mensagens depois do resumo passam de 30, as mais velhas entram no
 resumo e ficam as 20 últimas inteiras. Resumir em lote, e não a cada mensagem, evita uma
 terceira chamada ao modelo em toda resposta. O que virou resumo ainda pode voltar como trecho
-exato pela busca.
+exato pela busca. Quem resume é o modelo do PC; sem ele (31/12/2026), a Groq, só se a conversa não tiver nada
+privado. Antes, num PC sem modelo local, da mensagem 31 em diante o começo se perdia.
 
 Sem o modelo de embeddings, volta pro comportamento anterior (as memórias mais recentes, sem
 trechos antigos) e o que não foi vetorizado fica pendente pra próxima vez. Os pisos

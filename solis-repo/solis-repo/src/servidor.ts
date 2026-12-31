@@ -286,6 +286,8 @@ export type Etapa = {
   motivo?: string;
   /** Quanto falta pro limite por minuto de um cérebro voltar (a etapa `esperando`). */
   segundos?: number;
+  /** No `encurtado`: o que se cortou foi o começo da conversa, e não uma leitura. */
+  conversa?: boolean;
   memorias?: number;
   trechos?: number;
   /** Trechos dos arquivos do Conhecimento que entraram no pedido. */

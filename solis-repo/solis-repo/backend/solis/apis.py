@@ -473,11 +473,11 @@ async def responder(
                                     tetos[escolhido] = int(cabe * TETO_FOLGA)
                                     _com_teto(pedido, tetos)
                                     continue
-                                if (rodada > 0 and not dito and encurtou < ENCURTAR_VEZES and getattr(e, 'grande', None)
-                                        and _encurtar(mensagens, *e.grande)):
-                                    encurtou += 1
-                                    etapas.marcar('encurtado', cerebro=nome)
-                                    continue
+                                if not dito and encurtou < ENCURTAR_VEZES and (grande := getattr(e, 'grande', None)):
+                                    if (velhas := _encurtar_conversa(mensagens, *grande)) or _encurtar(mensagens, *grande):
+                                        encurtou += 1
+                                        etapas.marcar('encurtado', cerebro=nome, conversa=velhas)
+                                        continue
                                 # No começo (nada dito, nada feito), outro modelo do
                                 # mesmo serviço pode atender: o lotado fica de lado.
                                 # No Gemini e na Groq o limite grátis é por modelo, então
@@ -616,6 +616,26 @@ ENCURTAR_VEZES = 3
 ENCURTAR_MIN = 700
 
 
+# Os títulos das partes do pedido (roteador.prompt_nuvem), pra achar a conversa dentro dele.
+CONVERSA = 'Conversa até agora'
+MENSAGEM_NOVA = 'Mensagem nova do usuário'
+_ANTERIORES = re.compile(rf'(?<={CONVERSA}:\n\n).*(?=\n\n---\n\n{MENSAGEM_NOVA}:)', re.S)
+CONVERSA_MIN = 2000
+
+
+def _encurtar_conversa(mensagens: list[dict], pede: int, cabe: int) -> bool:
+    """Tira o começo das falas anteriores, e nunca a mensagem nova. Com meia dúzia de respostas compridas a conversa passava dos
+    8.000 tokens, e a Groq recusava dali em diante em todos os modelos (31/12/2026)."""
+    m = next((x for x in mensagens if x.get('role') == 'user' and isinstance(x.get('content'), str)), None)
+    achou = _ANTERIORES.search(m['content']) if m else None
+    if not achou or len(achou[0]) <= CONVERSA_MIN:
+        return False
+    fica = max(CONVERSA_MIN - 100, int(len(achou[0]) - (pede - 0.9 * cabe) * 3.5))
+    m['content'] = (m['content'][:achou.start()] + '[o começo desta conversa não coube no limite do minuto; se precisar dele, diga]\n[...] '
+                    + achou[0][-fica:] + m['content'][achou.end():])
+    return True
+
+
 def _encurtar(mensagens: list[dict], pede: int, cabe: int) -> bool:
     """O pedido passou do que o serviço aceita no meio da tarefa: corta os resultados mais compridos das ferramentas até
     caber com folga. Uma página lida pela metade responde; o pedido recusado derrubava o agente inteiro (31/12/2026)."""
@@ -726,6 +746,8 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
             # Qual limite foi (por minuto, por dia, de entrada) só está no texto; sem a conta dele no registro.
             log.info('%s %s no limite: %s', nome, pedido['model'], re.sub(r'org_\w+', 'org', r.text)[:330])
             consumo.limite_do_dia(nome, pedido['model'], r.text)
+            if m := re.search(r'too large(?!.*output tokens).*Limit (\d+), Requested (\d+)', r.text, re.S):
+                raise Lotado('o pedido é grande demais pra este modelo', 60, (int(m[2]), int(m[1])))  # o 413, dito como 429
             grande = re.search(r'too large.*output tokens per minute[^:]*: Limit (\d+), Requested', r.text)
             raise Limite('o limite grátis acabou', _espera(r) or _espera_dita(r.text), int(grande[1]) if grande else None)
         if r.status_code == 503:

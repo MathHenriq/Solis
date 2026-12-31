@@ -24,7 +24,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
+from . import agentes, apis, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
 from .etapas import MUDA
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
@@ -723,7 +723,7 @@ def _quem_disse(m: dict) -> str:
 
 
 def prompt_nuvem(memorias, trechos, resumo, historico, mensagem, voz: bool = False,
-                 rotulo: str = 'Conversa até agora') -> str:
+                 rotulo: str = apis.CONVERSA) -> str:
     """Tudo num texto só: os CLIs recebem um prompt, não uma lista de mensagens."""
     partes = [ollama.contexto(memorias, trechos, resumo)]
     if voz:
@@ -735,7 +735,7 @@ def prompt_nuvem(memorias, trechos, resumo, historico, mensagem, voz: bool = Fal
             for m in anteriores
         )
         partes.append(f'{rotulo}:\n\n{linhas}')
-    partes.append(f'Mensagem nova do usuário:\n\n{mensagem}')
+    partes.append(f'{apis.MENSAGEM_NOVA}:\n\n{mensagem}')
     return '\n\n---\n\n'.join(partes)
 
 

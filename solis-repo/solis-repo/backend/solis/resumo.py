@@ -99,6 +99,32 @@ async def titular(modelo: str, conversa: int) -> str | None:
     return titulo
 
 
+# O que vai de cada vez pro resumo na nuvem: o minuto da Groq grátis aguenta 8.000 tokens, com a resposta junto.
+NUVEM_LETRAS, NUVEM_FALA = 14_000, 2_000
+
+
+async def _na_nuvem(conversa: int, anterior: str | None, velhas: list[dict], eu: str) -> tuple[str, int] | None:
+    """(o resumo, até que mensagem ele vai), sem o Ollama. A regra é a do aprendizado (o Matheus, 16/11/2026): só o que não é
+    privado, e aqui a conversa inteira conta, porque o resumo de antes pode trazer o que era. Sem isto, num PC sem modelo
+    local, da mensagem 31 em diante o Solis esquecia o começo da conversa."""
+    from . import apis, memoria
+    if banco.tem_privada(conversa) or not memoria.na_nuvem():
+        return None
+    linhas, ate = [], 0
+    for m in velhas:
+        linha = f'{eu if m["papel"] == "pessoa" else "Solis"}: {m["texto"][:NUVEM_FALA]}'
+        if linhas and sum(map(len, linhas)) + len(linha) > NUVEM_LETRAS:
+            break  # o resto entra no próximo
+        linhas.append(linha)
+        ate = m['id']
+    d = await apis.responder_json('groq', pessoa.nomear(INSTRUCAO), f'Resumo anterior:\n{anterior or "(nenhum)"}\n\nMensagens a incluir:\n'
+                                  + '\n'.join(linhas), ESQUEMA, qual=memoria.MODELO_NUVEM)
+    return str(d.get('resumo') or '').strip(), ate
+
+
+ESQUEMA = {'type': 'object', 'properties': {'resumo': {'type': 'string'}}, 'required': ['resumo'], 'additionalProperties': False}
+
+
 @consumo.funcao('resumo')
 async def resumir(modelo: str, conversa: int) -> bool:
     """Junta ao resumo as mensagens que saíram da janela, se já forem um lote;
@@ -116,10 +142,15 @@ async def resumir(modelo: str, conversa: int) -> bool:
         # Sem raciocínio, como o título: medido no qwen3:8b com 6 fatos-chave
         # numa conversa de 34 mensagens, os dois jeitos guardaram os 6, mas
         # pensando levou 20,5 s e sem pensar 2,4 s (08/11/2026).
-        novo = (await ollama.responder_texto(modelo, pessoa.nomear(INSTRUCAO), pedido, pensar=False)).strip()
+        try:
+            novo, ate = (await ollama.responder_texto(modelo, pessoa.nomear(INSTRUCAO), pedido, pensar=False)).strip(), velhas[-1]['id']
+        except (ollama.OllamaIndisponivel, ollama.ModeloInexistente):
+            if not (feito := await _na_nuvem(conversa, texto, velhas, eu)):
+                raise
+            novo, ate = feito
     except Exception:
         log.exception('resumo da conversa %s falhou', conversa)
         return False
     if novo:
-        banco.guardar_resumo(conversa, novo, velhas[-1]['id'])
+        banco.guardar_resumo(conversa, novo, ate)
     return bool(novo)

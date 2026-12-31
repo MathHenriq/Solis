@@ -1,7 +1,7 @@
 """Conversa longa: o começo vira resumo, sem buraco entre o resumo e o fim."""
 import asyncio
 
-from solis import banco, ollama, resumo
+from solis import apis, banco, memoria, ollama, resumo
 
 
 def conversa_de(n: int) -> int:
@@ -60,6 +60,38 @@ def test_resumo_falhando_nao_deixa_o_historico_crescer_sem_fim():
     asyncio.run(resumo.resumir('m', cid))  # o conftest deixa o modelo "indisponível"
     texto, mensagens, _ = resumo.para_o_modelo(cid)
     assert texto is None and len(mensagens) == resumo.JANELA + resumo.LOTE
+
+
+def test_sem_o_ollama_a_conversa_comum_resume_na_groq_e_a_privada_nao(monkeypatch):
+    """31/12/2026: num PC sem modelo local, da mensagem 31 em diante o começo da conversa se perdia."""
+    pedidos = []
+
+    async def fora(*a, **k):
+        raise ollama.OllamaIndisponivel('fora')
+
+    async def groq(nome, sistema, prompt, esquema, qual=None):
+        pedidos.append(prompt)
+        return {'resumo': f'- resumo {len(pedidos)}'}
+    monkeypatch.setattr(ollama, 'responder_texto', fora)
+    monkeypatch.setattr(apis, 'responder_json', groq)
+    monkeypatch.setattr(memoria, 'na_nuvem', lambda: True)
+    cid = conversa_de(resumo.JANELA + resumo.LOTE + 1)
+    assert asyncio.run(resumo.resumir('m', cid))
+    texto, mensagens, ate = resumo.para_o_modelo(cid)
+    assert texto == '- resumo 1' and len(mensagens) == resumo.JANELA and mensagens[0]['id'] == ate + 1
+
+    # Falas compridas: vai o que cabe no minuto, e o resto no resumo seguinte, sem buraco.
+    longa = banco.nova_conversa()
+    for i in range(resumo.JANELA + resumo.LOTE + 1):
+        banco.adicionar(longa, 'pessoa', f'fala {i} ' + 'x' * 1900)
+    asyncio.run(resumo.resumir('m', longa))
+    _, mensagens, _ = resumo.para_o_modelo(longa)
+    assert len(pedidos[-1]) < 15_000 and 'fala 6 ' in pedidos[-1] and 'fala 7 ' not in pedidos[-1] and mensagens[0]['texto'].startswith('fala 7 ')
+
+    selada = conversa_de(resumo.JANELA + resumo.LOTE)
+    banco.adicionar(selada, 'pessoa', 'um segredo', privada=True)
+    antes = len(pedidos)
+    assert not asyncio.run(resumo.resumir('m', selada)) and len(pedidos) == antes
 
 
 def test_resumo_vai_no_prompt():
