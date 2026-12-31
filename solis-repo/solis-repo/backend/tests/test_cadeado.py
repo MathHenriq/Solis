@@ -109,7 +109,7 @@ def test_mensagem_com_cadeado_so_vai_pro_local(monkeypatch):
     monkeypatch.setattr(roteador, 'responder', responder)
     _, linhas = _mandar(TestClient(main.app), '/groq me conta da consulta de ontem', privada=True)
     assert ordens == [['local']]  # nem o comando na frente leva pra nuvem
-    assert any(l.get('erro') == 'ollama_indisponivel' for l in linhas)
+    assert any(l.get('erro') == 'privado_sem_local' and l['no_pc'] for l in linhas)  # a tela diz que nada saiu do PC
 
 
 def test_no_servidor_o_privado_diz_que_so_o_pc_responde(monkeypatch):

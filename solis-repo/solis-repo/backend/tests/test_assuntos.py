@@ -391,7 +391,7 @@ def test_sem_nenhum_cerebro_o_aviso_fala_da_chave_gratis(monkeypatch):
     monkeypatch.setattr(cerebros, 'instalado', lambda nome: False)
     e = roteador.NinguemRespondeu(['local'], {'local': ollama.OllamaIndisponivel('x')})
     assert main._ninguem_respondeu(e, False, aberta=True) == {'erro': 'nenhum_cerebro'}
-    assert main._ninguem_respondeu(e, False)['erro'] == 'ollama_indisponivel'
+    assert main._ninguem_respondeu(e, False) == {'erro': 'privado_sem_local', 'no_pc': True}
 
 
 def test_encurtar_nao_mexe_no_que_ja_e_curto():
@@ -445,7 +445,7 @@ def test_o_erro_diz_quem_esta_no_limite_mas_nao_no_privado(monkeypatch):
     cerebros.pausar('groq', time.time() + 600, 'o limite grátis acabou')
     e = roteador.NinguemRespondeu(['local'], {})
     assert main._ninguem_respondeu(e, False, aberta=True)['erro'] == 'cerebro_de_lado'
-    assert main._ninguem_respondeu(e, False)['erro'] == 'ollama_indisponivel'
+    assert main._ninguem_respondeu(e, False) == {'erro': 'privado_sem_local', 'no_pc': True}
 
 
 # — Fato comum não é desabafo ————————————————————————————————————————————————————————————————————

@@ -2611,6 +2611,8 @@ def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool
         # privado...") não tem quem responda aqui — e "o Ollama está fora" não
         # faria sentido no celular.
         return {'erro': 'privado_sem_local'}
+    if e.ordem == ['local'] and not aberta and not forcado:
+        return {'erro': 'privado_sem_local', 'no_pc': True}  # o cadeado, com o Ollama desligado: dizer que nada saiu daqui
     # Quem ele escolheu está no limite grátis: dizer isso, e quando volta. "O Ollama está fora" mandaria ele
     # consertar a coisa errada (31/12/2026). `aberta`: a mensagem podia ir pra nuvem; o privado segue com o erro de sempre.
     for nome in roteador._ordem() if aberta else []:

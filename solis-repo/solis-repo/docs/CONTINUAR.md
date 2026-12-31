@@ -69,7 +69,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    cima). O código e os quadros: `design/lago/LEIAME.md`. **Aprovada por ele em 31/12, "inicialmente"**: vai ganhar mais
    coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu (o código está no
    link particular do andar 1, em `fonte/castelo/`). **Dá pra andar do lado de fora desde 31/12, com o castelo no céu:** https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e.
-   **Abre também em PC sem placa de vídeo** (31/12), em fotos de 360 graus, no mesmo link. **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
+   **Abre também em PC sem placa de vídeo** (31/12), em fotos de 360 graus, no mesmo link. O galpão, a casa da PSIA, a vila e o andar 1 ainda não: neles, só o 3D. **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
    do Atlas e da Athena). Falta também a porta de volta: do galpão e da casa da PSIA só se volta ao lago pelo navegador. A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:

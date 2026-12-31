@@ -79,6 +79,8 @@ function aviso(falha: Falha): string {
     case 'psia-sem-cerebro':
       return 'A PSIA só responde pelos cérebros que você liberou pra ela e pelo modelo do seu PC, e nenhum respondeu agora. Não mandei pra mais ninguém.';
     case 'privado-sem-local':
+      if (falha.noPc)
+        return 'Com o cadeado, só o modelo do seu PC responde, e ele está desligado (é o Ollama). Não mandei pra mais ninguém. Conta, hora, lembrete, gasto e agenda eu faço sem ele; o resto, só sem o cadeado.';
       return 'O privado é respondido só pelo modelo do seu PC, que não fica no servidor. Conta, hora, lembrete, gasto e agenda eu faço por aqui; o resto, pergunte no PC.';
   }
 }

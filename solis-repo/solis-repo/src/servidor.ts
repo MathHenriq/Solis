@@ -418,7 +418,8 @@ export type Falha =
   | { tipo: 'grande-demais'; cerebro: string; letras: number; cabem: number }
   | { tipo: 'cerebro-falhou'; cerebro: string; motivo: string }
   | { tipo: 'nenhum-cerebro' }
-  | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'privado-sem-local' | 'psia-sem-cerebro' }
+  | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'psia-sem-cerebro' }
+  | { tipo: 'privado-sem-local'; noPc: boolean }
   /** Um cérebro escolhido com /claude, /groq... não respondeu. */
   | { tipo: 'sem-cerebro'; cerebro: string };
 
@@ -906,7 +907,7 @@ export type Ouvintes = {
 
 /** O erro que o servidor manda dentro do stream, já aberto, no lugar da
  *  resposta. Mesmos nomes do JSON de erro das outras rotas. */
-function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; volta?: number; letras?: number; cabem?: number }): Falha {
+function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; volta?: number; letras?: number; cabem?: number; no_pc?: boolean }): Falha {
   if (e.erro === 'cerebro_de_lado')
     return { tipo: 'cerebro-de-lado', cerebro: e.cerebro ?? 'cérebro', motivo: e.motivo ?? 'sem motivo', volta: e.volta ?? 60 };
   if (e.erro === 'grande_demais') return { tipo: 'grande-demais', cerebro: e.cerebro ?? 'cérebro', letras: e.letras ?? 0, cabem: e.cabem ?? 0 };
@@ -915,7 +916,7 @@ function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; vol
   if (e.erro === 'cerebro_indisponivel') return { tipo: 'sem-cerebro', cerebro: e.cerebro ?? 'cérebro' };
   if (e.erro === 'modelo_inexistente') return { tipo: 'sem-modelo' };
   if (e.erro === 'ollama_indisponivel') return { tipo: 'sem-ollama' };
-  if (e.erro === 'privado_sem_local') return { tipo: 'privado-sem-local' };
+  if (e.erro === 'privado_sem_local') return { tipo: 'privado-sem-local', noPc: !!e.no_pc };
   if (e.erro === 'psia_sem_cerebro') return { tipo: 'psia-sem-cerebro' };
   return { tipo: 'sem-servidor' };
 }
