@@ -51,7 +51,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      na pedra rodaram só com o improviso. Ajuste de combate vem do que ele sentir na mão.
    - **Um lugar privado pros arquivos pesados.** A proposta é um repositório privado, com os arquivos em Releases. **Espera o OK dele.** Enquanto isso, os arquivos do
      andar 1 (e o fonte das referências particulares, em `fonte/ecos.js`) estão no link privado, e uma sessão nova consegue baixá-los de lá.
-   - **O solzinho** já anda com ele no andar 1, sem voz. Falta a voz do Solis e levá-lo pro galpão, a casa e a vila sozinhos. Não depende de decisão nenhuma.
+   - **O solzinho** anda com ele no andar 1, na casa da PSIA, na vila e no lago, e segue o estado de verdade do Solis quando a página é aberta pelo servidor dele. A voz é a do
+     app, no mesmo PC. No galpão não entra, porque lá o Solis já é a esfera (escolha minha: se ele quiser o solzinho lá também, é só dizer). Falta ele ver em movimento.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
 1. **O FOCO: a comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
