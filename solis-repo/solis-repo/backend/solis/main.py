@@ -1397,6 +1397,16 @@ async def abrir_andar(caminho: str):
     return _abrir_predio('andar1', caminho)
 
 
+@app.get('/lago', include_in_schema=False)
+async def porta_do_lago():
+    return RedirectResponse('/lago/')
+
+
+@app.get('/lago/{caminho:path}', include_in_schema=False)
+async def abrir_lago(caminho: str):
+    return _abrir_predio('lago', caminho)
+
+
 # — O mundo em andares: quem inventa e quem fala por lá (docs/ESCRITORIO.md) ——————————
 class PedidoDoMundo(BaseModel):
     pedido: str = Field(min_length=1, max_length=lugar.MUNDO_MAX)

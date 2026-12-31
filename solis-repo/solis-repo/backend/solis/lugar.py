@@ -35,7 +35,7 @@ _GESTOS = (
 )
 
 
-PREDIOS = ('galpao', 'casa', 'vila', 'andar1')                   # o escritório do Solis, a casa do lago, a rua entre os dois e o andar 1, que junta tudo
+PREDIOS = ('galpao', 'casa', 'vila', 'andar1', 'lago')           # o escritório do Solis, a casa do lago, a rua entre os dois, o andar 1 e a comunidade do lago
 
 # Quem pensa pelo mundo em andares recebe daqui só o papel; o pedido inteiro (o que aconteceu, quem sabe o quê) vem da página.
 MUNDO = 'Você é a inteligência por trás de um mundo vivo em 3D, em português do Brasil. Responda só com o JSON pedido, sem texto em volta.'
@@ -44,7 +44,7 @@ MUNDO_MAX = 24_000                                               # um pedido de 
 
 def pasta_do_predio(predio: str) -> Path:
     """Onde fica um prédio montado (página, malha, luz e texturas; design/<prédio>/LEIAME.md).
-    De 130 a 220 MB cada, fora do git: SOLIS_GALPAO, SOLIS_CASA, SOLIS_VILA ou SOLIS_ANDAR1, senão a pasta com o nome dele ao lado do banco."""
+    De 130 a 220 MB cada, fora do git: SOLIS_GALPAO, SOLIS_CASA, SOLIS_VILA, SOLIS_ANDAR1 ou SOLIS_LAGO, senão a pasta com o nome dele ao lado do banco."""
     fora = os.environ.get(f'SOLIS_{predio.upper()}')
     return Path(fora) if fora else banco.pasta() / predio
 
