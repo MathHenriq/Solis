@@ -35,7 +35,9 @@ function Barra({ usado }: { usado: number }) {
 
 export function CartaoUso() {
   // undefined = lendo; null = não deu.
-  const [uso, definirUso] = useState<Uso | null | undefined>(undefined);
+  const [lido, definirUso] = useState<Uso | 'sem-claude' | null | undefined>(undefined);
+  const semClaude = lido === 'sem-claude';
+  const uso = lido === 'sem-claude' ? undefined : lido;
   const ler = (atualizar = false) => {
     definirUso(undefined);
     void lerUso(atualizar).then(definirUso);
@@ -51,7 +53,7 @@ export function CartaoUso() {
         <button
           type="button"
           onClick={() => ler(true)}
-          disabled={uso === undefined}
+          disabled={lido === undefined}
           className="text-text-secondary hover:text-text-primary hover:underline disabled:opacity-50 shrink-0"
           style={{ fontSize: 'var(--cfg-dica)' }}
         >
@@ -63,7 +65,12 @@ export function CartaoUso() {
         GPT e os outros cérebros têm a cota deles.
       </p>
 
-      {uso === undefined && (
+      {semClaude && (
+        <p className="text-text-secondary" style={{ ...dica, marginTop: 'var(--cer-linha-pad)' }}>
+          O Claude Code não está instalado neste computador, então não há cota pra ver.
+        </p>
+      )}
+      {lido === undefined && (
         <p className="text-text-secondary" style={{ ...dica, marginTop: 'var(--cer-linha-pad)' }}>Vendo o uso… leva alguns segundos.</p>
       )}
       {uso === null && (

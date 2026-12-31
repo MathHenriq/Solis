@@ -40,6 +40,10 @@ def test_rota(monkeypatch):
         return {'plano': 'Claude Pro', 'texto': TEXTO}
     monkeypatch.setattr(uso, '_perguntar', perguntar)
     monkeypatch.setattr(uso, '_cache', {'quando': 0.0, 'dados': None})
+    monkeypatch.setattr(main.cerebros, 'instalado', lambda nome: False)
+    r = TestClient(main.app).get('/uso')
+    assert r.status_code == 404 and r.json()['erro'] == 'sem_claude'
+    monkeypatch.setattr(main.cerebros, 'instalado', lambda nome: True)
     r = TestClient(main.app).get('/uso').json()
     assert r['plano'] == 'Claude Pro' and [c['usado'] for c in r['cotas']] == [74, 60, 0]
 

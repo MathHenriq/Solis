@@ -90,8 +90,8 @@ export function EscolhaClaude() {
     };
   }, [aberto]);
 
-  // Sem servidor, não há o que escolher: o seletor some.
-  if (!ajustes) return null;
+  // Sem servidor, ou sem o Claude neste computador, não há o que escolher: o seletor some.
+  if (!ajustes?.instalado) return null;
 
   const escolher = async (modelo: string | null, esforco: string | null) => {
     const novos = await guardarAjustesClaude(modelo, esforco);

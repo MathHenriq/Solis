@@ -432,12 +432,19 @@ const CAMPOS_META: { id: keyof MetasTreino; nome: string; un: string }[] = [
 function AbaMetas({ p, mudar }: { p: PainelTreino; mudar: Mudar }) {
   const [v, definirV] = useState(() => Object.fromEntries(CAMPOS_META.map((c) => [c.id, p.metas[c.id] ? num(p.metas[c.id]!).replace('.', '') : ''])) as Record<keyof MetasTreino, string>);
   const [salvo, definirSalvo] = useState(false);
+  const mexeu = useRef(false);
+  const guardar = () => {
+    mexeu.current = false;
+    void mudar(guardarMetasTreino(v)).then(definirSalvo);
+  };
   return (
     <form
       style={{ marginTop: 20 }}
+      // Sair do campo guarda: quem trocava de aba sem clicar em "Guardar metas" perdia o que digitou, sem aviso.
+      onBlur={() => mexeu.current && guardar()}
       onSubmit={(e) => {
         e.preventDefault();
-        void mudar(guardarMetasTreino(v)).then(definirSalvo);
+        guardar();
       }}
     >
       {CAMPOS_META.map((c) => (
@@ -447,6 +454,7 @@ function AbaMetas({ p, mudar }: { p: PainelTreino; mudar: Mudar }) {
             <input
               value={v[c.id]} inputMode="decimal" placeholder="sem meta" className={`text-right ${CAMPO}`} style={{ ...CAIXA, width: 110 }}
               onChange={(e) => {
+                mexeu.current = true;
                 definirSalvo(false);
                 definirV((x) => ({ ...x, [c.id]: e.target.value }));
               }}

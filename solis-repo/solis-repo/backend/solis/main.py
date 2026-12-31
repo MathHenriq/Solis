@@ -453,7 +453,8 @@ class AjustesClaude(BaseModel):
 async def ler_ajustes_claude():
     """O modelo do Claude e o quanto ele pensa (None = o padrão da conta)."""
     from . import agente
-    return {**agente.ajustes(), 'modelos': list(agente.MODELOS), 'esforcos': list(agente.ESFORCOS)}
+    return {**agente.ajustes(), 'modelos': list(agente.MODELOS), 'esforcos': list(agente.ESFORCOS),
+            'instalado': cerebros.instalado('claude')}
 
 
 @app.put('/cerebros/claude/ajustes')
@@ -1806,6 +1807,8 @@ async def ler_uso(atualizar: bool = False):
     """Quanto da cota do Claude já foi (a sessão de 5 horas, a semana) e quando
     volta, pelo /usage do CLI (não gasta cota). Guardado um minuto."""
     from . import uso
+    if not cerebros.instalado('claude'):
+        return JSONResponse({'erro': 'sem_claude'}, status_code=404)
     try:
         return await uso.ler(atualizar)
     except uso.UsoIndisponivel as e:

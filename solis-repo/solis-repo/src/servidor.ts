@@ -419,7 +419,7 @@ export type Falha =
 /** A conversa mais recente guardada — o app reabre nela. null quando o servidor
  *  não responde: aí a tela começa vazia, que é o que dá pra mostrar. */
 /** O modelo do Claude e o quanto ele pensa. null = o padrão da conta. */
-export type AjustesClaude = { modelo: string | null; esforco: string | null; modelos: string[]; esforcos: string[] };
+export type AjustesClaude = { modelo: string | null; esforco: string | null; modelos: string[]; esforcos: string[]; instalado: boolean };
 
 export async function lerAjustesClaude(): Promise<AjustesClaude | null> {
   try {
@@ -1908,9 +1908,10 @@ export async function mudarOlhos(mudar: { camera?: boolean; memoria_tela?: boole
 export type Cota = { tipo: string; rotulo: string; usado: number; volta: string | null };
 export type Uso = { plano: string | null; cotas: Cota[]; quando: string };
 
-export async function lerUso(atualizar = false): Promise<Uso | null> {
+export async function lerUso(atualizar = false): Promise<Uso | 'sem-claude' | null> {
   try {
     const r = await fetch(`${BASE}/uso${atualizar ? '?atualizar=true' : ''}`);
+    if (r.status === 404) return 'sem-claude';
     return r.ok ? ((await r.json()) as Uso) : null;
   } catch {
     return null;

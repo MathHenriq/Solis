@@ -43,7 +43,7 @@ export function cotaDoAviso(cotas: Cota[]): Cota | null {
 export function AvisoCota({ respondendo, ultimoCerebro }: { respondendo: boolean; ultimoCerebro?: string | null }) {
   const [cota, definirCota] = useState<Cota | null>(null);
   const antes = useRef(respondendo);
-  const conferir = () => void lerUso().then((u) => definirCota(u ? cotaDoAviso(u.cotas) : null));
+  const conferir = () => void lerUso().then((u) => definirCota(u && u !== 'sem-claude' ? cotaDoAviso(u.cotas) : null));
 
   useEffect(conferir, []);
   useEffect(() => {

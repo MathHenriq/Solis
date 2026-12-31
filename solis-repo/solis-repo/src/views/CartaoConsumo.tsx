@@ -78,7 +78,7 @@ function Linhas({ titulo, itens, nome }: { titulo: string; itens: Gasto[]; nome:
   );
 }
 
-/** "Hoje: restam 990 de 1.000 pedidos" — a janela (dia ou minuto) é do serviço. */
+/** "restavam 78 de 100 pedidos (volta em 4h33m)" — a janela (dia ou minuto) é do serviço. */
 function Resta({ l }: { l: LimiteCerebro }) {
   const partes = (['requests', 'tokens'] as const)
     .filter((t) => l[`${t}_limit`])
