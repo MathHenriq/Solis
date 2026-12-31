@@ -102,9 +102,10 @@ def test_o_gerente_chama_a_equipe_e_so_ele(cerebro):
     cerebro.respostas.update(Manager=gerente, Atlas=atlas)
     r = chamar('Gerente', 'a missão')
     assert 'Pronto, de Athena.' in r and 'Só o Gerente chama outros agentes' in r
-    assert [v['nome'] for v in cerebro.vistos] == ['Manager', 'Atlas', 'Athena']
+    # Os dois começam ao mesmo tempo: qual chega antes varia com a máquina cheia.
+    assert cerebro.vistos[0]['nome'] == 'Manager' and sorted(v['nome'] for v in cerebro.vistos[1:]) == ['Athena', 'Atlas']
     assert 'A sua equipe' in cerebro.vistos[0]['notas'] and 'Sentinel · Revisor' in cerebro.vistos[0]['notas']
-    assert 'A sua equipe' not in cerebro.vistos[1]['notas']
+    assert not any('A sua equipe' in v['notas'] for v in cerebro.vistos[1:])
 
 
 def test_a_missao_tem_limite_mesmo_com_tudo_ao_mesmo_tempo(cerebro):
@@ -181,7 +182,7 @@ def test_do_laco_do_claude_a_conversa_nasce_no_do_servidor(cerebro):
 def test_pela_voz_ele_nao_espera_e_o_aviso_vem_depois(cerebro, monkeypatch):
     avisados = []
 
-    async def mostrar(titulo, texto, tag=''):
+    async def mostrar(titulo, texto, tag='', **_):
         avisados.append((titulo, texto))
     monkeypatch.setattr(agentes.avisos, 'mostrar', mostrar)
 
