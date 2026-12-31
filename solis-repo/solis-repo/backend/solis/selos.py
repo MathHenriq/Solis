@@ -46,6 +46,11 @@ def _whatsapp():
     return None if whatsapp.ligado() else ('Desligado', 'celular')
 
 
+def _ligacao():
+    from . import ligacao
+    return None if ligacao.ligado() else ('Desligada', 'celular')
+
+
 def _camera():
     from . import camera
     return None if camera.ligada() else ('Desligada', 'ferramentas')
@@ -124,6 +129,8 @@ CATALOGO = [
      'O som do PC vai em pedaços pra Groq, que transcreve, e outra IA traduz.', _chave_groq),
     ('whatsapp', 'WhatsApp', 'Mandar mensagem no seu WhatsApp', 'web', ['Passa pela Meta', NET, 'Grátis com o número de teste'],
      'Pela API oficial da Meta, só pro seu número. Os avisos vão sozinhos, e "me manda isso no WhatsApp" funciona com qualquer IA. O que é privado não vai.', _whatsapp),
+    ('ligacao', 'Ligação', 'Ligar pra você quando é urgente', 'voz', ['Passa por uma operadora', NET, 'Grátis pelo Telegram, ou paga'],
+     'Liga quando algo cai ou dá errado, e quando você pede ("me liga às 7h"). Só fala o recado: não escuta. O que é privado não vai.', _ligacao),
     ('vigia', 'Vigia', 'Avisar quando um site muda ou cai', 'web', [PC, NET, GRATIS],
      'O Solis abre a página de tempos em tempos e compara, sem IA. Só vigia com o PC ligado.', None),
 ]

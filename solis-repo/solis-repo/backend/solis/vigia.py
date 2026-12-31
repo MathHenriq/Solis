@@ -216,16 +216,16 @@ def vencidos(agora: dt.datetime) -> list[dict]:
     return saida
 
 
-async def _avisar(titulo: str, texto: str, tag: str) -> None:
+async def _avisar(titulo: str, texto: str, tag: str, liga: tuple[str, str] | None = None) -> None:
     from . import avisos
     log.info('vigia: %s', texto)
     if avisos.ligados():
-        await avisos.mostrar(titulo, texto, tag)
+        await avisos.mostrar(titulo, texto, tag, tipo='falha', liga=liga)
 
 
 async def registrar(s: dict, r: dict, agora: dt.datetime) -> list[str]:
     """Guarda o resultado de uma olhada e avisa o que mudou. Devolve os avisos."""
-    avisos_ = []
+    avisos_, caiu = [], False
     if r['ok']:
         mudou = {'falhas': 0, 'motivo': None, 'conferido': agora.isoformat(), 'ms': r['ms']}
         if s['estado'] == 'fora':
@@ -241,11 +241,12 @@ async def registrar(s: dict, r: dict, agora: dt.datetime) -> list[str]:
         falhas = (s.get('falhas') or 0) + 1
         mudou = {'falhas': falhas, 'motivo': r['motivo'], 'conferido': agora.isoformat(), 'ms': r['ms']}
         if falhas >= 2 and s['estado'] != 'fora':
+            caiu = True
             mudou.update(estado='fora', desde=agora.isoformat())
             avisos_.append(f'{s["nome"]} caiu: {r["motivo"]}. Conferi duas vezes, a última às {_hora(agora)}.')
         _mudar(s['id'], **mudou)
     for texto in avisos_:
-        await _avisar(AGENTE, texto, f'vigia-{s["id"]}-{agora:%H%M%S}')
+        await _avisar(AGENTE, texto, f'vigia-{s["id"]}-{agora:%H%M%S}', ('caiu', str(s['id'])) if caiu else None)
     return avisos_
 
 

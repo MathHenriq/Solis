@@ -24,8 +24,9 @@ def site(monkeypatch):
     monkeypatch.setattr(vigia, '_vencimento_do_certificado', lambda url: dt.date(2027, 3, 1))
     avisados = []
 
-    async def mostrar(titulo, texto, tag, **_):
+    async def mostrar(titulo, texto, tag, tipo='trabalho', liga=None, **_):
         avisados.append((titulo, texto))
+        estado['por'] = (tipo, liga)
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)
     monkeypatch.setattr(avisos, 'ligados', lambda: True)
@@ -56,6 +57,8 @@ def test_caiu_avisa_depois_de_duas_olhadas_e_avisa_quando_volta(site):
     [aviso] = _volta(AGORA + dt.timedelta(minutes=5, seconds=30))
     assert aviso == 'Loja caiu: erro 503 (fora do ar ou sobrecarregado). Conferi duas vezes, a última às 14h05.'
     assert site['avisados'] == [('Solis · Vigia', aviso)]
+    tipo, (motivo, _) = site['por']
+    assert (tipo, motivo) == ('falha', 'caiu')  # pode virar ligação
     # Fora: não repete o aviso a cada olhada.
     assert _volta(AGORA + dt.timedelta(minutes=10, seconds=30)) == []
     site['status'] = 200

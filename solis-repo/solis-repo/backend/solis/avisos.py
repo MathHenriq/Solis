@@ -27,7 +27,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import banco, notas, push, whatsapp
+from . import banco, ligacao, notas, push, whatsapp
 
 log = logging.getLogger('solis.avisos')
 
@@ -105,13 +105,21 @@ def pendentes(agora: dt.datetime) -> list[dict]:
     return saida
 
 
-async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', inteiro: str = '', conversa: int | None = None) -> bool:
+async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', inteiro: str = '', conversa: int | None = None,
+                  liga: tuple[str, str] | None = None, so_longe: bool = False) -> bool:
     """O aviso: a notificação do Windows (no PC), o push nos aparelhos ligados
     (push.py — o celular) e o WhatsApp dele (whatsapp.py), o que estiver ligado.
     False se não chegou a lugar nenhum — aí o aviso não é marcado e a próxima
-    volta tenta. `tipo`: agenda, ok ou trabalho (ele escolhe quais vão pro
-    WhatsApp). `inteiro`: o texto sem corte, que no WhatsApp cabe. Quem chama já
+    volta tenta. `tipo`: agenda, ok, trabalho ou falha (ele escolhe quais vão pro
+    WhatsApp). `inteiro`: o texto sem corte, que no WhatsApp cabe. `liga`: o que
+    também merece uma ligação (ligacao.py), como (o tipo, do quê). `so_longe`: ele
+    pode estar com o Solis aberto, então não aparece no Windows. Quem chama já
     tirou o que é privado: o texto aparece na tela bloqueada e passa pela Meta."""
+    if liga:
+        try:
+            ligacao.avisar(*liga, texto if liga[0] == 'caiu' else f'{titulo}. {texto}')
+        except Exception:
+            log.exception('a ligação do aviso falhou')
     try:
         no_celular = await push.enviar(titulo, texto, tag)
     except Exception:
@@ -119,7 +127,7 @@ async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', int
         no_celular = 0
     if await whatsapp.avisar(titulo, inteiro or texto, tipo, conversa):
         no_celular += 1
-    if os.name != 'nt':
+    if os.name != 'nt' or so_longe:
         if not no_celular:
             log.info('aviso (sem Windows e sem aparelho ligado): %s — %s', titulo, texto)
         return no_celular > 0
@@ -192,7 +200,8 @@ async def conferir(agora: dt.datetime | None = None) -> int:
         if aviso['chave'].startswith('compromisso:'):
             notas.urgente(aviso, agora)  # a tela também fala, se puder (notas.py)
         # A tag no Windows não pode ter mais que 64 caracteres; a chave é curta.
-        if await mostrar(aviso['titulo'], aviso['texto'], base64.urlsafe_b64encode(aviso['chave'].encode()).decode(), tipo='agenda'):
+        if await mostrar(aviso['titulo'], aviso['texto'], base64.urlsafe_b64encode(aviso['chave'].encode()).decode(), tipo='agenda',
+                         **({'liga': ('agenda', aviso['chave'])} if aviso['chave'].startswith('compromisso:') else {})):
             banco.marcar_aviso(aviso['chave'])
             mostrados += 1
             log.info('aviso: %s', aviso['chave'])

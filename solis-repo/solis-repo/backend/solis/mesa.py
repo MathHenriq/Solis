@@ -295,8 +295,11 @@ async def _rodar(id_: int, avisar: bool) -> None:
         banco.guardar_mesa(id_, estado, d)
     if avisar:
         texto = (d.get('sintese') or {}).get('recomendacao') if m['tipo'] == 'conselho' else 'As respostas estão lado a lado, esperando o seu voto.'
-        await avisos.mostrar('O Conselho terminou' if m['tipo'] == 'conselho' else 'A Arena terminou',
-                             ' '.join((texto or d.get('motivo') or '').split())[:160], f'mesa-{id_}', inteiro=texto or '')
+        nome = 'O Conselho' if m['tipo'] == 'conselho' else 'A Arena'
+        if estado == 'feito':
+            await avisos.mostrar(f'{nome} terminou', ' '.join((texto or d.get('motivo') or '').split())[:160], f'mesa-{id_}', inteiro=texto or '')
+        else:
+            await avisos.mostrar(f'{nome} não terminou', str(d.get('motivo') or 'Algo quebrou no meio.')[:160], f'mesa-{id_}', tipo='falha')
 
 
 def abrir(tipo: str, pedido: str, quem: list[str] | None = None, rodadas: int = 1, avisar: bool = True) -> dict:

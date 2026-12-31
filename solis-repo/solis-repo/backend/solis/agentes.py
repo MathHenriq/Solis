@@ -327,9 +327,14 @@ async def _no_fundo_ate_o_fim(a: dict, pedido: str, trazer: bool, ao_abrir, extr
     if trazer and extra.get('de') is not None:
         await _entregar(extra['de'], a, r, bool(extra.get('privada')))
     # A resposta privada não aparece no aviso (a tela bloqueada mostra).
-    texto = ('Terminou. O resultado está na conversa.' if extra.get('privada') and r['texto'] else r['texto']) \
-        if r['estado'] == 'feito' else 'Não consegui terminar.'
-    await avisos.mostrar(rotulo(a), ' '.join(texto.split())[:160], f'agente-{a["id"]}-{r["conversa"]}', inteiro=texto, conversa=r['conversa'])
+    o_que = '' if extra.get('privada') else f'"{" ".join((extra.get("titulo") or pedido).split())[:90]}"'
+    feito = r['estado'] == 'feito'
+    texto = ('Terminou. O resultado está na conversa.' if extra.get('privada') and r['texto'] else r['texto']) if feito else \
+        f'Não consegui terminar{" " + o_que if o_que else ""}.' + (f' {r["motivo"]}.' if r.get('motivo') and o_que else '')
+    # Na mensagem ele diz de qual pedido fala: no celular, a conversa não está à vista.
+    await avisos.mostrar(rotulo(a), ' '.join(texto.split())[:160], f'agente-{a["id"]}-{r["conversa"]}',
+                         inteiro=f'Terminei {o_que}. {texto}' if feito and o_que else texto, conversa=r['conversa'],
+                         **({} if feito else {'tipo': 'falha', 'liga': ('falhou', f'agente-{a["id"]}')}))
 
 
 async def mandar(a: dict, pedido: str, **extra) -> int:

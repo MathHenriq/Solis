@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, whatsapp
+from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, diario, editar, entrevista, escritorio, guardiao, injecao, ligacao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, whatsapp
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -673,6 +673,9 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta(*skills.FERRAMENTA, quando=skills.QUANDO, em_poucas='escrever uma skill'),
     Ferramenta('mandar_no_whatsapp', whatsapp.DESCRICAO, whatsapp.PARAMETROS, whatsapp.ferramenta, contexto=True, quando=whatsapp.QUANDO,
                em_poucas='mandar no WhatsApp do usuário'),
+    Ferramenta('me_ligar', ligacao.DESCRICAO, ligacao.PARAMETROS, ligacao.ferramenta, contexto=True, quando=ligacao.QUANDO,
+               em_poucas='ligar pro telefone do usuário e falar um recado'),
+    Ferramenta(*diario.FERRAMENTA, contexto=True, quando=diario.QUANDO, em_poucas='o que o Solis e os agentes fizeram hoje ou ontem'),
     # O Ed: peso, treino, fichas, alimentação e metas (treino.py).
     *[Ferramenta(n, d, _objeto(p, o), f, quando=treino.QUANDO, em_poucas='peso, treino e alimentação')
       for n, d, p, o, f in treino.FERRAMENTAS],
@@ -689,7 +692,7 @@ _POR_NOME = {f.completo: f for f in DO_SOLIS}
 LIGAR_PC = Ferramenta('ligar_pc', acordar.DESCRICAO, acordar.PARAMETROS, acordar.ferramenta, contexto=True)
 _POR_NOME[LIGAR_PC.completo] = LIGAR_PC
 # Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
-_SO_OLHAM = {SOLIS + 'hora', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
+_SO_OLHAM = {SOLIS + 'hora', SOLIS + 'resumo_do_dia', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
              SOLIS + 'ata_da_reuniao'}
 
 # As do navegador que vão pros cérebros de API (ver o topo do arquivo), e de
@@ -1475,7 +1478,7 @@ class Corpo:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
             # Recusar com palavras ("Não marquei: faltou o dia") contava como feito: a tela mostrava o passo como certo, e
             # a trava contra a confirmação falsa acreditava (31/12/2026).
-            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente', 'criar_peca', 'instalar_peca', 'mandar_no_whatsapp'} and assuntos.recusou(saida):
+            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente', 'criar_peca', 'instalar_peca', 'mandar_no_whatsapp', 'me_ligar'} and assuntos.recusou(saida):
                 ok = False
             self._confirmar(nome.removeprefix(SOLIS), saida, ok)
             if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:
@@ -1650,7 +1653,8 @@ class Corpo:
 
 _MODULOS = {'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
             'personalidades': [personalidades.FERRAMENTA_TOM], 'skills': [skills.FERRAMENTA], 'trabalhando': [trabalhando.FERRAMENTA],
-            'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)], 'whatsapp': [('mandar_no_whatsapp',)]}
+            'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)], 'whatsapp': [('mandar_no_whatsapp',)],
+            'ligacao': [('me_ligar',)], 'diario': [diario.FERRAMENTA]}
 
 
 def do_modulo(nome: str) -> set[str]:

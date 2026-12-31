@@ -365,7 +365,8 @@ async def rodar(a: dict, acontecido: dict) -> dict:
             resumo = 'Terminou. O resultado está no Solis.'
         await avisos.mostrar(a['nome'], ' '.join(resumo.split())[:160], f'automacao-{a["id"]}-{conversa}', inteiro=resumo, conversa=conversa)
     if not ok:
-        await avisos.mostrar(a['nome'], f'A automação parou no passo {len(feito)}: {" ".join(resumo.split())[:120]}', f'automacao-{a["id"]}-erro')
+        await avisos.mostrar(a['nome'], f'A automação parou no passo {len(feito)}: {" ".join(resumo.split())[:120]}', f'automacao-{a["id"]}-erro',
+                             tipo='falha', liga=('falhou', f'automacao-{a["id"]}'))
     return {'ok': ok, 'resultado': resumo, 'conversa': conversa}
 
 
@@ -374,7 +375,7 @@ async def _disparar(a: dict, acontecido: dict) -> dict | None:
     if banco.vezes_da_automacao_hoje(a['id']) >= limite:
         banco.mudar_automacao(a['id'], ativa=False)
         banco.registrar_vez_da_automacao(a['id'], acontecido['texto'][:300], f'Já tinha rodado {limite} vezes hoje: desliguei.', False, None)
-        await avisos.mostrar(a['nome'], f'Já rodou {limite} vezes hoje, então desliguei. Veja se ela não está disparando à toa.', f'automacao-{a["id"]}-limite')
+        await avisos.mostrar(a['nome'], f'Já rodou {limite} vezes hoje, então desliguei. Veja se ela não está disparando à toa.', f'automacao-{a["id"]}-limite', tipo='falha')
         return None
     _vivas.add(a['id'])
     try:

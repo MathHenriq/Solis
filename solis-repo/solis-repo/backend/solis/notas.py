@@ -147,7 +147,12 @@ def da_memoria(agora: dt.datetime) -> list[dict]:
              f'Tem {n} coisas pra arrumar na memória, entre repetidas e temas em dobro. Estão em Conhecimento, na aba Rede.'}]
 
 
-CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos, da_memoria)
+def do_whatsapp(agora: dt.datetime) -> list[dict]:
+    from . import whatsapp
+    return whatsapp.notas(agora)
+
+
+CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos, da_memoria, do_whatsapp)
 
 
 def checar(agora: dt.datetime | None = None) -> int:

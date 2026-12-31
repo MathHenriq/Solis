@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -81,6 +81,9 @@ async def _vida(_app):
     leitura = asyncio.create_task(_nada() if servidor else ocr.ler_se_livre())
     # E a vigiar a Agenda e as Tarefas: o aviso do Windows na hora.
     vigia = asyncio.create_task(avisos.vigiar())
+    # E a contar se ele mesmo caiu (quedas.py), e o resumo do dia (diario.py).
+    sinal = asyncio.create_task(quedas.vigiar())
+    do_dia = asyncio.create_task(diario.vigiar())
     # E os sites do Matheus (vigia.py): avisa quando um cai.
     from . import vigia as vigia_sites
     sites = asyncio.create_task(vigia_sites.vigiar())
@@ -112,6 +115,9 @@ async def _vida(_app):
     from . import memoria_tela
     olhos_tela = asyncio.create_task(_nada() if servidor else memoria_tela.vigiar())
     yield
+    quedas.desligando()
+    sinal.cancel()
+    do_dia.cancel()
     olhos_tela.cancel()
     boca.cancel()
     frases.cancel()
@@ -357,7 +363,7 @@ async def juntar_agora():
 # — O WhatsApp dele (whatsapp.py) ————————————————————————————————————————————————
 
 class LigarWhatsapp(BaseModel):
-    chave: str
+    chave: str = ''
     telefone: str = ''
     conta: str = ''
     numero: str = ''
@@ -400,6 +406,86 @@ async def whatsapp_desligar():
 async def whatsapp_testar(outra: bool = False):
     """`outra`: a de antes não chegou; tenta o número com ou sem o nono dígito."""
     return await _whatsapp(whatsapp.testar(outra))
+
+
+# — O resumo do dia (diario.py) ——————————————————————————————————————————————————
+class MudarDiario(BaseModel):
+    ligado: bool | None = None
+    hora: str | None = None
+
+
+def _estado_do_diario() -> dict:
+    a = diario.ajuste()
+    return {'ligado': a['ligado'], 'hora': a['hora'], 'whatsapp': whatsapp.ligado()}
+
+
+@app.get('/avisos/diario')
+async def ler_diario():
+    return _estado_do_diario()
+
+
+@app.put('/avisos/diario')
+async def mudar_diario(corpo: MudarDiario):
+    try:
+        diario.mudar(corpo.ligado, corpo.hora)
+    except ValueError:
+        return JSONResponse({'erro': 'hora', 'motivo': 'Essa hora não existe.', 'estado': _estado_do_diario()}, status_code=400)
+    return _estado_do_diario()
+
+
+@app.post('/avisos/diario/agora')
+async def mandar_diario_agora():
+    """As últimas 24 horas, na hora em que ele pede, sem mudar o próximo."""
+    try:
+        return {**_estado_do_diario(), 'mensagens': await diario.mandar()}
+    except whatsapp.NaoFoi as e:
+        return JSONResponse({'erro': 'whatsapp', 'motivo': str(e), 'estado': _estado_do_diario()}, status_code=400)
+
+
+# — A ligação (ligacao.py) ———————————————————————————————————————————————————————
+class LigarOperadora(BaseModel):
+    operadora: str
+    campos: dict[str, str] = {}
+
+
+class MudarLigacao(BaseModel):
+    operadora: str | None = None
+    escolhidos: list[str] | None = None
+    de_noite: bool | None = None
+
+
+async def _ligacao(faz):
+    try:
+        return await faz
+    except ligacao.NaoLigou as e:
+        return JSONResponse({'erro': 'ligacao', 'motivo': str(e), 'estado': ligacao.estado()}, status_code=400)
+
+
+@app.get('/avisos/ligacao')
+async def ler_ligacao():
+    return ligacao.estado()
+
+
+@app.post('/avisos/ligacao')
+async def ligar_a_operadora(corpo: LigarOperadora):
+    return await _ligacao(ligacao.ligar_operadora(corpo.operadora, corpo.campos))
+
+
+@app.put('/avisos/ligacao')
+async def mudar_ligacao(corpo: MudarLigacao):
+    ligacao.escolher(corpo.operadora, corpo.escolhidos, corpo.de_noite)
+    return ligacao.estado()
+
+
+@app.delete('/avisos/ligacao/{operadora}')
+async def desligar_operadora(operadora: str):
+    ligacao.desligar(operadora)
+    return ligacao.estado()
+
+
+@app.post('/avisos/ligacao/testar')
+async def testar_ligacao():
+    return await _ligacao(ligacao.testar())
 
 
 @app.post('/avisos/push/testar')
@@ -1144,6 +1230,7 @@ async def _executar_agendada(a: dict, conversa: int) -> None:
         resposta = await enviar(conversa, Envio(texto=a['pedido'], agendada=a['nome'], cerebro=a['cerebro'], modelo_dele=a['modelo']))
         erro = await _ate_o_fim(resposta, a['nome'], conversa)
         ultima = next((m for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'solis'), None)
+        falhou = not (ultima or {}).get('texto')
         texto = (ultima or {}).get('texto') or (
             'O pedido é privado e fica no PC, e o modelo do PC não respondeu.' if erro == 'privado_sem_local' else
             'Nenhum cérebro respondeu. Dá pra mandar rodar de novo em Configurações → Tarefas agendadas.')
@@ -1155,7 +1242,7 @@ async def _executar_agendada(a: dict, conversa: int) -> None:
         if banco.tem_privada(conversa) and ultima:  # a tela bloqueada mostra, e o WhatsApp passa pela Meta
             texto = 'Terminou. O resultado está no Solis.'
         await avisos.mostrar(f'Tarefa agendada: {a["nome"]}', ' '.join(texto.split())[:160], f'agendada-{a["id"]}-{conversa}',
-                             inteiro=texto, conversa=conversa)
+                             inteiro=texto, conversa=conversa, **({'tipo': 'falha', 'liga': ('falhou', f'agendada-{a["id"]}')} if falhou else {}))
         log.info('agendada %s rodou na conversa %s', a['id'], conversa)
     except Exception:
         log.exception('a tarefa agendada %s falhou', a['id'])
@@ -2414,6 +2501,52 @@ async def _ate_parar(aguardavel, parar: asyncio.Event | None):
     return None, True
 
 
+# "Arruma o teste e me liga quando terminar": no recado, só "Arruma o teste".
+_ME_AVISA = re.compile(r'(?i)[\s,;.]*(?:\be )?(?:\bdepois )?\b(?:me (?:lig|telefon|mand|avis|envi|cham)\w*|(?:lig|mand|envi)\w* (?:pra|para) mim)\b[^.!?\n]*?'
+                       r'\b(?:quando|assim que|depois que|logo que|ao) [^.!?\n]*[.!]?')
+LONGA = 3 * 60  # s; PROVISÓRIO. Uma resposta que levou isto: ele já saiu da frente
+# "Quando terminar", "assim que ele acabar", "quando ficar pronto"; e não "quando o jogo terminar".
+_NO_FIM = re.compile(r'(?i)\b(?:quando|assim que|depois que|logo que|ao)\b(?: (?:voc[êe]s?|vc|tu|isso|isto|tudo|ele|ela|eles|j[áa]|o trabalho|a tarefa|a pesquisa|o c[óo]digo)){0,2} '
+                     r'(?:termin\w+|acab\w+|conclu\w+|(?:fic\w+|estiver) pront\w*)')
+
+
+def avisa_no_fim(pedido: str, segundos: float) -> tuple[bool, bool]:
+    """(manda mensagem, liga): ele pediu "me manda no zap quando terminar" ou "me liga quando acabar", ou a resposta demorou."""
+    pediu = bool(_NO_FIM.search(pedido))
+    liga = pediu and bool(ligacao.QUANDO.search(pedido))
+    return segundos >= LONGA or liga or pediu and bool(whatsapp.QUANDO.search(pedido)), liga
+
+
+def _nao_foi(pedido: str, resposta: str, feitas: set[str]) -> str:
+    """O que o Solis acrescenta quando a resposta prometeu uma mensagem ou uma ligação que não vai sair. Vazio: está tudo certo."""
+    manda, liga = avisa_no_fim(pedido, 0)
+    if manda:  # no fim quem manda é o Solis, e não o cérebro: só falha se o caminho estiver desligado
+        falta = 'A ligação ainda não está ativada. Ative' if liga and not ligacao.ligado() else \
+            'O WhatsApp ainda não está ligado. Ligue' if not liga and not whatsapp.ligado() else ''
+        return f'\n\n{falta} em Configurações → Celular e servidor.' if falta and 'Configurações' not in resposta else ''
+    if assuntos.fingiu_mandar(pedido, resposta, feitas):
+        return '\n\nConferi aqui, e nada foi pro seu WhatsApp. Peça de novo, que eu mando.'
+    if assuntos.fingiu_ligar(pedido, resposta, feitas):
+        return '\n\nConferi aqui, e a ligação não saiu. Peça de novo, que eu ligo.'
+    return ''
+
+
+async def _contar_o_fim(conversa: int, pedido: str, dados: dict, manda: bool, liga: bool) -> None:
+    if agentes.no_fundo_de(conversa):
+        return  # quem está trabalhando é um agente: ele avisa quando terminar
+    privada, falhou = banco.tem_privada(conversa), bool(dados.get('cortada'))
+    limpo = ' '.join((_ME_AVISA.sub('', pedido, count=1).strip() or pedido).split())
+    nome = 'uma resposta' if privada else f'"{limpo if len(limpo) <= 60 else limpo[:59].rstrip() + "…"}"'
+    ultima = banco.mensagens(conversa)[-1:]
+    texto = ultima[0]['texto'] if ultima and ultima[0]['papel'] == 'solis' and not privada else ''
+    if manda:
+        curto = f'{"Parei no meio de" if falhou else "Terminei"} {nome}.'
+        await avisos.mostrar('Solis', curto, f'fim-{conversa}-{dados.get("mensagem")}', tipo='falha' if falhou else 'trabalho',
+                             inteiro=f'{curto} {texto}'.strip(), conversa=conversa, so_longe=True)
+    if liga and ligacao.ligado():
+        ligacao.no_fundo(f'{"Parei no meio de" if falhou else "Terminei"} {nome}.')
+
+
 async def _responder(
     etapas: Etapas,
     modelo: str,
@@ -2431,12 +2564,22 @@ async def _responder(
 ) -> None:
     resposta_id = antes_de_mexer = None
     parar = _paradas.get(conversa)
+    comecou = time.monotonic()
+    whatsapp._da_conversa.discard(conversa)
 
     def fim(**dados):
         # A resposta acabou: a tela libera o campo aqui, e o servidor também —
         # editar e refazer não esperam o título e o aprendizado, que seguem.
         etapas.marcar('fim', **dados)
         trabalhando.acabou(conversa, etapas)
+        if not (agente_ or agendada or voz or dados.get('parada')):
+            manda, liga = avisa_no_fim(texto, time.monotonic() - comecou)
+            if (manda or liga) and avisos.ligados():
+                # As ferramentas que ele já usou nesta resposta não se repetem no fim.
+                usadas = assuntos.feitas(etapas.lista)
+                t = asyncio.create_task(_contar_o_fim(conversa, texto, dados, manda, liga and 'me_ligar' not in usadas))
+                _tarefas.add(t)
+                t.add_done_callback(_tarefas.discard)
         if _paradas.get(conversa) is parar:
             _paradas.pop(conversa, None)
 
@@ -2640,9 +2783,9 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
         )
     # A trava contra a confirmação falsa: a resposta disse que anotou (ou cancelou), nenhuma ferramenta fez, e o
     # aprendizado também não achou o que guardar. O Solis conta, em código, e a correção fica na conversa.
-    fingiu = assuntos.fingiu_mandar(texto, resposta, feitas)
+    fingiu = _nao_foi(texto, resposta, feitas)
     if fingiu or not (criadas or marcados or feitas & assuntos.GUARDAM) and assuntos.prometeu(texto, resposta):
-        extra = '\n\nConferi aqui, e nada foi pro seu WhatsApp. Peça de novo, que eu mando.' if fingiu else assuntos.correcao(texto)
+        extra = fingiu or assuntos.correcao(texto)
         etapas.marcar('correcao')
         etapas.texto(extra)
         if resposta_id is not None:

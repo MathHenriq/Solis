@@ -7,6 +7,8 @@ cinco números confirmados. Pra um usuário só, basta.
 - **Só pra ele.** O destino é o número guardado aqui, nunca um que o cérebro escolha: por isso não pede cartão.
 - **O modelo de mensagem.** Fora das 24 h depois de uma mensagem dele, a Meta só entrega um texto aprovado antes, com
   lacunas. O Solis cria o `solis_aviso` sozinho ao ligar, e a Meta o revisa. A lacuna não aceita quebra de linha.
+- **O número de teste vence** em uns 90 dias (31/12/2026: a Meta não diz na documentação, quem usa diz). É de testar; pra
+  ficar, um número só do Solis, que a Meta cobra por mensagem (R$ 0,035 as de utilidade no Brasil). O código é o mesmo.
 - **O privado não vai.** O texto passa pelos servidores da Meta (o Web Push, ao contrário, vai cifrado até o celular).
 - **"Aceita" não é "chegou".** A Meta responde na hora que aceitou; a entrega ela só conta por um endereço público, que
   o PC não tem. Por isso o teste pergunta se chegou, e há a outra forma do número: muitos do Brasil estão no WhatsApp
@@ -31,9 +33,17 @@ PRAZO = httpx.Timeout(15.0, connect=8.0)
 MODELO, LINGUA = 'solis_aviso', 'pt_BR'
 CORPO = 'Aviso do seu Solis: {{1}}\n\n{{2}}\n\nVocê ligou estes avisos nas configurações do Solis.'
 EXEMPLO = ['Reunião às 15h', 'Daqui a 10 minutos, na sala 2.']
+# O resumo do dia (diario.py) tem o próprio modelo: a lacuna não quebra linha, o texto fixo em volta dela sim.
+RESUMO = 'solis_resumo'
+CORPO_RESUMO = ('Resumo do seu Solis, {{1}}.\n\n*Feito*\n{{2}}\n\n*Em andamento*\n{{3}}\n\n*Deu errado*\n{{4}}\n\n*Esperando você*\n{{5}}\n\n'
+                'Este resumo chega uma vez por dia. A hora se muda nas configurações do Solis.')
+EXEMPLO_RESUMO = ['31/12', 'Respondi 12 vezes em 3 conversas • Rodei a tarefa agendada "Notícias"', 'nada', 'O site da loja caiu 1 vez, 12 min no total', '1 tarefa sua passou do prazo']
+LINHAS_RESUMO = (400, 120, 160, 120)  # letras de cada lacuna: o corpo inteiro cabe em 1.024
 TITULO_MAX, PARTE, PARTES_MAX = 60, 800, 4  # o corpo inteiro cabe em 1.024 letras
 TETO_DIA = 60  # os avisos sozinhos num dia: uma automação em círculo não vira conta
-QUAIS = {'agenda': 'Compromissos e tarefas na hora', 'ok': 'Quando algo espera o seu ok', 'trabalho': 'Quando um trabalho termina'}
+QUAIS = {'agenda': 'Compromissos e tarefas na hora', 'ok': 'Quando algo espera o seu ok', 'trabalho': 'Quando um trabalho termina',
+         'falha': 'Quando algo cai ou dá errado'}
+TESTE_VALE = 90  # dias: o número de teste da Meta vence, e ele renova ou cria outro lá
 _transporte: httpx.AsyncBaseTransport | None = None  # os testes trocam
 _da_conversa: set[int] = set()  # onde a ferramenta já mandou: o aviso do fim não repete
 
@@ -72,8 +82,22 @@ def estado() -> dict:
     if not d.get('chave'):
         return {'ligado': False, 'quais': QUAIS}
     return {'ligado': True, 'quais': QUAIS, 'escolhidos': d.get('escolhidos', list(QUAIS)), 'numero': _numero(d)[-4:],
-            'de': d.get('de', ''), 'modelo': d.get('modelo', ''), 'categoria': d.get('categoria', ''), 'erro': d.get('erro', ''),
+            'de': d.get('de', ''), 'vence': vence(d), 'modelo': d.get('modelo', ''), 'categoria': d.get('categoria', ''), 'erro': d.get('erro', ''),
             'no_mes': (d.get('mandadas') or {}).get('mes', {}).get(f'{dt.date.today():%Y-%m}', 0)}
+
+
+def vence(d: dict) -> str:
+    """O dia em que o número de teste deve vencer (vazio: não é o de teste)."""
+    return (dt.date.fromisoformat(d['desde']) + dt.timedelta(days=TESTE_VALE)).isoformat() if d.get('de_teste') and d.get('desde') else ''
+
+
+def notas(agora: dt.datetime) -> list[dict]:
+    """Pro sino (notas.py): o número de teste está pra vencer."""
+    if not (dia := vence(_ler())) or (falta := (dt.date.fromisoformat(dia) - agora.date()).days) > 10:
+        return []
+    quando = f'vence por volta de {dt.date.fromisoformat(dia):%d/%m}' if falta >= 0 else 'já deve ter vencido'
+    return [{'chave': f'whatsapp:vence:{dia}', 'quem': 'solis', 'texto':
+             f'O número de teste da Meta, que manda as suas mensagens, {quando}. Renove na Meta, em API Setup, ou ligue um número só do Solis.'}]
 
 
 def desligar() -> None:
@@ -94,6 +118,7 @@ _MOTIVOS = {
     131031: ('A Meta travou a conta do WhatsApp Business. O motivo aparece no painel dela.', True),
     131042: ('A Meta pede uma forma de pagamento pra este número.', True),
     131026: ('A Meta não consegue entregar pra este número.', True),
+    133010: ('O número que manda não está mais ativo na Meta. O de teste vence em uns 90 dias: renove ou crie outro em API Setup, e ligue de novo.', True),
     132001: ('O modelo de mensagem ainda não foi aprovado pela Meta.', False),
     132015: ('A Meta pausou o modelo de mensagem do Solis.', False),
     132016: ('A Meta desativou o modelo de mensagem do Solis.', True),
@@ -121,17 +146,15 @@ async def _chamar(metodo: str, caminho: str, chave: str, **pedido) -> dict:
     raise NaoFoi(motivo, codigo, para)
 
 
-async def _modelo(conta: str, chave: str, criar: bool = False) -> dict:
+async def _modelo(conta: str, chave: str, nome: str = MODELO, corpo: str = CORPO, exemplo: list[str] = EXEMPLO) -> dict:
     """O estado do modelo de mensagem na Meta (`APPROVED`, `PENDING`, `REJECTED`...). Se não existe, o Solis cria."""
-    volta = await _chamar('GET', f'{conta}/message_templates', chave, params={'name': MODELO, 'fields': 'name,status,category,language'})
+    volta = await _chamar('GET', f'{conta}/message_templates', chave, params={'name': nome, 'fields': 'name,status,category,language'})
     for m in volta.get('data', []):
-        if m.get('name') == MODELO and m.get('language') == LINGUA:
+        if m.get('name') == nome and m.get('language') == LINGUA:
             return {'modelo': m.get('status', ''), 'categoria': m.get('category', '')}
-    if not criar:
-        return {'modelo': '', 'categoria': ''}
     novo = await _chamar('POST', f'{conta}/message_templates', chave, json={
-        'name': MODELO, 'language': LINGUA, 'category': 'UTILITY',
-        'components': [{'type': 'BODY', 'text': CORPO, 'example': {'body_text': [EXEMPLO]}}]})
+        'name': nome, 'language': LINGUA, 'category': 'UTILITY',
+        'components': [{'type': 'BODY', 'text': corpo, 'example': {'body_text': [exemplo]}}]})
     return {'modelo': novo.get('status', 'PENDING'), 'categoria': novo.get('category', 'UTILITY')}
 
 
@@ -160,9 +183,9 @@ def outra_forma(n: str) -> str:
 
 async def ligar(chave: str, telefone: str, conta: str, numero: str) -> dict:
     """Confere tudo na Meta antes de guardar: a chave, o número que manda e o modelo de mensagem. Já ligado, o campo vazio
-    fica como estava: quando a chave vence, só ela muda."""
+    fica como estava: quando a chave vence, só ela muda; quando troca o número que manda, a chave fica."""
     antes = _ler() if ligado() else {}
-    chave, telefone, conta = chave.strip(), _so_digitos(telefone) or antes.get('telefone', ''), _so_digitos(conta) or antes.get('conta', '')
+    chave, telefone, conta = chave.strip() or (cofre.abrir(antes['chave']) if antes else ''), _so_digitos(telefone) or antes.get('telefone', ''), _so_digitos(conta) or antes.get('conta', '')
     n = _numero(antes) if antes and not numero.strip() else numero_certo(numero)
     if not (chave and telefone and conta):
         raise NaoFoi('Faltou um dos campos.')
@@ -171,11 +194,14 @@ async def ligar(chave: str, telefone: str, conta: str, numero: str) -> dict:
     except NaoFoi as e:
         raise NaoFoi('A Meta não achou esse Phone number ID com essa chave.') if e.codigo == 100 else e
     try:
-        modelo = await _modelo(conta, chave, criar=True)
+        modelo = await _modelo(conta, chave)
     except NaoFoi as e:
         raise NaoFoi('A Meta não achou esse WhatsApp Business Account ID com essa chave.') if e.codigo == 100 else e
+    visto = _so_digitos(de.get('display_phone_number', ''))
     _guardar(chave=cofre.selar(chave), telefone=telefone, conta=conta, numero=cofre.selar(n), de=de.get('display_phone_number', ''),
-             escolhidos=antes.get('escolhidos', list(QUAIS)), erro='', parado=False, **modelo)
+             de_teste=visto.startswith('1555') or de.get('verified_name') == 'Test Number',
+             desde=antes['desde'] if antes.get('telefone') == telefone and antes.get('desde') else dt.date.today().isoformat(),
+             resumo='', escolhidos=antes.get('escolhidos', list(QUAIS)), erro='', parado=False, **modelo)
     log.info('whatsapp ligado; o modelo está %s', modelo['modelo'])
     return estado()
 
@@ -236,8 +262,32 @@ def _contar(quantas: int, sozinho: bool) -> None:
 async def _aprovado() -> bool:
     d = _ler()
     if d.get('modelo') != 'APPROVED':
-        d = _guardar(**await _modelo(d['conta'], cofre.abrir(d['chave']), criar=True))
+        d = _guardar(**await _modelo(d['conta'], cofre.abrir(d['chave'])))
     return d['modelo'] == 'APPROVED'
+
+
+async def mandar_resumo(quando: str, secoes: list[str], nomes: list[str]) -> int:
+    """O resumo do dia, com um título por seção. Enquanto a Meta não aprova o modelo dele, vai como um aviso comum."""
+    d = _ler()
+    if not d.get('chave'):
+        raise NaoFoi('O WhatsApp não está ligado. Liga em Configurações → Celular e servidor.', para=True)
+    secoes = [numa_linha(guardiao.sem_chaves(s)) for s in secoes]
+    try:
+        if d.get('resumo') != 'APPROVED':
+            d = _guardar(resumo=(await _modelo(d['conta'], cofre.abrir(d['chave']), RESUMO, CORPO_RESUMO, EXEMPLO_RESUMO))['modelo'])
+        if d['resumo'] == 'APPROVED':
+            curtas = [s if len(s) <= n else s[:n - 1].rsplit(' ', 1)[0].rstrip(' •,;:') + '…' for s, n in zip(secoes, LINHAS_RESUMO)]
+            await _uma(d, _numero(d), {'name': RESUMO, 'language': {'code': LINGUA}, 'components': [
+                {'type': 'body', 'parameters': [{'type': 'text', 'text': x} for x in (quando, *curtas)]}]})
+            _contar(1, True)
+            _guardar(erro='', parado=False)
+            return 1
+    except NaoFoi as e:
+        if e.para:
+            _guardar(erro=str(e), parado=True)
+            raise
+        log.warning('whatsapp: o modelo do resumo não serviu (%s): vai como aviso', e)
+    return await mandar('\n'.join(f'- {n}: {s}' for n, s in zip(nomes, secoes) if s != 'nada'), f'resumo de {quando}', sozinho=True)
 
 
 async def mandar(texto: str, titulo: str = 'mensagem', sozinho: bool = False) -> int:
@@ -343,11 +393,16 @@ PARAMETROS = {'type': 'object', 'properties': {
     'titulo': {'type': 'string', 'description': 'Do que se trata, em até 6 palavras.'}}, 'required': ['texto']}
 
 
-async def ferramenta(args: dict, ctx=None) -> str:
+def privado_aqui(texto: str, ctx) -> bool:
+    """A conversa tem algo privado; ou quem escreve é o modelo do PC, que lê o privado, e o texto tem cara de saúde, dinheiro ou documento."""
     from . import memoria
+    conversa = getattr(ctx, 'conversa', None)
+    return (conversa is not None and banco.tem_privada(conversa)) or bool(getattr(ctx, 'privado', False) and memoria.SENSIVEL.search(texto))
+
+
+async def ferramenta(args: dict, ctx=None) -> str:
     conversa, texto = getattr(ctx, 'conversa', None), str(args.get('texto') or '')
-    # O modelo do PC lê o privado: dele, nada com cara de saúde, dinheiro ou documento sai por aqui.
-    if (conversa is not None and banco.tem_privada(conversa)) or (getattr(ctx, 'privado', False) and memoria.SENSIVEL.search(texto)):
+    if privado_aqui(texto, ctx):
         return ('Não mandei: tem algo privado nesta conversa, e o WhatsApp passa pelos servidores da Meta. Diga isso a ele; o que não for privado '
                 'ele pode pedir numa conversa nova.')
     try:

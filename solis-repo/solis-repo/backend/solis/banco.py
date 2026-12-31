@@ -2572,6 +2572,50 @@ def vezes(agente_: int, limite: int = 30) -> list[dict]:
         'FROM vezes v WHERE v.agente = ? ORDER BY v.id DESC LIMIT ?', (agente_, limite))]
 
 
+def vezes_entre(desde: str, ate: str) -> list[dict]:
+    """De todos os agentes, o que terminou no intervalo ou ainda está aberto (diario.py). O pedido privado não sai."""
+    saida = []
+    for l in _con().execute(
+            "SELECT v.id, v.agente, v.conversa, v.inicio, v.fim, v.estado, (SELECT texto FROM mensagens m WHERE m.conversa = v.conversa AND m.papel = 'pessoa' "
+            'ORDER BY m.id LIMIT 1) AS pedido, EXISTS (SELECT 1 FROM mensagens m WHERE m.conversa = v.conversa AND m.privada = 1) AS privada '
+            'FROM vezes v WHERE (v.fim > ? AND v.fim <= ?) OR v.fim IS NULL ORDER BY v.id', (desde, ate)):
+        saida.append({**dict(l), 'privada': bool(l['privada']), 'pedido': '' if l['privada'] else _titulo(l['pedido'] or '')})
+    return saida
+
+
+def fechar_vezes_abertas() -> list[str]:
+    """Na subida do servidor nada está rodando: o que ficou aberto parou no meio. Devolve de quem era."""
+    with _con() as c:
+        nomes = [l[0] for l in c.execute('SELECT DISTINCT a.nome FROM vezes v JOIN agentes a ON a.id = v.agente WHERE v.fim IS NULL')]
+        c.execute("UPDATE vezes SET fim = ?, estado = 'falhou' WHERE fim IS NULL", (_agora(),))
+    return nomes
+
+
+def conversas_entre(desde: str, ate: str) -> list[dict]:
+    """As conversas em que o Solis respondeu a ele no intervalo: o título e quantas vezes. Fora: a dos agentes, a das tarefas
+    agendadas e a das automações, que o resumo conta à parte."""
+    return [{'id': l['id'], 'respostas': l['n'], 'privada': bool(l['privada']),
+             'titulo': '' if l['privada'] else l['titulo'] or _titulo(l['primeira'] or '')} for l in _con().execute(
+        "SELECT c.id, c.titulo, COUNT(*) AS n, (SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira, "
+        'EXISTS (SELECT 1 FROM mensagens x WHERE x.conversa = c.id AND x.privada = 1) AS privada FROM conversas c JOIN mensagens m ON m.conversa = c.id '
+        "WHERE m.papel = 'solis' AND m.criada > ? AND m.criada <= ? AND c.origem = 'solis' "
+        "AND EXISTS (SELECT 1 FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa') "
+        'AND c.id NOT IN (SELECT conversa FROM vezes) AND c.id NOT IN (SELECT conversa FROM automacao_vezes WHERE conversa IS NOT NULL) '
+        'AND c.id NOT IN (SELECT ultima_conversa FROM agendadas WHERE ultima_conversa IS NOT NULL) AND COALESCE(c.titulo, \'\') NOT IN (SELECT nome FROM agendadas) '
+        'GROUP BY c.id ORDER BY MAX(m.id) DESC', (desde, ate))]
+
+
+def automacoes_entre(desde: str, ate: str) -> list[dict]:
+    return [dict(l) for l in _con().execute(
+        'SELECT a.nome, SUM(v.ok) AS certas, SUM(1 - v.ok) AS erradas, '
+        '(SELECT resultado FROM automacao_vezes u WHERE u.automacao = a.id AND u.ok = 0 ORDER BY u.id DESC LIMIT 1) AS motivo '
+        'FROM automacao_vezes v JOIN automacoes a ON a.id = v.automacao WHERE v.quando > ? AND v.quando <= ? GROUP BY a.id', (desde, ate))]
+
+
+def mesas_entre(desde: str, ate: str) -> list[dict]:
+    return [_mesa(l) for l in _con().execute('SELECT * FROM mesas WHERE criada > ? AND criada <= ? ORDER BY id', (desde, ate))]
+
+
 def vez_da_conversa(conversa: int) -> dict | None:
     l = _con().execute('SELECT id, agente, de FROM vezes WHERE conversa = ?', (conversa,)).fetchone()
     return dict(l) if l else None
