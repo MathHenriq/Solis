@@ -16,6 +16,7 @@ Flags conferidas:
   CLI no notebook em 1º/11/2026 (resposta pelo Solis, tempos medidos).
 """
 import asyncio
+import importlib.util
 import json
 import logging
 import os
@@ -26,9 +27,10 @@ import tempfile
 import threading
 import time
 from collections.abc import AsyncIterator
+from datetime import date, timedelta
 from pathlib import Path
 
-from . import banco, consumo, marcacao
+from . import banco, cofre, consumo, marcacao, nuvem
 from .etapas import MUDA
 
 log = logging.getLogger('solis.cerebros')
@@ -79,10 +81,66 @@ class CerebroFalhou(Exception):
     """Não saiu nenhuma palavra: CLI ausente, sem login, cota esgotada ou erro."""
 
 
+# — O Claude no servidor (31/12/2026) ————————————————————————————————————————————————
+# A cota é da conta dele, não do PC. O `claude setup-token`, rodado uma vez onde há navegador, dá um token de um ano que o
+# CLI aceita em CLAUDE_CODE_OAUTH_TOKEN e gasta os mesmos limites da assinatura
+# (https://code.claude.com/docs/en/authentication). Fica selado no banco e só entra no ambiente do CLI. No PC não se usa:
+# lá ele já está logado.
+CLAUDE_NUVEM = 'claude_na_nuvem'
+TOKEN_DURA = 365  # dias
+
+
+def guardar_token_do_claude(token: str) -> None:
+    banco.guardar_ajuste(CLAUDE_NUVEM, {'token': cofre.selar(token), 'desde': date.today().isoformat()})
+    retomar('claude')
+
+
+def esquecer_token_do_claude() -> None:
+    banco.apagar_ajuste(CLAUDE_NUVEM)
+
+
+def token_do_claude() -> dict | None:
+    """{'vale_ate': AAAA-MM-DD}, ou None sem token. O token não sai daqui."""
+    g = banco.ajuste(CLAUDE_NUVEM)
+    return {'vale_ate': (date.fromisoformat(g['desde']) + timedelta(days=TOKEN_DURA)).isoformat()} if g else None
+
+
+def ambiente_do_claude() -> dict[str, str]:
+    """O que o CLI do Claude precisa pra entrar na conta dele. Vazio no PC."""
+    if not nuvem.ligado():
+        return {}
+    token = cofre.abrir((banco.ajuste(CLAUDE_NUVEM) or {}).get('token'))
+    return {'CLAUDE_CODE_OAUTH_TOKEN': token} if token and token != cofre.ILEGIVEL else {}
+
+
+async def conferir_token_do_claude(token: str) -> None:
+    """Uma pergunta de uma palavra ao modelo menor, com este token. CerebroFalhou com o motivo se não entrou."""
+    comando = _comando('claude', '-p', '--model', 'haiku', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'text')
+    ambiente = {k: v for k, v in os.environ.items() if not k.startswith(('ANTHROPIC_', 'CLAUDE'))}
+    r = await asyncio.to_thread(subprocess.run, comando, input='Responda só: ok', capture_output=True, text=True, encoding='utf-8', errors='replace',
+                                cwd=_pasta(), timeout=90, env={**ambiente, 'CLAUDE_CODE_OAUTH_TOKEN': token})
+    if r.returncode or not r.stdout.strip():
+        raise CerebroFalhou((r.stdout.strip() or r.stderr.strip() or f'saiu com {r.returncode}')[:300])
+
+
+def _executavel(nome: str) -> str | None:
+    """O CLI: o instalado na máquina ou, pro Claude, o que vem dentro do Agent SDK (é o do servidor)."""
+    if caminho := shutil.which(nome):
+        return caminho
+    if nome == 'claude' and (sdk := importlib.util.find_spec('claude_agent_sdk')) and sdk.origin:
+        dentro = Path(sdk.origin).parent / '_bundled' / ('claude.exe' if os.name == 'nt' else 'claude')
+        return str(dentro) if dentro.is_file() else None
+    return None
+
+
 def instalado(nome: str) -> bool:
-    """CLI: o executável existe. API: há uma chave guardada."""
+    """CLI: o executável existe e, no servidor, a conta dele também. API: há uma chave guardada."""
     if nome in CLIS:
-        return shutil.which(nome) is not None
+        if _executavel(nome) is None:
+            return False
+        if nome == 'claude' and nuvem.ligado():
+            return bool(ambiente_do_claude()) or (Path.home() / '.claude' / '.credentials.json').is_file()
+        return True
     from . import apis  # aqui dentro: apis importa este módulo
     return apis.tem_chave(nome)
 
@@ -131,7 +189,7 @@ def _comando(executavel: str, *args: str) -> list[str]:
     """No Windows, o npm instala os CLIs como `.cmd`, que não roda direto como
     processo: precisa do cmd.exe. Os argumentos aqui são só flags e caminhos —
     o prompt vai pela entrada padrão justamente pra nunca passar pelo cmd."""
-    caminho = shutil.which(executavel)
+    caminho = _executavel(executavel)
     if caminho is None:
         raise CerebroFalhou(f'{executavel} não está instalado')
     if caminho.lower().endswith(('.cmd', '.bat')):
@@ -152,6 +210,8 @@ async def _linhas(comando: list[str], entrada: str, etapas=MUDA, cerebro: str = 
     Popen numa thread, e não asyncio.create_subprocess_exec: no Windows o uvicorn
     pode rodar num loop de eventos sem suporte a subprocesso, e o erro só
     apareceria no notebook. A thread lê e entrega cada linha ao loop."""
+    if cerebro == 'claude':
+        env = {**(env or {}), **ambiente_do_claude()}
     loop = asyncio.get_running_loop()
     fila: asyncio.Queue[str | None] = asyncio.Queue()
     proc = subprocess.Popen(

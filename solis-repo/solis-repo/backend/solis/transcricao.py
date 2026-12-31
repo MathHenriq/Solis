@@ -194,6 +194,22 @@ def segurar() -> None:
         _segurando += 1
 
 
+FOLGA_MB = 1700  # de memória da máquina, pro Whisper pequeno (~480 MB) ficar carregado sem apertar o resto
+
+
+def ficar_pronto() -> None:
+    """Como servidor, numa máquina com folga: o Whisper pequeno fica carregado. A fala do cadeado não espera ele subir, e a
+    máquina grátis da Oracle, que recolhe quem usa menos de 20% da memória, vê o que ele usa de verdade."""
+    try:
+        total = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 1048576
+    except (AttributeError, ValueError, OSError):
+        return
+    if total < FOLGA_MB or not pequeno_disponivel():
+        return
+    segurar()
+    aquecer_pequeno()
+
+
 def soltar() -> None:
     global _segurando, _ultimo_uso
     with _trava:

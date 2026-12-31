@@ -36,7 +36,7 @@ import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from . import aprovacoes, banco, consumo, corpo, documentos, marcacao, navegador, pc, proibido, skills, tela
+from . import aprovacoes, banco, cerebros, consumo, corpo, documentos, marcacao, navegador, pc, proibido, skills, tela, uso
 from .aprovacoes import (  # noqa: F401 — a aprovação mora em aprovacoes.py; os nomes seguem aqui
     EDICAO, LEITURA, LIVRES, PLANO, SOLIS_LIVRES, SOLIS_PEDEM, TELA_PEDEM, TERMINAL, _alvo, _diff,
     _normalizar_servidor, _pendentes, _regra, _sempre, conector_de, resumo,
@@ -419,6 +419,7 @@ class _Resposta:
                     por('etapa', ('ferramenta', {'ferramenta': nome, 'alvo': _alvo(nome, entrada),
                                                  'ok': not b.is_error, 'id': b.tool_use_id, **extra}))
         elif isinstance(m, RateLimitEvent):
+            uso.anotar(m.rate_limit_info)
             # "rejected" é a cota acabada; o resets_at diz quando volta. O
             # aviso de cota perto do fim ("allowed_warning") não para nada.
             if m.rate_limit_info.status == 'rejected':
@@ -908,7 +909,7 @@ async def _sessao(sistema: str, prompt: str, por, retomar: str | None = None, es
         # Onde estão as bibliotecas que as skills de documento usam.
         # As bibliotecas das skills de documento, e a lista de tarefas do
         # Claude (o plano que a tela mostra): no modo SDK ela vem desligada.
-        env={**documentos.env(), 'CLAUDE_CODE_ENABLE_TODO_TOOLS': '1'},
+        env={**documentos.env(), **cerebros.ambiente_do_claude(), 'CLAUDE_CODE_ENABLE_TODO_TOOLS': '1'},
         permission_mode='plan' if modo == 'planejar' else 'default',
         max_turns=RODADAS_MAX,
         # Voltar atrás: o CLI guarda cada arquivo antes de editar, e devolve a
@@ -1086,7 +1087,7 @@ async def _ler_conectores() -> list[dict]:
     """Sobe um CLI sem perguntar nada (não gasta cota), espera os conectores
     conectarem e lê o estado de cada um."""
     from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
-    opcoes = ClaudeAgentOptions(cwd=str(_pasta_trabalho()), setting_sources=[])
+    opcoes = ClaudeAgentOptions(cwd=str(_pasta_trabalho()), setting_sources=[], env=cerebros.ambiente_do_claude())
     async with ClaudeSDKClient(options=opcoes) as cliente:
         servidores: list = []
         # Logo ao abrir, a lista ainda vem vazia (os conectores chegam do
@@ -1203,7 +1204,7 @@ async def _voltar_sessoes(pontos: list[dict], simular: bool) -> dict:
             r = await _voltar_uma(viva.cliente, p['uuid'], simular, no_laco)
         else:
             # Abrir a sessão sem mandar nada: não gasta cota, só sobe o CLI.
-            opcoes = ClaudeAgentOptions(cwd=p['pasta'], resume=p['sessao'], setting_sources=[],
+            opcoes = ClaudeAgentOptions(cwd=p['pasta'], resume=p['sessao'], setting_sources=[], env=cerebros.ambiente_do_claude(),
                                         enable_file_checkpointing=True)
             async with ClaudeSDKClient(options=opcoes) as cliente:
                 r = await _voltar_uma(cliente, p['uuid'], simular)
@@ -1271,7 +1272,6 @@ async def _ler(fila: asyncio.Queue, etapas, ao_sessao) -> AsyncIterator[str]:
             if ao_sessao and valor.get('sessao'):
                 ao_sessao(valor['sessao'])
         elif tipo == 'cota':
-            from . import cerebros
             cerebros.pausar('claude', valor, 'a cota acabou')
         elif tipo == 'erro':
             raise AgenteFalhou(str(valor)[:300])

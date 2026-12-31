@@ -12,6 +12,7 @@ import logging
 import os
 import mimetypes
 import re
+import subprocess
 import time
 import uuid
 from urllib.parse import parse_qs
@@ -24,6 +25,7 @@ from logging.handlers import RotatingFileHandler
 import httpx
 from fastapi import BackgroundTasks, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -31,7 +33,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -75,47 +77,56 @@ async def _vida(_app):
     servidor = nuvem.ligado()
     # Começa a indexar o que estiver pendente — inclusive refazer todos os
     # vetores, se o modelo de embeddings mudou (busca.conferir_modelo).
-    indexacao = asyncio.create_task(busca.indexar_se_livre())
+    # Com a casa na nuvem (casa.py), os vigias param aqui e rodam lá: senão tudo sairia em dobro.
+    aqui = casa.enquanto_aqui
+    indexacao = asyncio.create_task(aqui(busca.indexar_se_livre))
     # E a ler as páginas escaneadas que ficaram na fila quando o servidor caiu
     # (o OCR é o do Windows: como servidor, no Linux, não tem).
-    leitura = asyncio.create_task(_nada() if servidor else ocr.ler_se_livre())
+    leitura = asyncio.create_task(_nada() if servidor else aqui(ocr.ler_se_livre))
     # E a vigiar a Agenda e as Tarefas: o aviso do Windows na hora.
-    vigia = asyncio.create_task(avisos.vigiar())
+    vigia = asyncio.create_task(aqui(avisos.vigiar))
     # E a contar se ele mesmo caiu (quedas.py), e o resumo do dia (diario.py).
-    sinal = asyncio.create_task(quedas.vigiar())
-    do_dia = asyncio.create_task(diario.vigiar())
+    sinal = asyncio.create_task(aqui(quedas.vigiar))
+    do_dia = asyncio.create_task(aqui(diario.vigiar))
     # E os sites do Matheus (vigia.py): avisa quando um cai.
     from . import vigia as vigia_sites
-    sites = asyncio.create_task(vigia_sites.vigiar())
+    sites = asyncio.create_task(aqui(vigia_sites.vigiar))
     # As notas laterais (notas.py): o checador em código.
-    observacoes = asyncio.create_task(notas.vigiar())
+    observacoes = asyncio.create_task(aqui(notas.vigiar))
     # E o Atlas (pesquisador.py): as novidades de IA, toda segunda.
     from . import pesquisador
-    atlas = asyncio.create_task(pesquisador.vigiar())
+    atlas = asyncio.create_task(aqui(pesquisador.vigiar))
     # O que a PSIA nota (padroes.py): lê uma vez por dia, com o modelo do PC, quando ele está quieto.
     from . import padroes
-    leitura_dela = asyncio.create_task(_nada() if servidor else padroes.vigiar())
+    leitura_dela = asyncio.create_task(_nada() if servidor else aqui(padroes.vigiar))
     # E a aprender o que ficou sem cérebro na hora (memoria.FILA).
-    fila_dela = asyncio.create_task(memoria.vigiar_fila(_modelo_de_fundo))
+    fila_dela = asyncio.create_task(aqui(lambda: memoria.vigiar_fila(_modelo_de_fundo)))
     # O Ollama, se estiver instalado e parado: o local responde a voz primeiro.
     # Como servidor, não: o cérebro na nuvem não roda modelo local.
-    ligando = asyncio.create_task(_nada() if servidor else ollama.ligar_se_parado())
+    ligando = asyncio.create_task(_nada() if servidor else aqui(ollama.ligar_se_parado))
     # No PC: ligado no servidor como corpo dele, se o Matheus deixou (corpo_remoto.py).
     corpo_de_longe = asyncio.create_task(_nada() if servidor else corpo_remoto.manter())
     # E as tarefas agendadas: o pedido ao Claude na hora marcada.
-    relogio = asyncio.create_task(_vigiar_agendadas())
+    relogio = asyncio.create_task(aqui(_vigiar_agendadas))
     automacoes.pedir = _pedir_da_automacao
-    das_automacoes = asyncio.create_task(automacoes.vigiar())
+    das_automacoes = asyncio.create_task(aqui(automacoes.vigiar))
     # E a tirar o Whisper da memória quando ninguém fala há um tempo.
     ouvido = asyncio.create_task(voz.vigiar())
     boca = asyncio.create_task(fala.vigiar())
     # As frases da narração, gravadas já: a primeira vez não espera a voz gerar.
     frases = asyncio.create_task(fala.gravar_frases())
+    # No PC com a casa na nuvem: a cópia de todo dia. No servidor, o ouvido sempre pronto (se a máquina tem folga).
+    copias = asyncio.create_task(_nada() if servidor else casa.copiar_todo_dia())
+    casa.limpar()
+    ouvido_pronto = asyncio.create_task(asyncio.to_thread(transcricao.ficar_pronto) if servidor else _nada())
     # A memória da tela (memoria_tela.py): o último minuto, só na RAM, se ligada.
     from . import memoria_tela
     olhos_tela = asyncio.create_task(_nada() if servidor else memoria_tela.vigiar())
     yield
-    quedas.desligando()
+    if not casa.na_nuvem():
+        quedas.desligando()
+    copias.cancel()
+    ouvido_pronto.cancel()
     sinal.cancel()
     do_dia.cancel()
     olhos_tela.cancel()
@@ -144,6 +155,8 @@ async def _vida(_app):
 
 app = FastAPI(title='Solis', lifespan=_vida)
 
+# Com a casa na nuvem, o pedido da tela segue pra lá (casa.py). Primeiro = por dentro: o CORS responde a tela do PC.
+app.add_middleware(casa.Ponte)
 # As origens de onde o front é servido: o Vite em dev, e o WebView do Tauri
 # (tauri://localhost no macOS/Linux, http://tauri.localhost no Windows).
 app.add_middleware(
@@ -245,6 +258,102 @@ async def juntar_importar(request: Request):
         return JSONResponse({'erro': 'pacote_invalido', 'motivo': str(e)}, status_code=400)
 
 
+@app.get('/juntar/aqui/{tabela}/{uid}')
+async def juntar_aqui(tabela: str, uid: str):
+    """O número que uma linha que veio do PC ganhou aqui."""
+    with banco._con() as c:
+        local = juntar._local_de(c, tabela, uid)
+    return {'id': local} if local else JSONResponse({'erro': 'nao_achado'}, status_code=404)
+
+
+# — Morar na nuvem (casa.py, mala.py) ———————————————————————————————————————————————
+
+@app.get('/mudanca')
+async def antes_da_mudanca():
+    return _so_servidor() or await asyncio.to_thread(casa.situacao)
+
+
+@app.post('/mudanca')
+async def receber_a_mudanca(request: Request):
+    """A mala inteira no corpo. Este Solis passa a ser o dela e reinicia. `X-Senha-Da-Copia`: a de antes, se a cópia é de
+    um servidor com outra senha."""
+    return _so_servidor() or await casa.receber(request, request.headers.get('x-senha-da-copia'))
+
+
+class Descanso(BaseModel):
+    sim: bool
+
+
+@app.put('/mudanca/descanso')
+async def descanso(corpo: Descanso):
+    """A casa voltou pro PC (ou voltou pra cá): os vigias daqui param (ou voltam)."""
+    if fora := _so_servidor():
+        return fora
+    casa.descansar(corpo.sim)
+    return {'ok': True}
+
+
+@app.get('/copia')
+async def dar_a_copia():
+    """O Solis inteiro, trancado com a senha do servidor."""
+    if fora := _so_servidor():
+        return fora
+    try:
+        return await casa.dar_copia()
+    except OSError as e:
+        return JSONResponse({'erro': 'sem_espaco', 'motivo': f'O servidor não conseguiu fazer a cópia ({e.strerror}).'}, status_code=507)
+
+
+class Mudar(BaseModel):
+    de_novo: bool = False
+
+
+async def _da_casa(fazer):
+    """Uma ação da casa, com o motivo em palavras se não deu."""
+    try:
+        await fazer
+    except casa.JaTem as e:
+        return JSONResponse({'erro': 'ja_tem', 'motivo': str(e)}, status_code=409)
+    except (casa.NaoMudou, juntar.NaoJuntou) as e:
+        return JSONResponse({'erro': 'nao_deu', 'motivo': str(e)}, status_code=409)
+    except httpx.HTTPError as e:
+        return JSONResponse({'erro': 'nao_deu', 'motivo': casa._motivo(e)}, status_code=503)
+    return await _com_o_acordar(_servidor_com_o_pc())
+
+
+@app.post('/servidor/mudar')
+async def mudar_pra_nuvem(corpo: Mudar):
+    return _so_no_pc() or await _da_casa(casa.mudar(corpo.de_novo))
+
+
+@app.post('/servidor/morar-la')
+async def voltar_pra_nuvem():
+    return _so_no_pc() or await _da_casa(casa.morar_la())
+
+
+@app.post('/servidor/voltar')
+async def voltar_pro_pc():
+    """A casa volta pro PC. Deu certo: o servidor do PC reinicia (o app liga ele de novo)."""
+    r = _so_no_pc() or await _da_casa(casa.voltar())
+    if r.__class__ is dict:
+        return JSONResponse(r, background=BackgroundTask(casa._recomecar))
+    return r
+
+
+@app.post('/servidor/restaurar')
+async def restaurar_na_nuvem(corpo: Mudar):
+    return _so_no_pc() or await _da_casa(casa.restaurar(corpo.de_novo))
+
+
+@app.post('/servidor/copiar')
+async def copiar_a_nuvem():
+    return _so_no_pc() or await _da_casa(casa.copiar())
+
+
+def _so_no_pc() -> JSONResponse | None:
+    return JSONResponse({'detail': 'Not Found'}, status_code=404) if nuvem.ligado() else None
+
+
 class ServidorDoPC(BaseModel):
     endereco: str
     token: str | None = None  # vazio: mantém a senha guardada
@@ -254,7 +363,7 @@ class ServidorDoPC(BaseModel):
 
 def _servidor_com_o_pc() -> dict:
     return {**juntar.servidor(), 'usa_pc': corpo_remoto.deixa(), 'pc_ligado': corpo_remoto.estado['ligado'],
-            'pc_erro': corpo_remoto.estado['erro']}
+            'pc_erro': corpo_remoto.estado['erro'], **casa.pra_tela()}
 
 
 async def _com_o_acordar(dados: dict) -> dict:
@@ -550,6 +659,8 @@ def _cerebros() -> dict:
             'instalado': tipo == 'local' or cerebros.instalado(nome),
             'pausa': None if tipo == 'local' else cerebros.pausa(nome),
         }
+        if nome == 'claude' and nuvem.ligado():
+            item['token'] = cerebros.token_do_claude() or {'vale_ate': None}
         if tipo == 'api':
             # A chave nunca sai daqui: a tela só sabe que ela existe.
             item.update(modelo=apis.modelo(nome), site=apis.PROVEDORES[nome]['site'], nota=apis.PROVEDORES[nome]['nota'])
@@ -628,11 +739,13 @@ class Chave(BaseModel):
 async def guardar_chave(nome: str, corpo: Chave):
     """Confere a chave no serviço, escolhe o modelo, guarda selado e liga o
     cérebro — quem colou uma chave quer usar."""
-    if nome not in apis.PROVEDORES:
+    if nome not in apis.PROVEDORES and not (nome == 'claude' and nuvem.ligado()):
         return JSONResponse({'erro': 'cerebro_inexistente'}, status_code=404)
     chave = corpo.chave.strip()
     if not chave:
         return JSONResponse({'erro': 'chave_vazia'}, status_code=400)
+    if nome == 'claude':
+        return await _guardar_token_do_claude(''.join(chave.split()))  # o terminal quebra a linha no meio dele
     try:
         await apis.guardar_chave(nome, chave)
     except apis.ChaveRecusada:
@@ -644,8 +757,26 @@ async def guardar_chave(nome: str, corpo: Chave):
     return _cerebros()
 
 
+async def _guardar_token_do_claude(token: str):
+    """O da assinatura (`claude setup-token`), pro Claude responder no servidor. Uma chave da API não serve: cobraria à parte."""
+    if not token.startswith('sk-ant-oat'):
+        return JSONResponse({'erro': 'chave_recusada', 'detalhe': 'Este não é o token do comando claude setup-token.'}, status_code=400)
+    try:
+        await cerebros.conferir_token_do_claude(token)
+    except cerebros.CerebroFalhou as e:
+        log.warning('o token do Claude não entrou: %s', e)
+        return JSONResponse({'erro': 'chave_recusada', 'detalhe': str(e)}, status_code=400)
+    except subprocess.TimeoutExpired:
+        return JSONResponse({'erro': 'provedor_fora', 'detalhe': 'o Claude não respondeu em 90 s'}, status_code=502)
+    cerebros.guardar_token_do_claude(token)
+    return _cerebros()
+
+
 @app.delete('/cerebros/{nome}/chave')
 async def apagar_chave(nome: str):
+    if nome == 'claude' and nuvem.ligado():
+        cerebros.esquecer_token_do_claude()
+        return _cerebros()
     if nome not in apis.PROVEDORES:
         return JSONResponse({'erro': 'cerebro_inexistente'}, status_code=404)
     apis.apagar_chave(nome)
@@ -893,7 +1024,7 @@ def _pasta_anexos() -> Path:
 def _anexo(caminho: str) -> dict | None:
     """O anexo que POST /anexos guardou — só dentro da pasta de anexos."""
     try:
-        p = Path(caminho).resolve()
+        p = Path(mala.aqui(caminho)).resolve()
     except OSError:
         return None
     if not p.is_file() or not p.is_relative_to(_pasta_anexos()):
@@ -1697,7 +1828,7 @@ async def conteudo_artefato(caminho: str):
     """O conteúdo de um artefato (página .html, imagem .svg) que o Claude
     criou, pro painel ao lado da conversa — que roda num iframe isolado, sem
     acesso ao Solis. Só .html e .svg, e só de onde o Solis trabalha."""
-    p = Path(caminho)
+    p = Path(mala.aqui(caminho))
     if p.suffix.lower() not in ('.html', '.htm', '.svg') or not p.is_file():
         return JSONResponse({'erro': 'nao_e_artefato'}, status_code=400)
     if not _onde_o_solis_trabalha(p):
@@ -1708,6 +1839,16 @@ async def conteudo_artefato(caminho: str):
             'texto': p.read_text(encoding='utf-8', errors='replace')}
 
 
+@app.get('/arquivos/baixar')
+async def baixar_arquivo(caminho: str):
+    """Um documento que o Solis criou aqui no servidor, pro celular ou pro PC. As mesmas regras do abrir."""
+    from . import documentos
+    p = Path(mala.aqui(caminho))
+    if _so_servidor() or p.suffix.lower() not in documentos.EXTENSOES or not p.is_file() or not _onde_o_solis_trabalha(p):
+        return JSONResponse({'erro': 'nao_achado'}, status_code=404)
+    return FileResponse(p, filename=p.name, headers={'Cache-Control': 'private, no-store'})
+
+
 @app.post('/arquivos/abrir')
 async def abrir_arquivo(corpo: Abrir):
     """Abre um documento que o Claude criou no programa do Windows (ou mostra
@@ -1715,6 +1856,11 @@ async def abrir_arquivo(corpo: Abrir):
     trabalho, as pastas autorizadas e as de projeto já abertas."""
     from . import documentos
     p = Path(corpo.caminho)
+    if casa.na_nuvem() and not p.is_file():  # o Solis criou lá: vem pra cá e abre no programa do PC
+        try:
+            p = await casa.trazer_arquivo(corpo.caminho) or p
+        except (httpx.HTTPError, casa.NaoMudou) as e:
+            return JSONResponse({'erro': 'nao_abre', 'motivo': casa._motivo(e)}, status_code=503)
     if not _onde_o_solis_trabalha(p):
         return JSONResponse({'erro': 'fora_das_pastas'}, status_code=403)
     try:
@@ -3941,7 +4087,8 @@ async def escuta(ws: WebSocket):
         """Deixa uma sessão quente pronta (a que está aberta, se ainda serve)."""
         nonlocal sessao_viva
         from . import pedido_ao_vivo
-        if not ao_vivo['falar'] or not pedido_ao_vivo.disponivel():
+        # Com a casa na nuvem, a conversa mora lá: o ouvido do PC só entrega o texto, e a tela manda.
+        if not ao_vivo['falar'] or casa.na_nuvem() or not pedido_ao_vivo.disponivel():
             largar_ao_vivo()
             return
         # Na voz de quem está falando na conversa (personalidades.py): se o
@@ -3982,7 +4129,7 @@ async def escuta(ws: WebSocket):
         caminho = ('nada' if not ativacao.tem_fala(texto) else 'privado' if pedido_ao_vivo.privado(texto)
                    else 'rapida' if rapidas.responder(texto, datetime.now()) is not None
                    else 'conversa' if pedido_ao_vivo.pede_conversa(texto)
-                   else 'texto' if not ao_vivo['falar'] else 'texto_sem_gemini' if not pedido_ao_vivo.disponivel()
+                   else 'texto' if not ao_vivo['falar'] or casa.na_nuvem() else 'texto_sem_gemini' if not pedido_ao_vivo.disponivel()
                    else 'intimo' if await psia.eh_intimo(texto, ao_vivo['conversa'])
                    else None)
         if caminho is not None:
@@ -4551,9 +4698,20 @@ async def guardar_ata_da_legenda(senha: str):
     as tarefas dele entram na lista."""
     from . import legenda
     try:
-        return await legenda.guardar(senha)
+        ata = await legenda.guardar(senha)
     except KeyError:
         return JSONResponse({'erro': 'essa reunião não está mais guardada (passou de 30 min)'}, status_code=404)
+    if not casa.na_nuvem():
+        return ata
+    # A legenda ouve o PC, então a ata nasce aqui e segue pra nuvem, que é onde a tela vai abrir a conversa.
+    try:
+        await juntar.levar()
+        la = await casa.id_de_la('conversas', ata['conversa'])
+    except (juntar.NaoJuntou, casa.NaoMudou, httpx.HTTPError):
+        la = None
+    if la is None:
+        return JSONResponse({'erro': 'guardei neste PC, mas a nuvem não recebeu. Vou tentar de novo com a próxima.'}, status_code=503)
+    return {**ata, 'conversa': la}
 
 
 @app.delete('/legenda/ata/{senha}')

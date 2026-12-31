@@ -27,7 +27,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import banco, ligacao, notas, push, whatsapp
+from . import banco, corpo_remoto, ligacao, notas, nuvem, push, whatsapp
 
 log = logging.getLogger('solis.avisos')
 
@@ -127,6 +127,8 @@ async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', int
         no_celular = 0
     if await whatsapp.avisar(titulo, inteiro or texto, tipo, conversa):
         no_celular += 1
+    if not so_longe and nuvem.ligado():
+        no_celular += await corpo_remoto.avisar_no_pc(titulo, texto, tag)
     if os.name != 'nt' or so_longe:
         if not no_celular:
             log.info('aviso (sem Windows e sem aparelho ligado): %s — %s', titulo, texto)

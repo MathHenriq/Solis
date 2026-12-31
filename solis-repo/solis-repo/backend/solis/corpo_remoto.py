@@ -21,6 +21,7 @@ Protocolo (JSON):
   PC → servidor  {"tipo": "ola", "pc": nome, "terminal": bool, "tela": bool, "arquivos": bool}
   servidor → PC  {"tipo": "pedido", "id", "ferramenta", "entrada"}
   PC → servidor  {"tipo": "resposta", "id", "saida", "ok"}
+  servidor → PC  {"tipo": "aviso", "titulo", "texto", "tag"}  (com a casa na nuvem, casa.py)
   os dois        {"tipo": "pulso"}  (a cada PULSO s, pra o túnel não derrubar a ligação parada)
 """
 import asyncio
@@ -71,8 +72,10 @@ _pc: _Ligacao | None = None
 
 
 def conectado() -> dict | None:
-    """As capacidades do PC ligado agora, ou None."""
-    return dict(_pc.capacidades) if _pc else None
+    """As capacidades do PC ligado agora, ou None. Ligado só pra receber os avisos (_liga) não conta: ele não deixou usar o PC."""
+    if _pc is None or not any(_pc.capacidades.get(k) for k in ('terminal', 'tela', 'arquivos')):
+        return None
+    return {k: v for k, v in _pc.capacidades.items() if k != 'avisos'}
 
 
 async def acordar_se_dormindo() -> None:
@@ -109,6 +112,24 @@ async def chamar(ferramenta: str, entrada: dict, prazo: float = PRAZO_PADRAO) ->
     return str(resposta.get('saida') or ''), bool(resposta.get('ok'))
 
 
+async def avisar_no_pc(titulo: str, texto: str, tag: str) -> bool:
+    """O aviso da nuvem aparece no Windows, se o PC está ligado e mora nela."""
+    ligacao = _pc
+    if ligacao is None or not ligacao.capacidades.get('avisos'):
+        return False
+    try:
+        await ligacao.ws.send_json({'tipo': 'aviso', 'titulo': titulo, 'texto': texto, 'tag': tag})
+    except Exception:  # noqa: BLE001 — caiu agora: os outros caminhos seguem
+        return False
+    return True
+
+
+async def _avisar_aqui(msg: dict) -> None:
+    from . import avisos
+    if avisos.NO_WINDOWS:
+        await avisos._windows(str(msg.get('titulo') or 'Solis'), str(msg.get('texto') or ''), str(msg.get('tag') or 'nuvem'))
+
+
 async def previa(acao: str, entrada: dict) -> dict:
     """Pro cartão de uma ação na tela do PC: {programa: [processo, janela], imagem}."""
     saida, ok = await chamar(PREVIA, {'acao': acao, 'entrada': entrada}, prazo=20)
@@ -131,6 +152,7 @@ async def atender(ws) -> None:
         return
     capacidades = {k: bool(ola.get(k)) for k in ('terminal', 'tela', 'arquivos')}
     capacidades['pc'] = str(ola.get('pc') or 'PC')[:60]
+    capacidades['avisos'] = bool(ola.get('avisos'))
     if isinstance(ola.get('acordar'), dict):  # a placa que acorda (acordar.py): vale quando ele dormir
         from . import acordar
         acordar.guardar_pc(capacidades['pc'], ola['acordar'], capacidades)
@@ -183,8 +205,16 @@ def deixa() -> bool:
     return bool(banco.ajuste('servidor_usa_pc'))
 
 
+def _liga() -> bool:
+    """O PC fica ligado no servidor se ele deixou usar este PC, ou com a casa na nuvem: aí é por onde os avisos chegam."""
+    from . import casa
+    return deixa() or casa.na_nuvem()
+
+
 def capacidades() -> dict:
     from . import pc, tela
+    if not deixa():  # só pra receber os avisos
+        return {'tipo': 'ola', 'pc': platform.node() or 'PC', 'terminal': False, 'tela': False, 'arquivos': False}
     return {'tipo': 'ola', 'pc': platform.node() or 'PC',
             'terminal': os.name == 'nt' and os.environ.get('SOLIS_CORPO_TERMINAL', '1') != '0',
             'tela': os.name == 'nt' and tela.ligada(), 'arquivos': pc.disponivel()}
@@ -194,8 +224,9 @@ async def ola() -> dict:
     """O que o PC diz ao ligar no servidor: o que oferece e a placa que acorda
     (acordar.py; lida pelo PowerShell, fora do laço)."""
     from . import acordar
+    from . import avisos, casa
     placa = await asyncio.to_thread(acordar.minha_placa)
-    return {**capacidades(), **({'acordar': placa} if placa else {})}
+    return {**capacidades(), 'avisos': avisos.NO_WINDOWS and casa.na_nuvem(), **({'acordar': placa} if placa else {})}
 
 
 async def executar(ferramenta: str, entrada: dict) -> tuple[str, bool]:
@@ -267,7 +298,7 @@ async def manter() -> None:
     import websockets
     espera = 2.0
     while True:
-        alvo = _endereco_ws() if deixa() else None
+        alvo = _endereco_ws() if _liga() else None
         if alvo is None:
             estado.update(ligado=False, erro=None)
             await asyncio.sleep(10)
@@ -308,7 +339,7 @@ async def _servir(ws) -> None:
             if agora - ultimo_pulso < PULSO:
                 continue
             ultimo_pulso = agora
-            if not deixa():
+            if not _liga():
                 await ws.close()
                 return
             await ws.send(json.dumps({'tipo': 'pulso'}))
@@ -326,7 +357,11 @@ async def _servir(ws) -> None:
     try:
         async for bruto in ws:
             msg = json.loads(bruto)
-            if msg.get('tipo') == 'pedido':
+            if msg.get('tipo') == 'aviso':
+                t = asyncio.create_task(_avisar_aqui(msg))
+                tarefas.add(t)
+                t.add_done_callback(tarefas.discard)
+            elif msg.get('tipo') == 'pedido':
                 t = asyncio.create_task(atender_um(msg))
                 tarefas.add(t)
                 t.add_done_callback(tarefas.discard)

@@ -308,7 +308,15 @@ def cifrada(endereco: str) -> bool:
     return ip.is_loopback or ip in ipaddress.ip_network('100.64.0.0/10' if ip.version == 4 else 'fd7a:115c:a1e0::/48')
 
 
-async def juntar_com_servidor() -> dict:
+async def trazer() -> dict:
+    return (await juntar_com_servidor(leva=False))['trazidos']
+
+
+async def levar() -> dict:
+    return (await juntar_com_servidor(traz=False))['levados']
+
+
+async def juntar_com_servidor(traz: bool = True, leva: bool = True) -> dict:
     """Traz do servidor e leva pra ele. {trazidos, levados, quando}."""
     s = banco.ajuste('servidor') or {}
     endereco, token = s.get('endereco'), cofre.abrir(s.get('token'))
@@ -318,21 +326,25 @@ async def juntar_com_servidor() -> dict:
     try:
         async with httpx.AsyncClient(timeout=PRAZO, transport=_transporte, follow_redirects=False) as cliente:
             seguro = cifrada(endereco)
-            r = await cliente.get(f'{endereco}/juntar' + ('' if seguro else '?privado=0'), headers=cabecalho)
-            if r.status_code == 401:
-                raise NaoJuntou('O servidor não aceitou a senha.')
-            if r.status_code != 200:
-                raise NaoJuntou(f'O servidor respondeu {r.status_code} (ele está atualizado?).')
-            trazidos = importar(r.json())
-            r = await cliente.post(f'{endereco}/juntar', headers=cabecalho, json=exportar(seguro))
-            if r.status_code != 200:
-                raise NaoJuntou(f'O servidor não guardou ({r.status_code}): {r.text[:200]}')
-            levados = r.json()
+            trazidos = levados = {}
+            if traz:
+                r = await cliente.get(f'{endereco}/juntar' + ('' if seguro else '?privado=0'), headers=cabecalho)
+                if r.status_code == 401:
+                    raise NaoJuntou('O servidor não aceitou a senha.')
+                if r.status_code != 200:
+                    raise NaoJuntou(f'O servidor respondeu {r.status_code} (ele está atualizado?).')
+                trazidos = importar(r.json())
+            if leva:
+                r = await cliente.post(f'{endereco}/juntar', headers=cabecalho, json=exportar(seguro))
+                if r.status_code != 200:
+                    raise NaoJuntou(f'O servidor não guardou ({r.status_code}): {r.text[:200]}')
+                levados = r.json()
     except httpx.HTTPError as e:
         raise NaoJuntou(f'Não consegui falar com o servidor ({type(e).__name__}).') from e
     except PacoteInvalido as e:
         raise NaoJuntou(str(e)) from e
     ultima = {'quando': _dt.datetime.now(_dt.timezone.utc).isoformat(timespec='seconds'),
               'trazidos': trazidos, 'levados': levados}
-    banco.guardar_ajuste('servidor_ultima', ultima)
+    if traz and leva:
+        banco.guardar_ajuste('servidor_ultima', ultima)
     return ultima

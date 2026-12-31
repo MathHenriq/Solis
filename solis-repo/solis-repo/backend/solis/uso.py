@@ -63,11 +63,33 @@ def ler_texto(texto: str, agora: datetime | None = None) -> list[dict]:
     return cotas
 
 
+# O que cada resposta do Claude conta da cota: (o tipo, o rótulo). Serve quando o /usage não responde (o token do servidor pode
+# não ter permissão pra ele: não testado com um de verdade).
+_TIPOS = {'five_hour': ('sessao', 'Sessão atual'), 'seven_day': ('semana', 'Semana, todos os modelos'),
+          'seven_day_opus': ('semana-opus', 'Semana, só o Opus'), 'seven_day_sonnet': ('semana-sonnet', 'Semana, só o Sonnet')}
+_ditas: dict[str, dict] = {}
+
+
+def anotar(info) -> None:
+    """Um RateLimitInfo que veio com uma resposta."""
+    qual = _TIPOS.get(info.rate_limit_type or '')
+    usado = 1.0 if info.status == 'rejected' else info.utilization
+    if qual and usado is not None:
+        _ditas[qual[0]] = {'tipo': qual[0], 'rotulo': qual[1], 'usado': round(usado * 100), 'ate': info.resets_at or 0,
+                           'volta': datetime.fromtimestamp(info.resets_at).isoformat(timespec='minutes') if info.resets_at else None}
+
+
+def _do_que_ele_disse() -> dict | None:
+    valem = [{k: v for k, v in c.items() if k != 'ate'} for c in _ditas.values() if c['ate'] > time.time()]
+    return {'plano': None, 'cotas': valem, 'quando': datetime.now().isoformat(timespec='seconds')} if valem else None
+
+
 async def _perguntar() -> dict:
     from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ResultMessage
 
+    from . import cerebros
     from .agente import _pasta_trabalho
-    opcoes = ClaudeAgentOptions(cwd=str(_pasta_trabalho()), setting_sources=[], max_turns=1)
+    opcoes = ClaudeAgentOptions(cwd=str(_pasta_trabalho()), setting_sources=[], max_turns=1, env=cerebros.ambiente_do_claude())
     texto, plano = '', None
     async with ClaudeSDKClient(options=opcoes) as cliente:
         info = await cliente.get_server_info() or {}
@@ -100,8 +122,15 @@ async def ler(atualizar: bool = False) -> dict:
             proprio.close()
 
     threading.Thread(target=na_thread, name='solis-uso', daemon=True).start()
-    r = await pronto
+    try:
+        r = await pronto
+    except UsoIndisponivel:
+        if dito := _do_que_ele_disse():
+            return dito
+        raise
     cotas = ler_texto(r['texto'])
+    if not cotas and (dito := _do_que_ele_disse()):
+        return dito
     if not cotas:
         log.warning('o /usage veio num formato que o Solis não entende: %r', r['texto'][:500])
         raise UsoIndisponivel('formato')
