@@ -54,7 +54,7 @@ _FIXOS: dict[str, tuple[str | None, tuple[str, ...], str]] = {
 _DO_MODULO = {
     'treino': 'peso, treino e alimentação', 'planos': 'planos com passos e prazo', 'automacoes': 'automações (quando acontecer X, fazer Y)',
     'personalidades': 'o tom do Ed, da Eva e do Assessor', 'skills': 'as skills do usuário', 'trabalhando': 'o que o Claude, o Codex e os agentes estão fazendo',
-    'mesa': 'o Conselho', 'oficina': 'peças e protótipos (a oficina)', 'rede': 'o que se liga a um assunto',
+    'whatsapp': 'mandar no WhatsApp do usuário', 'mesa': 'o Conselho', 'oficina': 'peças e protótipos (a oficina)', 'rede': 'o que se liga a um assunto',
 }
 # Os que não são uma lista de nomes: o corpo sabe o que cada um traz (corpo.Corpo._do_grupo).
 DO_PC = {'arquivos': 'ler, achar, criar, editar, mover e apagar arquivos do PC', 'internet': 'ler páginas, o navegador, vigiar sites, novidades de IA',
@@ -71,10 +71,10 @@ _AGIR = re.compile(f'{_AGIR_NA_AGENDA}|{_CONTAR}')
 
 
 def _pedem() -> dict:
-    from . import automacoes, mesa, oficina, personalidades, planos, rede, skills, trabalhando, treino
+    from . import automacoes, mesa, oficina, personalidades, planos, rede, skills, trabalhando, treino, whatsapp
     return {'treino': treino.pede, 'planos': planos.pede, 'automacoes': automacoes.QUANDO.search, 'personalidades': personalidades.pede_tom,
             'skills': skills.QUANDO.search, 'trabalhando': trabalhando.pede, 'mesa': mesa.QUANDO.search, 'oficina': oficina.pede,
-            'rede': rede.QUANDO.search}
+            'rede': rede.QUANDO.search, 'whatsapp': whatsapp.QUANDO.search}
 
 
 def do_pedido(mensagem: str) -> set[str]:
@@ -177,7 +177,7 @@ _RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:ess
                       r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez|o nexus parou antes|a pe[çc]a mudou)')
 
 
-_FICOU = {'montar_plano': 'O plano ficou guardado.', 'mudar_plano': 'O plano ficou mudado.', 'mudar_automacao': 'A automação ficou mudada.',
+_FICOU = {'mandar_no_whatsapp': 'Está no seu WhatsApp.', 'montar_plano': 'O plano ficou guardado.', 'mudar_plano': 'O plano ficou mudado.', 'mudar_automacao': 'A automação ficou mudada.',
           'apagar_do_treino': 'Saiu do treino.', 'criar_agente': 'O agente ficou criado.', 'vigiar_site': 'O site está sendo vigiado.',
           'parar_de_vigiar': 'Parei de vigiar o site.', 'criar_peca': 'A peça ficou escrita. Pra instalar, peça "instala a peça".'}
 
@@ -212,6 +212,18 @@ def prometeu(mensagem: str, resposta: str) -> bool:
         return False
     r = _simples(resposta)
     return any(not _NEGOU.search(r[max(0, m.start() - 40):m.start()]) for m in _DISSE.finditer(r))
+
+
+_MANDOU = re.compile(r'\b(?:mandei|enviei|encaminhei|(?:foi|esta) (?:mandad|enviad)[oa]s?|mandad[oa]s?|enviad[oa]s?|(?:ja )?esta no seu (?:whats\w*|zap))\b')
+
+
+def fingiu_mandar(mensagem: str, resposta: str, usadas: set[str]) -> bool:
+    """Ele pediu no WhatsApp, a resposta diz que mandou, e nada foi."""
+    from . import whatsapp
+    if usadas & {'mandar_no_whatsapp', 'agendar_tarefa', 'criar_automacao'} or not whatsapp.QUANDO.search(mensagem):
+        return False
+    r = _simples(resposta)
+    return any(not _NEGOU.search(r[max(0, m.start() - 40):m.start()]) for m in _MANDOU.finditer(r))
 
 
 def correcao(mensagem: str) -> str:

@@ -24,7 +24,7 @@ def site(monkeypatch):
     monkeypatch.setattr(vigia, '_vencimento_do_certificado', lambda url: dt.date(2027, 3, 1))
     avisados = []
 
-    async def mostrar(titulo, texto, tag):
+    async def mostrar(titulo, texto, tag, **_):
         avisados.append((titulo, texto))
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)

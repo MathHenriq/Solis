@@ -96,7 +96,7 @@ def conferir(monkeypatch, agora):
     import asyncio
     monkeypatch.delenv('SOLIS_AVISOS', raising=False)
 
-    async def mostrar(*a):
+    async def mostrar(*a, **_):
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)
     asyncio.run(avisos.conferir(agora))

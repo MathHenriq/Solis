@@ -96,7 +96,7 @@ def test_rodar_entrega_na_conversa_e_avisa(fontes, monkeypatch):
              {'itens': [{'numero': n, 'por_que': 'Transcreve português rápido.', 'o_que_fazer': 'Testar.'}]})
     avisados = []
 
-    async def mostrar(titulo, texto, tag):
+    async def mostrar(titulo, texto, tag, **_):
         avisados.append((titulo, texto))
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)

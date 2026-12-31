@@ -126,6 +126,13 @@ def _achado(nivel: str, tipo: str, onde: str, linha: int | None, o_que: str, por
 _TROCAR = 'Troque a chave no site do serviço (a antiga já pode ter sido copiada), ponha a nova numa variável de ambiente e o arquivo dela no .gitignore.'
 
 
+def sem_chaves(texto: str) -> str:
+    """O texto que vai sair do PC, sem as linhas com chave ou senha."""
+    ruins = {a['linha'] for a in chaves_no_texto(texto, '')}
+    return texto if not ruins else '\n'.join(
+        '[o Solis tirou esta linha: tem uma chave ou senha nela]' if n in ruins else linha for n, linha in enumerate(texto.splitlines(), 1))
+
+
 def chaves_no_texto(texto: str, onde: str, primeira: int = 1) -> list[dict]:
     achados = []
     exemplo = bool(re.search(r'(?i)(\.example|\.sample|\.md$|test|spec|fixture|mock)', onde))

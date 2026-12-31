@@ -342,7 +342,7 @@ code { font-family: var(--mono); font-size: 13px; }
         <p class="pronto"><b>Pronto quando</b>"gastei 50 no mercado", por voz ou WhatsApp, vira o lançamento certo 19 de 20 vezes, e o resumo do mês bate com a conta.</p>
         <ul class="passos">
           <li><s>Voz e texto</s> — feito (22/11): 20 frases como você falaria ("Uber de 18 e 50", "deixei 2 mil e 500 na oficina") viram o lançamento certo 20 de 20 vezes, lidas em código, na hora (a Groq acertava 15; o Gemini, 19). "Quanto gastei esse mês?" soma e separa por categoria. Consertado em 25/11: "recebi um email do chefe" virava lançamento de R$ 1,00 (o "um" era lido como valor).</li>
-          <li>WhatsApp: só pela API oficial da Meta (precisa de cadastro seu).</li>
+          <li>WhatsApp, pela API oficial da Meta: <b>mandar pra você está pronto</b> (31/12) e espera o seu cadastro. Falta receber ("gastei 50 no mercado" escrito por lá), que pede um endereço público.</li>
           <li><s>Uma tela das finanças</s> — feito (02/12): Finanças na barra, depois da Agenda. Gastos, entradas e saldo do mês, a comparação com o mês anterior no mesmo período, as categorias em barras (clicar numa mostra só ela) e os lançamentos por dia. Lança pela mesma frase da voz ("paguei 120 de luz no pix"), corrige a categoria, o valor e o dia, e apaga com Desfazer. Testada no app de teste com um banco separado, nos 3 temas e no celular.</li>
         </ul>
       </div></div>
@@ -444,12 +444,11 @@ code { font-family: var(--mono); font-size: 13px; }
       </div>
 
       <div class="grupo">
-        <div class="cab"><h3>Assessor</h3><span class="qtd">5</span></div>
+        <div class="cab"><h3>Assessor</h3><span class="qtd">4</span></div>
         <p>Além do WhatsApp, que já está na ordem.</p>
         <ul class="itens">
           <li><span>Pelo WhatsApp: "vê no meu PC", "busca tal informação", "o que eu tenho amanhã?".</span><span class="de">você, 11/11</span></li>
           <li><span>Caixa de ideias: um áudio no WhatsApp vira tarefa, e o Solis já começa.</span><span class="de">IDEIAS</span></li>
-          <li><span>O Telegram como canal enquanto a conta da Meta não sai (bot oficial, grátis).</span><span class="de">ESCOPO · PLANO</span></li>
           <li><span>Cobranças, links de pagamento, notas fiscais e a foto do comprovante.</span><span class="de">PLANO</span></li>
           <li class="feito"><span>Compromisso que se repete ("toda terça às 19h").</span><span class="de">ESCOPO</span></li>
         </ul>
@@ -582,6 +581,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">31/12</span><span>O Solis manda no seu WhatsApp: os avisos, o resultado das tarefas e o que você pedir com "me manda isso no zap", com qualquer cérebro. Pela API oficial da Meta, grátis com o número de teste, só pro seu número, e o que é privado não vai. Falta você ligar: nenhuma mensagem de verdade saiu ainda.</span></li>
+        <li><span class="d">31/12</span><span>Com as regras do projeto logo depois do pedido, a Groq seguiu 4 de 4. No meio das instruções ela ignorava (0 de 2).</span></li>
         <li><span class="d">31/12</span><span>As regras do projeto (CLAUDE.md e AGENTS.md) valem pra todo cérebro. Antes só o Claude as lia, e quem assumia quando a cota dele acabava trabalhava sem elas. O Codex também não sabia em que pasta estava o projeto; agora sabe. O Caderno, na barra do projeto, mostra quais arquivos valem.</span></li>
         <li><span class="d">31/12</span><span>Pedido de código na Groq ficou mais leve: de 7.121 pra 5.362 tokens, já com as regras dentro. Antes ele às vezes nem cabia no limite dela.</span></li>
         <li><span class="d">31/12</span><span>Você escolhe quem faz cada tarefa agendada: o cérebro (Claude, Codex, Groq, OpenRouter, o do PC...) e o modelo dentro dele, na tela ou pela conversa. Os pagos da OpenRouter mostram o preço antes. Se o escolhido não responder, outro do mesmo porte faz, e a linha da tarefa diz quem fez.</span></li>
@@ -676,11 +677,12 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-voce">
       <h2 id="t-voce">Esperando você</h2>
       <ul class="lista voce">
+        <li><div><strong>Ligar o WhatsApp</strong><br><span>Uma vez só, em Configurações → Celular e servidor → WhatsApp. O cartão tem os quatro passos: criar o app na Meta (grátis), confirmar o seu número, copiar dois códigos e criar a chave que não vence. Depois, "Mandar um teste".</span></div></li>
         <li><div><strong>Um repositório privado pros andares</strong><br><span>Cada lugar pesa de 130 a 170 MB, e a máquina onde eu trabalho começa vazia a cada vez. Sem um lugar pra guardar, não consigo construir sozinho. Diga sim, e eu crio no seu GitHub, privado e grátis.</span></div></li>
         <li><div><strong>Jogar no andar 1</strong><br><span>Abra <a href="https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa">o andar 1</a> no computador, com mouse. Brigue, minta pra alguém, limpe o pouso, e aperte Tab pra ver o que cada um pensa de você. Me diga onde pareceu vivo, onde pareceu máquina, e o que incomodou na luta.</span></div></li>
         <li><div><strong>O prédio e as casas do lago</strong><br><span>Falta dizer quem fica em cada andar do prédio, de quem são as cinco casas, e qual andar ganha a parte de dentro primeiro.</span></div></li>
         <li><div><strong>Conversar com a PSIA</strong><br><span>Diga "PSIA, posso te contar uma coisa?" ou só conte como você está. Me diga se ela apareceu quando não devia, ou se faltou quando devia.</span></div></li>
-        <li><div><strong>As decisões que travam o resto</strong><br><span>Estão na conversa, uma por vez: o Telegram, o teto de gasto, o Codex escrever no projeto, a credencial do Google, se peso e comida são dados privados, e mais algumas. A lista inteira está em docs/CONTINUAR.md.</span></div></li>
+        <li><div><strong>As decisões que travam o resto</strong><br><span>Estão na conversa, uma por vez: o teto de gasto, o Codex escrever no projeto, a credencial do Google, se peso e comida são dados privados, e mais algumas. A lista inteira está em docs/CONTINUAR.md.</span></div></li>
         <li><div><strong>A bateria de testes, quando você quiser</strong><br><span>Sem pressa: sigo juntando coisas, e você testa tudo de uma vez. No notebook, com o código novo: npm run instalador (uns 14 min) e abra o arquivo que sair em src-tauri/target/release/bundle/nsis. As conversas e a memória são as mesmas; o tema e a escuta do "Solis" você liga de novo uma vez. Depois: feche no X e diga "Solis" com outro programa na frente; aperte Ctrl + Alt + S e fale direto; reinicie o PC e veja se ele responde sem você abrir nada. Muda em Configurações → Geral → No Windows. Depois peça: "treino toda terça e quinta às 19h", "cancela o treino desta quinta", "cria um agente que procura X" e uma missão pro Gerente na tela Agentes. Me conte o que errou, mesmo pequeno.</span></div></li>
         <li><div><strong>Contar das câmeras</strong><br><span>Quais são (webcam, câmera de segurança pela rede, celular; marca e modelo) e o que o Solis deve notar nelas. Hoje ele só tira uma foto da webcam quando você pede.</span></div></li>
         <li><div><strong>Um aparelho sempre ligado, pra acordar o PC (sem pressa)</strong><br><span>Um celular velho ou um Raspberry na sua casa roda o despertador, instalado uma vez. Só faz falta quando o servidor na nuvem existir. Sem aparelho: o Windows segurar o PC acordado só com a tela apagada (uns R$ 5 a 10/mês de luz, estimativa), ou testar o sinal pelo IPv6 direto do servidor.</span></div></li>

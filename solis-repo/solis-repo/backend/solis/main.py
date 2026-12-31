@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -352,6 +352,54 @@ async def juntar_agora():
         return await juntar.juntar_com_servidor()
     except juntar.NaoJuntou as e:
         return JSONResponse({'erro': 'nao_juntou', 'motivo': str(e)}, status_code=502)
+
+
+# — O WhatsApp dele (whatsapp.py) ————————————————————————————————————————————————
+
+class LigarWhatsapp(BaseModel):
+    chave: str
+    telefone: str = ''
+    conta: str = ''
+    numero: str = ''
+
+
+class QuaisWhatsapp(BaseModel):
+    escolhidos: list[str]
+
+
+async def _whatsapp(faz):
+    try:
+        return await faz
+    except whatsapp.NaoFoi as e:
+        return JSONResponse({'erro': 'whatsapp', 'motivo': str(e), 'estado': whatsapp.estado()}, status_code=400)
+
+
+@app.get('/avisos/whatsapp')
+async def whatsapp_estado():
+    return whatsapp.estado()
+
+
+@app.post('/avisos/whatsapp')
+async def whatsapp_ligar(corpo: LigarWhatsapp):
+    return await _whatsapp(whatsapp.ligar(corpo.chave, corpo.telefone, corpo.conta, corpo.numero))
+
+
+@app.put('/avisos/whatsapp')
+async def whatsapp_escolher(corpo: QuaisWhatsapp):
+    whatsapp.escolher(corpo.escolhidos)
+    return whatsapp.estado()
+
+
+@app.delete('/avisos/whatsapp')
+async def whatsapp_desligar():
+    whatsapp.desligar()
+    return whatsapp.estado()
+
+
+@app.post('/avisos/whatsapp/testar')
+async def whatsapp_testar(outra: bool = False):
+    """`outra`: a de antes não chegou; tenta o número com ou sem o nono dígito."""
+    return await _whatsapp(whatsapp.testar(outra))
 
 
 @app.post('/avisos/push/testar')
@@ -1104,7 +1152,10 @@ async def _executar_agendada(a: dict, conversa: int) -> None:
             texto = f'(feita com {cerebros.NOMES[fez]}: {cerebros.NOMES[a["cerebro"]]} não respondeu) {texto}'
         banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
                               ultima_conversa=conversa)
-        await avisos.mostrar(f'Tarefa agendada: {a["nome"]}', ' '.join(texto.split())[:160], f'agendada-{a["id"]}-{conversa}')
+        if banco.tem_privada(conversa) and ultima:  # a tela bloqueada mostra, e o WhatsApp passa pela Meta
+            texto = 'Terminou. O resultado está no Solis.'
+        await avisos.mostrar(f'Tarefa agendada: {a["nome"]}', ' '.join(texto.split())[:160], f'agendada-{a["id"]}-{conversa}',
+                             inteiro=texto, conversa=conversa)
         log.info('agendada %s rodou na conversa %s', a['id'], conversa)
     except Exception:
         log.exception('a tarefa agendada %s falhou', a['id'])
@@ -2589,8 +2640,9 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
         )
     # A trava contra a confirmação falsa: a resposta disse que anotou (ou cancelou), nenhuma ferramenta fez, e o
     # aprendizado também não achou o que guardar. O Solis conta, em código, e a correção fica na conversa.
-    if not (criadas or marcados or feitas & assuntos.GUARDAM) and assuntos.prometeu(texto, resposta):
-        extra = assuntos.correcao(texto)
+    fingiu = assuntos.fingiu_mandar(texto, resposta, feitas)
+    if fingiu or not (criadas or marcados or feitas & assuntos.GUARDAM) and assuntos.prometeu(texto, resposta):
+        extra = '\n\nConferi aqui, e nada foi pro seu WhatsApp. Peça de novo, que eu mando.' if fingiu else assuntos.correcao(texto)
         etapas.marcar('correcao')
         etapas.texto(extra)
         if resposta_id is not None:

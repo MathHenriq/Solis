@@ -21,6 +21,7 @@ import { CartaoTela } from './CartaoTela';
 import { CartaoOlhos } from './CartaoOlhos';
 import { CartaoProibido } from './CartaoProibido';
 import { CartaoAvisosCelular } from './CartaoAvisosCelular';
+import { CartaoWhatsapp } from './CartaoWhatsapp';
 import { CartaoServidor } from './CartaoServidor';
 import { CartaoUso } from './CartaoUso';
 import { CartaoConsumo } from './CartaoConsumo';
@@ -313,6 +314,7 @@ export function Configuracoes({
         {aba === 'agendadas' && <CartaoAutomacoes aoAbrirConversa={aoAbrirConversa} />}
         {aba === 'celular' && (
           <>
+            <CartaoWhatsapp />
             <CartaoAvisosCelular />
             <CartaoServidor />
           </>

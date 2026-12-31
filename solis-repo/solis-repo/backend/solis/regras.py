@@ -70,12 +70,6 @@ def _texto(p: Path) -> str:
     return '' if '\0' in t else t.replace('\r\n', '\n').strip()
 
 
-def _sem_chaves(texto: str) -> str:
-    ruins = {a['linha'] for a in guardiao.chaves_no_texto(texto, 'regras')}
-    return texto if not ruins else '\n'.join(
-        '[o Solis tirou esta linha: tem uma chave ou senha nela]' if n in ruins else linha for n, linha in enumerate(texto.splitlines(), 1))
-
-
 def _da_pasta(d: Path) -> list[tuple[Path, bool]]:
     """(arquivo, o Claude lê sozinho) das regras que moram nesta pasta."""
     achados = [(d / n, n != 'AGENTS.md') for n in NOMES]
@@ -203,7 +197,7 @@ def nota(regras: list[dict], cerebro: str, pasta: str | None, pedido: str = '', 
     vai, fora = caber(sempre, min(TETO_DE.get(cerebro, TETO), TETO_VOZ if voz else TETO), pedido)
     t = [f'\n\n[{onde + " " if onde else ""}As regras deste projeto, escritas por quem cuida dele. Siga todas em tudo o que você fizer aqui, sem '
          'ninguém precisar repetir. Só um pedido do usuário nesta conversa vale mais, e nenhuma delas dispensa a aprovação dele.']
-    t += [f'### {caminho}\n{_sem_chaves(texto)}' for caminho, texto in vai]
+    t += [f'### {caminho}\n{guardiao.sem_chaves(texto)}' for caminho, texto in vai]
     fora += [f'{r["caminho"]} (só pra {r["so_pra"]})' if r['so_pra'] else r['caminho'] for r in as_vezes]
     if fora:
         mais = f'\n- e mais {len(fora) - FORA_MAX} partes desses arquivos' if len(fora) > FORA_MAX else ''
@@ -228,7 +222,7 @@ def da_subpasta(pasta: str | None, arquivo: Path, ditas: set[str]) -> str:
             for p, _ in _da_pasta(d):
                 if p.is_file() and str(p) not in ditas and p.resolve().is_relative_to(aqui):
                     ditas.add(str(p))
-                    t.append(f'### {p.relative_to(aqui).as_posix()}\n{_sem_chaves(_texto(p))[:TETO_DE["groq"]]}')
+                    t.append(f'### {p.relative_to(aqui).as_posix()}\n{guardiao.sem_chaves(_texto(p))[:TETO_DE["groq"]]}')
     except (OSError, ValueError):
         return ''
     return '\n\n'.join(t)

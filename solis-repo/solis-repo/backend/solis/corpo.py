@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
+from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, whatsapp
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -671,6 +671,8 @@ DO_SOLIS: list[Ferramenta] = [
     Ferramenta(*trabalhando.FERRAMENTA, contexto=True, quando=trabalhando.QUANDO, em_poucas='ver o que o Claude, o Codex e os agentes estão fazendo'),
     Ferramenta(*rede.FERRAMENTA, contexto=True, quando=rede.QUANDO, em_poucas='o que se liga a um assunto na memória'),
     Ferramenta(*skills.FERRAMENTA, quando=skills.QUANDO, em_poucas='escrever uma skill'),
+    Ferramenta('mandar_no_whatsapp', whatsapp.DESCRICAO, whatsapp.PARAMETROS, whatsapp.ferramenta, contexto=True, quando=whatsapp.QUANDO,
+               em_poucas='mandar no WhatsApp do usuário'),
     # O Ed: peso, treino, fichas, alimentação e metas (treino.py).
     *[Ferramenta(n, d, _objeto(p, o), f, quando=treino.QUANDO, em_poucas='peso, treino e alimentação')
       for n, d, p, o, f in treino.FERRAMENTAS],
@@ -1473,7 +1475,7 @@ class Corpo:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
             # Recusar com palavras ("Não marquei: faltou o dia") contava como feito: a tela mostrava o passo como certo, e
             # a trava contra a confirmação falsa acreditava (31/12/2026).
-            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente', 'criar_peca', 'instalar_peca'} and assuntos.recusou(saida):
+            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente', 'criar_peca', 'instalar_peca', 'mandar_no_whatsapp'} and assuntos.recusou(saida):
                 ok = False
             self._confirmar(nome.removeprefix(SOLIS), saida, ok)
             if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:
@@ -1648,7 +1650,7 @@ class Corpo:
 
 _MODULOS = {'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
             'personalidades': [personalidades.FERRAMENTA_TOM], 'skills': [skills.FERRAMENTA], 'trabalhando': [trabalhando.FERRAMENTA],
-            'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)]}
+            'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)], 'whatsapp': [('mandar_no_whatsapp',)]}
 
 
 def do_modulo(nome: str) -> set[str]:

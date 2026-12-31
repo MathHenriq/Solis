@@ -35,7 +35,7 @@ def ias(monkeypatch):
         return f'Proposta de {nome}.'
     monkeypatch.setattr(mesa, 'perguntar', perguntar)
 
-    async def mostrar(*a):
+    async def mostrar(*a, **_):
         vistos.append(('aviso', a[0]))
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)

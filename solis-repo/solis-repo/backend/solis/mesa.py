@@ -296,7 +296,7 @@ async def _rodar(id_: int, avisar: bool) -> None:
     if avisar:
         texto = (d.get('sintese') or {}).get('recomendacao') if m['tipo'] == 'conselho' else 'As respostas estão lado a lado, esperando o seu voto.'
         await avisos.mostrar('O Conselho terminou' if m['tipo'] == 'conselho' else 'A Arena terminou',
-                             ' '.join((texto or d.get('motivo') or '').split())[:160], f'mesa-{id_}')
+                             ' '.join((texto or d.get('motivo') or '').split())[:160], f'mesa-{id_}', inteiro=texto or '')
 
 
 def abrir(tipo: str, pedido: str, quem: list[str] | None = None, rodadas: int = 1, avisar: bool = True) -> dict:

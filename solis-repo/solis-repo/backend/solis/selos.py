@@ -41,6 +41,11 @@ def _voz():
     return None if apis.tem_chave('groq') or voz.disponivel() else ('Falta a chave da Groq ou o Whisper no PC', 'voz')
 
 
+def _whatsapp():
+    from . import whatsapp
+    return None if whatsapp.ligado() else ('Desligado', 'celular')
+
+
 def _camera():
     from . import camera
     return None if camera.ligada() else ('Desligada', 'ferramentas')
@@ -117,6 +122,8 @@ CATALOGO = [
      'Procura chave exposta, banco aberto e porta exposta, sem IA: nada do projeto sai do PC. Não achar nada não é garantia.', None),
     ('legenda', 'Legenda e tradução', 'Legendar o que toca no PC', 'legenda', [NUVEM, GRATIS],
      'O som do PC vai em pedaços pra Groq, que transcreve, e outra IA traduz.', _chave_groq),
+    ('whatsapp', 'WhatsApp', 'Mandar mensagem no seu WhatsApp', 'web', ['Passa pela Meta', NET, 'Grátis com o número de teste'],
+     'Pela API oficial da Meta, só pro seu número. Os avisos vão sozinhos, e "me manda isso no WhatsApp" funciona com qualquer IA. O que é privado não vai.', _whatsapp),
     ('vigia', 'Vigia', 'Avisar quando um site muda ou cai', 'web', [PC, NET, GRATIS],
      'O Solis abre a página de tempos em tempos e compara, sem IA. Só vigia com o PC ligado.', None),
 ]

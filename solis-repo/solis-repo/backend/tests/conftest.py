@@ -145,7 +145,7 @@ def sem_aviso_de_verdade(monkeypatch):
     from solis import avisos
     mostrados = []
 
-    async def falso(titulo, texto, tag):
+    async def falso(titulo, texto, tag, **mais):
         mostrados.append({'titulo': titulo, 'texto': texto, 'tag': tag})
         return True
     monkeypatch.setattr(avisos, 'mostrar', falso)

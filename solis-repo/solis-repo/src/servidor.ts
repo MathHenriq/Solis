@@ -2631,6 +2631,45 @@ export async function pedirAoAgente(id: number, pedido: string): Promise<number 
   }
 }
 
+// — O WhatsApp dele (backend/solis/whatsapp.py) ———————————————————————————————————
+
+export type EstadoWhatsapp = {
+  ligado: boolean;
+  /** O que pode ir sozinho: { agenda: 'Compromissos e tarefas na hora', ... } */
+  quais: Record<string, string>;
+  escolhidos?: string[];
+  /** Os quatro últimos dígitos. */
+  numero?: string;
+  /** O número que manda. */
+  de?: string;
+  /** Na Meta: APPROVED, PENDING, REJECTED... */
+  modelo?: string;
+  categoria?: string;
+  erro?: string;
+  no_mes?: number;
+  /** Só na resposta do teste: foi a mensagem pronta da Meta, em inglês. */
+  em_ingles?: boolean;
+};
+
+/** `motivo`: por que não deu, em palavras. */
+export async function whatsapp(
+  metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  caminho = '',
+  corpo?: unknown,
+): Promise<{ estado: EstadoWhatsapp | null; motivo?: string }> {
+  try {
+    const r = await fetch(`${BASE}/avisos/whatsapp${caminho}`, {
+      method: metodo,
+      ...(corpo ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {}),
+    });
+    const d = (await r.json().catch(() => ({}))) as EstadoWhatsapp & { motivo?: string; estado?: EstadoWhatsapp };
+    if (r.ok) return { estado: d };
+    return { estado: d.estado ?? null, motivo: d.motivo ?? `O servidor respondeu ${r.status}.` };
+  } catch {
+    return { estado: null, motivo: 'O servidor do Solis não respondeu.' };
+  }
+}
+
 // — Avisos no celular (backend/solis/push.py) —————————————————————————————————————
 
 /** Um aparelho que recebe os avisos (o navegador que ligou em Configurações). */

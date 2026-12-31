@@ -27,7 +27,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import banco, notas, push
+from . import banco, notas, push, whatsapp
 
 log = logging.getLogger('solis.avisos')
 
@@ -105,15 +105,20 @@ def pendentes(agora: dt.datetime) -> list[dict]:
     return saida
 
 
-async def mostrar(titulo: str, texto: str, tag: str) -> bool:
-    """O aviso: a notificação do Windows (no PC) e o push nos aparelhos ligados
-    (push.py — o celular; no servidor, é o único caminho). False se não chegou
-    a lugar nenhum — aí o aviso não é marcado e a próxima volta tenta."""
+async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', inteiro: str = '', conversa: int | None = None) -> bool:
+    """O aviso: a notificação do Windows (no PC), o push nos aparelhos ligados
+    (push.py — o celular) e o WhatsApp dele (whatsapp.py), o que estiver ligado.
+    False se não chegou a lugar nenhum — aí o aviso não é marcado e a próxima
+    volta tenta. `tipo`: agenda, ok ou trabalho (ele escolhe quais vão pro
+    WhatsApp). `inteiro`: o texto sem corte, que no WhatsApp cabe. Quem chama já
+    tirou o que é privado: o texto aparece na tela bloqueada e passa pela Meta."""
     try:
         no_celular = await push.enviar(titulo, texto, tag)
     except Exception:
         log.exception('o push do aviso falhou')
         no_celular = 0
+    if await whatsapp.avisar(titulo, inteiro or texto, tipo, conversa):
+        no_celular += 1
     if os.name != 'nt':
         if not no_celular:
             log.info('aviso (sem Windows e sem aparelho ligado): %s — %s', titulo, texto)
@@ -123,7 +128,8 @@ async def mostrar(titulo: str, texto: str, tag: str) -> bool:
 
 async def esperando(quem: str, o_que: str, conversa: int) -> None:
     """Algo que roda sozinho parou num cartão de aprovação."""
-    await mostrar(f'{quem} espera o seu ok', ' '.join(o_que.split())[:160], f'ok-{conversa}')
+    o_que = 'O pedido é privado. Abra o Solis pra ver.' if banco.tem_privada(conversa) else ' '.join(o_que.split())[:160]
+    await mostrar(f'{quem} espera o seu ok', o_que, f'ok-{conversa}', tipo='ok')
 
 
 RESPOSTA_MAX = 240  # o que cabe num aviso do Windows sem cortar no meio
@@ -186,7 +192,7 @@ async def conferir(agora: dt.datetime | None = None) -> int:
         if aviso['chave'].startswith('compromisso:'):
             notas.urgente(aviso, agora)  # a tela também fala, se puder (notas.py)
         # A tag no Windows não pode ter mais que 64 caracteres; a chave é curta.
-        if await mostrar(aviso['titulo'], aviso['texto'], base64.urlsafe_b64encode(aviso['chave'].encode()).decode()):
+        if await mostrar(aviso['titulo'], aviso['texto'], base64.urlsafe_b64encode(aviso['chave'].encode()).decode(), tipo='agenda'):
             banco.marcar_aviso(aviso['chave'])
             mostrados += 1
             log.info('aviso: %s', aviso['chave'])

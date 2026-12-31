@@ -304,6 +304,11 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 | `PUT /agendadas/{id}` | o mesmo corpo, mais `ativa` → muda (desligar é `ativa: false`) |
 | `DELETE /agendadas/{id}` | apaga a tarefa (as conversas que ela abriu ficam) |
 | `POST /agendadas/{id}/rodar` | roda agora, sem mexer na próxima vez → `{"conversa"}`: onde a resposta vai aparecer |
+| `GET /avisos/whatsapp` | se está ligado, os quatro últimos dígitos do número, o estado do modelo de mensagem, o último erro e quantas foram no mês. Nunca a chave |
+| `POST /avisos/whatsapp` | `{"chave", "telefone", "conta", "numero"}` → confere na Meta, cria o modelo e guarda. Já ligado, campo vazio fica como estava. `400` com `motivo` |
+| `PUT /avisos/whatsapp` | `{"escolhidos"}`: `agenda`, `ok`, `trabalho` → o que vai sozinho |
+| `POST /avisos/whatsapp/testar` | manda um teste; `?outra=true` troca a forma do número (com ou sem o nono dígito) |
+| `DELETE /avisos/whatsapp` | desliga e apaga a chave e o número |
 | `GET /tela` | o controle da tela: `ligada` (desligado até o Matheus ligar) e `disponivel` (só no Windows) |
 | `PUT /tela` | `{"ligada": bool}` → liga ou desliga |
 | `GET /olhos` | os olhos (Olhos, abaixo): `camera` (`ligada`, `aberta` agora, `disponivel` só no Windows) e `memoria_tela` (`ligada`, `segundos` da janela, `quadros` guardados agora, `disponivel`) |
@@ -485,7 +490,8 @@ Cérebros.
     cartões de aprovação continuam valendo.
   - **Num projeto, só as ferramentas de projeto** (`roteador.DE_PROJETO`): ler, criar e editar, o terminal, o caderno, o Raio-X e a segurança;
     as outras o cérebro abre. Medido com a Groq: de 7.121 pra 5.362 tokens no mesmo pedido, já com as regras. Com o corpo inteiro elas não caberiam.
-  - **Medir:** `design/medir-regras.py` monta um projeto inventado, pede um arquivo e confere se ele segue as regras.
+  - **Medir:** `design/medir-regras.py` monta um projeto inventado, pede um arquivo e confere se ele segue as regras. Com a Groq (31/12): sem as regras, 0 de 4;
+    com elas no meio das instruções, 0 de 2; logo depois do pedido, 4 de 4. Só o caso das regras curtas foi medido no lugar novo.
 - **O corpo do Solis** (`solis/corpo.py`, 18/11/2026): as ferramentas do Solis num lugar só, pra
   todo cérebro (decisão do Matheus: o Solis é o corpo, o cérebro é que se troca). O Claude recebe
   as do Solis pelo MCP dele (feitas a partir do corpo); os de API, pelo laço do `chat/completions`
@@ -951,6 +957,27 @@ que falha não é anotado e tenta de novo na volta seguinte. Item privado não m
 lugar (o aviso aparece até na tela bloqueada). Desligar: o ajuste `avisos` = `false`, ou
 `SOLIS_AVISOS=0`. Enquanto o Solis não é um app instalado, o aviso sai em nome do "Windows
 PowerShell", com "Solis" na linha de atribuição.
+
+### No WhatsApp dele (31/12/2026)
+
+`solis/whatsapp.py`, pela API oficial da Meta (a Cloud API). O mesmo `avisos.mostrar` que fala com o Windows e o celular manda também pro WhatsApp, e
+qualquer cérebro manda quando ele pede ("me manda isso no zap"), pela ferramenta `mandar_no_whatsapp`. Ligar: Configurações → Celular e servidor.
+
+- **Só pra ele.** O número é o que ele guardou na tela; o cérebro não escolhe destino, e por isso não há cartão.
+- **O modelo de mensagem.** Fora das 24 h depois de uma mensagem dele, a Meta só entrega um texto aprovado antes, com lacunas. Ao ligar, o Solis cria o
+  `solis_aviso` sozinho, e a Meta o revisa; enquanto isso os avisos por ali não saem, e o teste vai com o `hello_world` dela. A lacuna não aceita quebra
+  de linha: a lista vira "a • b • c". Texto comprido vai em até 4 partes, e o resto fica no Solis.
+- **O que vai sozinho**, cada um com a sua chave: compromissos e tarefas na hora, o que espera o ok dele, e o fim de um trabalho (com o texto inteiro, não o
+  corte do aviso do Windows). No máximo 60 por dia. Se a tarefa agendada já mandou pela ferramenta, o aviso do fim não repete.
+- **O privado não vai**: passa pelos servidores da Meta. Conversa com algo privado, a ferramenta recusa e o aviso só diz que terminou. O modelo do PC, que lê
+  o privado, também não manda nada com cara de saúde, dinheiro ou documento. Linha com chave ou senha sai do texto.
+- **Quando falha.** O que não se resolve sozinho (a chave venceu, o número fora da lista) para as tentativas e vira uma nota no sino. O teste que passa, ou
+  a chave nova, solta. Dizer "mandei" sem ter mandado é corrigido na resposta (`assuntos.fingiu_mandar`).
+- **O nono dígito.** A Meta pode aceitar e não entregar. Se o número está fora da lista, ele tenta a outra forma; se foi aceito e não chegou, há o botão
+  "Não chegou". A confirmação de entrega só vem por um endereço público, que o PC não tem.
+- **Responder por lá não dá ainda**, pelo mesmo motivo: a Meta entrega a mensagem dele num endereço público. Vem junto com o servidor na nuvem.
+- **Custo:** com o número de teste da Meta, zero, pra até cinco números confirmados. Com um número próprio, cada aviso custa perto de US$ 0,007.
+- Guardado no ajuste `whatsapp`, com a chave e o número selados no cofre. Testado com uma Meta de mentira: **nenhuma mensagem de verdade saiu ainda.**
 
 ## Tarefas agendadas
 
@@ -1458,6 +1485,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | Módulo | O que faz | Onde aparece |
 |---|---|---|
 | `consumo.py` | os tokens que cada serviço contou, por cérebro, função e agente | Configurações → Cérebros |
+| `whatsapp.py` (31/12) | os avisos e o que ele pedir, no WhatsApp dele | Configurações → Celular e servidor |
 | `notas.py`, `avisos.py` | os três níveis de interrupção; a resposta num aviso quando a voz está desligada | o sino |
 | `jeito.py` | aprende com as correções ("da próxima vez, mais curto") | Configurações → Cérebros |
 | `personalidades.py` | o tom de cada personalidade | Configurações → Cérebros |

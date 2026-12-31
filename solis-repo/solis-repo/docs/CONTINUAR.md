@@ -94,7 +94,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
      num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
 2. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
-3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
+3. **WhatsApp: escolhido por ele e pronto do nosso lado** (31/12/2026: `backend/README.md`, "No WhatsApp dele"). O Solis manda; responder por lá pede um
+   endereço público, junto com o servidor na nuvem (item 12). **Espera ele** criar o app na Meta e ligar em Configurações → Celular e servidor; os passos estão na tela.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
 5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
 6. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
@@ -150,6 +151,9 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
   coisa pela voz. Medir: escolhem o agente certo? o Gerente divide bem? quanto gasta da Groq grátis?
 - **quem faz a tarefa agendada** (31/12): criar uma com o Codex e outra com um modelo do Claude. A lista de modelos do Codex aparece (ela vem de
   `codex debug models`, que só li na documentação)? O modelo escolhido é o que responde?
+- **o WhatsApp** (31/12): nenhuma mensagem de verdade saiu ainda, só com uma Meta de mentira. O teste chega? Se não, "Não chegou" resolve? Quanto a Meta leva
+  pra aprovar o modelo, e ela o mantém como utilidade ou muda pra marketing? Os nomes dos campos na tela dela batem com os do cartão? Depois: "me manda no zap
+  o que eu tenho amanhã", com a Groq, o Claude e o Codex, e uma tarefa agendada às 7h;
 - **as regras do projeto** (31/12): numa conversa com a pasta do Solis, pedir a mesma mudança pequena ao Codex e à Groq. Eles seguem o
   `CLAUDE.md`? O Caderno, na barra do projeto, mostra quais arquivos de regras valem.
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?

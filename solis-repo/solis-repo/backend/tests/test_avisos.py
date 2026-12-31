@@ -87,7 +87,7 @@ def test_privado_nao_mostra_o_titulo(sem_aviso_de_verdade):
 def test_aviso_que_falhou_tenta_de_novo(monkeypatch):
     tentativas = []
 
-    async def falha(titulo, texto, tag):
+    async def falha(titulo, texto, tag, **_):
         tentativas.append(tag)
         return False
     monkeypatch.setattr(avisos, 'mostrar', falha)

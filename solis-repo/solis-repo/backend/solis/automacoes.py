@@ -361,7 +361,9 @@ async def rodar(a: dict, acontecido: dict) -> dict:
     resumo = resultado or 'Feito.'
     banco.registrar_vez_da_automacao(a['id'], o_que[:300], ' '.join(resumo.split())[:300], ok, conversa)
     if ok and feito[-1] == 'ia':
-        await avisos.mostrar(a['nome'], ' '.join(resumo.split())[:160], f'automacao-{a["id"]}-{conversa}')
+        if conversa and banco.tem_privada(conversa):
+            resumo = 'Terminou. O resultado está no Solis.'
+        await avisos.mostrar(a['nome'], ' '.join(resumo.split())[:160], f'automacao-{a["id"]}-{conversa}', inteiro=resumo, conversa=conversa)
     if not ok:
         await avisos.mostrar(a['nome'], f'A automação parou no passo {len(feito)}: {" ".join(resumo.split())[:120]}', f'automacao-{a["id"]}-erro')
     return {'ok': ok, 'resultado': resumo, 'conversa': conversa}

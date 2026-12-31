@@ -329,7 +329,7 @@ async def _no_fundo_ate_o_fim(a: dict, pedido: str, trazer: bool, ao_abrir, extr
     # A resposta privada não aparece no aviso (a tela bloqueada mostra).
     texto = ('Terminou. O resultado está na conversa.' if extra.get('privada') and r['texto'] else r['texto']) \
         if r['estado'] == 'feito' else 'Não consegui terminar.'
-    await avisos.mostrar(rotulo(a), ' '.join(texto.split())[:160], f'agente-{a["id"]}-{r["conversa"]}')
+    await avisos.mostrar(rotulo(a), ' '.join(texto.split())[:160], f'agente-{a["id"]}-{r["conversa"]}', inteiro=texto, conversa=r['conversa'])
 
 
 async def mandar(a: dict, pedido: str, **extra) -> int:

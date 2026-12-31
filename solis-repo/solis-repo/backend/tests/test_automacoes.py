@@ -13,7 +13,7 @@ AGORA = dt.datetime(2026, 12, 28, 10, 0)
 def avisados(monkeypatch):
     lista = []
 
-    async def mostrar(t, x, tag):
+    async def mostrar(t, x, tag, **_):
         lista.append((t, x))
         return True
     monkeypatch.setattr(avisos, 'mostrar', mostrar)
