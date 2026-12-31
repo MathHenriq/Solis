@@ -470,6 +470,9 @@ async def responder(
                                         if rodada > 0 and nome == 'gemini':
                                             _sem_assinaturas(mensagens)
                                         continue
+                                if not dito and corpo is not None and (pronto := corpo.confirmacao()):
+                                    yield pronto  # já guardou: a confirmação não precisa do cérebro
+                                    return
                                 if isinstance(e, Lotado):
                                     # Nenhum modelo dele atende este pedido agora: de lado só até o
                                     # primeiro voltar. Antes caía na pausa de 30 min, por um pedido

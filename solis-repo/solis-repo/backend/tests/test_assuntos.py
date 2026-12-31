@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from solis import apis, assuntos, banco, cerebros, corpo, main, memoria, psia, rapidas, roteador
-from test_apis import Gravador, _groq_com_reservas, coletar, resposta_sse, servico
+from test_apis import Gravador, _groq_com_reservas, coletar, com_chave, resposta_sse, servico
 
 AGORA = dt.datetime(2026, 12, 31, 14, 0)
 
@@ -304,3 +304,51 @@ def test_peca_que_nao_saiu_diz_o_motivo_e_nao_repete(monkeypatch):
 def test_o_que_o_solis_esta_fazendo_olha_de_verdade():
     assert 'trabalhando' in assuntos.do_pedido('o que você está fazendo agora?')
     assert 'trabalhando' not in assuntos.do_pedido('o que você acha desse texto?')
+
+
+def test_ferramenta_que_recusa_nao_conta_como_feita():
+    """"Não marquei: faltou o dia" contava como ok: a tela mostrava o passo certo e a trava acreditava."""
+    k = _corpo('treino toda terça às 19h')
+    marcadas = []
+    k.etapas = type('E', (), {'marcar': lambda self, e, **d: marcadas.append(d)})()
+    asyncio.run(k.especificacoes())
+    asyncio.run(k.rodar(corpo.SOLIS + 'marcar_compromisso', {'titulo': 'Treino'}))
+    assert marcadas[-1]['ok'] is False and k.confirmacao() == ''
+    asyncio.run(k.rodar(corpo.SOLIS + 'marcar_compromisso', {'titulo': 'Treino', 'dia': '2027-01-05', 'hora': '19:00'}))
+    assert marcadas[-1]['ok'] is True
+
+
+@pytest.mark.parametrize('disse, recusa', [
+    ('Não deu pra criar: Faltou o nome.', True), ('Faltou dizer o que comeu.', True), ('Mande o peso em quilos, como 82,3.', True),
+    ('Esse dia ainda não chegou: só dá pra anotar o que já aconteceu.', True), ('Era uma vez só, e a data já passou.', True),
+    ('Anotado: pagar a luz, 2027-01-05.', False), ('Na agenda: Treino, toda terça, a partir de 2027-01-05.', False),
+    ('Desmarcado: Treino, 2027-01-07. Os outros (toda terça e quinta) continuam.', False), ('Guardado; cada passo virou uma tarefa.', False),
+])
+def test_recusou(disse, recusa):
+    assert assuntos.recusou(disse) is recusa
+
+
+@pytest.mark.parametrize('um_pedido', [True, False])
+def test_guardou_e_o_limite_chegou_responde_com_a_confirmacao(monkeypatch, um_pedido):
+    """A automação criada em 1 s esperava mais 48 s só pra dizer que criou. Com dois pedidos, o outro ainda falta: espera."""
+    com_chave()
+    vezes, esperas = [], []
+
+    def rota(req):
+        vezes.append(1)
+        if len(vezes) == 1:
+            args = json.dumps({'titulo': 'Treino', 'dia': '2027-01-05', 'hora': '19:00'})
+            return resposta_sse({'choices': [{'delta': {'tool_calls': [
+                {'index': 0, 'id': 'a', 'function': {'name': corpo.SOLIS + 'marcar_compromisso', 'arguments': args}}]}}]})
+        return httpx.Response(429, text='tokens per minute (TPM)', headers={'retry-after': '48'})
+
+    async def dormir(s):
+        esperas.append(s)
+    k = _corpo('treino terça às 19h')
+    k.um_pedido, k.etapas = um_pedido, Gravador()
+    monkeypatch.setattr(apis.asyncio, 'sleep', dormir)
+    texto = ''.join(coletar(apis.responder('groq', 'sis', 'treino terça às 19h', k.etapas, servico(rota), corpo=k)))
+    if um_pedido:
+        assert texto == 'Na agenda: Treino, 2027-01-05 às 19:00.' and esperas == []
+    else:
+        assert esperas and 'Na agenda' not in texto

@@ -162,6 +162,18 @@ GUARDAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'age
            'apagar_lancamento', 'montar_plano', 'mudar_plano', 'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino',
            'apagar_do_treino', 'criar_agente', 'vigiar_site', 'parar_de_vigiar'}
 DA_AGENDA = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'agendar_tarefa', 'criar_automacao'}
+# O texto delas já é a confirmação pronta pra ler (as outras devolvem instrução pro cérebro ou uma lista).
+CONFIRMAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'agendar_tarefa', 'criar_automacao', 'lancar', 'apagar_lancamento',
+             'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino'}
+_RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:esse|essa|esses) (?:dia|data|plano)\b|mande\b|o peso da meta|treinos por semana:'
+                      r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez)')
+
+
+def recusou(saida: str) -> bool:
+    """A ferramenta que guarda respondeu que não guardou."""
+    return bool(_RECUSOU.match(saida))
+
+
 # Só número ou consulta: a mensagem que só pediu isso não tem o que virar memória.
 SO_DADO = {'lancar', 'gastos', 'apagar_lancamento', 'anotar_peso', 'anotar_treino', 'anotar_comida', 'apagar_do_treino', 'ver_treino', 'cotacao',
            'clima', 'jogos', 'ver_agenda', 'ver_tarefas', 'datas', 'hora'}

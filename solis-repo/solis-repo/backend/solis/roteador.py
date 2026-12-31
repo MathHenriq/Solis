@@ -929,6 +929,7 @@ async def responder(
                 com_skills = proprio.lista_skills() if proprio is not None else []
                 if proprio is not None and grupos:
                     proprio.grupos = set(grupos)
+                    proprio.um_pedido = len(assuntos.partes(mensagem)) < 2
                     proprio.instrucoes = {'arquivos': (NOTA_ARQUIVOS if arquivos else '') + (NOTA_EDITAR if edita else '') + ' ' + ORGANIZAR,
                                           'terminal': NOTA_TERMINAL, 'tela': '\n\n' + OLHOS + (NOTA_TELA if na_tela else ''),
                                           'internet': navegador.instrucoes() if navegar else NOTA_HOJE_NA_WEB}

@@ -55,7 +55,10 @@ def _texto(v, limite=300) -> str:
 def _pasta(bruto, o_que: str) -> str:
     from . import agente, organizar
     # "Move pra pasta Contas": o modelo manda "pasta Contas", e virava uma pasta com esse nome (31/12/2026).
-    limpo = re.sub(r'(?i)^(?:pra |para )?(?:a |minha )?pasta\s+(?:d[eoa]s?\s+)?(?=\S)', '', str(bruto or '').strip())
+    limpo = str(bruto or '').strip()
+    if m := re.match(r'(?i)^mov(?:er|a|e)\b.*?\b(?:para|pra)\s+(.+)$', limpo):  # "Mover {arquivo} para a pasta Contas" (o gpt-oss-20b)
+        limpo = m.group(1)
+    limpo = re.sub(r'(?i)^(?:pra |para )?(?:a |minha )?pasta\s+(?:d[eoa]s?\s+)?(?=\S)', '', limpo).strip(' ."')
     try:
         p = organizar._caminho(limpo, None)
     except organizar.NaoDeu:

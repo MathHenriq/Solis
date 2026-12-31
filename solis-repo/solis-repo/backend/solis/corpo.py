@@ -961,6 +961,10 @@ class Corpo:
         # (o roteador põe aqui) voltam junto.
         self.kit_aberto = False
         self.kit_mudou = False
+        self.um_pedido = False  # a mensagem pede uma coisa só (roteador): ver `confirmacao`
+        self._guardou: list[str] = []
+        self._recusas: set[str] = set()
+        self._por_ultimo = False
         self.instrucoes_do_kit = ''
         self._assunto: str | None = None  # as últimas falas (_fora_do_assunto)
         # Os assuntos deste pedido (assuntos.py, posto pelo roteador): só as ferramentas
@@ -1369,6 +1373,11 @@ class Corpo:
                     saida, ok = await f.rodar(entrada), True
             except (KeyError, TypeError, ValueError) as e:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
+            # Recusar com palavras ("Não marquei: faltou o dia") contava como feito: a tela mostrava o passo como certo, e
+            # a trava contra a confirmação falsa acreditava (31/12/2026).
+            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM and assuntos.recusou(saida):
+                ok = False
+            self._confirmar(nome.removeprefix(SOLIS), saida, ok)
             if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:
                 self.de_fora = True  # a tela, a ata (um documento) e o que o agente leu são texto de fora
             if nome not in _SO_OLHAM and not nome.startswith(SOLIS + 'ver_'):
@@ -1500,6 +1509,20 @@ class Corpo:
             return (f'{p.name} já existe e você não leu: o Write trocaria o arquivo inteiro. Leia antes com Read; '
                     'pra mudar ou acrescentar um pedaço, use Edit.')
         return None
+
+    def _confirmar(self, curto: str, saida: str, ok: bool) -> None:
+        self._por_ultimo = ok and curto in assuntos.CONFIRMAM
+        if self._por_ultimo:
+            self._guardou.append(saida.strip())
+            self._recusas.discard(curto)
+        elif not ok:
+            self._recusas.add(curto)
+
+    def confirmacao(self) -> str:
+        """O que esta resposta já guardou, nas palavras da própria ferramenta: se o limite do minuto pega o cérebro na hora de
+        só dizer "anotei", é isto que o usuário lê, em vez de esperar 48 s (medido em 31/12/2026; apis.responder). Vazio
+        quando ainda falta algo: a última não guardou, uma foi recusada, ou o pedido tinha mais de uma coisa."""
+        return '\n'.join(self._guardou) if self.um_pedido and self._por_ultimo and not self._recusas else ''
 
     def _marcar(self, id_: str, nome: str, entrada: dict, pagina: str | None, ok: bool, **extra) -> None:
         from . import agente
