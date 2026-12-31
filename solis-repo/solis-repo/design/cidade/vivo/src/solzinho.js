@@ -5,7 +5,9 @@ import * as THREE from 'three/webgpu'; import {Fn,uv,uniform,length,smoothstep,a
 // a luz que ele joga em volta. Quem desenha a superfície soma luzDele(ponto, normal) na luz que chega; sem ele a força é zero e nada muda
 export const SOLZ={p:uniform(new THREE.Vector3()),f:uniform(0)}; export const luzDele=(p,n)=>{ const d=SOLZ.p.sub(p).toVar(),q=dot(d,d).toVar(); return vec3(1,.60,.25).mul(SOLZ.f).mul(max(dot(n,d.div(q.sqrt().add(.001))).mul(.85).add(.15),0)).mul(smoothstep(64,16,q)).div(q.add(.12)) };
 //          quão longe, quanto pro lado, quanto cresce, raios, giro
-const JEITO={parado:[1.60,.90,1,.25,1],ouvindo:[1.15,.34,1.22,.10,.5],pensando:[1.45,.70,1.05,.45,2.6],trabalhando:[1.60,.90,1,.40,1.8],falando:[1.25,.42,1.15,1,1.2],esperando:[1.20,.40,1.10,.30,1]};
+export const JEITO={parado:[1.60,.90,1,.25,1],ouvindo:[1.15,.34,1.22,.10,.5],pensando:[1.45,.70,1.05,.45,2.6],trabalhando:[1.60,.90,1,.40,1.8],falando:[1.25,.42,1.15,1,1.2],esperando:[1.20,.40,1.10,.30,1]};
+/** o que o Solis está fazendo agora, perguntado ao servidor uma vez por segundo. Fora do PC dele (no link) não há a quem perguntar, e ele descansa; se ninguém responde, pergunta de novo só dali a 15 segundos */
+export function estado(){ let est='parado',falta=0; if(/^(localhost|127\.|\[::1\]|tauri)/.test(location.hostname)) setInterval(async()=>{ if(document.hidden||falta&&falta--) return; try{ est=(await (await fetch('/lugar')).json()).solis?.estado||'parado' }catch{ est='parado'; falta=15 } },1000); return ()=>est }
 /** ruido: a textura de manchas do lugar; tempo: o relógio; claro(): [quanto ilumina, quanto brilha] nesta hora; livre(x,y,corpo): se cabe ali (parede não); naFoto: posa nas fotos */
 export function solzinho(cena,{ruido,tempo,claro,livre,naFoto}){
   const forca=uniform(1),raios=uniform(.25),giro=uniform(0),m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false}); m.blending=THREE.CustomBlending; m.blendSrc=THREE.OneFactor; m.blendDst=THREE.OneFactor; m.blendSrcAlpha=THREE.ZeroFactor; m.blendDstAlpha=THREE.OneFactor;

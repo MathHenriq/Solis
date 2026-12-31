@@ -15,7 +15,7 @@ async function liga(){
   const Mu=globalThis.MUNDO||null;
   const canvas=el('c'),R=new THREE.WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance',forceWebGL:Q.has('gl')}); await R.init(); const gl=!R.backend.isWebGPUBackend; el('motor').textContent=gl?'WebGL 2':'WebGPU';
   R.setPixelRatio(1); R.toneMapping=THREE.NoToneMapping; R.outputColorSpace=THREE.LinearSRGBColorSpace;
-  const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.05,Mu?1500:VISTA.longe);
+  const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,VISTA.perto||.05,Mu?1500:VISTA.longe);
   const [J,A,S,X,VJ]=await Promise.all(['malha.json','anda.json','sondas.json','tex.json','verde.json'].map(async u=>ler(await baixa(u)))),nomes=Object.keys(X.i); total=nomes.length+90+14+3+6+2+6+20+20;
   const [mb,sb,lb,vb,ab,wb,TB,ceus]=await Promise.all([Promise.all(Array.from({length:J.partes},(_,i)=>baixa(`malha${i}.bin`,90/J.partes))),baixa('sondas.bin',14),baixa('lut.bin',3),baixa('verde.bin',6),baixa('mata.bin',2),baixa('anda.bin'),Promise.all(Array.from({length:X.partes},(_,i)=>baixa(`tex${i}.bin`,nomes.length*.6/X.partes))),Promise.all(ORD.map(async n=>{ const h=await new HDRLoader().loadAsync(D+`ceu_${n}.hdr`); passo(2); return h }))]);
   const pt=J.m.some(j=>j.m.rua)&&await new THREE.TextureLoader().loadAsync(D+'poca.png'); if(pt){ pt.colorSpace=THREE.NoColorSpace; pt.flipY=false; pt.generateMipmaps=false; pt.minFilter=THREE.LinearFilter; pt.needsUpdate=true; POCA.t=pt }
@@ -40,7 +40,7 @@ async function liga(){
   const M8=mata(VJ.placas,Mu?.mata?Mu.mata(new Float32Array(ab)):new Float32Array(ab),tex,VJ.foto,VJ.nk,VJ.aberto.chuva,12,VISTA.arvore?{somePerto:pe=>smoothstep(VISTA.arvore-4,VISTA.arvore,length(pe.xz.sub(cameraPosition.xz)))}:{}); cena.add(M8.o);
   // os três céus dos quadros, cada um no giro dele, somados com o peso da hora
   { const d=positionWorld.sub(cameraPosition).normalize(),s=new THREE.Mesh(new THREE.SphereGeometry(VISTA.ceu,48,24),new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false})); let c=vec3(0); ORD.forEach((n,i)=>{ const f=A.fases[n],h=ceus[i]; h.minFilter=h.magFilter=THREE.LinearFilter; h.generateMipmaps=false; h.wrapS=THREE.RepeatWrapping; const v=float(.5).add(d.y.clamp(-1,1).asin().div(Math.PI)).sub(f.v0).div(1-f.v0).clamp(.002,.998); c=c.add(texture(h,vec2(d.z.negate().atan(d.x).add(f.giro*Math.PI/180).div(Math.PI*2).negate().add(.5).fract(),v),0).rgb.mul(f.forca).mul([U.dia,U.chuva,U.noite][i])) }); s.material.colorNode=c.min(40); s.renderOrder=-9; s.frustumCulled=false; s.userData={reflete:1}; cena.add(s); cena.userData.ceu=s }
-  const mar=agua(cena,lago),gotas=chuva(profT),EX=await extra({THREE,R,cena,gl,Q,baixa,A});
+  const mar=agua(cena,lago),gotas=chuva(profT),EX=await extra({THREE,R,cena,gl,Q,baixa,A,Mu});
   const sol=new THREE.DirectionalLight(new THREE.Color().setRGB(...SOL.cor,THREE.LinearSRGBColorSpace),SOL.f); sol.position.copy(DIR).multiplyScalar(-30); sol.castShadow=true; sol.shadow.shadowNode=LUZ.solPe(positionWorld,normalWorldGeometry); R.shadowMap.enabled=true; cena.add(sol,sol.target);
   const extras=[cena.userData.ceu,M8.o,mar,...(EX.extras||[])];
   // quem aparece no espelho do chão e nas fotos dos reflexos
