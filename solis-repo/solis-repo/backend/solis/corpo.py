@@ -221,12 +221,22 @@ def _selado(ctx, texto: str) -> bool:
     return bool(memoria.SENSIVEL.search(texto)) or banco.ultima_fala_selada(getattr(ctx, 'conversa', None))
 
 
+def _ja_foi(dia: str | None) -> str:
+    """O dia que já passou, dito pro modelo. Em 31/12/2026 a Groq mandou "quarta" como 03/01/2026: a reunião foi parar um
+    ano atrás, e o Solis respondeu "agendada"."""
+    if not dia or dia >= _hoje().isoformat():
+        return ''
+    return f'{dia} já passou. Hoje é {_hoje():%Y-%m-%d}: confira o ano e o dia no calendário do contexto e chame de novo.'
+
+
 async def _criar_lembrete(args: dict, ctx=None) -> str:
     try:
         dia = _dia_iso(args.get('dia'))
         h = _hora_valida(args.get('hora'))
     except ValueError as e:
         return f'Não anotei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
+    if passou := _ja_foi(dia):
+        return f'Não anotei: {passou}'
     banco.adicionar_tarefa(args['texto'].strip(), dia, h, privada=_selado(ctx, args['texto']))
     return f'Anotado: {args["texto"]}' + (f', {dia}' if dia else '') + (f' às {h}' if h else '') + '.'
 
@@ -249,6 +259,8 @@ async def _marcar_compromisso(args: dict, ctx=None) -> str:
             return f'Não marquei: a repetição acabaria em {ate}, antes do primeiro dia ({dia}).'
     if not dia:
         return 'Não marquei: faltou o dia (AAAA-MM-DD).'
+    if passou := _ja_foi(dia):
+        return f'Não marquei: {passou}'
     onde = (args.get('onde') or '').strip() or None
     banco.adicionar_compromisso(args['titulo'].strip(), dia, hora, None, onde, repete=regra, ate=ate if regra else None,
                               privado=_selado(ctx, args['titulo']))
@@ -264,23 +276,77 @@ _NAO_E_TITULO = {'compromisso', 'compromissos', 'evento', 'agenda', 'hoje', 'ama
                  'quinta', 'sexta', 'sabado', 'domingo', 'feira', 'semana', 'com', 'para', 'pra', 'dos', 'das'}
 
 
+def palavras_do_nome(t: str) -> set[str]:
+    from . import reuniao
+    return {w for w in re.split(r'[^a-z0-9]+', reuniao._sem_acento(t)) if len(w) >= 3 and w not in _NAO_E_TITULO and not re.fullmatch(r'\d+h?\d*', w)}
+
+
 def _os_que_batem(titulo: str, itens: list[dict]) -> list[dict]:
     """Os compromissos que têm mais palavras do título pedido. Exigir todas deixava "treino de quinta" sem achar o
     "Treino", e a reunião nunca saía: "reunião" não contava como palavra (31/12/2026). Sem nome nenhum, valem os do dia."""
     from . import reuniao
-
-    def limpas(t: str) -> set[str]:
-        return {w for w in re.split(r'[^a-z0-9]+', reuniao._sem_acento(t)) if len(w) >= 3 and w not in _NAO_E_TITULO and not re.fullmatch(r'\d+h?\d*', w)}
-    alvo = limpas(titulo)
+    alvo = palavras_do_nome(titulo)
     if not alvo:
         return itens
-    pontos = [reuniao._bate(alvo, limpas(c['titulo'])) for c in itens]
+    pontos = [reuniao._bate(alvo, palavras_do_nome(c['titulo'])) for c in itens]
     melhor = max(pontos, default=0)
     return [c for c, p in zip(itens, pontos) if p == melhor] if melhor else []
 
 
+async def _remarcar_compromisso(args: dict) -> str:
+    try:
+        dia, novo = _dia_iso(args.get('dia')), _dia_iso(args.get('novo_dia'))
+        hora = _hora_valida(args.get('nova_hora'))
+    except ValueError as e:
+        return f'Não remarquei: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
+    if not novo and not hora:
+        return 'Não remarquei: faltou o novo dia ou a nova hora.'
+    if passou := _ja_foi(novo):
+        return f'Não remarquei: {passou}'
+    hoje = _hoje()
+    itens = [c for c in banco.compromissos(dia or hoje.isoformat(), dia or (hoje + timedelta(days=DESMARCAR_DIAS)).isoformat()) if not c['privado']]
+    achados = _os_que_batem(str(args.get('titulo') or ''), itens)
+    ids = {c['id']: c for c in reversed(achados)}
+    if len(ids) != 1:
+        return ('Não remarquei: tem mais de um assim. Pergunte qual: ' + '; '.join(f'{o["titulo"]}, {o["dia"]} {o["hora"] or ""}'.strip() for o in ids.values()) + '.'
+                if ids else 'Não achei esse compromisso na agenda do Solis' + (f' em {dia}' if dia else '') + '. Veja com ver_agenda.')
+    c = achados[0]
+    todos = bool(c['repete']) and (args.get('todos') is True or str(args.get('todos')).lower() in ('true', 'sim'))
+    banco.mudar_compromisso(c['id'], c['dia'] if c['repete'] else None, so_este=bool(c['repete']) and not todos, dia=novo or c['dia'], hora=hora or c['hora'])
+    return (f'Remarcado: {c["titulo"]}, agora em {novo or c["dia"]}' + (f' às {hora or c["hora"]}' if hora or c['hora'] else '') + '.'
+            + (f' Os outros ({c["repete"]}) ' + ('mudaram junto.' if todos else 'continuam como estavam.') if c['repete'] else ''))
+
+
+async def _mudar_tarefa(args: dict) -> str:
+    acao = str(args.get('acao') or '').strip().lower()
+    abertas = [t for t in banco.tarefas_abertas(200) if not t.get('privada')]
+    alvo = palavras_do_nome(str(args.get('texto') or ''))
+    achadas = [t for t in abertas if alvo and alvo <= palavras_do_nome(t['texto'])] or [t for t in abertas if alvo & palavras_do_nome(t['texto'])]
+    if len(achadas) != 1:
+        quais = achadas or abertas
+        return ('Não mexi: ' + ('tem mais de uma assim. Pergunte qual: ' if achadas else 'não achei essa tarefa. Abertas: ')
+                + ('; '.join(t['texto'] for t in quais[:8]) or 'nenhuma') + '.')
+    t = achadas[0]
+    if acao == 'concluir':
+        banco.mudar_tarefa(t['id'], feita=True)
+        return f'Feito: {t["texto"]}. Risquei da lista.'
+    if acao == 'apagar':
+        banco.apagar_tarefa(t['id'])
+        return f'Apagada: {t["texto"]}.'
+    try:
+        dia, hora = _dia_iso(args.get('dia')), _hora_valida(args.get('hora'))
+    except ValueError as e:
+        return f'Não mexi: "{e}" não é um dia ou uma hora. Mande o dia em AAAA-MM-DD e a hora em HH:MM.'
+    if acao != 'adiar' or not (dia or hora):
+        return 'Não mexi: a acao é concluir, apagar ou adiar (com o novo dia ou a nova hora).'
+    if passou := _ja_foi(dia):
+        return f'Não mexi: {passou}'
+    dia = dia or t.get('prazo') or _hoje().isoformat()
+    banco.mudar_tarefa(t['id'], prazo=dia, hora=hora or t.get('hora'))
+    return f'Adiada: {t["texto"]}, pra {dia}' + (f' às {hora or t.get("hora")}' if hora or t.get('hora') else '') + '.'
+
+
 async def _desmarcar_compromisso(args: dict) -> str:
-    from . import reuniao
     try:
         dia = _dia_iso(args.get('dia'))
     except ValueError as e:
@@ -484,6 +550,16 @@ DO_SOLIS: list[Ferramenta] = [
                'Num que se repete, tira só o do dia; com todos=true, dali em diante.',
                _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o próximo).'},
                         'todos': {'type': 'boolean'}}, ['titulo']), _desmarcar_compromisso),
+    Ferramenta('remarcar_compromisso', 'Muda o dia ou a hora de um compromisso da Agenda. Num que se repete, muda só o do dia; com '
+               'todos=true, dali em diante.',
+               _objeto({'titulo': _TEXTO, 'dia': {'type': 'string', 'description': 'Onde ele está, AAAA-MM-DD (vazio = o próximo).'},
+                        'novo_dia': {'type': 'string', 'description': 'AAAA-MM-DD (vazio = o mesmo).'},
+                        'nova_hora': {'type': 'string', 'description': 'HH:MM (vazio = a mesma).'}, 'todos': {'type': 'boolean'}}, ['titulo']),
+               _remarcar_compromisso),
+    Ferramenta('mudar_tarefa', 'Conclui (ele disse que fez), apaga ou adia uma tarefa ou um lembrete da tela Tarefas.',
+               _objeto({'texto': {'type': 'string', 'description': 'As palavras da tarefa.'}, 'acao': {'type': 'string', 'enum': ['concluir', 'apagar', 'adiar']},
+                        'dia': {'type': 'string', 'description': 'adiar: AAAA-MM-DD.'}, 'hora': {'type': 'string', 'description': 'adiar: HH:MM.'}}, ['texto', 'acao']),
+               _mudar_tarefa),
     Ferramenta('ver_agenda', 'Os compromissos do usuário entre duas datas (AAAA-MM-DD, as duas inclusas).',
                _objeto({'de': _TEXTO, 'ate': _TEXTO}), _ver_agenda),
     Ferramenta('ver_tarefas', 'As tarefas abertas do usuário, com prazo e hora.', _objeto({}), _ver_tarefas),

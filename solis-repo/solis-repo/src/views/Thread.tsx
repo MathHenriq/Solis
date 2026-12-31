@@ -587,9 +587,8 @@ export function Thread({
   useEffect(() => {
     if (!ultima || ultima.de !== 'solis' || !respostaFalada.proxima) return;
     const acabou = !ultima.digitando || !!ultima.falha;
-    // Falhou no meio: o aviso não é fala do Solis — só fecha o que já foi pra voz
-    // (senão a fila esperava pra sempre, e a escuta ficava pausada).
-    fala.acompanhar(ultima.id, ultima.falha ? '' : ultima.texto, acabou);
+    if (ultima.falha) fala.falhar(ultima.id, ultima.falar ?? '');
+    else fala.acompanhar(ultima.id, ultima.texto, acabou);
     if (acabou) respostaFalada.proxima = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ultima?.id, ultima?.texto, ultima?.digitando, ultima?.falha]);

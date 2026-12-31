@@ -28,10 +28,6 @@ DATA = re.compile(
     r'^(?:que dia (?:e|vai ser) (hoje|amanha)|(hoje|amanha) e que dia|qual (?:e )?(?:a )?data(?: de (hoje|amanha))?'
     r'|que dia da semana (?:e )?(hoje|amanha)|em que dia (?:estamos|a gente esta))$'
 )
-AGENDA = re.compile(
-    r'^(?:o que (?:eu )?tenho(?: marcado| na (?:minha )?agenda)?|o que tem na (?:minha )?agenda|qual (?:e )?(?:a )?minha agenda'
-    r'|tenho (?:algum )?(?:compromisso|coisa marcada|algo marcado))' + _DIA + r'$'
-)
 # "Quanto gastei esse mês?", "meus gastos de outubro", "quanto recebi no mês passado".
 _PERIODO = (r'(?:\s+(?:(?:esse|este|nesse|neste|no|do|deste|desse) mes|hoje|ontem|(?:essa|esta|nessa|nesta) semana'
             r'|(?:no |do )?mes passado|(?:em|de|no|do) (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto'
@@ -77,7 +73,7 @@ def _lista(itens: list[str]) -> str:
 
 
 # Os que anotam: dois deles na mesma frase saem os dois em código.
-ANOTAM = {'lembrete', 'lancamento', 'peso'}
+ANOTAM = {'lembrete', 'lancamento', 'peso'}  # e os da agenda (agenda_dita.py), que trazem o que fazer em `faz`
 
 
 def responder(texto: str, agora: dt.datetime) -> dict | None:
@@ -89,7 +85,7 @@ def responder(texto: str, agora: dt.datetime) -> dict | None:
     if len(partes) < 2:
         return _um(texto, agora)
     cada = [_um(p, agora) for p in partes]
-    if not all(c and c['tipo'] in ANOTAM for c in cada):
+    if not all(c and (c['tipo'] in ANOTAM or c.get('faz')) for c in cada):
         return None
     return {'tipo': cada[0]['tipo'], 'texto': None, 'tarefa': None, 'privada': any(c['privada'] for c in cada), 'varios': cada}
 
@@ -109,18 +105,10 @@ def _um(texto: str, agora: dt.datetime) -> dict | None:
         return {'tipo': 'data', 'texto': f'{quem} é {DIAS[d.weekday()]}, {d.day} de {MESES[d.month - 1]}.',
                 'tarefa': None, 'privada': False}
 
-    if m := AGENDA.match(limpo):
-        amanha = m.group(1) == 'amanha'
-        d = (agora.date() + dt.timedelta(days=1 if amanha else 0)).isoformat()
-        quem = 'amanhã' if amanha else 'hoje'
-        itens = banco.compromissos(d, d, 20)
-        if not itens:
-            return {'tipo': 'agenda', 'texto': f'Nada na agenda {quem}.', 'tarefa': None, 'privada': False}
-        partes = [f'{c["titulo"].lower() if c["titulo"][:1].isupper() and not c["titulo"][1:2].isupper() else c["titulo"]}'
-                  + (f' às {_hora(c["hora"])}' if c.get('hora') else '')
-                  + (f', na {c["onde"]}' if c.get('onde') else '') for c in itens]
-        return {'tipo': 'agenda', 'texto': f'{quem.capitalize()} você tem {_lista(partes)}.', 'tarefa': None,
-                'privada': any(c.get('privado') for c in itens)}
+    # Marcar, ver, remarcar, cancelar e concluir, lidos inteiros em código (agenda_dita.py).
+    from . import agenda_dita
+    if r := agenda_dita.ver(limpo, agora):
+        return r
 
     if m := TAREFAS.match(limpo):
         dia = m.group(1)
@@ -155,7 +143,7 @@ def _um(texto: str, agora: dt.datetime) -> dict | None:
     # "Quanto gastei esse mês?": a soma do banco, sem cérebro (bate com a conta).
     if GASTOS.match(limpo):
         de, ate, nome = financas.periodo_de(limpo, agora.date())
-        return {'tipo': 'gastos', 'texto': financas.resumo_em_texto(financas.resumo(de, ate), nome),
+        return {'tipo': 'gastos', 'texto': financas.resumo_dito(financas.resumo(de, ate), nome, agora.date()),
                 'tarefa': None, 'privada': False}
 
     # Lembrete com hora: anotado aqui, antes de qualquer resposta.
@@ -163,4 +151,4 @@ def _um(texto: str, agora: dt.datetime) -> dict | None:
         privada = memoria.eh_privado(texto) or bool(memoria.SENSIVEL.search(t['texto']))
         return {'tipo': 'lembrete', 'texto': f'Anotado: {t["texto"][0].lower() + t["texto"][1:]}. '
                 f'Te aviso {_quando(t["prazo"], t["hora"], agora)}.', 'tarefa': t, 'privada': privada}
-    return None
+    return agenda_dita.ler(texto, agora)

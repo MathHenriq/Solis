@@ -128,13 +128,13 @@ def _conversar(monkeypatch, texto, resposta, ferramenta=None, aprende=None):
 
 
 def test_o_solis_corrige_a_confirmacao_falsa(monkeypatch):
-    dita, guardada, linhas = _conversar(monkeypatch, 'treino toda terça e quinta às 19h', 'Lembrete anotado!')
+    dita, guardada, linhas = _conversar(monkeypatch, 'treino toda terça até junho às 19h', 'Lembrete anotado!')
     assert 'isso não ficou anotado' in dita and guardada == dita
     assert any(l.get('etapa') == 'correcao' for l in linhas)
 
 
 def test_a_confirmacao_verdadeira_fica_como_esta(monkeypatch):
-    dita, guardada, _ = _conversar(monkeypatch, 'treino toda terça às 19h', 'Marcado!', ferramenta='marcar_compromisso')
+    dita, guardada, _ = _conversar(monkeypatch, 'treino toda terça até junho às 19h', 'Marcado!', ferramenta='marcar_compromisso')
     assert dita == guardada == 'Marcado!'
 
 
@@ -158,6 +158,7 @@ def test_pedido_que_e_so_numero_nao_gasta_um_aprendizado():
     ('gastei 50 no mercado e me lembra de pagar a luz amanhã às 10h', ['lancamento', 'lembrete']),
     ('paguei 120 de luz e gastei 30 de uber', ['lancamento', 'lancamento']),
     ('pesei 82 e gastei 30 de uber', ['peso', 'lancamento']),
+    ('me lembra de pagar a luz amanhã às 10h e marca dentista sexta às 15h', ['lembrete', 'agenda']),
 ])
 def test_dois_pedidos_que_o_codigo_resolve(frase, tipos):
     assert [r['tipo'] for r in rapidas.responder(frase, AGORA)['varios']] == tipos
@@ -165,7 +166,7 @@ def test_dois_pedidos_que_o_codigo_resolve(frase, tipos):
 
 @pytest.mark.parametrize('frase', [
     'marca dentista sexta às 15h e me lembra de levar o exame',
-    'me lembra de pagar a luz amanhã às 10h e marca dentista sexta às 15h',
+    'me lembra de pagar a luz amanhã às 10h e marca dentista semana que vem',
 ])
 def test_com_um_que_e_do_modelo_vai_a_frase_inteira(frase):
     assert rapidas.responder(frase, AGORA) is None

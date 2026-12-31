@@ -237,10 +237,10 @@ def test_uma_tarefa_so_tem_a_data_corrigida(monkeypatch):
 # — a data que o cérebro manda (achado em 02/12/2026: "01/12/2026" derrubava a resposta) ————
 def test_lembrete_grava_o_dia_no_formato_que_o_solis_le():
     from solis import corpo as _corpo
-    assert 'Anotado' in asyncio.run(_corpo._criar_lembrete({'texto': 'pagar a luz', 'dia': '01/12/2026', 'hora': '15h'}))
+    assert 'Anotado' in asyncio.run(_corpo._criar_lembrete({'texto': 'pagar a luz', 'dia': '01/12/2030', 'hora': '15h'}))
     assert 'Não anotei' in asyncio.run(_corpo._criar_lembrete({'texto': 'x', 'dia': 'qualquer dia'}))
     t = banco.tarefas_abertas(10)
-    assert [(x['texto'], x['prazo'], x['hora']) for x in t] == [('pagar a luz', '2026-12-01', '15:00')]
+    assert [(x['texto'], x['prazo'], x['hora']) for x in t] == [('pagar a luz', '2030-12-01', '15:00')]
 
 
 def test_tarefa_com_data_fora_do_formato_nao_derruba_a_resposta():

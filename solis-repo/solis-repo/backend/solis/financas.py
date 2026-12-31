@@ -339,6 +339,32 @@ def resumo(de: date, ate: date) -> dict:
             'por_categoria': dict(sorted(por_categoria.items(), key=lambda kv: -kv[1])), 'itens': itens}
 
 
+def resumo_dito(r: dict, nome: str, hoje: date | None = None) -> str:
+    """O resumo que se lê e se ouve. O `resumo_em_texto` leva o número de cada lançamento pro modelo saber qual apagar,
+    e na voz saía "jogo da velha um, trinta e um do doze" (31/12/2026)."""
+    if not r['lancamentos']:
+        return resumo_em_texto(r, nome)
+    hoje = hoje or date.today()
+    quando = nome if nome in ('hoje', 'ontem', 'esta semana') else f'em {nome}'
+    cada = list(r['por_categoria'].items())
+    if not r['gastos']:
+        texto = f'Nenhum gasto {quando}.'
+    else:
+        texto = f'{quando[:1].upper() + quando[1:]} você gastou {reais(r["gastos"])}'
+        nomes = [f'{reais(v)} em {c.lower()}' for c, v in cada[:4]]
+        if len(cada) > 4:
+            nomes.append(f'{reais(sum(v for _, v in cada[4:]))} no resto')
+        texto += (f', tudo em {cada[0][0].lower()}' if len(cada) == 1 else ': ' + ', '.join(nomes[:-1]) + ' e ' + nomes[-1]) + '.'
+        ultimo = [i for i in r['itens'] if i['tipo'] == 'gasto'][-1]
+        if sum(i['tipo'] == 'gasto' for i in r['itens']) > 1:
+            d = date.fromisoformat(ultimo['dia'])
+            dia = 'hoje' if d == hoje else 'ontem' if d == hoje - timedelta(days=1) else f'em {d:%d/%m}'
+            texto += f' O último foi {ultimo["descricao"]}, {reais(ultimo["centavos"])}, {dia}.'
+    if r['entradas']:
+        texto += f' Entraram {reais(r["entradas"])}: ' + (f'sobram {reais(r["saldo"])}.' if r['saldo'] >= 0 else f'faltam {reais(-r["saldo"])}.')
+    return texto
+
+
 def resumo_em_texto(r: dict, nome: str) -> str:
     if not r['lancamentos']:
         return f'Nenhum lançamento {nome if nome in ("hoje", "ontem", "esta semana") else "em " + nome}.'

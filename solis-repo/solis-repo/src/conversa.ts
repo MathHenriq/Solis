@@ -32,6 +32,8 @@ export type Turno = {
   digitando?: boolean;
   /** No lugar da resposta veio um aviso de erro. Não é guardado no banco. */
   falha?: boolean;
+  /** O aviso de erro como se fala: pela voz, sem ele era só silêncio (31/12/2026). */
+  falar?: string;
   /** Quem respondeu: uma chave de NOMES_CEREBRO ('local', 'claude', 'groq'...). */
   cerebro?: string | null;
   /** A personalidade que respondeu ('eva', 'ed', 'assessor'); vazio = o Solis. */
@@ -69,6 +71,15 @@ function aviso(falha: Falha): string {
     case 'privado-sem-local':
       return 'O privado é respondido só pelo modelo do seu PC, que não fica no servidor. Conta, hora, lembrete, gasto e agenda eu faço por aqui; o resto, pergunte no PC.';
   }
+}
+
+/** O mesmo aviso, curto, pra quem perguntou falando. Sem servidor não há voz que fale. */
+function avisoFalado(falha: Falha): string {
+  if (falha.tipo === 'sem-servidor') return '';
+  if (falha.tipo !== 'cerebro-de-lado') return aviso(falha);
+  const min = Math.ceil(falha.volta / 60);
+  const quando = falha.volta < 90 ? `${falha.volta} segundos` : min < 90 ? `${min} minutos` : `${Math.round(min / 60)} horas`;
+  return `Ninguém conseguiu me ajudar a responder agora. ${falha.cerebro} volta em ${quando}.`;
 }
 
 /** "/claude explica X" chega na tela como "explica X" — igual ao que o servidor
@@ -214,7 +225,7 @@ export function useConversa() {
       // campo de novo aqui o soltaria no meio dela.
       if (terminou) return;
       mudar(id, (t) =>
-        falha ? { ...t, texto: aviso(falha), digitando: false, falha: true } : { ...t, digitando: false },
+        falha ? { ...t, texto: aviso(falha), falar: avisoFalado(falha), digitando: false, falha: true } : { ...t, digitando: false },
       );
       definirRespondendo(false);
     },

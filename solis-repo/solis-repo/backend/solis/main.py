@@ -2372,6 +2372,8 @@ async def _responder(
                     lid = banco.adicionar_lancamento(l['dia'], l['centavos'], l['tipo'], l['categoria'], l['descricao'],
                                                      l['forma'], conversa)
                     r['texto'] = financas.confirmacao(l, lid)
+                if r.get('faz'):
+                    r['faz'](conversa)
                 if r.get('peso'):
                     r['texto'] = treino.peso_em_texto(treino.pesar(r['peso']['kg'], r['peso']['dia']))
             rapida['texto'] = ' '.join(r['texto'] for r in cada)

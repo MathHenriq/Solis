@@ -170,23 +170,22 @@ def test_ao_vivo_o_lancamento_vai_pelo_caminho_rapido(monkeypatch):
     assert [e['caminho'] for e in registro_voz.ler() if e['evento'] == 'pedido'] == ['rapida']
 
 
-@pytest.mark.parametrize('pergunta, nome', [
-    ('Quanto gastei esse mês?', 'Novembro até hoje'), ('Solis, quanto eu gastei hoje?', 'Hoje'),
-    ('Meus gastos de outubro', 'Outubro de 2026'), ('Quanto recebi no mês passado?', 'Outubro de 2026'),
-    ('Como estão minhas finanças?', 'Novembro até hoje'), ('quanto gastei essa semana', 'Esta semana'),
+@pytest.mark.parametrize('pergunta, dito', [
+    ('Quanto gastei esse mês?', 'Em novembro até hoje você gastou R$ 68,50: R$ 50,00 em mercado e R$ 18,50 em transporte. O último foi mercado, R$ 50,00, hoje.'),
+    ('Solis, quanto eu gastei hoje?', 'Hoje você gastou R$ 50,00, tudo em mercado.'),
+    ('Meus gastos de outubro', 'Nenhum gasto em outubro de 2026. Entraram R$ 2.000,00: sobram R$ 2.000,00.'),
+    ('Quanto recebi no mês passado?', 'Nenhum gasto em outubro de 2026. Entraram R$ 2.000,00: sobram R$ 2.000,00.'),
+    ('Como estão minhas finanças?', 'Em novembro até hoje você gastou R$ 68,50: R$ 50,00 em mercado e R$ 18,50 em transporte. O último foi mercado, R$ 50,00, hoje.'),
+    ('quanto gastei essa semana', 'Esta semana você gastou R$ 68,50: R$ 50,00 em mercado e R$ 18,50 em transporte. O último foi mercado, R$ 50,00, hoje.'),
 ])
-def test_quanto_gastei_sai_na_hora_e_bate_com_a_conta(pergunta, nome):
+def test_quanto_gastei_sai_na_hora_e_bate_com_a_conta(pergunta, dito):
     import datetime as dt
     from solis import rapidas
     banco.adicionar_lancamento('2026-11-25', 5000, 'gasto', 'mercado', 'mercado')
     banco.adicionar_lancamento('2026-11-24', 1850, 'gasto', 'transporte', 'uber')
     banco.adicionar_lancamento('2026-10-10', 200000, 'entrada', 'salário', 'salário')
     r = rapidas.responder(pergunta, dt.datetime(2026, 11, 25, 10, 0))
-    assert r['tipo'] == 'gastos' and r['texto'].startswith(f'{nome}: ')
-    if nome == 'Hoje':
-        assert 'gastos de R$ 50,00' in r['texto']
-    if nome == 'Novembro até hoje':
-        assert 'gastos de R$ 68,50' in r['texto'] and 'mercado R$ 50,00; transporte R$ 18,50' in r['texto']
+    assert (r['tipo'], r['texto']) == ('gastos', dito)
 
 
 def test_pergunta_de_gasto_que_o_codigo_nao_sabe_vai_pro_cerebro():

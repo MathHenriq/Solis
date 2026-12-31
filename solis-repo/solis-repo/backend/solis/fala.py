@@ -77,6 +77,17 @@ class SemVoz(Exception):
 
 # — Texto pra fala ———————————————————————————————————————————————————————————————
 
+# "quarta (06/01)" na voz é "quarta, 6 de janeiro". Só com os dois dígitos: "1/2 xícara" não é data.
+_DATA_CURTA = re.compile(r'(?<![\d/])(\s*\()?(0[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])(?:/(\d{4}))?(\))?(?![\d/])')
+_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+
+def _data_falada(m: re.Match) -> str:
+    dia = 'primeiro' if m[2] == '01' else str(int(m[2]))
+    dita = f'{dia} de {_MESES[int(m[3]) - 1]}' + (f' de {m[4]}' if m[4] else '')
+    return f', {dita}' if m[1] and m[5] else (m[1] or '') + dita + (m[5] or '')
+
+
 def limpar(texto: str) -> str:
     """O texto como se fala: sem markdown, sem código, sem endereço."""
     texto = re.sub(r'```.*?```', ' (um trecho de código). ', texto, flags=re.S)
@@ -91,6 +102,7 @@ def limpar(texto: str) -> str:
     texto = re.sub(r'(\*\*|__|\*|_|~~)(.+?)\1', r'\2', texto)
     texto = re.sub(r'\n[ \t]*\n\s*', '. ', texto)
     texto = re.sub(r'[ \t]*\n\s*', ', ', texto)
+    texto = _DATA_CURTA.sub(_data_falada, texto) if lingua(texto) == 'pt' else texto
     # Pontuação dobrada que as trocas acima deixam (":." vira ":", ".," vira ".").
     texto = re.sub(r'([.!?:;,])(?:\s*[.,])+', r'\1', texto)
     return ' '.join(texto.split()).strip()

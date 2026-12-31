@@ -20,7 +20,9 @@ _AGIR_NA_AGENDA = (
     r'\b(?:marca|marque|marcar|agenda|agende|agendar|anota|anote|anotar|poe|coloca|coloque|desmarca|desmarque|desmarcar|remarca|remarque|'
     r'remarcar|cancela|cancele|cancelar|adia|adie|adiar|muda|mude|mudar|tira|tire)\b.{0,60}(?:' + _EVENTO + r'|' + _DIA + r'|\btarefas?\b|\bagenda\b|\blista\b)'
     r'|\b(?:me |nos )?(?:lembra|lembre|lembrar|avisa|avise|avisar)(?:-me)? (?:de|que|do|da|pra|para|quando|as|amanha|hoje)\b|\blembretes?\b'
-    r'|\b(?:tarefa|tarefas)\b.{0,30}\b(?:feita|pronta|conclui\w*|terminei)\b|\b(?:conclui|terminei|risca)\b.{0,20}\btarefa\b')
+    r'|\b(?:tarefa|tarefas)\b.{0,30}\b(?:feita|pronta|conclui\w*|terminei)\b|\b(?:conclui|terminei|risca)\b.{0,20}\btarefa\b'
+    r'|\bja (?:paguei|fiz|liguei|mandei|enviei|comprei|entreguei|terminei|resolvi|renovei|marquei|busquei)\b(?!.{0,30}\d)'
+    r'|\b(?:passa|passe|joga|empurra|transfere)\b.{0,60}\b(?:pra|para|pro)\b.{0,12}(?:' + _DIA + r')')
 # Contar um compromisso, sem verbo de pedir: "dentista sexta às 15h", "treino toda terça".
 _CONTAR = (rf'\b{_EVENTO}\b.{{0,60}}(?:{_DIA}).{{0,40}}{_HORA}|\b{_EVENTO}\b.{{0,40}}{_HORA}.{{0,40}}(?:{_DIA})'
            rf'|(?:{_DIA}).{{0,40}}{_HORA}.{{0,40}}\b{_EVENTO}\b|\b{_EVENTO}\b.{{0,30}}\btod[oa]s?\b.{{0,20}}(?:{_DIA}|\bdias?\b|\bmes\b|\bsemana\b)')
@@ -30,7 +32,7 @@ _PERGUNTAR = (r'\b(?:o que|que|quais?|quando|tem|tenho)\b.{0,40}\b(?:na (?:minha
 # (o assunto, quando o pedido fala dele, as ferramentas do Solis, como o mais_ferramentas o chama)
 _FIXOS: dict[str, tuple[str | None, tuple[str, ...], str]] = {
     'agenda': (f'{_AGIR_NA_AGENDA}|{_CONTAR}|{_PERGUNTAR}',
-               ('criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'ver_agenda', 'ver_tarefas', 'datas'),
+               ('criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'ver_agenda', 'ver_tarefas', 'datas'),
                'lembretes, tarefas e agenda'),
     'dinheiro': (r'\b(?:gastei|paguei|comprei|recebi|ganhei|vendi)\b.{0,40}\d|\b(?:meus|quanto|os) gast(?:os|ei|o)\b|\blancamentos?\b|\bfinancas\b'
                  r'|\bquanto (?:eu )?(?:gastei|recebi|paguei|sobrou)\b',
@@ -135,6 +137,7 @@ def partes(texto: str) -> list[str]:
     """Os pedidos da frase, um por item. "Gastei 50 no mercado e me lembra de pagar a luz amanhã às 10h" são dois, e o
     código que resolve na hora (rapidas.py) só via um: o gasto se perdia (31/12/2026). "Comprei pão e paguei 12,90" é um
     gasto só: o de dinheiro sem número fica junto do vizinho."""
+    texto = re.sub(r'^\s*(?:solis|ei|oi|ok)\s*[,.!]\s*', '', texto, flags=re.IGNORECASE)  # "Solis, marca…" é um pedido só
     juntas: list[str] = []
     solta = False
     for p in (x.strip() for x in _CORTE.split(texto) if x and x.strip()):
@@ -158,12 +161,12 @@ _PEDIDO_COM_INTERROGACAO = re.compile(r'\b(?:pode|consegue|da pra|poderia|me lem
 _NEGOU = re.compile(r'\b(?:nao|nada)\b.{0,25}$')
 _TIRAR = re.compile(r'\b(?:cancel|desmar[cq]|tir[ae]\b)')
 # As ferramentas que guardam algo: uma delas deu certo, a confirmação é verdadeira.
-GUARDAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'agendar_tarefa', 'criar_automacao', 'mudar_automacao', 'lancar',
+GUARDAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao', 'mudar_automacao', 'lancar',
            'apagar_lancamento', 'montar_plano', 'mudar_plano', 'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino',
            'apagar_do_treino', 'criar_agente', 'vigiar_site', 'parar_de_vigiar'}
-DA_AGENDA = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'agendar_tarefa', 'criar_automacao'}
+DA_AGENDA = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao'}
 # O texto delas já é a confirmação pronta pra ler (as outras devolvem instrução pro cérebro ou uma lista).
-CONFIRMAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'agendar_tarefa', 'criar_automacao', 'lancar', 'apagar_lancamento',
+CONFIRMAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao', 'lancar', 'apagar_lancamento',
              'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino'}
 _RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:esse|essa|esses) (?:dia|data|plano)\b|mande\b|o peso da meta|treinos por semana:'
                       r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez)')

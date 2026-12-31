@@ -39,7 +39,7 @@ def test_agenda_e_tarefas_do_banco():
     banco.adicionar_tarefa('Pagar a conta de luz', '2026-11-11')
     banco.adicionar_tarefa('Ligar pro João', '2026-11-10', '09:00')  # atrasada: entra no "hoje"
     banco.adicionar_tarefa('Renovar a CNH', '2026-11-30')
-    assert rapidas.responder('O que eu tenho na agenda amanhã?', AGORA)['texto'] == 'Amanhã você tem dentista às 14h, na Clínica Sorriso.'
+    assert rapidas.responder('O que eu tenho na agenda amanhã?', AGORA)['texto'] == 'Amanhã você tem dentista às 14h (Clínica Sorriso).'
     assert rapidas.responder('O que eu tenho hoje?', AGORA)['texto'] == 'Nada na agenda hoje.'
     assert rapidas.responder('Quais são minhas tarefas pra hoje?', AGORA)['texto'] == (
         '2 tarefas pra hoje: ligar pro João às 9h e pagar a conta de luz.'

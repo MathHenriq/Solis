@@ -304,5 +304,11 @@ export function useFala(conversa: number | null) {
     }
   }
 
-  return { falando, preparando, falhou, ouvir, parar, narrar, acompanhar };
+  /** A resposta falhou: com fala já no meio, só fecha a fila (senão ela esperava pra sempre); antes de qualquer palavra, diz
+   *  o motivo. "Você parou antes da resposta" vem sem aviso: quem parou foi ele. */
+  function falhar(id: number, aviso: string) {
+    acompanhar(id, acompanhando.current?.id === id ? '' : aviso, true);
+  }
+
+  return { falando, preparando, falhou, ouvir, parar, narrar, acompanhar, falhar };
 }
