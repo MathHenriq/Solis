@@ -57,6 +57,8 @@ direto e a sombra dele, o fogo, a água, o vento, a poeira e os cadernos.
 - **Os cadernos** vêm de `GET /lugar/casa`. A régua é uma só pros doze vãos (um caderno vale 1, 2, 5, 10... memórias, o que couber) e está
   escrita na placa de quem chega perto. O baú mostra só quantas memórias são privadas. Sem servidor a estante fica vazia; a tecla `E` abre um
   exemplo, que diz na tela que é exemplo.
+- **O caderno da mesa** guarda o que a PSIA notou nele (`GET /psia/notou`). É íntimo, então de longe só se vê quantas páginas são. De perto,
+  `1` abre a página, e aberta `1` confirma e `2` duas vezes arranca. Sair de perto fecha. Corrigir é na tela Memória, onde dá pra escrever.
 
 Os arquivos: `leva.py` (junta, recorta e calcula a luz), `plantas.py`, `materiais.py`, `anda.py` (onde dá pra pisar), `panos.py` (reflexos),
 `lut.py` (a cor do Blender), `empacota.py`. Ao vivo, em `vivo/src/`: `luz`, `materiais`, `verde`, `mata`, `agua`, `fogo`, `cadernos`, `andar`,
@@ -85,7 +87,7 @@ node tex.mjs ../out/vivo/ktx ../vivo/dados && node monta.mjs
 ### Conferir
 
 - `node anda.test.mjs ..` anda na conta: do píer ao jirau, e confere que água, parede, móvel e guarda-corpo seguram.
-- `node usa.cjs` abre a página e usa com teclado e mouse de verdade. Precisa do Playwright.
+- `node usa.cjs` (`PARTE=1` ou `PARTE=2` roda só metade) abre a página e usa com teclado e mouse de verdade, e depois com um servidor fingido, em que a PSIA notou duas coisas. Precisa do Playwright.
 - `node vivo.test.cjs ../../../backend ../vivo ../../galpao/ferramentas/servidor_falso.py` liga o servidor de verdade: a estante conta, o
   privado só aparece como número, a fileira engrossa quando ele aprende, e o fogo baixa quando o servidor cai.
 - `node foto.cjs saida_#.png 960x540 8 "" p q i w` fotografa pelas mesmas câmeras do Blender, pra comparar com `quadros/`.
