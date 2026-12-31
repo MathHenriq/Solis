@@ -454,7 +454,8 @@ def so_ordem(mensagem: str) -> bool:
     """Uma frase só, mandando o Solis (ou um agente) fazer algo, sem nada sobre ele: "cria uma ferramenta que converte
     quilo em libra" virava memória dele, e gastava um dos 100 pedidos do dia na Groq (31/12/2026)."""
     t = unicodedata.normalize('NFKD', mensagem.lower()).encode('ascii', 'ignore').decode().strip()
-    if len(t) > 160 or re.search(r'[.!?;\n]\s*\S', t) or _DELE.search(t) or _FALA_DELE.search(t) or eh_pedido(mensagem):
+    # O ponto de "soma.py" não começa outra frase.
+    if len(t) > 160 or re.search(r'[.!?;]\s+\S|\n\s*\S', t) or _DELE.search(t) or _FALA_DELE.search(t) or eh_pedido(mensagem):
         return False
     limpa = ' '.join(re.sub(r'[^\w\s]', ' ', t).split())
     return bool(_ORDEM.match(limpa) or _ORDEM.match(limpa.partition(' ')[2]) and re.match(r'\w+\s*,', t))

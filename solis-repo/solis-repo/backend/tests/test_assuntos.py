@@ -157,6 +157,7 @@ def test_pedido_que_e_so_numero_nao_gasta_um_aprendizado():
     ('traduz isso pro inglês: good morning', True), ('Solis, abre o Spotify', True),
     ('monta um plano pra eu correr 10 km', False), ('faz um resumo do meu projeto de vendas', False), ('gosto de café', False),
     ('escreve um e-mail pra Ana. Ela é da equipe de dados.', False), ('lembra que a senha do prédio mudou', False),
+    ('cria o arquivo soma.py com uma função que soma dois números', True), ('cria o soma.py. Eu gosto de comentário curto', False),
     ('anota: comprar pão', False), ('sempre que eu pedir um relatório, começa pela conclusão', False), ('Solis, treino toda terça', False),
 ])
 def test_ordem_pro_solis_nao_vira_memoria(frase, so):
