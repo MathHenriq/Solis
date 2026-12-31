@@ -34,7 +34,10 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 - **Como medir:** `design/medir-funcoes.py` conversa com um Solis ligado e confere **no banco** se a função fez o que disse. Só frases inventadas, num banco de teste.
 - **O limite manda:** 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos da Groq (no qwen, só 1.000 de resposta por minuto). O que foi feito pra caber: `backend/README.md`, "Cérebros".
 - **Passaram:** agenda, tarefas, treino, peso, comida, gastos, planos, memória, automação, agendada, skill, tom, criar agente, o Atlas e uma missão do Gerente.
-- **Falta medir com cérebro de verdade:** o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
+- **Num PC sem modelo local** (31/12: ele está usando um sem placa de vídeo): a busca vai pelas palavras (`design/medir-busca.py`: 21 de 24), a conversa longa é
+  resumida na Groq se não tiver nada privado, o que não deu pra aprender entra numa fila, e pedido grande demais perde o começo da conversa em vez de falhar.
+  Segue só no modelo do PC, por regra: o privado e a leitura da PSIA.
+- **Falta medir com cérebro de verdade:** a Arena, o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
   microfone, e tudo isso com o Claude e o Codex (só no notebook).
 
 ## O próximo passo
