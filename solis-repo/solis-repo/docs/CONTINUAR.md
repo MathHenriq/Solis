@@ -47,8 +47,8 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
 0. **O servidor na nuvem, primeiro da fila** (31/12/2026: "Mas o servidor não deveria ficar na nuvem?"). Ele já preferia assim desde 11/11 (`docs/VISAO.md`, "Nuvem
-   primeiro"); ficou parado na escolha da máquina. Ele achou os preços caros e quer "extremamente barato e confiável". **A indicação é a AWS Lightsail em São Paulo; espera
-   ele dizer sim e criar a conta.** As opções, os preços e por que o Railway saiu: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
+   primeiro"); ficou parado na escolha da máquina. Ele achou os preços caros e quer "extremamente barato e confiável". **No mesmo dia ele pediu
+   "uma opção gratuita de qualidade": a Oracle primeiro (ARM, 1 processador e 2 GB), e a AWS Lightsail em São Paulo de reserva, que ele ia analisar no dia seguinte.** As opções, os preços e por que o Railway saiu: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
    - **Assim que ele escolher:** um texto pra colar na criação da máquina, que instala tudo sem ele abrir o terminal. A máquina de 512 MB não aguenta construir a tela
      (`npm run build`): levar pronta, pelo contêiner ou por um pacote feito no GitHub. E o https sem comprar domínio (Tailscale, ou Caddy com um endereço grátis).
    - **Pronto:** o instalador de um comando, a tela no celular com senha, a voz, os avisos, e o PC como corpo do servidor (`backend/README.md`, "Como servidor").
@@ -56,7 +56,9 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      agendadas, agentes, automações, planos, treino nem finanças. O certo é o da nuvem ser o principal e o app do PC falar com ele. Com os dois ligados, o
      resumo do dia e os avisos sairiam em dobro.
    - **O privado pode ir pra nuvem** (decidido por ele em 31/12, e feito): `backend/README.md`, "Quem lê o que é privado".
-   - **Cópia de segurança:** com o servidor sendo o principal, o banco de lá precisa de uma cópia automática fora dele. Ainda não existe.
+   - **Cópia de segurança, antes de criar qualquer máquina:** o banco e a chave do cofre, cifrados, copiados todo dia pra fora do servidor, e um comando que remonta tudo em outra
+     máquina. Ainda não existe. É ela que faz o grátis valer: se a Oracle encerrar a conta, muda pra AWS sem perder a memória.
+   - **Se for Oracle:** o Whisper pequeno carregado desde o início, pra máquina não contar como parada, e um aviso de fora se o servidor cair (o próprio Solis não consegue avisar).
 1. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
    - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
      https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).

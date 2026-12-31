@@ -141,13 +141,19 @@ vêm de buscas (as páginas oficiais não abriram daqui): confirmar na hora de f
 
 | | Opção | Custo por mês | O porém |
 | --- | --- | --- | --- |
-| **Indicada** (grátis no começo, depois paga boa) | AWS Lightsail, São Paulo: 512 MB, 20 GB de disco, ~512 GB de tráfego | US$ 0 enquanto durarem os créditos de conta nova (US$ 100, mais até US$ 100, por até 6 meses); depois US$ 5 ≈ R$ 30, sem contrato. Com 1 GB, US$ 7 ≈ R$ 43 | Pede cartão. Os créditos são só pra quem nunca teve conta na AWS |
-| Grátis média | Oracle Always Free, São Paulo ou Vinhedo | R$ 0 | Desliga máquina parada por 7 dias, e o Solis usa 0,2% do processador. As fontes não concordam se a conta paga por uso escapa disso |
+| Paga boa, sem contrato: **a reserva** | AWS Lightsail, São Paulo: 512 MB, 20 GB de disco, ~512 GB de tráfego | US$ 5 ≈ R$ 30, sem contrato. Com 1 GB, US$ 7 ≈ R$ 43. Conta nova ganha créditos (US$ 100, mais até US$ 100, por até 6 meses) | Pede cartão. Quem já tem conta não ganha os créditos |
+| Grátis boa: **a primeira a tentar** | Oracle Always Free, São Paulo ou Vinhedo: máquina ARM de 1 processador e 2 GB | R$ 0 | Pode faltar máquina na hora de criar, e a conta pode ser encerrada sem aviso. Pede cartão. Sem garantia nenhuma, então só com a cópia diária fora dela |
 | Paga média | Fly.io, São Paulo, 256 MB | ~US$ 3,70 ≈ R$ 23 com 1 GB de disco | Sem grátis. O tráfego é à parte (US$ 0,04 por GB), e isso pesa com o 3D |
 | Paga boa, com contrato | Hostinger KVM 1 | R$ 29,99 (24 meses) | O contrato |
 
 - **Railway, descartado.** Era o mais simples e caberia no grátis de US$ 1 por mês. Mas em 2026 teve várias quedas, em 30/03 serviu páginas de usuários logados
   pra outras pessoas, e em 21/10 um invasor leu variáveis secretas de clientes, atrás de chaves de IA. Não é lugar pro que é privado.
+- **A máquina parada da Oracle tem saída, sem truque.** Ela só recolhe se, em 7 dias, processador, rede **e memória** ficarem abaixo de 20% (a memória só conta nas ARM). Numa de
+  2 GB, 20% são ~410 MB, e o Solis com o Whisper pequeno carregado usa 541 MB: passa da linha com uso de verdade (ele transcreve o que é privado e cobre a Groq quando a cota
+  do dia acaba). Falta fazer o Whisper ficar carregado como servidor: hoje ele só entra no primeiro uso. Nada de processo falso só pra gastar: há fonte dizendo que fere os termos.
+- **O Solis roda em ARM**, medido em 31/12 num ARM do GitHub (mais rápido que o da Oracle): instala em 92 s, 63 MB no contêiner, a fala com o cadeado em ~2 s, a voz local em ~0,5 s.
+- **Grátis que ficaram de fora:** o Google (e2-micro) cobra ~US$ 3,65 pelo endereço de internet, fica nos EUA e só deixa sair 1 GB por mês; o Render dorme depois de 15 minutos;
+  o Koyeb não tem disco no grátis; a Northflank avisa que o dela é só pra teste; a Azure é grátis por 12 meses, só pra conta nova.
 - **O 3D não pesa no servidor:** quem desenha é a placa do aparelho que abre. O servidor guarda e envia os arquivos (130 a 220 MB por lugar) uma vez por aparelho.
   Os cinco lugares cabem em 1 GB, e 512 GB dão umas 3 mil primeiras visitas por mês. Os agentes também não: quem pensa é a API, e o estado deles é um texto pequeno.
 - **O tamanho medido** (contêiner com 512 MB e 1 processador): 66 MB ao ligar, 104 MB depois de conversar, ler um PDF de 60 páginas, ouvir e abrir uma página.
