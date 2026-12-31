@@ -1,10 +1,10 @@
 // O corpo: anda pela rua, pelas calçadas, pelo jardim e pela trilha, e desvia do que está no chão. Metros, no eixo do Blender (y = norte).
-import * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu'; import {COMECO,piso} from './lugar.js';
 export function andar(cam,A,H,tela,Mu){
-  const c={x:-52.5,y:15.2,z:.2,olho:1.68,g:Math.PI/2+.03,i:.03,vx:0,vy:0,passo:0,preso:false},K={},cel=(x,y)=>{ const i=Math.floor((x-A.x0)/A.p),j=Math.floor((y-A.y0)/A.p); return i>=0&&j>=0&&i<A.nx&&j<A.ny?j*A.nx+i:-1 },RO=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
+  const c={...COMECO,olho:1.68,vx:0,vy:0,passo:0,preso:false},K={},cel=(x,y)=>{ const i=Math.floor((x-A.x0)/A.p),j=Math.floor((y-A.y0)/A.p); return i>=0&&j>=0&&i<A.nx&&j<A.ny?j*A.nx+i:-1 },RO=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
   // o corpo cabe aqui? em volta do pé não pode ter parede nem degrau alto demais
   const chao=(x,y,z,r=.21)=>{ const f=Mu?.chao?.(x,y,z,r); if(f!==undefined) return f; const k=cel(x,y); if(k<0||H[k]===-32768) return null; const h=H[k]/1000; if(Math.abs(h-z)>.30) return null; for(const [a,b] of RO){ const q=cel(x+a*r,y+b*r); if(q<0||H[q]===-32768) return null } let s=h*2,n=2; for(const [a,b] of RO.slice(0,4)){ const v=H[cel(x+a*.1,y+b*.1)]; if(v!==-32768&&Math.abs(v/1000-h)<.06){ s+=v/1000;n++ } } return s/n };
-  c.piso=()=>Mu?.piso?.(c.x,c.y)||(c.x>-46.5||c.y<11?Math.abs(c.x+75.8)<.9&&c.y>4?'pedra':'terra':'pedra');
+  c.piso=()=>Mu?.piso?.(c.x,c.y)||piso(c);
   addEventListener('keydown',e=>{ K[e.code]=1; if(['Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault() }); addEventListener('keyup',e=>K[e.code]=0); addEventListener('blur',()=>{for(const k in K)K[k]=0});
   const gira=(dx,dy,s=.0021)=>{ c.g-=dx*s; c.i=Math.max(-1.45,Math.min(1.45,c.i-dy*s)) };
   document.addEventListener('pointerlockchange',()=>{ c.preso=document.pointerLockElement===tela; document.body.classList.toggle('dentro',c.preso||!!c.toque) });

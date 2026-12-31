@@ -2,7 +2,7 @@
 // noite é a da chuva com a luz e a cor da noite. Na sombra do sol, a placa vira pro sol.
 import * as THREE from 'three/webgpu'; import {attribute,uv,vec2,vec3,vec4,float,atan,fract,floor,mix,texture,cameraPosition,positionGeometry,varying,clamp,smoothstep,select,dot,max} from 'three/tsl'; import {U,TL,DIR,chia} from './luz.js';
 /** J: o tamanho de cada variação; B: x y z escala variação, a luz do sol em três alturas e quatro lados, a da chuva igual, lâmpadas em três alturas; F: {sol,chuva} = até quanto a foto guarda; nk = noite/chuva */
-export function mata(J,B,tex,F,nk,abertoC,N=12,op={}){
+export function mata(J,B,tex,F,nk,abertoC,N=12,op={}){ const some=op.some||null,somePerto=op.somePerto||null;
   const W=32,n=B.length/W,G=new THREE.Group(),pos=new THREE.BufferAttribute(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0]),3),luv=new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2),K=vec3(...nk),noReflexo=U.reforco.greaterThan(.01).select(float(1),float(0)); G.name='mata';
   for(const perto of [0,10]) J.forEach((j,v)=>{ const o=[...Array(n).keys()].filter(i=>B[i*W+4]===v+perto),D=new Float32Array(o.length*36),t0=tex('placa_sol'+v),t1=tex('placa_chuva'+v),g=new THREE.InstancedBufferGeometry(); if(!o.length) return;
     o.forEach((k,i)=>{ const b=B.subarray(k*W,k*W+W); D.set([b[0],b[1],b[2],0,j.larg*b[3],j.alt*b[3],j.alt/j.h,0,...b.subarray(5,29),b[29],b[30],b[31],0],i*36) });
@@ -15,6 +15,6 @@ export function mata(J,B,tex,F,nk,abertoC,N=12,op={}){
     const {m,foto}=faz(cameraPosition.xz.sub(pe.xz).normalize()),a=foto(t0).toVar(),c=foto(t1).toVar(),cs=a.rgb.mul(a.rgb).mul(F.sol),cc=c.rgb.mul(c.rgb).mul(F.chuva).toVar(); const pe_=smoothstep(3,5,alt.mul(j.h)).oneMinus().mul(noReflexo); const fecha=mix(float(1),float(.25),pe_); const cor_=(cs.mul(tres('som')).mul(U.dia).add(cc.mul(tres('chu')).mul(vec3(U.chuva).add(K.mul(U.noite)))).add(cc.div(abertoC).mul(TL).mul(tres('lam')).mul(U.rua)).mul(fecha)); m.colorNode=vec4(op.ar?op.ar(cor_):cor_,1);
     // no reflexo do lago, quem olha está rente ao chão e veria o céu por baixo das copas: ali o pé da mata é fechado, escuro e desce até abaixo da margem
     // recorte por sorteio: a ponta fina do galho vira alguns pontos por quadro, e a acumulação no tempo os junta
-    m.opacityNode=(op.some?max(a.a,pe_).mul(op.some(pe)):max(a.a,pe_)).sub(chia().mul(.70).add(.15)).add(.5); m.alphaTest=.5; const S=faz(vec2(DIR.x,DIR.z).normalize().negate()); S.m.colorNode=vec4(1,1,1,1); S.m.opacityNode=op.some?S.foto(t0).a.mul(op.some(pe)):S.foto(t0).a; S.m.alphaTest=.5;
-    const O=new THREE.Mesh(g,m); O.frustumCulled=false; O.name='mata'+v; O.userData=perto?{reflete:2}:{reflete:1,sombra:S.m}; O.visible=!perto; G.add(O) });
+    const so_=perto&&somePerto?p=>somePerto(p).max(noReflexo):some; m.opacityNode=(so_?max(a.a,pe_).mul(so_(pe)):max(a.a,pe_)).sub(chia().mul(.70).add(.15)).add(.5); m.alphaTest=.5; const S=faz(vec2(DIR.x,DIR.z).normalize().negate()); S.m.colorNode=vec4(1,1,1,1); S.m.opacityNode=some?S.foto(t0).a.mul(some(pe)):S.foto(t0).a; S.m.alphaTest=.5;
+    const O=new THREE.Mesh(g,m); O.frustumCulled=false; O.name='mata'+v; O.userData=perto?{reflete:2}:{reflete:1,sombra:S.m}; O.visible=!perto||!!somePerto; G.add(O) });
   return {o:G,n} }

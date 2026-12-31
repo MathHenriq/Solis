@@ -13,7 +13,7 @@ servem pra todas.
 import sys,os,time,json; AQ=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[AQ,AQ+'/../casa',AQ+'/../galpao']; T0=time.time()
 from nucleo import *; import numpy as np, luz, fora, vila, londres; from vila import ZV,YC,LR,CAL,JAR,TR
 OUT=AQ+'/out/vivo'; os.makedirs(OUT,exist_ok=True); PARTES=('norte','sul','rua','amb'); FACE=LR+CAL+.09
-PULA=('fumaca','chamas','agua','nevoa','serra','velinha'); GRANDE=('rua','terreno')
+PULA=('fumaca','chamas','agua','nevoa','serra','velinha'); GRANDE=('rua','terreno'); CLARO=('cort','cupula','leque','claroc','face','vidroac','clara','bulbo','lamp2','lamp3'); LIVRO=3.; DECASA=('cupula','leque','clara','vidroac'); PLACAS=(('abeto','fir_tree_01'),('muda','fir_sapling_medium')); ACESO={}; MOLHA=(); NOVAS=(); PRE='v_'; SO_LUZ=(); LEVES=('amb',); TIROS=900000; LIMITE=12000; CID=os.path.dirname(os.path.abspath(londres.__file__))
 def dentro_casa(x,y,z=1):
     """a casa em que o ponto está: 0..6 na fileira de cima, 7..11 na de baixo, 12 o galpão; -1 na rua"""
     if -121.6<x<-103.9 and abs(y-YC)<5.75 and z<17: return 12
@@ -28,6 +28,14 @@ def _casas():
         for c in F: L.append((s,x,x+c[0])); x+=c[0]
     return L
 CASAS=_casas()
+def trecho(C): return np.digitize(C[:,0],(-89.5,-71,-46))                            # material pesado sai em quatro pedaços de rua
+def rareia(n,a): return a,None                                                         # lugar grande joga fora aqui o capim que nunca se veria
+def onde_fica(c,m0,parte):
+    """de que casa é a peça, quanto ela está pra dentro da fachada, e se é do alto ou dos fundos (menos pontos de luz)"""
+    da=dentro_casa(c.x,c.y,c.z); f=abs(c.y-YC)-FACE; return da,f,c.z>7.2 or (parte=='amb' and m0!='terreno') or da==12 or abs(c.y-YC)>13.2
+def passo_da_luz(m0,parte,da,fundo,alto):
+    """de quantos em quantos metros a luz é calculada na peça"""
+    ps=.2 if m0=='rua' else 1.3 if parte=='amb' and m0[:5]=='pedra' else .62 if alto else .30 if da>=0 and fundo>.4 else .18; return max(ps,.36) if m0 in('piso','forro','reboco','papel') else ps
 def leve(me,n,lim,cache={}):
     k=(me.name,lim)
     if k in cache: return cache[k]
@@ -47,7 +55,7 @@ def tris(me,W):
     return P,Q,uv[lt],np.repeat(so[pt],3),ex[lt],mi[pt]
 def malha(parte):
     import exporta as G
-    bpy.ops.wm.open_mainfile(filepath=f'{AQ}/out/v_{parte}.blend'); vl=bpy.context.view_layer; vl.update(); dg=bpy.context.evaluated_depsgraph_get(); J={}; S=[]; I={}; Lz=[]; N=[0,0]; cont={}
+    bpy.ops.wm.open_mainfile(filepath=f'{AQ}/out/{PRE}{parte}.blend'); vl=bpy.context.view_layer; vl.update(); dg=bpy.context.evaluated_depsgraph_get(); J={}; S=[]; I={}; Lz=[]; N=[0,0]; cont={}
     for o in vl.objects:
         if o.type=='LIGHT' and o.data.type=='POINT': p=o.matrix_world.translation; Lz.append([o.data.name,*map(float,p),o.data.energy,dentro_casa(p.x,p.y,p.z)])
     for o in list(vl.objects):
@@ -56,24 +64,22 @@ def malha(parte):
         if not len(me.polygons): continue
         mt=[m.name if m else 'preto' for m in me.materials] or ['preto']; m0=mt[0]; W=o.matrix_world; nb=me.name.split('.')[0]
         if m0 in PULA or m0.split('.')[0] in PULA: continue
-        c=W@(sum((V(b) for b in o.bound_box),V())/8); d=max(o.dimensions); da=dentro_casa(c.x,c.y,c.z); fundo=abs(c.y-YC)-FACE
+        c=W@(sum((V(b) for b in o.bound_box),V())/8); d=max(o.dimensions); da,fundo,alto=onde_fica(c,m0,parte)
         if nb in('tufo','glicinia','cachos') or m0.startswith('island_tree'):                 # folhagem se repete: vai uma malha e o lugar de cada cópia
             k=nb if nb!='tufo' else me.name
             if k not in I: P,Q,U,so,ex,mi=tris(me,M.Identity(4)); I[k]={'dados':(P,Q,U,mi),'mats':mt,'onde':[]}
             I[k]['onde'].append([list(r) for r in W]); continue
-        proprio=m0.split('|')[0] in CAT or m0[:2] in('l#','tr') or m0 in('cort','cupula','leque','claroc','face','vidroac','clara','bulbo','lamp2','lamp3','vidro','rua','terreno','listra','telham'); n=sum(len(p.vertices)-2 for p in me.polygons) if len(me.polygons)<3e5 else len(me.polygons)*2; tmp=None
+        proprio=m0.split('|')[0] in CAT or m0[:2] in('l#','tr') or m0 in('cort','cupula','leque','claroc','face','vidroac','clara','bulbo','lamp2','lamp3','vidro','rua','terreno','listra','telham',*CLARO); n=sum(len(p.vertices)-2 for p in me.polygons) if len(me.polygons)<3e5 else len(me.polygons)*2; tmp=None
         if not proprio:                                                                        # escaneado: o que está atrás do vidro ou longe leva menos triângulo
-            lim=int(700+2600*d) if da>=0 and fundo>.75 else int(1500+6500*d) if da>=0 else int(1700+6000*d); lim=min(lim,12000)
+            lim=int(700+2600*d) if da>=0 and fundo>.75 else int(1500+6500*d) if da>=0 else int(1700+6000*d); lim=min(lim,LIMITE)
             if parte=='amb': lim=min(lim,3500)
             if m0.startswith('book_'): lim=int(260+900*d)
             if n>lim*1.15: me=leve(me,n,lim)
-        if parte=='amb' and m0[:5]=='pedra' and n>160: me=leve(me,n,max(110,int(n*.3)))         # as pedras do lago, vistas da trilha
-        longe=m0=='terreno' and nb=='t_longe'; alto=c.z>7.2 or (parte=='amb' and m0!='terreno') or da==12 or abs(c.y-YC)>13.2
+        if parte in LEVES and m0[:5]=='pedra' and n>160: me=leve(me,n,max(110,int(n*.3)))         # as pedras do lago, vistas da trilha
+        longe=m0=='terreno' and nb=='t_longe'
         if proprio and m0 not in('terreno','vidro','vidroc') and d>.25 and not nb=='txt':
             if d>.6 and da!=12 and m0 not in('cort','cupula','leque','rua','laje','piso','forro','reboco'): S.append(np.asarray(tris(me,W)[0],'f4'))   # a forma inteira, pra sombra do sol
-            ps=.2 if m0=='rua' else 1.3 if parte=='amb' and m0[:5]=='pedra' else .62 if alto else .30 if da>=0 and fundo>.4 else .18
-            if m0 in('piso','forro','reboco','papel') : ps=max(ps,.36)
-            tmp=G.fatia(me,ps); me=tmp or me
+            tmp=G.fatia(me,passo_da_luz(m0,parte,da,fundo,alto)); me=tmp or me
         P,Q,U,so,ex,mi=tris(me,W); suf='~fora' if longe else '~alto' if alto else '~in' if da>=0 and fundo>.4 else ''; mm=np.clip(mi,0,len(mt)-1); N[0]+=n; N[1]+=len(mi)
         for k in np.unique(mm):
             s=np.repeat(mm==k,3); q=np.concatenate([P[s],Q[s],U[s],so[s][:,None],ex[s]],1).astype('f4'); nome=mt[k] if '|' in mt[k] else mt[k] if mt[k][:2] in('l#','tr') else mt[k].split('.')[0]; J.setdefault(nome+suf,[]).append(q); cont[nome]=cont.get(nome,0)+len(q)//3
@@ -82,7 +88,6 @@ def malha(parte):
     print(parte,'triângulos',N,'materiais',len(J),'folhagens',len(I),'sombra',sum(len(x)//3 for x in S),round(time.time()-T0,1)); print(sorted(((v,k) for k,v in cont.items()),reverse=True)[:16])
     nomes=sorted(J); np.savez(f'{OUT}/p_{parte}.npz',nomes=np.array(nomes),sombra=np.concatenate(S) if S else np.zeros((0,3),'f4'),**{f'{i}':np.concatenate(J[n]) for i,n in enumerate(nomes)},**{f'I{i}_{q}':x for i,k in enumerate(I) for q,x in zip('pqum',I[k]['dados'])})
     json.dump({'luzes':Lz,'folhagem':[{'n':k,'mats':v['mats'],'onde':v['onde']} for k,v in I.items()]},open(f'{OUT}/p_{parte}.json','w'))
-CLARO=('cort','cupula','leque','claroc','face','vidroac','clara','bulbo','lamp2','lamp3'); LIVRO=3.
 def grupo_de(n):
     """tinta lisa vira um material só, com a cor em cada ponto: menos troca de material a cada quadro"""
     b=n.split('~')[0]; suf=n[len(b):]
@@ -134,7 +139,7 @@ def _assa(o,passa,am):
     bpy.ops.object.bake(type='DIFFUSE',pass_filter=passa,margin=0); v=np.empty(len(o.data.vertices)*4,'f4'); o.data.color_attributes['luz'].data.foreach_get('color',v); return v.reshape(-1,4)[:,:3].copy()
 def visto(fios=4):
     """o que nenhum lugar de onde se olha alcança nunca aparece, e não precisa ir pra página (visto.c)"""
-    import ctypes,subprocess; so=OUT+'/visto.so'; subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,AQ+'/visto.c','-lpthread','-lm'])
+    import ctypes,subprocess; so=OUT+'/visto.so'; subprocess.check_call(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',so,CID+'/visto.c','-lpthread','-lm'])
     nomes,D,d=le('tudo'); fica=[n for n in nomes if n.split('~')[0] not in('vidro','vidroc') and not n.split('~')[0].endswith('_glass')]; b=0; P=[];T=[]
     for n in fica: a,t=D[n]; P.append(a[:,:3]); T.append(t+b); b+=len(a)
     P=np.ascontiguousarray(np.concatenate(P),'f4'); T=np.ascontiguousarray(np.concatenate(T),'u4'); L=np.array(olhos(),'f4'); v=np.zeros(len(P),'u1'); q=ctypes.c_void_p; ctypes.CDLL(so).visto(P.ctypes.data_as(q),ctypes.c_long(len(P)),T.ctypes.data_as(q),ctypes.c_long(len(T)),L.ctypes.data_as(q),len(L),fios,v.ctypes.data_as(q)); v=v>0; print('olhos',len(L),'pontos',len(P),'vistos',v.mean().round(3),round(time.time()-T0,1),flush=True)
@@ -149,9 +154,9 @@ def visto(fios=4):
         u,inv=np.unique(t,return_inverse=True); R[n]=(a[u],inv.reshape(-1,3).astype('u4'))
     nm=sorted(R); print('fica',sum(len(R[n][0]) for n in nm),'pontos',sum(len(R[n][1]) for n in nm),'triângulos',len(nm),'materiais'); print(sorted(((len(R[n][1]),n) for n in nm),reverse=True)[:44])
     np.savez(OUT+'/malha.npz',nomes=np.array(nm),sv=d['sv'],st=d['st'],**{f'{i}_{k}':R[n][j] for i,n in enumerate(nm) for j,k in enumerate('at')})
-def _tiros(k,n=900000):
+def _tiros(k):
     """raios de onde se anda: em que triângulo bate cada um, e se é pela frente ou pelo avesso. Colado não vale: o olho pode ter caído dentro de um vaso"""
-    from mathutils.bvhtree import BVHTree
+    from mathutils.bvhtree import BVHTree; n=TIROS
     d=np.load(OUT+'/malha.npz'); P=[];T=[];b=0
     for i,m in enumerate(d['nomes']):
         a,t=d[f'{i}_a'],d[f'{i}_t']; x=str(m).split('~')[0]; t=t if x not in('vidro','vidroc') and not x.endswith('_glass') else t[:0]; P.append(a[:,:3]); T.append(t+b); b+=len(a)
@@ -163,7 +168,7 @@ def _tiros(k,n=900000):
 def vira(fios=4):
     """parede modelada pelo avesso: o Blender mostra os dois lados e a página só o da frente. Quem anda vê o avesso: vira. Guarda os pontos que
     mudaram, pra luz deles ser refeita (assa <parte> <amostras> 0)"""
-    import subprocess; pr=[subprocess.Popen([sys.executable,__file__,'_tiros',str(k)]) for k in range(1,fios+1)]; assert not any(x.wait() for x in pr); C=sum(np.load(f'{OUT}/tiros{k}.npy') for k in range(1,fios+1))
+    import subprocess; pr=[subprocess.Popen([sys.executable,os.path.abspath(sys.argv[0]),'_tiros',str(k)]) for k in range(1,fios+1)]; assert not any(x.wait() for x in pr); C=sum(np.load(f'{OUT}/tiros{k}.npy') for k in range(1,fios+1))
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     d=dict(np.load(OUT+'/malha.npz')); i0=0; b=0; muda=[]; R=[]
     for i,m in enumerate(d['nomes']):
@@ -173,13 +178,26 @@ def vira(fios=4):
             if s.any(): t=t.copy(); a=a.copy(); t[s]=t[s][:,::-1]; a[vv,3:6]*=-1; d[f'{i}_a'],d[f'{i}_t']=a,t; muda.append(b+np.flatnonzero(vv)); R.append((int(s.sum()),str(m),int(av.sum()),int(v[av].sum()),int(f[av].sum())))
         i0+=nt; b+=0 if vid else len(a)*(2 if x=='cort' else 1)
     np.savez(OUT+'/malha.npz',**d); np.save(OUT+'/refaz.npy',np.concatenate(muda) if muda else np.zeros(0,int)); print('viradas (triângulos, material, pedaços, vistos pelo avesso, pela frente)',sorted(R,reverse=True)[:30]); print('pontos',sum(map(len,muda)),'avesso antes',int(C[:,1].sum()),'de',int(C.sum()),round(time.time()-T0,1))
+def frente():
+    """tira o triângulo que está de costas pra todo lugar de onde se olha, inclusive pro reflexo na água (roda depois do vira). Muda a conta dos pontos: antes do alvo"""
+    d=dict(np.load(OUT+'/malha.npz')); L=np.array(olhos(),'f4'); L=np.concatenate([L,np.stack([L[:,0],L[:,1],2*fora.AGUA-L[:,2]],1)]); n0=n1=0; R={}
+    for i,m in enumerate(d['nomes']):
+        a,t=d[f'{i}_a'],d[f'{i}_t']; x=str(m).split('~')[0]; n0+=len(t)
+        if not(x in('vidro','vidroc','cort','listra') or x.endswith('_glass') or 'leaves' in x or 'folha' in x):
+            P=a[:,:3][t]; G=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); k=np.zeros(len(t),bool)
+            for q in np.array_split(np.arange(len(t)),max(1,len(t)//60000)): k[q]=(G[q]@L.T-(G[q]*P[q,0]).sum(1)[:,None]>0).any(1)
+            t=t[k]
+        n1+=len(t)
+        if len(t): u,inv=np.unique(t,return_inverse=True); R[str(m)]=(a[u],inv.reshape(-1,3).astype('u4'))
+    nm=sorted(R); np.savez(OUT+'/malha.npz',nomes=np.array(nm),sv=d['sv'],st=d['st'],**{f'{i}_{k}':R[n][j] for i,n in enumerate(nm) for j,k in enumerate('at')}); print('triângulos',n0,'->',n1,'pontos',sum(len(R[n][0]) for n in nm),round(time.time()-T0,1))
 def onde(x,y):
     """distância até onde dá pra andar"""
     r=lambda a,b,c,e: math.hypot(max(a-x,x-b,0),max(c-y,y-e,0)); return min(r(-103,-46.6,YC-4.2,YC+4.2),r(JAR[0]+.4,JAR[1]-.4,-1.5,11.6),max(0,vila.dt(x,y)-1.6))
 PERTO,MATA=17.,8.                                                                          # capim até aqui; daqui pra longe a árvore é placa
+def cresce(): q=random.Random(3); vila.verde(q); vila.mata(q)
 def plantas():
     """as mesmas plantas dos quadros (o mesmo sorteio), com a distância de quem anda"""
-    D={}; NV={'capim':11,'capim2':5,'flor':5,'samb':3,'pedra2':7}; fora.especie=lambda n,*a,**k: fora.ESP.setdefault(n,n); fora.semeia=lambda n,p: D.setdefault(n,[]).extend(p); q=random.Random(3); limpa(); vila.verde(q); vila.mata(q); mapa={'abetol':'abeto','mudal':'muda','mudab':'muda','capimb':'capim'}; R={}
+    D={}; NV={'capim':11,'capim2':5,'flor':5,'samb':3,'pedra2':7}; fora.especie=lambda n,*a,**k: fora.ESP.setdefault(n,n); fora.semeia=lambda n,p: D.setdefault(n,[]).extend(p); limpa(); cresce(); mapa={'abetol':'abeto','mudal':'muda','mudab':'muda','capimb':'capim','junco':'capim'}; R={}
     for n,p in D.items():
         a=np.array([(*x[:6],x[6] if len(x)>6 else 0,x[7] if len(x)>7 else 0,onde(x[0],x[1])) for x in p],'f4'); arv=n[:5]=='abeto' or n[:4]=='muda' or n=='arvoreta'; a=a if arv else a[a[:,8]<PERTO]; R.setdefault(mapa.get(n,n),[]).append(a)
     R={k:np.concatenate(v) for k,v in R.items()}; np.savez(OUT+'/verde.npz',**R); print({k:(len(v),int((v[:,8]<MATA).sum()),int((v[:,8]<60).sum())) for k,v in R.items()},round(time.time()-T0,1))
@@ -221,7 +239,7 @@ def alvo():
     P=np.concatenate(P); T=np.concatenate(T).astype('u4'); N=np.concatenate(N); np.savez(OUT+'/alvo.npz',p=P,t=T,n=N); json.dump(inf,open(OUT+'/alvo.json','w')); print('pontos',len(P),'da malha',inf['nmalha'],'triângulos',len(T))
 def assa(parte,am,semente=1):
     """a cena inteira dos quadros, com o clima pedido; só o que acende muda. Cada rodada (semente) soma na anterior"""
-    import quadro,clima; quadro.junta(','.join(f'{AQ}/out/v_{p}.blend' for p in PARTES)); clima.neblina=lambda *a,**k:None; clima.chuva=lambda *a,**k:None; lamp=parte in('rua','casa'); K={}
+    import quadro,clima; quadro.junta(','.join(f'{AQ}/out/{PRE}{p}.blend' for p in(*PARTES,*SO_LUZ))); clima.neblina=lambda *a,**k:None; clima.chuva=lambda *a,**k:None; lamp=parte in('rua','casa'); K={}
     clima.aplica({'dia':'sol','sol':'sol','rua':'noite','casa':'noite'}.get(parte,parte)); s=bpy.context.scene; c=s.cycles; s.render.engine='CYCLES'; c.use_light_tree=True; c.max_bounces=6; c.diffuse_bounces=5; c.glossy_bounces=2; c.transmission_bounces=4; c.transparent_max_bounces=12; c.sample_clamp_indirect=5; c.caustics_reflective=c.caustics_refractive=False; s.render.use_simplify=True; c.texture_limit_render='512'
     for p in PARTES:
         for n,x,y,z,w,i in json.load(open(f'{OUT}/p_{p}.json'))['luzes']: K[p,n]=(w,i)
@@ -231,8 +249,7 @@ def assa(parte,am,semente=1):
     ac=0
     for l in bpy.data.lights:
         if l.type=='SUN': l.angle=0; l.energy*=parte in('dia','sol'); continue
-        w,i=K.get((os.path.basename(l.library.filepath)[2:-6],l.name),(0,-1)); l.energy=w if lamp and (i>=0)==(parte=='casa') else 0; ac+=l.energy>0
-    DECASA=('cupula','leque','clara','vidroac')
+        w,i=K.get((os.path.basename(l.library.filepath)[len(PRE):-6],l.name),(0,-1)); l.energy=w if lamp and (i>=0)==(parte=='casa') else 0; ac+=l.energy>0
     for m in bpy.data.materials:
         if not m.use_nodes or lamp and (m.name.split('.')[0] in DECASA)==(parte=='casa'): continue
         for n in m.node_tree.nodes:

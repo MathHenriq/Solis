@@ -1,5 +1,5 @@
 // O lago, do jardim e da trilha: o mesmo da casa da PSIA, com o céu de cada clima. Na chuva a superfície encrespa.
-import * as THREE from 'three/webgpu'; import {Fn,vec2,vec3,vec4,float,texture,positionWorld,cameraPosition,normalize,dot,pow,clamp,max,mix} from 'three/tsl'; import {LUZ,U,dirSol,corSol} from './luz.js'; import {RUIDO} from './materiais.js';
+import * as THREE from 'three/webgpu'; import {Fn,vec2,vec3,vec4,float,texture,positionWorld,cameraPosition,normalize,dot,pow,clamp,max,mix} from 'three/tsl'; import {LUZ,U,dirSol,corSol} from './luz.js'; import {RUIDO} from './materiais.js'; import {VISTA} from './lugar.js';
 export const AGUA=-.95;
 export function agua(cena,E){
   const t=U.tempo,m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:true}); m.blending=THREE.CustomBlending; m.blendSrc=THREE.SrcAlphaFactor; m.blendDst=THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha=THREE.ZeroFactor; m.blendDstAlpha=THREE.OneMinusSrcAlphaFactor;        // o alfa que sobra avisa a acumulação que aqui a imagem se mexe
@@ -8,4 +8,4 @@ export function agua(cena,E){
     const s=g1.add(g2).mul(.0075).add(g3.mul(mix(float(.0013),float(.0032),U.pinga))).mul(calma).toVar(),n=normalize(vec3(s.x.negate(),1,s.y.negate())).toVar(),v=normalize(cameraPosition.sub(positionWorld)).toVar(),c=clamp(dot(n,v),.0,1),F=pow(c.oneMinus(),5).mul(.98).add(.02).toVar();
     const q=E.M.mul(vec4(positionWorld,1)),u=q.xy.div(q.w).mul(vec2(.5,-.5)).add(.5),fr=normalize(E.dir.xz),la=vec2(fr.y.negate(),fr.x),dv=vec2(dot(s,la).mul(1.5),dot(s,fr).mul(-1.9)),cor=texture(E.rt.texture,clamp(u.add(dv),.002,.998)).rgb.min(60);
     const h=normalize(v.sub(dirSol)),nh=clamp(dot(n,h),0,1),a=.0045,D=float(a*a/Math.PI).div(pow(nh.mul(nh).mul(a*a-1).add(1),2)),bri=corSol.mul(D.mul(F).mul(.25).min(26)).mul(LUZ.solVolta(positionWorld.add(vec3(0,.15,0)))),al=F.oneMinus().mul(.26).add(F); return vec4(cor.mul(F).add(bri).div(al),al) })();
-  m.colorNode=no.rgb; m.opacityNode=no.a; const g=new THREE.PlaneGeometry(380,264); g.rotateX(-Math.PI/2); g.translate(0,AGUA,112); const o=new THREE.Mesh(g,m); o.frustumCulled=false; o.renderOrder=3; o.name='agua'; o.userData={}; cena.add(o); return o }
+  m.colorNode=no.rgb; m.opacityNode=no.a; const [w,h,x,z]=VISTA.agua,g=new THREE.PlaneGeometry(w,h); g.rotateX(-Math.PI/2); g.translate(x,AGUA,z); const o=new THREE.Mesh(g,m); o.frustumCulled=false; o.renderOrder=3; o.name='agua'; o.userData={}; cena.add(o); return o }

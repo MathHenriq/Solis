@@ -2,7 +2,7 @@
 A luz de cada ponto: o dia com cor; da chuva e da noite só a força (o céu delas é de uma cor só); das lâmpadas da rua e das casas a força, com a cor média."""
 import json,os,sys,importlib.util; import numpy as np
 AQ=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[AQ,AQ+'/../casa',AQ+'/../galpao']; V=AQ+'/out/vivo'; D=AQ+'/vivo/dados'; os.makedirs(D,exist_ok=True); cwd=os.getcwd(); sp=importlib.util.spec_from_file_location('ge',AQ+'/../galpao/empacota.py'); E=importlib.util.module_from_spec(sp); sp.loader.exec_module(E); os.chdir(cwd)
-MAX={'dia':24.,'chuva':8.,'noite':3.,'lamp':64.}; PARTES=('dia','chuva','noite','rua','casa'); LUMA=E.LUMA; b3=lambda P: np.stack([P[:,0],P[:,2],-P[:,1]],1)
+MAX={'dia':24.,'chuva':8.,'noite':3.,'lamp':64.}; PARTES=('dia','chuva','noite','rua','casa'); LUMA=E.LUMA; import leva; b3=lambda P: np.stack([P[:,0],P[:,2],-P[:,1]],1)
 def luzes():
     # RASCUNHO=1 completa com um cinza o que ainda não foi calculado, só pra testar a página
     f=lambda k:f'{V}/luz_{k}.npy'; tem={k:np.load(f(k)).astype('f4') for k in(*PARTES,'sol') if os.path.exists(f(k))}
@@ -33,7 +33,7 @@ def _uma(i):
     c=C['rua']+C['casa']; c=c/np.maximum(c@LUMA,1e-5)[:,None]; h=np.zeros((nv,4),'u1'); h[:,0]=np.round(np.clip(c[:,0]/3,0,1)*255); h[:,1]=np.round(np.clip(c[:,2],0,1)*255); h[:,2]=np.round(np.clip(Z,0,1)*255); L4=[l,r,h]
     if m.get('pinta') or 'terreno' in m or m.get('musgo'): L4.append(np.round(np.clip(X,0,1)*255).astype('u1'))
     # material pesado sai em trechos de rua, pra não desenhar o que está atrás de quem anda
-    zo=np.digitize(P[T].mean(1)[:,0],(-89.5,-71,-46)) if len(T)>14000 and 'terreno' not in m else np.zeros(len(T),int)
+    zo=leva.trecho(P[T].mean(1)) if len(T)>14000 and 'terreno' not in m else np.zeros(len(T),int)
     for k in range(4):
         t=T[zo==k]
         if not len(t): continue
@@ -44,7 +44,8 @@ def malha():
     with mp.get_context('fork').Pool(int(os.environ.get('FIOS',4))) as q:
         for j,w,g,n in q.imap(_uma,range(len(inf['malha']))): J+=j; W.write(w); neg+=g; b+=n
     p,_,_,f=quant(b3(d['sv']),np.zeros((len(d['sv']),3)),np.zeros((len(d['sv']),2))); W.write(p.tobytes()); W.write(d['st'].astype('u4').tobytes()); J.append({'n':'sombra','v':len(p),'t':len(d['st']),**f,'m':{'sombra':1},'s':[8]}); W.close(); json.dump(J,open(V+'/bruto.json','w')); import leva; t=tons(L,inf['nmalha'])
-    json.dump({'max':MAX,'tom':t,'casas':[[s,a,x] for s,a,x in leva.CASAS]},open(V+'/geral.json','w')); print(len(J),'malhas',b,'pontos; enterrados',neg,t)
+    json.dump({'max':MAX,'tom':t,'casas':[list(c) for c in leva.CASAS]},open(V+'/geral.json','w')); print(len(J),'malhas',b,'pontos; enterrados',neg,t)
+BASE={'abeto':0,'muda':3,'arvoreta':6}
 def _quat(R):
     """giro do Blender -> three (x, z, -y, w)"""
     from mathutils import Matrix; q=Matrix(R.tolist()).to_quaternion(); return [q.x,q.z,-q.y,q.w]
@@ -68,8 +69,9 @@ def plantas():
     def poe(nome,P,R,E): I[nome]=[sum(len(x) for x in pos),len(P),(R.shape[1]+E.shape[1])]; pos.append(P); rest.append(np.concatenate([R,E],1))
     # capim: a luz do chão em volta, do lado claro (o ponto debaixo da moita é sombra dela mesma)
     ch=[(n,i0,nv) for n,i0,nv,_ in inf['malha'] if n.startswith('terreno') and '~fora' not in n]; idx=np.concatenate([np.arange(i,i+n) for _,i,n in ch]); PT=np.concatenate([dm[f'{[x[0] for x in inf["malha"]].index(n)}_a'][:,:2] for n,_,_ in ch]); kd=cKDTree(PT); Y=np.concatenate([L['dia'],*[y[k][:,None] for k in PARTES[1:]]],1)
-    for n in('capim','capim2','flor','samb','pedra2'):
-        a=Z[n]; _,q=kd.query(a[:,:2],k=8); X=np.percentile(Y[idx[q]],80,1); v=a[:,5].astype(int); v=np.array([USA[n][k%len(USA[n])] for k in v]) if n in USA else v
+    for n in('capim','capim2','flor','samb','pedra2',*leva.NOVAS):
+        a,fica=leva.rareia(n,Z[n]); _,q=kd.query(a[:,:2],k=8); X=np.percentile(Y[idx[q]],80,1); v=a[:,5].astype(int); v=np.array([USA[n][k%len(USA[n])] for k in v]) if n in USA else v
+        if fica is not None: v=v+.01+.48*fica                                                  # em que distância a moita some, junto da variação (verde.js)
         poe(n,b3(a[:,:3]),np.concatenate([a[:,4:5],np.array([_euler(x) for x in a]),v[:,None]],1),np.concatenate([X,np.full((len(a),1),.72)],1)); print(n,len(a))
     ia,ca=inf['arvores'][0][1:]; topo=(ia+np.arange(ca)[:,None]*45+30+np.arange(3)).ravel(); cla=y['chuva'][topo]>np.percentile(y['chuva'][topo],85); aberto={k:float(np.median((L[k][topo]@LUMA)[cla])) for k in('dia','chuva')}; nk=(np.median(L['noite'][topo][cla],0)/max(aberto['chuva'],1e-4)).round(4).tolist(); print('luz em campo aberto',aberto,'noite/chuva',nk)
     for n,i,c in inf['arvores']:
@@ -77,14 +79,14 @@ def plantas():
         for t in range(3):
             ii=(i+f(t)).ravel(); S={k:L[k][ii] for k in PARTES}; g={k:v.reshape(c,5,3,3).mean(2) for k,v in S.items()}; s=(g['dia'][:,1:]@LUMA).mean(1)+(g['chuva'][:,1:]@LUMA).mean(1); tt=(g['dia'][:,0]+g['chuva'][:,0])@LUMA; m=lambda k:(g[k]@LUMA).max(1)*.5+(g[k]@LUMA).mean(1)*.5; X.append(np.stack([*g['dia'][:,0].T,g['chuva'][:,0]@LUMA,g['noite'][:,0]@LUMA,m('rua'),m('casa'),np.clip(s/np.maximum(tt,1e-4),.15,1.6)],1))
         perto=a[:,8]<leva.MATA if n!='arvoreta' else np.ones(len(a),bool); R=np.concatenate([a[:,4:5],np.array([_euler(x) for x in a]),a[:,5:6]],1); poe(n,b3(a[perto][:,:3]),R[perto],np.concatenate(X,1)[perto]); print(n,len(a),'com folha de verdade',int(perto.sum()))
-        if n!='arvoreta':
+        if n in[x[0] for x in leva.PLACAS]:
             # a placa: quanto de luz chega em cada um dos quatro lados, nas três alturas, comparado com uma árvore sozinha no campo (a da foto)
             lado={}
             for k in('dia','chuva'):
                 G=np.stack([L[k][(i+f(t)).ravel()].reshape(c,5,3,3).mean(2)@LUMA for t in range(3)],1); so=np.percentile(G[:,2],92,0); r=np.minimum(G/np.maximum(so,1e-4),1.4); lado[k]=(r[:,:,:1]*.3+r[:,:,1:]*.7)**(2 if k=='dia' else 1); print('  ',k,'sozinha',so.round(3),'lados (+x -x +y -y), de baixo pra cima',lado[k].mean(0).round(2).tolist())
-            for k in range(len(a)): mata.append([*b3(a[k:k+1,:3])[0],a[k,4],(0 if n=='abeto' else 3)+int(a[k,5])%3+(10 if perto[k] else 0),*lado['dia'][k].ravel(),*lado['chuva'][k].ravel(),*[float(X[t][k,5]+X[t][k,6]) for t in range(3)]])
+            for k in range(len(a)): mata.append([*b3(a[k:k+1,:3])[0],a[k,4],BASE[n]+int(a[k,5])%3+(10 if perto[k] else 0),*lado['dia'][k].ravel(),*lado['chuva'][k].ravel(),*[float(X[t][k,5]+X[t][k,6]) for t in range(3)]])
             lg=a[:,8]>35
-            for x in Z[n][Z[n][:,8]>=60]: mata.append([*b3(x[None,:3])[0],x[4],(0 if n=='abeto' else 3)+int(x[5])%3,*lado['dia'][lg].mean(0).ravel(),*lado['chuva'][lg].mean(0).ravel(),0,0,0])
+            for x in Z[n][Z[n][:,8]>=60]: mata.append([*b3(x[None,:3])[0],x[4],BASE[n]+int(x[5])%3,*lado['dia'][lg].mean(0).ravel(),*lado['chuva'][lg].mean(0).ravel(),0,0,0])
     CORES=None; vistos={}
     altas={(x[0],x[1]) for x in inf['folhagem'] if x[5]==3}
     for p,k,nome,i,c,alt in[x for x in inf['folhagem'] if x[5]==3 or (x[0],x[1]) not in altas]:                                                   # tufos, trepadeira e as duas árvores do jardim
@@ -141,7 +143,7 @@ def lut():
         i.save_render(V+'/lut.png',scene=s); j=bpy.data.images.load(V+'/lut.png'); j.colorspace_settings.name='Non-Color'; p=np.empty(N*N*N*4,'f4'); j.pixels.foreach_get(p); p=p.reshape(N*N,N,4)[::-1].reshape(N,N,N,4); print(n,wb,p[20,20,20],p[30,30,30]); O.append((p*65535+.5).clip(0,65535).astype('u2').tobytes()); bpy.data.images.remove(j)
     open(D+'/lut.bin','wb').write(b''.join(O))
 def copia():
-    import shutil; shutil.copy(V+'/poca.png',D);
-    a=json.load(open(V+'/anda.json')); shutil.copy(V+'/anda.bin',D); json.dump({**a,**json.load(open(V+'/geral.json')),'fases':json.load(open(V+'/fases.json'))},open(D+'/anda.json','w'))
+    import shutil; os.path.exists(V+'/poca.png') and shutil.copy(V+'/poca.png',D)
+    a=json.load(open(V+'/anda.json')); shutil.copy(V+'/anda.bin',D); mais=json.load(open(V+'/extra.json')) if os.path.exists(V+'/extra.json') else {}; json.dump({**a,**mais,**json.load(open(V+'/geral.json')),'fases':json.load(open(V+'/fases.json'))},open(D+'/anda.json','w'))
 if __name__=='__main__':
     for x in sys.argv[1:]: globals()[x]()

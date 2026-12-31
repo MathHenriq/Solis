@@ -1,12 +1,12 @@
 """As árvores de longe, fotografadas de doze lados com o sol e com a chuva da vila (a noite é a da chuva com outra luz).
    placas.py <amostras>  -> out/vivo/tex/placa_sol0..5.png, placa_chuva0..5.png e placas_vila.json"""
-import sys,os,json,time; AQ=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[AQ,AQ+'/../casa',AQ+'/../galpao']; from nucleo import *; import luz,fora,clima,numpy as np; from PIL import Image; from scipy import ndimage
+import sys,os,json,time; AQ=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[AQ,AQ+'/../casa',AQ+'/../galpao']; from nucleo import *; import luz,fora,clima,leva,numpy as np; from PIL import Image; from scipy import ndimage
 AM=int(sys.argv[1]); W,H,N=512,1024,12; T=time.time(); OUT=AQ+'/out/vivo'; os.makedirs(OUT+'/tex',exist_ok=True); limpa(); s=bpy.context.scene; s.render.film_transparent=True; s.render.resolution_x=W; s.render.resolution_y=H; s.render.threads_mode='FIXED'; s.render.threads=int(os.environ.get('FIOS',4)); c=s.cycles; s.render.engine='CYCLES'; c.samples=AM; c.use_denoising=True; c.max_bounces=4; c.transparent_max_bounces=10; s.render.use_persistent_data=True
 f=s.render.image_settings; f.file_format='OPEN_EXR'; f.color_mode='RGBA'; f.color_depth='32'; cam=bpy.data.cameras.new('c'); cam.type='ORTHO'; co=bpy.data.objects.new('c',cam); s.collection.objects.link(co); s.camera=co; J=[]; F={'sol':[],'chuva':[]}
 def le(p): i=bpy.data.images.load(p); i.colorspace_settings.name='Non-Color'; a=np.empty(W*H*4,'f4'); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(H,W,4)[::-1].astype('f2')
 for fase in F:
     clima.neblina=lambda *a,**k:None; clima.chuva=lambda *a,**k:None; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type=='LIGHT']; clima.aplica(fase); Q=[]
-    for esp,mod in(('abeto','fir_tree_01'),('muda','fir_sapling_medium')):
+    for esp,mod in leva.PLACAS:
         col=fora.especie(esp,mod)
         for k,o in enumerate(sorted(col.objects,key=lambda o:o.name)):
             t=bpy.data.objects.new('t',o.data); t.matrix_world=o.matrix_world; s.collection.objects.link(t); bpy.context.view_layer.update(); P=[t.matrix_world@V(q) for q in t.bound_box]; h=max(q.z for q in P); r=max(math.hypot(q.x,q.y) for q in P); L=max(2*r,h/2)*1.02; Q.append({'esp':esp,'var':k,'larg':L,'alt':2*L,'h':h}); cam.ortho_scale=2*L
