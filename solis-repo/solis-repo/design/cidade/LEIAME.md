@@ -65,6 +65,19 @@ Os arquivos: `leva.py` (junta a cena, recorta o que se vê e calcula a luz), `vi
 `placas.py` (as árvores de longe), `anda.py` (onde dá pra pisar), `empacota.py`. Ao vivo, em `vivo/src/`: `luz`, `espelho`, `materiais`,
 `verde`, `mata`, `tempo`, `chuva`, `agua`, `relogio`, `andar`, `som` e `main`.
 
+**O motor serve a outros lugares.** O que é só da vila está em três arquivos, e o resto não sabe em que lugar está. A comunidade do lago
+(`../lago`) já usa assim:
+
+| O que é do lugar | Na vila | No lago |
+|---|---|---|
+| Onde se começa, o que reflete, as portas, as chaves de luz, a névoa | `vivo/src/lugar.js` | `../lago/vivo/src/lugar.js` |
+| O que se mexe só ali | `vivo/src/extra.js` (o relógio da rua) | `../lago/vivo/src/extra.js` (o céu) |
+| Os pedaços da malha, de onde se olha, a densidade da luz | os valores do começo do `leva.py` | `../lago/leva.py`, que troca só o que muda |
+
+`LUGAR=../../lago/vivo node monta.mjs` junta a página do outro lugar: cada arquivo que existe em `src/` dele entra no lugar do da vila. Os
+scripts de Python rodam por `../lago/como_vila.py`. `leva.py frente` é novo e só o lago usa: tira da malha o que está de costas pra todos os
+pontos de onde se anda.
+
 **Com o Solis de verdade.** O conteúdo de `vivo/` vai na pasta `vila/`, ao lado do banco (ou aponte `SOLIS_VILA`), e o endereço é
 `http://localhost:8765/vila/`.
 
