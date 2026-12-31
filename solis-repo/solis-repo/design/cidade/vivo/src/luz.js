@@ -6,6 +6,8 @@ import {RUA,QUANTAS,FOTOS,MAPAS,NEVOA,chaves as chavesDaqui,reflete,noFino} from
 const u=v=>uniform(v);
 // peso de cada parte da luz, e o que a água faz com a rua. Quem mexe neles é o tempo.js
 export const U={quadro:u(0),tempo:u(0),dia:u(1),chuva:u(0),noite:u(0),sol:u(1),rua:u(.13),casa:u(.13),aceso:u(0),nevoa:u(0),pinga:u(0),molha:u(0),brilho:u(1),lo:u(.52),hi:u(.60),refl:u(1),espelho:u(1),reforco:u(0),astro:u(1)};
+// o Solis andando junto (solzinho.js): uma luz só, pequena, que se mexe. Sem ele a força é zero e nada muda
+export const SOLZ={p:uniform(new THREE.Vector3()),f:u(0)}; export const luzDele=(p,n)=>{ const d=SOLZ.p.sub(p).toVar(),q=dot(d,d).toVar(); return vec3(1,.60,.25).mul(SOLZ.f).mul(max(dot(n,d.div(q.sqrt().add(.001))).mul(.85).add(.15),0)).mul(smoothstep(64,16,q)).div(q.add(.12)) };
 export let TC,TN,TL; export const tons=t=>{ TC=vec3(...t.chuva); TN=vec3(...t.noite); TL=vec3(...t.lamp) };
 export const DIR=new THREE.Vector3(),corSol=uniform(new THREE.Vector3()),dirSol=uniform(new THREE.Vector3()); export const SOL={cor:[1,1,1],f:15};
 export function poeSol(s){ const [az,el,f,c]=s,a=az*Math.PI/180,e=el*Math.PI/180; DIR.set(-Math.cos(a)*Math.cos(e),-Math.sin(e),Math.sin(a)*Math.cos(e)).normalize(); dirSol.value.copy(DIR); const k=new THREE.Color(c); SOL.cor=[k.r,k.g,k.b]; SOL.f=f; corSol.value.set(k.r*f,k.g*f,k.b*f) }
@@ -49,7 +51,7 @@ export class Assada extends THREE.LightingNode{
   setup(b){
     const x=b.context,p=positionWorld,ng=normalWorldGeometry,pB=paraB(p).add(paraB(ng).mul(.14)); let mod=float(1);
     if(!this.op.liso){ const g=cinza(LUZ.cubo(pB,paraB(ng))),n=cinza(LUZ.cubo(pB,paraB(normalWorld))); mod=clamp(n.add(.004).div(g.add(.004)),.35,2.2) }
-    x.iblIrradiance.addAssign(max(this.luz,0).mul(mod).mul(Math.PI)); if(this.op.fosco) return;
+    x.iblIrradiance.addAssign(max(this.luz,0).mul(mod).mul(Math.PI).add(luzDele(p,normalWorld))); if(this.op.fosco) return;
     const v=normalize(cameraPosition.sub(p)),r=reflect(v.negate(),normalWorld),rr=normalize(mix(r,normalWorld,pow(roughness,4))),q=LUZ.reflexo(p.add(ng.mul(.03)),rr,roughness).toVar(),oc=clamp(cinza(this.luz).add(.01).div(q.w.add(.01)),0,1.35); let s=q.rgb.mul(mix(float(1),oc,smoothstep(.0,.55,roughness).mul(.75).add(.25)));
     // de raspão, o que sobra da própria parede (cano, toldo, vaso) tapa o reflexo: sem isso a peça escura fica branca de lado
     if(!this.op.espelho) s=s.mul(mix(float(.30),float(1),smoothstep(0,.5,dot(rr,ng)))); if(this.op.espelho) s=LUZ.espelho(p,rr,roughness,s); x.radiance.addAssign(s.mul(U.refl)) }

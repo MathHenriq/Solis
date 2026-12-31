@@ -2,7 +2,7 @@
 // na aspereza e na poça.
 import * as THREE from 'three/webgpu';
 import {Fn,attribute,varying,uv,vec2,vec3,vec4,float,int,texture,normalMap,mix,clamp,max,min,abs,positionWorld,normalWorldGeometry,normalWorld,normalGeometry,cameraPosition,normalize,reflect,dot,smoothstep,pow,sin,cos,exp,fract,floor,length,select,faceDirection,cross,positionGeometry,transformNormalToView} from 'three/tsl';
-import {LUZ,U,RUA,Assada,paraB,corSol,dirSol,cinza,soma} from './luz.js';
+import {LUZ,U,RUA,Assada,luzDele,paraB,corSol,dirSol,cinza,soma} from './luz.js';
 export let RUIDO;
 export function ruido(){ // fbm que se repete, pra manchas largas
   const n=256,a=new Float32Array(n*n); let s=7; const rnd=()=>(s=(s*16807)%2147483647)/2147483647; let mn=9,mx=-9;
@@ -61,7 +61,7 @@ export function planta(j,tex,a,{arvore,altura,vento}){
   const m=j.m,A=a.iA,Q=a.iQ,t=uv(),T=vec2(t.x,t.y.oneMinus()),alt=positionGeometry.y.div(altura),L=giraQ(Q,positionGeometry.mul(A.w)),fase=A.x.mul(.55).add(A.z.mul(.38)),s=U.tempo,forte=mix(float(1),float(1.9),U.pinga);
   const b=arvore?sin(s.mul(.8).add(fase)).mul(.0016*altura).mul(alt.mul(alt)).add(m.folha?sin(s.mul(2.3).add(L.x.mul(3)).add(L.y.mul(2))).mul(.008):0).mul(forte):vento?sin(s.mul(1.25).add(fase)).add(sin(s.mul(2.9).add(fase.mul(3.1))).mul(.35)).mul(vento).mul(alt.mul(alt)).mul(A.w).mul(forte):float(0);
   const lugar=A.xyz.add(L).add(vec3(b,0,b.mul(.6))),r=new THREE.MeshBasicNodeMaterial({side:m.folha?THREE.DoubleSide:THREE.FrontSide}); r.positionNode=lugar;
-  const luz=(e,f)=>soma(e.rgb,e.w,f.x,f.y,f.z); let Et,Er; if(arvore){ const k=clamp(alt.sub(.22).div(.33),0,1),q=clamp(alt.sub(.55).div(.37),0,1),e=mix(mix(a.iE,a.iE1,k),a.iE2,q),f=mix(mix(a.iF,a.iF1,k),a.iF2,q); Et=varying(luz(e,f)); Er=varying(f.w) } else { Et=varying(luz(a.iE,a.iF)); Er=varying(a.iF.w) }
+  const luz=(e,f)=>soma(e.rgb,e.w,f.x,f.y,f.z); let Et,Er; if(arvore){ const k=clamp(alt.sub(.22).div(.33),0,1),q=clamp(alt.sub(.55).div(.37),0,1),e=mix(mix(a.iE,a.iE1,k),a.iE2,q),f=mix(mix(a.iF,a.iF1,k),a.iF2,q); Et=varying(luz(e,f)); Er=varying(f.w) } else { Et=varying(luz(a.iE,a.iF).add(luzDele(A.xyz.add(vec3(0,A.w.mul(altura*.5),0)),vec3(0,1,0)).div(Math.PI))); Er=varying(a.iF.w) }
   const n=normalize(varying(giraQ(Q,normalGeometry))).mul(faceDirection).toVar(),ao=arvore?(m.folha?varying(smoothstep(.0,.22,length(positionGeometry.xz).div(altura)).mul(.52).add(.26)):float(.5)):vento?varying(smoothstep(-.05,.95,alt).mul(.70).add(.14)):float(1),solE=vento&&!arvore?varying(smoothstep(.02,.70,alt).mul(.85).add(.10)):float(1),sorte=varying(fract(A.x.mul(7.13).add(A.z.mul(3.71))).mul(.36).add(.82));
   const foto=m.map?texture(tex(m.map),T):null; let cor=foto?foto.rgb:vec3(.5); if(m.pinta){ const e=varying(attribute('ext','vec4').xyz); cor=e.mul(e) } if(!m.folha&&!arvore) cor=fundo(cor); if(m.cor) cor=cor.mul(vec3(...m.cor)); if(/grass/.test(m.map||'')){ const y=cinza(cor); cor=cor.mul(min(float(1),float(+j.n.split('|')[2]?.13:.24).div(y.add(.001)))) }     // a espiga clara, alargada no peso leve, viraria um risco branco
   if(m.folha&&!m.pinta) cor=cor.mul(sorte); if(m.folha&&!arvore&&!m.pinta) cor=cor.mul(varying(texture(RUIDO,A.xz.mul(.07),0).r.mul(.7).add(.65))); cor=cor.toVar();

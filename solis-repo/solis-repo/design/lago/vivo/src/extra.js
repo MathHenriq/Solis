@@ -1,7 +1,7 @@
 // O que só o lago tem de vivo: o castelo no céu, as nuvens que passam por ele, os dois sóis (o do topo e o da empena do prédio) e quem está trabalhando.
 import * as THREE from 'three/webgpu';
 import {Fn,uv,vec2,vec3,vec4,float,texture,uniform,positionGeometry,cameraPosition,mix,clamp,smoothstep,exp,length} from 'three/tsl';
-import {U,CHAVE} from './luz.js'; import {RUIDO} from './materiais.js';
+import {U,CHAVE} from './luz.js'; import {RUIDO} from './materiais.js'; import {solzinho} from './solzinho.js';
 // quem mora em cada andar (o mesmo da lista do prédio, em docs/ESCRITORIO.md) e quanto acende o andar de quem não está trabalhando
 const ANDAR={gerente:0,manager:0,vigia:0,ed:1,assessor:2,eva:3,atlas:4,athena:4,nexus:5,sentinel:5},BAIXA=.14,PULSO={parado:[.22,.05],pensando:[1.3,.22],trabalhando:[.8,.16],ouvindo:[.5,.30],falando:[2.6,.26],esperando:[.35,.35]};
 // as chaminés: o pé e a ponta da fumaça de cada uma (x, altura, z), e a chave de luz da casa. Janela apagada, chaminé apagada; a da PSIA é a lareira dela, que nunca apaga de vez
@@ -10,7 +10,7 @@ function fumaca([a,b,k,min_]){ const N=28,P=[],F=[],T=[],w=uniform(1); for(const
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(F,2)); geo.setIndex(T); geo.computeBoundingSphere(); const m=new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}); m.blending=THREE.CustomBlending; m.blendSrc=THREE.SrcAlphaFactor; m.blendDst=THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha=THREE.ZeroFactor; m.blendDstAlpha=THREE.OneFactor;
   const u=uv(),t=U.tempo,so=a[0]*.137,z=texture(RUIDO,vec2(u.x.mul(.58).add(so),u.y.mul(1.42).sub(t.mul(.055)))).r.mul(.6).add(texture(RUIDO,vec2(u.x.mul(1.3).add(so+.3),u.y.mul(3.1).sub(t.mul(.10)))).r.mul(.4)); m.colorNode=vec3(1.05,1.0,.97).mul(U.dia).add(vec3(.60,.62,.65).mul(U.chuva)).add(vec3(.13,.155,.21).mul(U.noite));
   m.opacityNode=clamp(z.mul(1.7).sub(.55),0,1).mul(u.x.abs().mul(u.x.abs().sqrt()).oneMinus()).mul(u.y.oneMinus()).mul(u.y.mul(9).min(1)).mul(.55).mul(w); const o=new THREE.Mesh(geo,m); o.name='fumaca'; o.renderOrder=7; o.userData={}; o.passo=()=>{ const v=Math.max(min_,CHAVE.n[k]); w.value=v; o.visible=v>.02 }; return o }
-export async function extra({cena,A,baixa}){
+export async function extra({cena,A,Q,baixa}){
   const C=A.castelo,q2=x=>x.mul(x),casa=/^(localhost|127\.|\[::1\]|tauri)/.test(location.hostname),pulso=uniform(1),grupo=[]; let est='parado',V=null,som=1,fase=0;
   // as fotos do castelo, uma por hora, tiradas do meio do lago (o castelo está em fonte/castelo/, no link do andar 1). A cor vem em raiz quadrada; o contorno é o mesmo nas três
   const fotos=await Promise.all(['sol','chuva','noite'].map(async n=>{ const b=await createImageBitmap(new Blob([await baixa(`castelo_${n}.webp`,2)],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'}),t=new THREE.Texture(b); t.colorSpace=THREE.NoColorSpace; t.flipY=false; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.anisotropy=4; t.needsUpdate=true; return t }));
@@ -30,8 +30,8 @@ export async function extra({cena,A,baixa}){
     const fr=smoothstep(.02,-.30,p.y),r=vec4(mix(ns,nl,l2),1).mul(n2).toVar(); r.assign(vec4(c.mul(al),al).add(r.mul(al.oneMinus()))); r.addAssign(vec4(vec3(1,.62,.27).mul(aura).mul(brilho),0)); const k=n1.mul(fr); r.assign(vec4(mix(ns,nl,l1),1).mul(k).add(r.mul(k.oneMinus()))); return r })();
   // a cor já vem multiplicada pelo quanto cobre: a auréola soma sem tapar
   m.fragmentNode=no; m.blending=THREE.CustomBlending; m.blendSrc=THREE.OneFactor; m.blendDst=THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha=THREE.ZeroFactor; m.blendDstAlpha=THREE.OneFactor;
-  const o=new THREE.Mesh(g,m); o.name='castelo'; o.frustumCulled=false; o.renderOrder=-8; o.userData={reflete:1}; cena.add(o); grupo.push(o); const FU=CHAMINES.map(fumaca); cena.add(...FU); grupo.push(...FU);
+  const o=new THREE.Mesh(g,m); o.name='castelo'; o.frustumCulled=false; o.renderOrder=-8; o.userData={reflete:1}; cena.add(o); grupo.push(o); const FU=CHAMINES.map(fumaca); cena.add(...FU); grupo.push(...FU); const ele=solzinho(cena,Q.has('solzinho')); grupo.push(ele.o);
   // no Solis dele, o servidor diz quem está trabalhando; no link não há servidor, e a verdade é ninguém
   const pergunta=async()=>{ try{ const r=await fetch('/lugar'); if(!r.ok) return; const j=await r.json(); est=j.solis?.estado||'parado'; const L=Array(13).fill(0); for(let i=0;i<7;i++) L[i]=BAIXA; if(est!=='parado') L[6]=1; for(const a of j.agentes||[]){ const k=ANDAR[(a.nome||'').toLowerCase()]; if(k!=null&&a.estado&&a.estado!=='parado'&&['trabalhando','esperando'].includes(a.estado)) L[k]=1 } L[12]=BAIXA; V=L }catch{} };
-  if(casa){ await pergunta(); setInterval(pergunta,3000) }
-  return {extras:grupo,verdade:()=>V||Array(13).fill(0),temVerdade:()=>!!V,passo(t,dt){ const [v,a]=PULSO[est]||PULSO.parado; fase+=dt*v; som+=(a-som)*(1-Math.exp(-dt*1.5)); const k=1+Math.sin(fase*Math.PI*2)*som; pulso.value=k; U.astro.value=k; for(const o of FU) o.passo() } } }
+  if(casa){ await pergunta(); setInterval(()=>document.hidden||pergunta(),1000) }
+  return {extras:grupo,verdade:()=>V||Array(13).fill(0),temVerdade:()=>!!V,semFoto:()=>{ ele.o.visible=false },passo(t,dt,corpo,cam){ ele.passo(dt,corpo,cam,est); const [v,a]=PULSO[est]||PULSO.parado; fase+=dt*v; som+=(a-som)*(1-Math.exp(-dt*1.5)); const k=1+Math.sin(fase*Math.PI*2)*som; pulso.value=k; U.astro.value=k; for(const o of FU) o.passo() } } }
