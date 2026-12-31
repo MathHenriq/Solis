@@ -278,6 +278,18 @@ def test_no_meio_espera_o_primeiro_modelo_que_volta(monkeypatch):
     assert pedidos[-1] == pedidos[0] and len(set(pedidos)) == 3 and [e for e, _ in k.etapas.lista if e == 'esperando'] == ['esperando']
 
 
+@pytest.mark.parametrize('texto, segundos', [
+    ('Rate limit reached... Please try again in 14m24s. Need more', 864), ('Please try again in 4.27s.', 4.27), ('try again in 1h2m3s', 3723),
+    ('try again in 350ms', .35), ('try again in 2m', 120), ('sem hora nenhuma', None), ('try again in a while', None),
+])
+def test_a_hora_do_limite_escrita_na_mensagem(texto, segundos):
+    ate = apis._espera_dita(texto)
+    assert ate is None if segundos is None else abs(ate - time.time() - segundos) < .5
+    with pytest.raises(apis.Limite) as e:
+        apis._erro_no_fluxo({'error': {'code': 'rate_limit_exceeded', 'message': texto}})
+    assert (e.value.ate is None) == (segundos is None)
+
+
 def test_encurtar_nao_mexe_no_que_ja_e_curto():
     m = [{'role': 'system', 'content': 's' * 9000}, {'role': 'tool', 'content': 'curto'}]
     assert not apis._encurtar(m, 9000, 8000) and m[1]['content'] == 'curto' and len(m[0]['content']) == 9000

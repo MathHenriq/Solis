@@ -82,6 +82,9 @@ Os arquivos: `leva.py` (junta a cena, recorta o que se vê e calcula a luz), `vi
 scripts de Python rodam por `../lago/como_vila.py`. `leva.py frente` é novo e só o lago usa: tira da malha o que está de costas pra todos os
 pontos de onde se anda.
 
+**Pra quem não tem placa de vídeo**: `vivo/fotos.js` abre um lugar em fotos de 360 graus e `ferramentas/passeio.cjs` tira as fotos. Só o lago tem as dele até
+agora (`../lago/LEIAME.md`); pra outro lugar, falta escrever a lista de pontos e tirar as fotos.
+
 **Com o Solis de verdade.** O conteúdo de `vivo/` vai na pasta `vila/`, ao lado do banco (ou aponte `SOLIS_VILA`), e o endereço é
 `http://localhost:8765/vila/`.
 

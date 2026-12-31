@@ -77,6 +77,28 @@ def test_quem_cai_no_meio_fica_com_a_proposta_dele(ias):
     assert 'Proposta de gemini.' in [p for n, p in ias.vistos if 'só com um JSON' in p][0]
 
 
+def test_no_limite_do_minuto_espera_e_fala(ias, monkeypatch):
+    """31/12/2026: a Groq grátis dá 8.000 tokens por minuto, e a segunda rodada batia nele: ela saía da mesa."""
+    import time
+    from solis import apis
+    pausas, vezes = {}, []
+
+    def no_limite(prompt):
+        vezes.append(1)
+        if len(vezes) == 2:
+            pausas['groq'] = {'ate': time.time() + .1}
+            return apis.Limite('o limite grátis acabou', pausas['groq']['ate'])
+    ias.fala['groq'] = no_limite
+    monkeypatch.setattr(roteador, 'com_corpo', lambda n: n == 'groq')
+    monkeypatch.setattr(cerebros, 'pausa', lambda n: pausas.get(n))
+    d = rodar('conselho', rodadas=1)['dados']
+    assert not any(x.get('fora') for x in d['quem']) and [f['letra'] for f in d['rodadas'][1]] == ['A', 'B', 'C']
+    # Sozinha e no limite, a pergunta solta também espera.
+    vezes.clear(); vezes.append(1)
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq'])
+    assert asyncio.run(mesa.alguem('mundo', 's', 'p')) == ('Proposta de groq.', 'groq')
+
+
 def test_ninguem_responde(ias):
     for n in ('groq', 'gemini', 'claude'):
         ias.fala[n] = lambda p: cerebros.CerebroFalhou('fora')

@@ -43,6 +43,10 @@ servidor do Solis, a tecla `E` mostra quem está trabalhando agora (`GET /lugar`
 
 **Uma casa a mais** é uma linha em `lago.py` (`CASAS`) e uma chave a mais em `QUANTAS` (`vivo/src/lugar.js`). Depois, refaz a luz: ela muda em volta da casa nova.
 
+**Em PC sem placa de vídeo** (31/12/2026): o mesmo link abre em fotos de 360 graus, 18 pontos da volta em cada clima. A página escolhe sozinha: sem placa, ou se o
+3D falhar, vai pras fotos (`../cidade/vivo/fotos.js`, sem biblioteca nenhuma). Os pontos e quem se liga a quem estão em `ferramentas/passeio.json`. São fotos: a
+água não anda, o solzinho não aparece, e as janelas acesas são só exemplo. Cada foto pesa de 0,3 a 1,4 MB, e só baixa a do ponto onde se está e as vizinhas.
+
 **O castelo no céu** é uma foto por hora, tirada do meio do lago, com nuvem ao vivo na frente e atrás. O modelo dele e o script da foto não ficam aqui (`docs/ESCRITORIO.md`,
 "O castelo voador").
 
@@ -92,3 +96,9 @@ Na versão de andar:
 - **O castelo tinha um contorno riscado**, forte na chuva: a borda da foto já vinha multiplicada pela transparência, e a página multiplicava de novo.
 - **O relógio do prédio se desfazia de longe.** Começar a desenhar a 5 cm do olho gasta a precisão da profundidade; aqui começa a 11 cm (`VISTA.perto`).
 
+As fotos do passeio, com a página já montada (sem placa de vídeo, de 1 a 3 minutos cada; dá pra parar e seguir, o que já existe não se refaz):
+
+```bash
+cd ../cidade/ferramentas
+PASTA=../../lago/vivo LADO=1024 QUADROS=4 node passeio.cjs ../../lago/ferramentas/passeio.json ../../lago/vivo/fotos noite sol chuva
+```

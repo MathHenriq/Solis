@@ -464,7 +464,7 @@ async def responder(
                                 if trocar_modelo:
                                     # A Groq diz quando o limite daquele modelo volta (o do
                                     # minuto, em segundos); o Gemini fica de lado o tempo fixo.
-                                    volta = e.ate if (nome == 'groq' and isinstance(e, Limite) and e.ate) \
+                                    volta = e.ate or time.time() + 60 if (nome == 'groq' and isinstance(e, Limite)) \
                                         else time.time() + getattr(e, 'por', LOTADO_S)
                                     _lotados[(nome, escolhido)] = volta
                                     proximo = await _modelo_livre(nome, chave, escolhido, transporte)
@@ -617,6 +617,16 @@ def _sem_assinaturas(mensagens: list[dict]) -> None:
             chamada['extra_content'] = {'google': {'thought_signature': 'skip_thought_signature_validator'}}
 
 
+def _espera_dita(mensagem: str) -> float | None:
+    """Até quando, pelo "Please try again in 1h2m14.4s" da mensagem; None sem isso. Sem ler daqui, o Solis chutava 10
+    minutos pra um limite que voltava em segundos, e o Gerente desistia (31/12/2026)."""
+    m = re.search(r'try again in ((?:\d+(?:\.\d+)?(?:ms|[hms]))+)', mensagem)
+    if not m:
+        return None
+    vale = {'h': 3600, 'm': 60, 's': 1, 'ms': .001}
+    return time.time() + sum(float(n) * vale[u] for n, u in re.findall(r'([\d.]+)(ms|[hms])', m[1]))
+
+
 def _erro_no_fluxo(pedaco) -> None:
     """Levanta o erro que o serviço mandou no meio do streaming, se é um."""
     if isinstance(pedaco, str):
@@ -632,7 +642,8 @@ def _erro_no_fluxo(pedaco) -> None:
     if erro.get('code') == 'tool_use_failed':
         raise FormatoErrado('a chamada da ferramenta veio fora do formato')
     if erro.get('code') == 'rate_limit_exceeded':
-        raise Limite('o limite grátis acabou', None)
+        # No meio do streaming não há retry-after: a hora vem escrita na mensagem.
+        raise Limite('o limite grátis acabou', _espera_dita(str(erro.get('message') or '')))
     raise CerebroFalhou(f'deu erro no meio da resposta: {str(erro.get("message") or erro)[:160]}')
 
 

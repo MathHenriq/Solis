@@ -32,6 +32,7 @@ PRAZO_S = 150         # de cada fala
 PEDIDO_MAX = 8000
 FALA_MAX = 12000      # o que uma lê da outra
 LETRAS = 'ABC'
+ESPERAS = 3           # quantas vezes uma IA espera o limite do minuto dela pra falar
 VOTOS_PRO_PLACAR = 5  # com menos, a porcentagem engana
 
 modelo_local: Callable[[], 'asyncio.Future[str]'] | None = None  # o main põe
@@ -63,9 +64,13 @@ class Nao(Exception):
 
 def lugares() -> list[dict]:
     """Quem pode sentar, na ordem dele: os ligados e no ar. O Codex responde de uma vez só, e serve."""
-    from . import roteador  # aqui dentro: roteador → corpo → mesa
     return [{'nome': c, 'rotulo': cerebros.NOMES[c], 'online': c != 'local'}
-            for c in roteador._ordem() if c == 'local' or cerebros.disponivel(c)]
+            for c in _ordem() if c == 'local' or cerebros.disponivel(c)]
+
+
+def _ordem() -> list[str]:
+    from . import roteador  # aqui dentro: roteador → corpo → mesa
+    return roteador._ordem()
 
 
 def _escolher(pedidos: list[str] | None) -> list[str]:
@@ -110,16 +115,31 @@ async def perguntar(nome: str, sistema: str, prompt: str) -> str:
     return texto
 
 
+async def _esperar_a_vez(nomes: list[str]) -> str | None:
+    """Espera a primeira que está só no limite do minuto, e diz qual. None se nenhuma volta logo."""
+    from . import roteador
+    volta = roteador._volta_logo(nomes)
+    if volta and (p := cerebros.pausa(volta)):
+        await asyncio.sleep(max(0.0, p['ate'] - time.time()) + .2)
+    return volta
+
+
 async def _fala(funcao: str, nome: str, prompt: str) -> dict:
     """{'texto' ou 'erro', 'segundos', 'entrada', 'saida', 'usd', 'modelo'}. Nunca levanta: quem falha não derruba a mesa."""
     contas: list[dict] = []
-    t0 = time.monotonic()
+    r: dict = {}
     with consumo.como(funcao, contar=contas):
-        try:
-            r = {'texto': await perguntar(nome, SISTEMA, prompt)}
-        except Exception as e:  # noqa: BLE001
-            log.warning('a mesa: %s não falou (%s)', nome, e)
-            r = {'erro': (str(e) or type(e).__name__)[:200]}
+        for vez in range(ESPERAS + 1):
+            t0 = time.monotonic()
+            try:
+                r = {'texto': await perguntar(nome, SISTEMA, prompt)}
+                break
+            except Exception as e:  # noqa: BLE001
+                log.warning('a mesa: %s não falou (%s)', nome, e)
+                r = {'erro': (str(e) or type(e).__name__)[:200]}
+                # No limite do minuto ela espera e fala; antes saía da mesa no meio do debate. O tempo da fala não conta a espera.
+                if vez == ESPERAS or not await _esperar_a_vez([nome]):
+                    break
 
     def soma(campo):
         v = [c[campo] for c in contas if c[campo] is not None]
@@ -143,11 +163,16 @@ def _separar(texto: str) -> tuple[str, str]:
 async def alguem(funcao: str, sistema: str, prompt: str) -> tuple[str, str]:
     """(a resposta, quem respondeu): a primeira IA da ordem dele que conseguir. Nao se nenhuma."""
     with consumo.como(funcao):
-        for l in lugares():
+        fila = [l['nome'] for l in lugares()]
+        esperas, todas = 0, _ordem()
+        while fila or (esperas < ESPERAS and (volta := await _esperar_a_vez(todas))):
+            if not fila:
+                fila, esperas = [volta], esperas + 1
+            nome = fila.pop(0)
             try:
-                return await perguntar(l['nome'], sistema, prompt), l['nome']
+                return await perguntar(nome, sistema, prompt), nome
             except Exception as e:  # noqa: BLE001 — a próxima tenta
-                log.info('%s: %s não respondeu (%s)', funcao, l['nome'], e)
+                log.info('%s: %s não respondeu (%s)', funcao, nome, e)
     raise Nao('Nenhuma IA respondeu agora. Veja em Configurações → Cérebros.')
 
 

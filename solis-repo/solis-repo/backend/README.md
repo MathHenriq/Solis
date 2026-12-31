@@ -471,7 +471,7 @@ Cérebros.
   mesmo tenta de novo com o corpo; o que o corpo ainda não tem (ler arquivo direto, a tela) passa
   pro Claude. O terminal entra no corpo como a ferramenta `PowerShell`, a mesma do Claude (mesmo
   cartão, mesmo "Sempre este comando"), na pasta de trabalho ou na do projeto, até 120 s;
-  `SOLIS_CORPO_TERMINAL=0` tira. No meio de uma tarefa, o limite por minuto (`429`) se espera, até 30 s e 3 vezes;
+  `SOLIS_CORPO_TERMINAL=0` tira. No meio de uma tarefa, o limite por minuto (`429`) se espera (abaixo);
   depois de ter agido (clicado, anotado), uma falha para ali em vez de cair pro próximo cérebro
   (que faria de novo). `SOLIS_CORPO=0` volta ao "só texto".
   O texto de fora que volta pro modelo (a página, a tela, o que um servidor MCP devolve) vai
@@ -486,13 +486,15 @@ Cérebros.
   principal de uma página, sem janela, e nunca endereço do PC ou da rede de casa). O botão
   Pesquisa, sem o Claude, vai pros de API com o corpo (buscar no navegador, ler com o WebFetch).
 - **O limite da Groq grátis, medido em 31/12/2026: 100 pedidos por dia e 8.000 tokens por minuto, em cada um dos 3 modelos.**
-  Um pedido sozinho acima de 8.000 é recusado (413) nos três. O corpo inteiro pesa uns 6.500, então o que segue existe por isso:
+  No qwen há mais um teto: 7.000 de entrada por minuto. Um pedido sozinho acima de 8.000 é recusado (413) nos três. O corpo inteiro pesa uns 6.500, então o que segue existe por isso:
   - **Só as ferramentas do assunto** (`solis/assuntos.py`): o código reconhece do que o pedido fala (agenda, dinheiro, treino,
     planos, internet, arquivos…) e manda só as daquele assunto. As outras o cérebro abre com `mais_ferramentas`.
   - **A agenda ditada é lida em código** (`solis/agenda_dita.py`): marcar, ver, remarcar, cancelar e riscar tarefa, só quando a
     frase inteira é entendida; na dúvida, vai pro cérebro. Responde na hora, sem gastar pedido, com o dia da semana calculado.
   - **Leitura comprida é cortada** quando o pedido passa do limite no meio da tarefa (`apis._encurtar`), e a tela conta isso.
-  - **Espera** o primeiro modelo a voltar, no meio da tarefa (`apis.py`) ou quando não sobrou ninguém (`roteador.py`).
+  - **Espera** o primeiro modelo a voltar, no meio da tarefa (`apis.py`) ou quando não sobrou ninguém (`roteador.py`, até 3 vezes e sem
+    começar outra depois de 90 s; pela voz, nunca). A hora vem no `retry-after`; no meio do streaming, escrita na mensagem do erro
+    (`apis._espera_dita`). A mesa do Conselho espera do mesmo jeito (`mesa._esperar_a_vez`).
   - **Ordem pro Solis não vira memória** (`memoria.so_ordem`): "cria uma ferramenta que…" não diz nada sobre ele, e gastava um pedido.
 - **A trava contra a confirmação falsa** (31/12/2026): se a resposta diz que anotou, marcou ou cancelou e nenhuma ferramenta fez isso, o
   Solis corrige no fim da resposta. Ferramenta que recusa com palavras ("Não marquei: faltou o dia") conta como não feita.
@@ -530,6 +532,10 @@ mesmos eventos vão pra tela (no stream) e pro log do servidor — no terminal e
 | `camera` | a câmera abriu (`ligada` true) e fechou (false), no `olhar_camera`: enquanto aberta, a tela mostra "Câmera ligada" | `ligada` |
 | `visto` | o que foi pro modelo de visão: a foto ou o print, pequeno (360 px), pra tela mostrar "O que eu vi". No arquivo de log vai só o tamanho, nunca a imagem | `de` (camera, tela), `imagem` (data URL), `s` |
 | `queda` | este cérebro falhou; vai o próximo | `cerebro`, `motivo` |
+| `modelo` | trocou de modelo no mesmo serviço (limite ou lotado) | `cerebro`, `modelo`, `antes`, `motivo` |
+| `esperando` | o limite do minuto: espera e tenta de novo | `cerebro`, `segundos` |
+| `encurtado` | a leitura não cabia no pedido e foi cortada | `cerebro` |
+| `correcao` | a resposta dizia ter feito algo que nenhuma ferramenta fez, e o Solis corrigiu | — |
 | `fim` | a resposta terminou; a tela libera o campo | `cerebro`, `cortada` se caiu no meio, `parada` se o Matheus parou |
 | `titulo` | depois da resposta, só na primeira vez: o título que a conversa ganhou | `titulo` |
 | `aprendizado` | depois da resposta: memórias tiradas da mensagem | `novas`, `textos` |
@@ -959,8 +965,10 @@ nascença são do Solis).
 - O código da peça vinha certo e o exemplo de teste errado, porque quem escreve faz a conta de cabeça. Se só um exemplo discorda, o cartão
   seguinte mostra a diferença, e ele decide.
 - Agente que falha diz o motivo.
+- O Gerente passou a leitura de dois projetos do GitHub pro Atlas, recebeu a recomendação e **discordou dela** com o que o Solis já sabia do
+  pedido. Levou 195 s no plano grátis, mais da metade esperando o limite do minuto.
 
-Falta medir: se o Gerente divide bem, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
+Falta medir: o Gerente dividindo entre dois agentes ou mais, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
 
 ## Controle da tela
 

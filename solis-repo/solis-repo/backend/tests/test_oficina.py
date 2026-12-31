@@ -157,6 +157,29 @@ def test_os_blocos_da_resposta_viram_a_peca(monkeypatch):
     assert d.ok and 'Passou em 1 teste' in asyncio.run(of.instalar_peca({'nome': 'soma'}))
 
 
+def test_codigo_quebrado_volta_pro_nexus_antes_do_cartao(monkeypatch):
+    """31/12/2026: uma aspa aberta no código. O Nexus vê o erro e o que escreveu, e conserta; e o motivo do teste reprovado também vai."""
+    pedidos, codigos = [], ['print(f"Conta de {1\n', SOMA.replace('+', '-'), SOMA]
+
+    async def enviar(conversa, pedido, a, privada):
+        pedidos.append(pedido)
+        banco.adicionar(conversa, 'pessoa', pedido)
+
+        async def eventos():
+            banco.adicionar(conversa, 'solis', f'```python\n{codigos[len(pedidos) - 1]}\n```\n```json\n{json.dumps(FICHA)}\n```\nSoma.')
+            yield {'etapa': 'fim'}
+        return eventos()
+    monkeypatch.setattr(agentes, 'enviar', enviar)
+    pede = lambda: asyncio.run(of.criar_peca({'nome': 'soma', 'o_que_faz': 'somar'}, olhos.Contexto(conversa=banco.nova_conversa())))  # noqa: E731
+    assert 'instalar_peca' in pede() and len(pedidos) == 2
+    assert 'não passou' not in pedidos[0] and 'O código não abre' in pedidos[1] and 'Conta de {1' in pedidos[1]
+    cartao(of.INSTALAR, {'nome': 'soma'})
+    assert 'Não instalei' in asyncio.run(of.instalar_peca({'nome': 'soma'}))
+    assert 'instalar_peca' in pede() and len(pedidos) == 3 and 'Não passou no teste' in pedidos[2]
+    cartao(of.INSTALAR, {'nome': 'soma'})
+    assert 'está instalada' in asyncio.run(of.instalar_peca({'nome': 'soma'})) and not of._reprovou
+
+
 def test_o_prototipo_usa_o_endereco_do_atlas():
     banco.guardar_ajuste('pesquisador_ultima', {'quando': '2026-12-28T09:00:00', 'lista': [{'titulo': 'dono/voz', 'url': 'https://github.com/dono/voz', 'por_que': 'Fala rápido.', 'o_que_fazer': ''}]})
     nome, pedido = of.pedido_do_prototipo({'novidade': '1'})

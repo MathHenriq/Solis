@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextlib
 import hashlib
 import json
 import logging
@@ -46,6 +47,8 @@ _mostradas: dict[str, str] = {}
 # O código passou em algum exemplo e discordou de outro: (a digital, o que não bateu). O cartão seguinte mostra, e ele decide.
 # Quem escreve o exemplo faz a conta de cabeça, e erra: duas vezes seguidas o código estava certo e o teste não (31/12/2026).
 _discordou: dict[str, tuple[str, dict[int, str]]] = {}
+# O nome → por que a última versão não passou: vai junto quando o Nexus escreve de novo.
+_reprovou: dict[str, str] = {}
 
 
 class NaoDeu(ValueError):
@@ -280,6 +283,17 @@ def _gravar(pasta: Path, resposta: str) -> None:
             (pasta / arquivo).write_text(m[1] + '\n', encoding='utf-8')
 
 
+def _o_que_errou(nome: str, pasta: Path) -> str:
+    """O que ele escreveu antes e por que não passou. Sem isso, ele recomeçava do zero e errava em outro lugar."""
+    if not (motivo := _reprovou.pop(nome, None)):
+        return ''
+    partes = [f'\n\nVocê já escreveu esta peça uma vez, e ela não passou: {motivo[:900]}\nConserte isso e responda os dois blocos inteiros de novo. O que você tinha escrito:']
+    for arquivo in ('peca.py', 'peca.json'):
+        with contextlib.suppress(OSError, UnicodeDecodeError):
+            partes.append(f'{arquivo}:\n{(pasta / arquivo).read_text(encoding="utf-8")[:6000]}')
+    return '\n\n'.join(partes)
+
+
 def na_bancada(pasta: str | None) -> bool:
     """A conversa em que o agente escreve uma peça: não precisa de ferramenta nenhuma (agentes.assuntos_de)."""
     return bool(pasta) and Path(pasta).parent == _bancada('x').parent
@@ -316,8 +330,17 @@ async def criar_peca(args: dict, ctx) -> str:
             raise NaoDeu('Faltou dizer o que a peça faz.')
         pela_voz = ctx.conversa in agentes.pela_voz
         pasta = _bancada(nome)
-        r = await _no_laco(_desenvolver(pasta, _pedido_da_peca(nome, o_que, str(args.get('exemplo') or '')), ctx, pela_voz, f'Peça: {nome}',
-                                        lambda texto: _gravar(pasta, texto)))
+        pedido = _pedido_da_peca(nome, o_que, str(args.get('exemplo') or ''))
+        for vez in (1, 2):
+            r = await _no_laco(_desenvolver(pasta, pedido + _o_que_errou(nome, pasta), ctx, pela_voz, f'Peça: {nome}', lambda texto: _gravar(pasta, texto)))
+            if vez == 2 or r is None or r['estado'] != 'feito':
+                break
+            try:
+                ler_bancada(nome)
+                break
+            except NaoDeu as e:
+                # O código veio quebrado (uma aspa aberta, medido em 31/12/2026): o Nexus vê o erro e refaz, antes de qualquer cartão.
+                _reprovou[nome] = str(e)
         if r is None:
             return f'O Nexus começou a escrever a peça "{nome}" no fundo. Diga em uma frase que ele avisa quando acabar, e que aí é só pedir "instala a peça {nome}".'
         if r['estado'] != 'feito':
@@ -333,8 +356,12 @@ async def criar_peca(args: dict, ctx) -> str:
 
 async def instalar_peca(args: dict) -> str:
     try:
-        return await asyncio.to_thread(instalar, args.get('nome') or '')
+        r = await asyncio.to_thread(instalar, args.get('nome') or '')
+        _reprovou.pop(_nome(args.get('nome') or ''), None)
+        return r
     except NaoDeu as e:
+        if 'Não instalei' in str(e):
+            _reprovou[_nome(args.get('nome') or '')] = str(e)
         return str(e)
 
 
