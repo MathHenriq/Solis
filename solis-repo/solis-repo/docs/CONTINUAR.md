@@ -94,8 +94,12 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
      num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
 2. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
-3. **WhatsApp: escolhido por ele e pronto do nosso lado** (31/12/2026: `backend/README.md`, "No WhatsApp dele"). O Solis manda; responder por lá pede um
-   endereço público, junto com o servidor na nuvem (item 12). **Espera ele** criar o app na Meta e ligar em Configurações → Celular e servidor; os passos estão na tela.
+3. **Mensagem e ligação** (31/12/2026; a pesquisa inteira: `docs/MENSAGEM_E_LIGACAO.md`). O pedido dele: mensagem pro **resumo do dia** (o que o Solis e cada agente
+   fizeram) e **ligação** só quando algo cai, dá errado ou precisa dele na hora. Terceiro ler não é problema, porque nada privado passa por lá.
+   - **Mandar no WhatsApp está pronto** (`backend/README.md`, "No WhatsApp dele") e **espera ele** criar o app na Meta e ligar em Configurações → Celular e servidor.
+   - **Falta construir:** o resumo do dia, que não depende de ninguém, e a ligação, depois que ele escolher por onde. A recomendação é telefone comum, pela Twilio.
+   - Receber mensagem não precisa esperar o servidor na nuvem: um túnel no PC resolve enquanto ele está ligado.
+   - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
 5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
 6. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude

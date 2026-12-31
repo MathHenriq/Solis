@@ -975,7 +975,8 @@ qualquer cérebro manda quando ele pede ("me manda isso no zap"), pela ferrament
   a chave nova, solta. Dizer "mandei" sem ter mandado é corrigido na resposta (`assuntos.fingiu_mandar`).
 - **O nono dígito.** A Meta pode aceitar e não entregar. Se o número está fora da lista, ele tenta a outra forma; se foi aceito e não chegou, há o botão
   "Não chegou". A confirmação de entrega só vem por um endereço público, que o PC não tem.
-- **Responder por lá não dá ainda**, pelo mesmo motivo: a Meta entrega a mensagem dele num endereço público. Vem junto com o servidor na nuvem.
+- **Responder por lá não dá ainda**, pelo mesmo motivo: a Meta entrega a mensagem dele num endereço público. Um túnel no PC ou o servidor na nuvem
+  resolvem (`docs/MENSAGEM_E_LIGACAO.md`).
 - **Custo:** com o número de teste da Meta, zero, pra até cinco números confirmados. Com um número próprio, cada aviso custa perto de US$ 0,007.
 - Guardado no ajuste `whatsapp`, com a chave e o número selados no cofre. Testado com uma Meta de mentira: **nenhuma mensagem de verdade saiu ainda.**
 
