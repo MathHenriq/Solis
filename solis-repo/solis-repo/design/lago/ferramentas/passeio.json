@@ -1,4 +1,21 @@
-{"comeco":"varanda","pontos":[
-{"n":"varanda","x":-1.9,"y":-2.1},{"n":"pier","x":-3.9,"y":-12.2},{"n":"trilha","x":-8.5,"y":-5.3},{"n":"noroeste","x":-30.7,"y":-9.3},{"n":"casa1","x":-52.6,"y":-23.9},{"n":"oeste","x":-55.6,"y":-50},
-{"n":"casa2","x":-47.9,"y":-74},{"n":"casa3","x":-28.1,"y":-87.9},{"n":"chegada","x":-9.8,"y":-98.5},{"n":"largo","x":11,"y":-96.5},{"n":"pierdopredio","x":10.5,"y":-88.5},{"n":"casa4","x":31.3,"y":-93.7},
-{"n":"sudeste","x":49.5,"y":-81.6},{"n":"casa5","x":63.5,"y":-68.5},{"n":"leste","x":74.2,"y":-50},{"n":"nordeste","x":62.9,"y":-24.7},{"n":"norte","x":42.9,"y":-9},{"n":"beira","x":20.4,"y":-5.6}]}
+{"comeco":"varanda","olha":180,"clima":"noite","climas":["sol","chuva","noite"],"nota":"Em fotos. As janelas acesas são só exemplo.",
+ "pontos":[
+  {"n":"varanda","x":-1.9,"y":-2.1,"t":"Varanda da PSIA"},
+  {"n":"pier","x":-3.9,"y":-12.2,"t":"Píer da PSIA"},
+  {"n":"trilha","x":-8.5,"y":-5.3,"t":"A trilha"},
+  {"n":"noroeste","x":-30.7,"y":-9.3,"t":"A mata"},
+  {"n":"casa1","x":-52.6,"y":-23.9,"t":"Casa 1"},
+  {"n":"oeste","x":-55.6,"y":-50,"t":"Margem oeste"},
+  {"n":"casa2","x":-47.9,"y":-74,"t":"Casa 2"},
+  {"n":"casa3","x":-28.1,"y":-87.9,"t":"Casa 3"},
+  {"n":"chegada","x":-9.8,"y":-98.5,"t":"Chegada do prédio"},
+  {"n":"largo","x":11,"y":-96.5,"t":"O largo do prédio"},
+  {"n":"pierdopredio","x":10.5,"y":-88.5,"t":"Píer do prédio"},
+  {"n":"casa4","x":31.3,"y":-93.7,"t":"Casa 4"},
+  {"n":"sudeste","x":49.5,"y":-81.6,"t":"Margem sul"},
+  {"n":"casa5","x":63.5,"y":-68.5,"t":"Casa 5"},
+  {"n":"leste","x":74.2,"y":-50,"t":"Margem leste"},
+  {"n":"nordeste","x":62.9,"y":-24.7,"t":"O bosque"},
+  {"n":"norte","x":42.9,"y":-9,"t":"Margem norte"},
+  {"n":"beira","x":20.4,"y":-5.6,"t":"A beira do lago"}],
+ "liga":[["varanda","trilha"],["trilha","noroeste"],["noroeste","casa1"],["casa1","oeste"],["oeste","casa2"],["casa2","casa3"],["casa3","chegada"],["chegada","largo"],["largo","casa4"],["casa4","sudeste"],["sudeste","casa5"],["casa5","leste"],["leste","nordeste"],["nordeste","norte"],["norte","beira"],["beira","varanda"],["varanda","pier"],["trilha","pier"],["beira","pier"],["largo","pierdopredio"],["chegada","pierdopredio"]]}
