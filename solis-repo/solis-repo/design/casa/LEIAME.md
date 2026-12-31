@@ -54,6 +54,7 @@ direto e a sombra dele, o fogo, a água, o vento, a poeira e os cadernos.
 - **A água** desenha a casa e a mata de novo, por uma câmera espelhada, na metade do tamanho e com as árvores todas em placa.
 - **O fogo** é a presença de quem mora ali e segue o estado do Solis (`GET /lugar`): ouvindo ele aquieta, falando pulsa com a voz, e sem o
   servidor vira brasa.
+- **O solzinho** acompanha você aqui também. O arquivo é um só, o da vila (`../cidade/LEIAME.md`).
 - **Os cadernos** vêm de `GET /lugar/casa`. A régua é uma só pros doze vãos (um caderno vale 1, 2, 5, 10... memórias, o que couber) e está
   escrita na placa de quem chega perto. O baú mostra só quantas memórias são privadas. Sem servidor a estante fica vazia; a tecla `E` abre um
   exemplo, que diz na tela que é exemplo.

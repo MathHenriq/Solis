@@ -57,6 +57,10 @@ da malha, e ao vivo só o que se mexe. O que esta tem de seu é o tempo que muda
   face por quadro, pra não engasgar.
 - **A chuva** são riscos em volta de quem anda, desenhados depois da acumulação no tempo, que os apagaria. Embaixo de telhado não chove.
 - **O relógio da rua dá a hora de verdade** de quem está olhando.
+- **O solzinho** (`vivo/src/solzinho.js`) é o Solis andando junto. Chamado, chega perto e escuta; pensando, gira; falando, os raios batem. O estado é
+  o de verdade (`GET /lugar`, uma vez por segundo); no link, sem servidor, ele só acompanha. De noite ilumina o chão, as paredes e o capim em volta. O mesmo arquivo
+  serve ao lago e à casa da PSIA: cada lugar diz só quanto ele brilha naquela hora e onde ele não cabe (de cara pra parede, encosta em você em vez de entrar nela).
+  Ele não sai nas fotos de conferência; `?solzinho` no endereço põe ele na foto. No galpão não entra: lá o Solis já tem corpo, a esfera.
 - **O ciclo** (`vivo/src/tempo.js`): sol, chuva e noite, 8 minutos cada, tirados do relógio do computador. **A duração é PROVISÓRIA**: decidir
   com ele. A virada leva 40 segundos, e cada coisa muda no seu tempo: o sol some antes de chover, e a rua demora a secar.
 - **As portas**: chegando na do galpão ou no fim da trilha, `Enter` abre o outro lugar.
@@ -123,5 +127,7 @@ em `out/vivo/refaz.npy`, em menos de um minuto por parte.
 - `node usa.cjs` abre a página e usa com teclado e mouse de verdade: anda, muda o tempo, apaga as janelas e chega nas portas.
 - `node foto.cjs saida_#.png 960x540 8 "clima=chuva" r z` fotografa pelas câmeras do `quadro.py`, pra comparar com `quadros/`. Nos dois
   motores: `clima=chuva&gl` usa o WebGL 2.
+- `python confere.py folha.jpg ../quadros/sol.jpg=saida_r.png ...` compara a foto da página com o quadro aprovado: exposição, cor, contraste, detalhe fino e o pedaço que mais
+  diverge, com uma folha lado a lado. Os limites saíram da própria vila, que já está aprovada.
 - `node conta.cjs` conta os triângulos de seis pontos da vila.
 - No endereço: `?gl`, `?leve`, `?e=0.7` (fixa a resolução), `?clima=noite`, `?ver=sol` (ou `espelho`, `lago`, `reflexo`, `cor`).

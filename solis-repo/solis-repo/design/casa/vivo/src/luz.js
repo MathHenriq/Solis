@@ -1,6 +1,7 @@
 // A luz da casa: o dia, as lâmpadas e o fogo calculados no Blender, cada um com o seu volume, e o sol ao vivo passando pela mata.
 import * as THREE from 'three/webgpu';
 import {Fn,uniformArray,vec2,vec3,vec4,float,int,uniform,texture,texture3D,positionWorld,normalWorld,normalWorldGeometry,cameraPosition,roughness,mix,clamp,max,min,dot,normalize,reflect,select,abs,smoothstep,interleavedGradientNoise,screenCoordinate,atan,asin,sin,cos,pow} from 'three/tsl';
+import {luzDele} from '../../../cidade/vivo/src/solzinho.js';
 export const LUZ={},P0=.46,MEZ=2.88;
 export const U={quadro:uniform(0),tempo:uniform(0),dia:uniform(1),lamp:uniform(1),fogo:uniform(1),lar:uniform(0),refl:uniform(1),dentro:uniform(1)};
 export const DIR=new THREE.Vector3(.5565,-.2419,-.7948).normalize(),SOLC=[1,.5271,.2195],SOLF=11;            // pra onde a luz do sol anda (y pra cima)
@@ -49,7 +50,7 @@ export class Assada extends THREE.LightingNode{
   setup(b){
     const x=b.context,p=positionWorld,ng=normalWorldGeometry,pB=paraB(p).add(paraB(ng).mul(.14)); let mod=float(1);
     if(!this.op.liso){ const g=cinza(LUZ.cubo(pB,paraB(ng))),n=cinza(LUZ.cubo(pB,paraB(normalWorld))); mod=clamp(n.add(.004).div(g.add(.004)),.35,2.2) }
-    const E=max(this.luz,0).mul(mod).toVar(); x.iblIrradiance.addAssign(E.mul(Math.PI)); if(this.op.fosco) return;
+    const E=max(this.luz,0).mul(mod).toVar(); x.iblIrradiance.addAssign(E.mul(Math.PI).add(luzDele(p,normalWorld))); if(this.op.fosco) return;
     const v=normalize(cameraPosition.sub(p)),r=reflect(v.negate(),normalWorld),rr=normalize(mix(r,normalWorld,pow(roughness,4))),q=LUZ.reflexo(p.add(ng.mul(.03)),rr,roughness).toVar(),oc=clamp(cinza(this.luz).add(.01).div(q.w.add(.01)),0,1.35); x.radiance.addAssign(q.rgb.mul(mix(float(1),oc,smoothstep(.0,.55,roughness).mul(.75).add(.25))).mul(U.refl));
   }
 }
