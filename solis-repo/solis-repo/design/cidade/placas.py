@@ -11,10 +11,10 @@ for fase in F:
     for esp,mod in leva.PLACAS:
         col=fora.especie(esp,mod)
         for k,o in enumerate(sorted(col.objects,key=lambda o:o.name)):
-            t=bpy.data.objects.new('t',o.data); t.matrix_world=o.matrix_world; s.collection.objects.link(t); bpy.context.view_layer.update(); P=[t.matrix_world@V(q) for q in t.bound_box]; h=max(q.z for q in P); r=max(math.hypot(q.x,q.y) for q in P); L=max(2*r,h/2)*1.02; Q.append({'esp':esp,'var':k,'larg':L,'alt':2*L,'h':h}); cam.ortho_scale=2*L; q_=len(Q)-1
-            if SO and SO[fase] and q_ not in SO[fase]: bpy.data.objects.remove(t); continue
-            g_=f'{OUT}/foto_{fase}{q_}.npy'; F[fase][q_]=[]
-            if os.path.exists(g_): F[fase][q_]=list(np.load(g_)); bpy.data.objects.remove(t); print(fase,esp,k,'já fotografada',flush=True); continue          # caiu no meio? continua de onde parou
+            P=[o.matrix_world@V(q) for q in o.bound_box]; h=max(q.z for q in P); r=max(math.hypot(q.x,q.y) for q in P); L=max(2*r,h/2)*1.02; Q.append({'esp':esp,'var':k,'larg':L,'alt':2*L,'h':h}); q_=len(Q)-1; g_=f'{OUT}/foto_{fase}{q_}.npy'
+            if SO and SO[fase] and q_ not in SO[fase]: continue
+            if os.path.exists(g_): F[fase][q_]=list(np.load(g_)); print(fase,esp,k,'já fotografada',flush=True); continue          # caiu no meio? continua de onde parou
+            F[fase][q_]=[]; cam.ortho_scale=2*L; t=bpy.data.objects.new('t',o.data); t.matrix_world=o.matrix_world; s.collection.objects.link(t); bpy.context.view_layer.update()          # a árvore só entra na cena se for fotografada: pôr e tirar sem fotografar deixava todas na foto seguinte
             for i in range(N): a=i*math.tau/N; co.location=(math.sin(a)*60,-math.cos(a)*60,L); co.rotation_euler=(math.pi/2,0,a); s.render.filepath=OUT+'/_p.exr'; bpy.ops.render.render(write_still=True); F[fase][q_].append(le(s.render.filepath))
             np.save(g_,np.stack(F[fase][q_])); bpy.data.objects.remove(t); print(fase,esp,k,round(time.time()-T,1),flush=True)
     J=Q
