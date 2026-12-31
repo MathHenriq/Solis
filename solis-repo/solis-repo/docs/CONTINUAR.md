@@ -150,6 +150,8 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
   coisa pela voz. Medir: escolhem o agente certo? o Gerente divide bem? quanto gasta da Groq grátis?
 - **quem faz a tarefa agendada** (31/12): criar uma com o Codex e outra com um modelo do Claude. A lista de modelos do Codex aparece (ela vem de
   `codex debug models`, que só li na documentação)? O modelo escolhido é o que responde?
+- **as regras do projeto** (31/12): numa conversa com a pasta do Solis, pedir a mesma mudança pequena ao Codex e à Groq. Eles seguem o
+  `CLAUDE.md`? O Caderno, na barra do projeto, mostra quais arquivos de regras valem.
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.

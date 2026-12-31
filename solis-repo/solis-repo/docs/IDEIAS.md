@@ -223,6 +223,14 @@ na internet "ensine" o agente).
 **Criar agente por texto** — o usuário descreve o agente em linguagem natural, sem montar nós
 (sem n8n). Agentes criados viram receitas salvas e compartilháveis.
 
+**O Solis como harness** (31/12/2026, de um vídeo que o Matheus mandou) — "agente = modelo + harness", e o harness é tudo em volta do
+modelo: contexto, memória, ferramentas, permissões. É a regra "o Solis é o corpo; o cérebro é que se troca" com outro nome.
+- **Feito:** as regras do projeto pra todo cérebro (`backend/README.md`, "Cérebros").
+- **Sugestões que esperam o Matheus, nesta ordem:** metas, permissões e skills por agente (hoje: nome, cargo, instruções, cérebro e
+  equipe); mensagem e e-mail acionando um agente (o Telegram abre essa porta); cortar instrução, medindo se algo piora; e um ambiente
+  isolado pros comandos, quando os agentes trabalharem mais tempo sozinhos.
+- **Fora:** o Obsidian como segunda memória, o "enxame de agentes" (a cota grátis não aguenta) e o que se conserta sozinho sem aprovação.
+
 **O agente que compara os modelos** (ideia do Matheus, 31/12/2026, pra fazer no futuro) — ele pesquisa e testa os melhores modelos,
 mostra o custo médio de cada tipo de tarefa e explica do jeito que o Matheus já entende, aprofundando com o tempo.
 - **Já existe:** o consumo de cada pedido por cérebro, modelo e função (`consumo.py`); a Arena, em que ele vota sem saber de quem é a

@@ -17,6 +17,7 @@ privada (no histórico ou como trecho antigo), e o resumo de uma conversa que
 tenha qualquer coisa privada — não dá pra saber o que um resumo carrega.
 """
 import asyncio
+import logging
 import os
 import re
 import time
@@ -24,8 +25,10 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, apis, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, skills, trabalhando, treino
+from . import agentes, apis, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
 from .etapas import MUDA
+
+log = logging.getLogger('solis.roteador')
 
 # Preferência do Matheus: os modelos mais fortes primeiro; o local quando a cota
 # acabar. É o padrão até ele escolher pela tela (Configurações → Cérebros), que
@@ -872,6 +875,19 @@ async def responder(
     # são horríveis"). Na voz não dá pra perguntar de novo pela tela.
     if voz:
         com_o_corpo |= {c for c in fila if com_corpo(c)}
+    # Numa pasta de projeto vão as ferramentas de projeto, e as outras ele abre (mais_ferramentas). Medido com a Groq em
+    # 31/12/2026: "cria o soma.py" levava o corpo inteiro, 7.100 a 7.500 tokens de um limite de 8.000, e às vezes nem cabia.
+    pasta = banco.projeto_da_conversa(conversa)['pasta']
+    if pasta and not (agente or voz or _precisa_do_resto(mensagem) or agentes.chamado(mensagem)):
+        grupos |= (DE_PROJETO | assuntos.do_pedido(mensagem) | ({'internet'} if NA_REDE.search(mensagem) else set())
+                   | ({'arquivos'} if _MEXE_EM_ARQUIVO.search(mensagem) else set()))
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+    # As regras do projeto (CLAUDE.md, AGENTS.md), pra todo cérebro e não só pro Claude (regras.py).
+    try:
+        as_regras = await asyncio.to_thread(regras.do_projeto, pasta) if pasta else []
+    except Exception:  # noqa: BLE001 — sem elas, o trabalho segue
+        log.exception('as regras do projeto não abriram')
+        as_regras = []
     # A reunião e a ata lidas antes, em código (reuniao.para_o_pedido): medido em
     # 03/12/2026, com a ferramenta à mão o Gemini respondeu "Chamando a ata..."
     # sem chamar, e a Groq anotou uma tarefa da reunião. O Claude segue pela
@@ -898,6 +914,7 @@ async def responder(
             await asyncio.sleep(quanto)
             cerebros.retomar(nome)
         do_caderno = caderno.nota(conversa, nome) + entrevista.nota(conversa)
+        do_projeto = nota_projeto(conversa, le_arquivos=nome == 'claude') + regras.nota(as_regras, nome, pasta, mensagem, voz)
         try:
             if nome == 'local':
                 if not modelo_local:
@@ -926,14 +943,14 @@ async def responder(
                     # não cabiam na memória e ele resumia só uma); nenhum
                     # ajudante à toa nos pedidos simples.
                     o_corpo.modelo = modelo_local
-                    o_corpo.sistema = nota_projeto(conversa, le_arquivos=False) + do_caderno
+                    o_corpo.sistema = do_projeto + do_caderno
                     o_corpo.de_fora = bool(lida)  # a ata (um documento) é texto de fora
                 # Sem a chamada de ferramenta escrita como texto, como os outros
                 # cérebros (cerebros.abrir); a primeira palavra é a de verdade.
                 fluxo = await _primeira_palavra(
                     marcacao.sem_marcacao(await ollama.conversar(
                         modelo_local, historico, memorias, trechos, resumo, etapas=etapas,
-                        conversa=conversa, voz=voz, projeto=nota_projeto(conversa, le_arquivos=False) + do_caderno + notas + lida,
+                        conversa=conversa, voz=voz, projeto=do_projeto + do_caderno + notas + lida,
                         o_corpo=o_corpo, **modo,
                     )),
                     etapas,
@@ -955,10 +972,11 @@ async def responder(
                 if proprio is not None and grupos:
                     proprio.grupos = set(grupos)
                     proprio.um_pedido = len(assuntos.partes(mensagem)) < 2
-                    proprio.instrucoes = {'arquivos': (NOTA_ARQUIVOS if arquivos else '') + (NOTA_EDITAR if edita else '') + ' ' + ORGANIZAR,
-                                          'terminal': NOTA_TERMINAL, 'tela': '\n\n' + OLHOS + (NOTA_TELA if na_tela else ''),
+                    do_codigo = (NOTA_ARQUIVOS if arquivos else '') + (NOTA_EDITAR if edita else '')
+                    proprio.instrucoes = {'projeto': do_codigo if 'arquivos' not in grupos else '', 'arquivos': do_codigo + ' ' + ORGANIZAR,
+                                          'terminal': NOTA_TERMINAL if terminal else '', 'tela': '\n\n' + OLHOS + (NOTA_TELA if na_tela else ''),
                                           'internet': navegador.instrucoes() if navegar else NOTA_HOJE_NA_WEB}
-                resto = (nota_projeto(conversa, le_arquivos=nome == 'claude')
+                resto = (do_projeto
                          + (_do_assunto(grupos) + ''.join(proprio.instrucoes.get(g, '') for g in sorted(grupos)) if proprio is not None and grupos else
                             notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
                                              edita, bool(proprio and proprio.web))))
@@ -1052,6 +1070,16 @@ def _assuntos(mensagem: str, conversa: int, historico: list[dict]) -> set[str]:
     if agentes.tem_equipe(conversa):
         achados |= {'agentes'}
     return achados
+
+
+DE_PROJETO = {'projeto', 'terminal'}
+_MEXE_EM_ARQUIVO = re.compile(r'(?i)\b(?:mov[ae]r?|copi[ae]r?|apag(?:a|ue|ar)|delet[ae]r?|renome(?:ia|ie|ar)|convert[ae]r?|organiz[ae]r?|planilhas?|pastas?|downloads?)\b')
+
+
+def _precisa_do_resto(mensagem: str) -> bool:
+    """O pedido, mesmo numa pasta de projeto, é de outra parte do corpo: um servidor MCP, a câmera e a tela, a reunião, a pesquisa."""
+    return bool(_cita_servidor(mensagem) or quer_olhar(mensagem) or quer_reuniao(mensagem) or automacoes.MARCA in mensagem
+                or NOTA_PESQUISA in mensagem)
 
 
 NA_REDE = re.compile(r'(?i)github|https?://|\bsites?\b|internet')  # "o README no GitHub" não é arquivo do PC

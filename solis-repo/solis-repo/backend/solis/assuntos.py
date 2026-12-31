@@ -59,7 +59,7 @@ _DO_MODULO = {
 # Os que não são uma lista de nomes: o corpo sabe o que cada um traz (corpo.Corpo._do_grupo).
 DO_PC = {'arquivos': 'ler, achar, criar, editar, mover e apagar arquivos do PC', 'internet': 'ler páginas, o navegador, vigiar sites, novidades de IA',
          'terminal': 'rodar comandos no PC', 'tela': 'ver a câmera e a tela, e controlar a tela', 'conectores': 'os conectores do usuário',
-         'projeto': 'projeto de código: Raio-X, segurança, caderno, ajudantes'}
+         'projeto': 'projeto de código: ler e editar, Raio-X, segurança, caderno, ajudantes'}
 
 
 def _simples(texto: str) -> str:

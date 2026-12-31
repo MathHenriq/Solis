@@ -81,6 +81,13 @@ export function PainelCaderno({ conversa, respondendo }: { conversa: number; res
           }}
         >
           <p className="text-text-secondary" style={MIUDO}>Toda IA lê isto antes de mexer nesta pasta.</p>
+          <p className="text-text-secondary" style={{ ...MIUDO, marginTop: 6, overflowWrap: 'anywhere' }}>
+            {c.regras.length ? (
+              <>E segue as regras de <span className="font-mono text-text-primary">{c.regras.map((r) => r.caminho).join(', ')}</span></>
+            ) : (
+              'Sem regras escritas. Pra ter, crie um AGENTS.md ou um CLAUDE.md na pasta.'
+            )}
+          </p>
           <label className="block" style={{ marginTop: 10 }}>
             <span className="text-text-primary" style={MIUDO}>O plano</span>
             <textarea

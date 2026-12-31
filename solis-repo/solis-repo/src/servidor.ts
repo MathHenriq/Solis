@@ -2941,6 +2941,8 @@ export type EntradaCaderno = {
 };
 export type Caderno = {
   pasta: string | null;
+  /** O CLAUDE.md, o AGENTS.md e o que eles puxam (regras.py). */
+  regras: { caminho: string; letras: number }[];
   plano: string;
   partes: ParteDoProjeto[];
   entradas: EntradaCaderno[];

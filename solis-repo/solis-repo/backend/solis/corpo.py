@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
+from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, editar, entrevista, escritorio, guardiao, injecao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -1071,6 +1071,7 @@ class Corpo:
         # Os arquivos que ele leu (ou escreveu) nesta resposta: só esses o
         # Write pode reescrever inteiros (_reescrever_sem_ler).
         self.lidos: set[str] = set()
+        self.regras_ditas: set[str] = set()  # as regras de subpasta que ele já recebeu (_regras_de_la)
         # Já entrou texto de fora nesta resposta (uma página, um arquivo, a
         # tela, um conector): a câmera passa a pedir o cartão (aprovacoes.CAMERA).
         self.de_fora = False
@@ -1161,7 +1162,8 @@ class Corpo:
             quais |= {'conferir_projeto', 'raio_x', 'anotar_no_caderno', 'dividir_projeto', 'aprovar_especificacao'}
         specs = [_funcao(f.completo, f.dita, f.parametros) for f in DO_SOLIS
                  if f.nome in quais and not (f.se and not f.se(self.conversa))]
-        if 'arquivos' in self.grupos:
+        # O projeto de código traz só ler, criar e editar; mover, apagar e planilha são do assunto `arquivos`.
+        if self.grupos & {'arquivos', 'projeto'}:
             if self.arquivos:
                 specs += [_funcao(SOLIS + f['function']['name'], f['function']['description'], f['function']['parameters'])
                           for f in pc.FERRAMENTAS]
@@ -1377,6 +1379,8 @@ class Corpo:
             recusa = await asyncio.to_thread(self._antes_de_editar, nome, entrada, info)
             if not recusa and nome == 'Write':
                 recusa = await asyncio.to_thread(self._reescrever_sem_ler, entrada, info)
+            if not recusa and nome != 'Read':
+                recusa = await asyncio.to_thread(self._regras_de_la, entrada, info)
             if recusa:
                 self._marcar(id_, nome, entrada, pagina, ok=False)
                 return recusa
@@ -1588,6 +1592,15 @@ class Corpo:
         except (OSError, ValueError, TypeError) as e:
             return f'Não consegui: {e}.'
         return None
+
+    def _regras_de_la(self, entrada: dict, info: dict) -> str | None:
+        """A pasta onde ele vai escrever tem regras próprias (regras.py): ele as recebe antes, e chama de novo."""
+        try:
+            dela = regras.da_subpasta(info.get('pasta'), editar.caminho(entrada, info.get('pasta')), self.regras_ditas)
+        except (editar.NaoDeu, OSError, ValueError, TypeError):
+            return None
+        return dela and (f'Nada foi escrito ainda: esta pasta tem regras próprias do projeto.\n\n{dela}\n\nAjuste o que você ia escrever a '
+                         'essas regras e chame a ferramenta de novo, agora.')
 
     def _reescrever_sem_ler(self, entrada: dict, info: dict) -> str | None:
         """Write por cima de um arquivo que existe e que ele não leu: recusado,

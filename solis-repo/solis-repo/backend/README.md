@@ -470,6 +470,22 @@ Cérebros.
   mensagem continua nela, com o que ele já leu e fez, e vai só com a memória de agora, o que outro
   modelo respondeu no meio e a mensagem nova (`roteador.sessao_claude`); se a sessão não
   continuar, começa outra com o histórico inteiro. `SOLIS_CLAUDE_AGENTE=0` volta ao CLI só de conversa (`--tools ""`).
+- **As regras do projeto valem pra todo cérebro** (`solis/regras.py`, 31/12/2026). Numa conversa com pasta, o `CLAUDE.md`, o `AGENTS.md`,
+  o `CLAUDE.local.md`, o `.claude/rules/` e o que eles puxam com `@arquivo`, da raiz do repositório até a pasta, vão nas instruções de
+  quem responder. Antes só o Claude os lia (é o Claude Code que lê), e quem assumia quando a cota dele acabava não os via.
+  - **O Claude** segue lendo os dele. Do Solis recebe só o `AGENTS.md` quando há também um `CLAUDE.md` que não o puxa: nesse caso o
+    Claude Code não lê o `AGENTS.md`.
+  - **O Codex** roda noutra pasta e não sabia onde era o projeto: agora as regras vão com o endereço.
+  - **O tamanho** (`TETO_DE`): inteiras pra quem tem espaço; pra Groq, até 5.000 letras. Aí vão as seções com "regra", "nunca",
+    "sempre" ou "obrigatório" no título e as que o pedido cita, e das outras vai o arquivo e a linha, pra ele ler antes de mexer.
+  - **A pasta de dentro com regras próprias:** no primeiro `Write` ou `Edit` ali, nada é escrito; o cérebro recebe as regras dela e chama
+    de novo (`corpo._regras_de_la`).
+  - **O que não sai do PC:** um `@` que aponta pra fora do repositório não é seguido, e a linha com chave ou senha sai do texto. O
+    `CLAUDE.md` da pasta do usuário (`~/.claude`) segue só do Claude. Abrir uma pasta é confiar nas regras dela, como no Claude Code; os
+    cartões de aprovação continuam valendo.
+  - **Num projeto, só as ferramentas de projeto** (`roteador.DE_PROJETO`): ler, criar e editar, o terminal, o caderno, o Raio-X e a segurança;
+    as outras o cérebro abre. Medido com a Groq: de 7.121 pra 5.362 tokens no mesmo pedido, já com as regras. Com o corpo inteiro elas não caberiam.
+  - **Medir:** `design/medir-regras.py` monta um projeto inventado, pede um arquivo e confere se ele segue as regras.
 - **O corpo do Solis** (`solis/corpo.py`, 18/11/2026): as ferramentas do Solis num lugar só, pra
   todo cérebro (decisão do Matheus: o Solis é o corpo, o cérebro é que se troca). O Claude recebe
   as do Solis pelo MCP dele (feitas a partir do corpo); os de API, pelo laço do `chat/completions`
@@ -1448,6 +1464,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `guardiao.py` | confere a segurança do projeto antes de publicar | o cartão do comando, o Push |
 | `mesa.py` | o Conselho e a Arena | Agentes |
 | `caderno.py` | o caderno do projeto e a passagem de bastão | a barra do projeto |
+| `regras.py` (31/12) | o `CLAUDE.md` e o `AGENTS.md` da pasta, pra todo cérebro | o Caderno, na barra do projeto |
 | `raiox.py`, `entrevista.py` | explicar uma pasta; perguntar antes de construir | a barra do projeto |
 | `selos.py` | o que o Solis faz e do que cada coisa precisa | Ferramentas |
 | `treino.py` | peso, fichas, carga, alimentação e metas | Treino |

@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, banco, busca, caderno, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1244,7 +1244,7 @@ async def _caderno(conversa: int) -> dict:
     raiz = await asyncio.to_thread(caderno.chave, pasta)
     p = banco.caderno_do_projeto(raiz)
     nome = {**cerebros.NOMES}
-    return {'pasta': raiz, 'plano': p['plano'], 'partes': p['partes'], 'entradas': banco.caderno(raiz, 30),
+    return {'pasta': raiz, 'regras': await asyncio.to_thread(regras.resumo, pasta), 'plano': p['plano'], 'partes': p['partes'], 'entradas': banco.caderno(raiz, 30),
             'quem': [{'nome': c, 'rotulo': r} for c, r in nome.items()] + [{'nome': a['nome'], 'rotulo': a['nome']} for a in banco.agentes()]}
 
 
