@@ -252,7 +252,7 @@ function Cartao({
           ? `Parado em ${pct}%. Não consegui ler as páginas.`
           : `Lendo as páginas escaneadas… ${pct}%`
       : parado
-        ? `Parado em ${pct}%. O Ollama está ligado?`
+        ? 'Procuro neste pelas palavras: o modelo que lê o sentido está desligado.'
         : `Indexando… ${pct}%`;
 
   return (

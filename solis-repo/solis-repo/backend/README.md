@@ -1400,8 +1400,10 @@ terceira chamada ao modelo em toda resposta. O que virou resumo ainda pode volta
 exato pela busca. Quem resume é o modelo do PC; sem ele (31/12/2026), a Groq, só se a conversa não tiver nada
 privado. Antes, num PC sem modelo local, da mensagem 31 em diante o começo se perdia.
 
-Sem o modelo de embeddings, volta pro comportamento anterior (as memórias mais recentes, sem
-trechos antigos) e o que não foi vetorizado fica pendente pra próxima vez. Os pisos
+**Sem o modelo de embeddings** (31/12/2026), a busca vai pelas palavras (`solis/palavras.py`), nas mesmas memórias, conversas e
+arquivos: roda em qualquer PC, sem baixar nada. Antes, num PC sem o Ollama, os documentos e as conversas antigas sumiam sem aviso.
+Medida em `design/medir-busca.py`: 21 de 24 respostas achadas em 589 trechos, e 5 de 20 perguntas sem relação trouxeram algo à toa. Não
+liga sinônimo ("carro" e "automóvel"), que é o que o modelo faz. O que não foi vetorizado fica pendente pra próxima vez. Os pisos
 (`busca.MODELOS`) foram medidos com um conjunto pequeno e precisam ser calibrados com as
 conversas e os arquivos de verdade.
 

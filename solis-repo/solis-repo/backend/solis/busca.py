@@ -9,8 +9,9 @@ lista de números em que textos de sentido parecido ficam perto. A mensagem nova
 também vira vetor, e entram no pedido os guardados mais próximos dela, medidos
 por similaridade de cosseno.
 
-Tudo aqui falha pra trás: sem o modelo de embeddings, o Solis volta a mandar as
-memórias mais recentes, como antes. Lembrar menos é melhor que não responder.
+Tudo aqui falha pra trás: sem o modelo de embeddings, o Solis procura pelas
+palavras (palavras.py), nas mesmas coisas, e manda também as memórias mais
+recentes. Lembrar menos é melhor que não responder.
 """
 import asyncio
 import logging
@@ -18,7 +19,7 @@ import os
 
 import numpy as np
 
-from . import banco, ollama
+from . import banco, ollama, palavras
 
 log = logging.getLogger('solis.busca')
 
@@ -197,6 +198,32 @@ def _ordenar(q: np.ndarray, ativas: list[dict]) -> list[dict]:
     return [por_id[ids[i]] for i in np.argsort(m @ q)[::-1]]
 
 
+# O que já se contou de cada texto, por (id, o próprio texto resumido num número): editado, conta de novo.
+_contas: dict[str, dict] = {'mensagem': {}, 'arquivo': {}, 'memoria': {}}
+PISO_MEMORIA = 0.3  # a memória é uma frase: cobrir um terço da pergunta já é muito
+
+
+def _por_palavras(tipo: str, pergunta: str, textos: dict[int, str], quantos: int, piso: float = palavras.PISO) -> list[int]:
+    chaves = {(i, hash(t)): t for i, t in textos.items()}
+    contas = _contas[tipo]
+    for velha in contas.keys() - chaves.keys():
+        del contas[velha]
+    return [i for (i, _), _ in palavras.procurar(pergunta, chaves, quantos, piso, contas)]
+
+
+def _memorias_por_palavras(pergunta: str, todas: list[dict]) -> list[dict]:
+    por_id = {m['id']: m for m in todas}
+    return [por_id[i] for i in _por_palavras('memoria', pergunta, {m['id']: f'{m["texto"]} {m["tema"]}' for m in todas},
+                                             MEMORIAS_PARECIDAS, PISO_MEMORIA)]
+
+
+def _trechos_por_palavras(pergunta: str, conversa: int, desde: int) -> list[dict]:
+    achadas = _por_palavras('mensagem', pergunta, banco.mensagens_pra_buscar(conversa, desde), TRECHOS)
+    por_id = {x['id']: x for x in banco.mensagens_por_id(achadas)}
+    return ([{**por_id[i], 'texto': por_id[i]['texto'][:TRECHO_MAX]} for i in achadas if i in por_id]
+            + _dos_arquivos(_por_palavras('arquivo', pergunta, banco.trechos_pra_buscar(), ARQUIVOS)))
+
+
 async def memorias_parecidas(texto: str, quantas: int) -> list[dict]:
     """As `quantas` memórias mais ligadas a `texto` — pra o extrator saber o que
     já existe sobre o assunto e poder dizer o que mudou. Sem embeddings, as
@@ -204,7 +231,8 @@ async def memorias_parecidas(texto: str, quantas: int) -> list[dict]:
     ativas = banco.memorias()
     q = await _consulta(texto)
     if q is None:
-        return ativas[:quantas]
+        achadas = _memorias_por_palavras(texto, ativas)
+        return (achadas + [m for m in ativas if m not in achadas])[:quantas]
     ordenadas = _ordenar(q, ativas)
     # Memória que ainda não foi vetorizada (acabou de nascer) entra pela data.
     vistas = {m['id'] for m in ordenadas}
@@ -228,7 +256,9 @@ async def contexto(mensagem: str, conversa: int, desde: int = 0,
     q = await _consulta_com_prazo(mensagem)
     if q is None:
         primeiras = {x['id'] for x in todas[: TODAS_ATE + MEMORIAS_RECENTES]} | {x['id'] for x in da_area[:MEMORIAS_DA_AREA]}
-        return [x for x in todas if x['id'] in primeiras], []
+        primeiras |= {x['id'] for x in _memorias_por_palavras(mensagem, todas)}
+        # Fora da linha principal: a primeira vez conta tudo que está guardado.
+        return [x for x in todas if x['id'] in primeiras], await asyncio.to_thread(_trechos_por_palavras, mensagem, conversa, desde)
 
     if len(todas) <= TODAS_ATE:
         memorias = todas
@@ -259,7 +289,10 @@ def _arquivos(q: np.ndarray) -> list[dict]:
     if not ids:
         return []
     sims = m @ q
-    melhores = [ids[i] for i in np.argsort(sims)[::-1][:ARQUIVOS] if sims[i] >= PISO_ARQUIVO]
+    return _dos_arquivos([ids[i] for i in np.argsort(sims)[::-1][:ARQUIVOS] if sims[i] >= PISO_ARQUIVO])
+
+
+def _dos_arquivos(melhores: list[int]) -> list[dict]:
     por_id = {t['id']: t for t in banco.trechos_por_id(melhores)}
     return [
         {

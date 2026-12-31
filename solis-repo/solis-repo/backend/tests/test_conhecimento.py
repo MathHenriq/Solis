@@ -157,6 +157,17 @@ def test_trecho_do_arquivo_entra_no_pedido_com_nome_e_pagina(embeddings_falsos):
     assert 'Trechos de conversas antigas' not in texto  # não há conversa, só arquivo
 
 
+def test_sem_embeddings_o_arquivo_responde_pelas_palavras_e_o_privado_nao_vai_pra_nuvem():
+    cliente = TestClient(main.app)
+    cliente.post('/conhecimento?nome=Tauri.pdf', content=pdf_com('nada aqui', 'o tauri empacota com msi'))
+    cliente.post('/conhecimento?nome=bolo.txt', content=b'receita de bolo')
+    cliente.post('/conhecimento?nome=exame.txt&privado=true', content='o exame de sangue deu normal'.encode())
+    memorias, trechos = asyncio.run(busca.contexto('como o tauri empacota?', 0))
+    assert [(t['nome'], t['pagina']) for t in trechos] == [('Tauri.pdf', 2)]
+    [exame] = asyncio.run(busca.contexto('e o exame de sangue?', 0))[1]
+    assert exame['nome'] == 'exame.txt' and exame['privada']
+
+
 def test_fonte_privada_selada_fora_do_indice_e_da_nuvem(embeddings_falsos, tmp_path):
     cliente = TestClient(main.app)
     doc = cliente.post('/conhecimento?nome=exame-sangue.pdf&privado=true', content=pdf_com('exame de sangue normal')).json()['documento']

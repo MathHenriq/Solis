@@ -2599,6 +2599,16 @@ def guardar_pagina_lida(documento: int, pagina: int, textos: list[str]) -> bool:
     return True
 
 
+def mensagens_pra_buscar(conversa: int, desde: int) -> dict[int, str]:
+    """O texto de tudo que já foi dito, menos o que da conversa aberta já vai inteiro no pedido (depois de `desde`)."""
+    return {l['id']: cofre.abrir(l['texto']) for l in _con().execute(
+        "SELECT id, texto FROM mensagens WHERE texto != '' AND NOT (conversa = ? AND id > ?)", (conversa, desde))}
+
+
+def trechos_pra_buscar() -> dict[int, str]:
+    return {l['id']: cofre.abrir(l['texto']) for l in _con().execute('SELECT id, texto FROM trechos')}
+
+
 def trechos_sem_vetor(limite: int) -> list[dict]:
     linhas = _con().execute('SELECT id, texto FROM trechos WHERE vetor IS NULL ORDER BY id LIMIT ?', (limite,))
     return [{'id': l['id'], 'texto': cofre.abrir(l['texto'])} for l in linhas]

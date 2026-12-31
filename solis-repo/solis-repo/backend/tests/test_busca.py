@@ -112,6 +112,25 @@ def test_sem_embeddings_volta_pras_recentes():
     assert len(memorias) == busca.TODAS_ATE + busca.MEMORIAS_RECENTES
 
 
+def test_sem_embeddings_procura_pelas_palavras():
+    """31/12/2026: num PC sem o Ollama, a conversa antiga e a memória mais velha sumiam sem aviso."""
+    banco.adicionar_memoria('Trabalha com vendas de tratores.', 'Trabalho', False, None)  # a mais antiga
+    for i in range(50):
+        banco.adicionar_memoria(f'Estudou python no dia {i}.', 'Estudos', False, None)
+    antiga = conversa_com('vou montar o sistema de nota fiscal da loja', 'Boa. A nota fiscal precisa de certificado A1.')
+    conversa_com('gosto de violão', 'Que legal.')
+    aberta = conversa_com('e as notas fiscais, o que faltava?')
+    memorias, trechos = asyncio.run(busca.contexto('e as notas fiscais, o que faltava?', aberta))
+    assert {t['conversa'] for t in trechos} == {antiga} and any('certificado A1' in t['texto'] for t in trechos)
+    memorias, trechos = asyncio.run(busca.contexto('como vai a venda de trator?', aberta))
+    assert 'Trabalha com vendas de tratores.' in [m['texto'] for m in memorias] and trechos == []
+    assert asyncio.run(busca.memorias_parecidas('vendo tratores', 3))[0]['texto'] == 'Trabalha com vendas de tratores.'
+    # Conversa fiada não puxa nada, e o que foi apagado some da busca.
+    assert asyncio.run(busca.contexto('oi, tudo bem?', aberta))[1] == []
+    banco.apagar_conversa(antiga)
+    assert asyncio.run(busca.contexto('e as notas fiscais, o que faltava?', aberta))[1] == []
+
+
 def test_esquecer_memoria_apaga_o_vetor(embeddings_falsos):
     banco.adicionar_memoria('Gosta de chá.', 'Preferências', False, None)
     asyncio.run(busca.indexar_pendentes())
