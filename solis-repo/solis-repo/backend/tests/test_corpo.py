@@ -211,8 +211,19 @@ def test_depois_de_agir_uma_falha_para_ali_em_vez_de_cair_pro_proximo(monkeypatc
     g = Gravador()
     saida = rodar(apis.responder('groq', 'sis', 'me lembra', g, httpx.MockTransport(rota),
                                  corpo=corpo.Corpo(1, g, navegar=False)))
-    assert saida.startswith('\n\nParei no meio: o limite grátis acabou')
+    # O que ficou feito vem primeiro: só "Parei no meio" faria ele pedir tudo de novo.
+    assert saida.startswith('\n\nJá ficou feito:\n- ') and 'Pagar a luz' in saida and 'Parei aqui porque o limite grátis acabou' in saida
     assert len(banco.tarefas_abertas(10)) == 1
+
+
+def test_o_que_ficou_feito_em_uma_frase():
+    c = corpo.Corpo(1, Gravador(), navegar=False)
+    c._confirmar('criar_peca', 'A peça "x" está escrita, e ainda não foi testada', True)
+    c._confirmar('gastos', 'R$ 10', True)
+    assert c.feitos() == ['A peça ficou escrita. Pra instalar, peça "instala a peça".']
+    c._confirmar('instalar_peca', 'Não instalei', False)
+    c._confirmar('instalar_peca', 'Passou em 3 testes e está instalada: x. Use com mcp__solis__usar_peca.', True)
+    assert c.feitos() == ['Passou em 3 testes e está instalada: x.']
 
 
 def test_sem_ter_agido_a_falha_ainda_cai_pro_proximo(monkeypatch):

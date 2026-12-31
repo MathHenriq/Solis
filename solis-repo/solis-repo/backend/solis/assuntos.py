@@ -177,6 +177,18 @@ _RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:ess
                       r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez|o nexus parou antes|a pe[çc]a mudou)')
 
 
+_FICOU = {'montar_plano': 'O plano ficou guardado.', 'mudar_plano': 'O plano ficou mudado.', 'mudar_automacao': 'A automação ficou mudada.',
+          'apagar_do_treino': 'Saiu do treino.', 'criar_agente': 'O agente ficou criado.', 'vigiar_site': 'O site está sendo vigiado.',
+          'parar_de_vigiar': 'Parei de vigiar o site.', 'criar_peca': 'A peça ficou escrita. Pra instalar, peça "instala a peça".'}
+
+
+def ficou_feito(curto: str, saida: str) -> str:
+    """Em uma frase, o que a ferramenta deixou feito; vazio pras que só consultam."""
+    if curto == 'instalar_peca':
+        return saida.split(' Use com ')[0].strip()
+    return saida.strip() if curto in CONFIRMAM else _FICOU.get(curto, '')
+
+
 def recusou(saida: str) -> bool:
     """A ferramenta que guarda respondeu que não guardou."""
     return bool(_RECUSOU.match(saida))

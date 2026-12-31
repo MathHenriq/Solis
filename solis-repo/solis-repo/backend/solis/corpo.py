@@ -1043,6 +1043,7 @@ class Corpo:
         # (o roteador põe aqui) voltam junto.
         self.kit_aberto = False
         self.kit_mudou = False
+        self._feitos: list[str] = []
         self.um_pedido = False  # a mensagem pede uma coisa só (roteador): ver `confirmacao`
         self._guardou: list[str] = []
         self._recusas: set[str] = set()
@@ -1596,11 +1597,19 @@ class Corpo:
 
     def _confirmar(self, curto: str, saida: str, ok: bool) -> None:
         self._por_ultimo = ok and curto in assuntos.CONFIRMAM
+        if ok and (frase := assuntos.ficou_feito(curto, saida)):
+            if curto == 'instalar_peca':  # instalada já diz que foi escrita
+                self._feitos = [f for f in self._feitos if f != assuntos.ficou_feito('criar_peca', '')]
+            self._feitos.append(frase)
         if self._por_ultimo:
             self._guardou.append(saida.strip())
             self._recusas.discard(curto)
         elif not ok:
             self._recusas.add(curto)
+
+    def feitos(self) -> list[str]:
+        """O que esta resposta já fez e ficou guardado, pra dizer se o serviço corta no meio (apis._parou)."""
+        return list(dict.fromkeys(self._feitos))
 
     def confirmacao(self) -> str:
         """O que esta resposta já guardou, nas palavras da própria ferramenta: se o limite do minuto pega o cérebro na hora de

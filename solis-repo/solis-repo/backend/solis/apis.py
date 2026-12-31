@@ -21,6 +21,7 @@ privado nunca chega aqui — o roteador tira antes, como faz pro Claude e o Code
 """
 import asyncio
 import json
+import logging
 import re
 import contextlib
 import time
@@ -31,6 +32,8 @@ import httpx
 from . import banco, cofre, conexoes, consumo
 from .cerebros import CerebroFalhou, pausar
 from .etapas import MUDA
+
+log = logging.getLogger('solis.apis')
 
 PROVEDORES = {
     'groq': {
@@ -83,9 +86,10 @@ RACIOCINIO_NA_VOZ = 'low'
 
 class Limite(CerebroFalhou):
     """O limite grátis do serviço (429), com até quando ele pediu pra esperar."""
-    def __init__(self, motivo: str, ate: float | None):
+    def __init__(self, motivo: str, ate: float | None, saida: int | None = None):
         super().__init__(motivo)
         self.ate = ate
+        self.saida = saida  # os tokens de resposta que cabem, quando a recusa é por esperar uma resposta comprida
 
 
 # No meio de uma tarefa com ferramentas, o limite por minuto (medido na Groq
@@ -360,6 +364,14 @@ async def responder_json(
         raise CerebroFalhou(f'não veio JSON: {r.text[:200]}') from e
 
 
+def _parou(corpo, e: Exception) -> str:
+    """O fim de uma tarefa que o serviço cortou: o que já ficou feito vem primeiro. Dizia só "Parei no meio" depois de instalar
+    a peça, e ele pediria tudo de novo (31/12/2026)."""
+    if feitos := corpo.feitos():
+        return '\n\nJá ficou feito:\n' + '\n'.join(f'- {f}' for f in feitos) + f'\n\nParei aqui porque {e}. Se faltou alguma parte, me peça só ela.'
+    return f'\n\nParei no meio: {e}.'
+
+
 async def responder(
     nome: str, sistema: str, prompt: str, etapas=MUDA, transporte: httpx.AsyncBaseTransport | None = None,
     rapido: bool = False, corpo=None,
@@ -391,11 +403,13 @@ async def responder(
             async with asyncio.timeout(prazo) as ate_a_primeira:
                 fechando = False
                 trocas = 0  # trocas de modelo na resposta inteira
+                tetos: dict[str, int] = {}  # o modelo → quanto ele pode responder de cada vez
                 for rodada in range(rodadas + 1):
                     pedido = {'model': escolhido, 'stream': True, 'messages': mensagens}
                     if ferramentas and not fechando:
                         pedido['tools'] = ferramentas
                     _na_voz(pedido, rapido)
+                    _com_teto(pedido, tetos)
                     chamadas: dict[int, dict] = {}
                     # Posição no streaming → a chamada que está montando ali. O
                     # Gemini manda várias chamadas da mesma rodada com a MESMA
@@ -404,7 +418,8 @@ async def responder(
                     # seguinte voltava 400 (visto em 20/11/2026, a pesquisa longa).
                     na_posicao: dict[int, int] = {}
                     dito = ''
-                    esperas = encurtou = 0
+                    esperas = encurtou = continuou = 0
+                    cortada = False
                     de_novo = 0  # pedidos de novo pela chamada fora do formato
                     try:
                         while True:
@@ -413,6 +428,9 @@ async def responder(
                                     # Pedir ferramenta também é sinal de vida: o prazo da
                                     # voz vale até a primeira palavra ou a primeira ação.
                                     ate_a_primeira.reschedule(None)
+                                    if tipo == 'cortada':
+                                        cortada = True
+                                        continue
                                     if tipo == 'texto':
                                         dito += valor
                                         yield valor
@@ -431,6 +449,12 @@ async def responder(
                                     # chamada e recusa (400) a rodada seguinte sem ela.
                                     if valor.get('extra_content'):
                                         d['extra'] = valor['extra_content']
+                                if cortada and dito and not chamadas and escolhido in tetos and not rapido and continuou < CONTINUA_MAX:
+                                    # O teto era do limite, e não o fim da resposta: segue dali, em outro pedido.
+                                    cortada = False
+                                    continuou += 1
+                                    pedido['messages'] = mensagens + [{'role': 'assistant', 'content': dito}, {'role': 'user', 'content': CONTINUA}]
+                                    continue
                                 break
                             except FormatoErrado:
                                 # 21/11/2026, a Groq: a chamada da ferramenta saiu fora do
@@ -444,6 +468,11 @@ async def responder(
                                 na_posicao.clear()
                                 continue
                             except (Lotado, Limite) as e:
+                                # O mesmo pedido seria recusado pra sempre: com uma resposta menor de cada vez, passa.
+                                if (cabe := getattr(e, 'saida', None)) and pedido.get('max_tokens', cabe + 1) > cabe * TETO_FOLGA:
+                                    tetos[escolhido] = int(cabe * TETO_FOLGA)
+                                    _com_teto(pedido, tetos)
+                                    continue
                                 if (rodada > 0 and not dito and encurtou < ENCURTAR_VEZES and getattr(e, 'grande', None)
                                         and _encurtar(mensagens, *e.grande)):
                                     encurtou += 1
@@ -472,6 +501,7 @@ async def responder(
                                         etapas.marcar('modelo', cerebro=nome, modelo=proximo, antes=escolhido, motivo=str(e))
                                         escolhido = pedido['model'] = proximo
                                         _na_voz(pedido, rapido)
+                                        _com_teto(pedido, tetos)
                                         trocas += 1
                                         if rodada > 0 and nome == 'gemini':
                                             _sem_assinaturas(mensagens)
@@ -492,7 +522,7 @@ async def responder(
                                 # estar sem a cota do dia, e a tarefa parava com outro livre em segundos (31/12/2026).
                                 volta = _primeiro_livre(nome, e.ate)
                                 quanto = (volta - time.time()) if volta else 10.0
-                                if rodada == 0 or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
+                                if (rodada == 0 and not continuou) or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
                                     pausar(nome, volta, 'o limite grátis acabou')
                                     raise
                                 esperas += 1
@@ -502,6 +532,7 @@ async def responder(
                                 if proximo and proximo != escolhido:
                                     escolhido = pedido['model'] = proximo
                                     _na_voz(pedido, rapido)
+                                    _com_teto(pedido, tetos)
                                     trocas = 0
                                     if nome == 'gemini':
                                         _sem_assinaturas(mensagens)
@@ -509,7 +540,7 @@ async def responder(
                         # Já agiu (clicou, anotou): cair pro próximo cérebro
                         # faria de novo. Para aqui, dizendo por quê.
                         if corpo is not None and corpo.agiu:
-                            yield f'\n\nParei no meio: {e}.'
+                            yield _parou(corpo, e)
                             return
                         raise
                     if not chamadas and not dito and rodada > 0:
@@ -564,6 +595,21 @@ def _na_voz(pedido: dict, rapido: bool) -> None:
         pedido['reasoning_effort'] = RACIOCINIO_NA_VOZ
     elif 'qwen' in pedido['model']:
         pedido.update(QWEN_VOZ)
+
+
+# A Groq (31/12/2026, o qwen3.8-27b): 1.000 tokens de resposta por minuto, e ela recusa antes de começar o pedido cuja resposta
+# ela estima maior que isso ("Request too large... reduce max_tokens"). Sem hora pra voltar: esperar não resolvia nunca.
+TETO_FOLGA = .95
+CONTINUA_MAX = 4
+CONTINUA = 'Sua resposta foi cortada pelo limite. Continue exatamente da letra onde parou, sem repetir nada, sem comentar o corte e sem abrir de novo um bloco de código que já estava aberto.'
+
+
+def _com_teto(pedido: dict, tetos: dict[str, int]) -> None:
+    """O teto de resposta do modelo deste pedido, se ele já recusou por isso. O raciocínio conta como resposta: vai sem."""
+    if teto := tetos.get(pedido['model']):
+        pedido['max_tokens'] = min(teto, pedido.get('max_tokens', teto))
+        if 'qwen' in pedido['model']:
+            pedido['reasoning_effort'] = 'none'
 
 
 ENCURTAR_VEZES = 3
@@ -643,6 +689,7 @@ def _erro_no_fluxo(pedaco) -> None:
         raise FormatoErrado('a chamada da ferramenta veio fora do formato')
     if erro.get('code') == 'rate_limit_exceeded':
         # No meio do streaming não há retry-after: a hora vem escrita na mensagem.
+        log.info('no limite, no meio da resposta: %s', re.sub(r'org_\w+', 'org', str(erro.get('message') or ''))[:330])
         raise Limite('o limite grátis acabou', _espera_dita(str(erro.get('message') or '')))
     raise CerebroFalhou(f'deu erro no meio da resposta: {str(erro.get("message") or erro)[:160]}')
 
@@ -675,7 +722,12 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
             etapas.marcar('pedido', cerebro=nome)
         consumo.limites(nome, pedido['model'], r.headers)
         if r.status_code == 429:
-            raise Limite('o limite grátis acabou', _espera(r))
+            await r.aread()
+            # Qual limite foi (por minuto, por dia, de entrada) só está no texto; sem a conta dele no registro.
+            log.info('%s %s no limite: %s', nome, pedido['model'], re.sub(r'org_\w+', 'org', r.text)[:330])
+            consumo.limite_do_dia(nome, pedido['model'], r.text)
+            grande = re.search(r'too large.*output tokens per minute[^:]*: Limit (\d+), Requested', r.text)
+            raise Limite('o limite grátis acabou', _espera(r) or _espera_dita(r.text), int(grande[1]) if grande else None)
         if r.status_code == 503:
             await r.aread()
             raise Lotado('o modelo está lotado (503)')
@@ -705,7 +757,7 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
             raise CerebroFalhou(f'respondeu {r.status_code}: {r.text[:160]}')
         uso = None
         try:
-            pensou = False
+            pensou = acabou_o_espaco = False
             linhas = r.aiter_lines()
             primeira = True
             while True:
@@ -736,6 +788,8 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
                 uso = consumo.do_pedaco(pedaco) or uso
                 try:
                     delta = pedaco['choices'][0].get('delta', {})
+                    if pedaco['choices'][0].get('finish_reason') == 'length':
+                        acabou_o_espaco = True
                 except (KeyError, IndexError, TypeError, AttributeError):
                     continue
                 # Modelos que raciocinam mandam o raciocínio à parte; não vai
@@ -747,5 +801,8 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
                     yield 'chamada', chamada
                 if delta.get('content'):
                     yield 'texto', delta['content']
+                if acabou_o_espaco:
+                    acabou_o_espaco = False
+                    yield 'cortada', None
         finally:  # também quando ele parou no meio: o pedido foi feito
             consumo.da_api(nome, pedido['model'], uso)

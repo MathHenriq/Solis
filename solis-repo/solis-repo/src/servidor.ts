@@ -1976,6 +1976,9 @@ export type LimiteCerebro = {
   tokens_limit?: number;
   tokens_remaining?: number;
   tokens_reset?: string;
+  /** O teto de tokens por dia, que o serviço só diz quando recusa, e o que o Solis gastou nas últimas 24 horas. */
+  dia_limit?: number;
+  dia_usado?: number;
 };
 export type Consumo = {
   dias: number;

@@ -88,6 +88,8 @@ function Resta({ l }: { l: LimiteCerebro }) {
       const de = `${l[`${t}_limit`]!.toLocaleString('pt-BR')} ${t === 'requests' ? 'pedidos' : 'tokens'}`;
       return `${resta == null ? `limite de ${de}` : `restavam ${resta.toLocaleString('pt-BR')} de ${de}`}${volta ? ` (volta em ${volta})` : ''}`;
     });
+  if (l.dia_limit)
+    partes.push(`${(l.dia_usado ?? 0).toLocaleString('pt-BR')} de ${l.dia_limit.toLocaleString('pt-BR')} tokens em 24 horas`);
   return (
     <div className="border-t border-divider" style={linha}>
       <span className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>

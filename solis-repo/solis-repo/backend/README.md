@@ -381,6 +381,11 @@ pra guardar ("grave", "guarde", "anote", "memorize", "lembre", "registre"), algo
 de qualquer jeito: se o modelo não achar nada, ou o Ollama estiver fora, vai a própria
 mensagem, com o tema "Pedido direto".
 
+**Sem cérebro na hora** (31/12/2026): a cota da Groq no fim e o Ollama desligado faziam o aprendizado falhar calado, e o que foi
+contado se perdia. Agora o número da mensagem (nunca o texto) entra numa fila (`memoria.FILA`), tentada a cada 10 minutos por até 14
+dias. "Amanhã" é lido com a data do dia em que foi dito; depois de 24 horas, só a memória entra, e não a tarefa ou o compromisso. A
+mensagem privada espera o modelo do PC.
+
 **Memória que muda.** O extrator vê as 15 memórias mais ligadas à mensagem, numeradas, e pode
 dizer que a nova substitui uma delas ("saí da Syngenta, agora trabalho na Vale"). A antiga não
 é apagada: fica no banco com `substituida_por` apontando pra nova, e sai da tela e do prompt.
@@ -486,7 +491,9 @@ Cérebros.
   principal de uma página, sem janela, e nunca endereço do PC ou da rede de casa). O botão
   Pesquisa, sem o Claude, vai pros de API com o corpo (buscar no navegador, ler com o WebFetch).
 - **O limite da Groq grátis, medido em 31/12/2026: 100 pedidos por dia e 8.000 tokens por minuto, em cada um dos 3 modelos.**
-  No qwen há mais um teto: 7.000 de entrada por minuto. Um pedido sozinho acima de 8.000 é recusado (413) nos três. O corpo inteiro pesa uns 6.500, então o que segue existe por isso:
+  Há também um teto de 200.000 tokens por dia em cada modelo, que não vem nos cabeçalhos: só na frase da recusa. O Solis guarda o número
+  quando ela aparece, e o cartão de Consumo mostra o gasto das últimas 24 horas contra ele.
+  No qwen há mais dois: 7.000 de entrada e 1.000 de resposta por minuto. Um pedido sozinho acima de 8.000 é recusado (413) nos três. O corpo inteiro pesa uns 6.500, então o que segue existe por isso:
   - **Só as ferramentas do assunto** (`solis/assuntos.py`): o código reconhece do que o pedido fala (agenda, dinheiro, treino,
     planos, internet, arquivos…) e manda só as daquele assunto. As outras o cérebro abre com `mais_ferramentas`.
   - **A agenda ditada é lida em código** (`solis/agenda_dita.py`): marcar, ver, remarcar, cancelar e riscar tarefa, só quando a
@@ -495,6 +502,10 @@ Cérebros.
   - **Espera** o primeiro modelo a voltar, no meio da tarefa (`apis.py`) ou quando não sobrou ninguém (`roteador.py`, até 3 vezes e sem
     começar outra depois de 90 s; pela voz, nunca). A hora vem no `retry-after`; no meio do streaming, escrita na mensagem do erro
     (`apis._espera_dita`). A mesa do Conselho espera do mesmo jeito (`mesa._esperar_a_vez`).
+  - **Resposta comprida sai em partes**: a Groq recusa antes de começar o pedido cuja resposta ela *estima* passar de 1.000 tokens, sem
+    dizer quando volta, e esperar não resolvia nunca. O pedido vai de novo com um teto de 950 e sem raciocínio, e o que faltar vem no
+    seguinte, continuando de onde parou (`apis._com_teto`, até 4 partes; pela voz, não).
+  - **Parou no meio, diz o que já fez**: "Já ficou feito: …" e o motivo, em vez de só "parei no meio" (`apis._parou`).
   - **Ordem pro Solis não vira memória** (`memoria.so_ordem`): "cria uma ferramenta que…" não diz nada sobre ele, e gastava um pedido.
 - **A trava contra a confirmação falsa** (31/12/2026): se a resposta diz que anotou, marcou ou cancelou e nenhuma ferramenta fez isso, o
   Solis corrige no fim da resposta. Ferramenta que recusa com palavras ("Não marquei: faltou o dia") conta como não feita.

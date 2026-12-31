@@ -16,6 +16,7 @@ import functools
 import json
 import logging
 import os
+import re
 import statistics
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -113,6 +114,24 @@ def limites(cerebro: str, modelo: str | None, cabecalhos) -> None:
             banco.guardar_limite(cerebro, modelo or '', json.dumps(d))
     except Exception:  # noqa: BLE001 — um cabeçalho estranho não é motivo pra falhar
         log.debug('limites de %s ilegíveis', cerebro, exc_info=True)
+
+
+_TOKENS_DO_DIA = re.compile(r'tokens per day \(TPD\): Limit (\d+)')
+
+
+def limite_do_dia(cerebro: str, modelo: str, recusa: str) -> None:
+    """O teto de tokens por dia não vem nos cabeçalhos, só na frase da recusa (a Groq, 31/12/2026: 200.000 por modelo). Sem
+    ele o cartão dizia "restavam 30 pedidos" com a cota já zerada."""
+    if m := _TOKENS_DO_DIA.search(recusa):
+        banco.guardar_ajuste(f'tokens_do_dia:{cerebro}/{modelo}', int(m[1]))
+
+
+def _do_dia(cerebro: str, modelo: str, linhas: list[dict]) -> dict:
+    """O teto do dia, se já foi dito, e quanto o Solis gastou nas últimas 24 horas (a conta do serviço é corrida, não vira à meia-noite)."""
+    teto = banco.ajuste(f'tokens_do_dia:{cerebro}/{modelo}')
+    if not teto:
+        return {}
+    return {'dia_limit': teto, 'dia_usado': sum((l['entrada'] or 0) + (l['saida'] or 0) for l in linhas if (l['cerebro'], l['modelo']) == (cerebro, modelo))}
 
 
 def _casa_do_codex() -> Path:
@@ -224,6 +243,7 @@ def relatorio(dias: int = 7) -> dict:
     linhas = banco.consumo_desde(desde.isoformat(timespec='seconds'))
     hoje = datetime.now().date().isoformat()
     nomes = {a['id']: a['nome'] for a in banco.agentes()}
+    das_24h = banco.consumo_desde((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec='seconds'))
     return {
         'dias': dias,
         'hoje': _somar([l for l in linhas if _dia(l['quando']) == hoje], lambda l: l['cerebro']),
@@ -231,7 +251,8 @@ def relatorio(dias: int = 7) -> dict:
         'funcoes': _somar(linhas, lambda l: l['funcao']),
         'agentes': _somar(linhas, lambda l: nomes.get(l['agente'])),
         'por_dia': sorted(_somar(linhas, lambda l: _dia(l['quando'])), key=lambda g: g['nome']),
-        'limites': [{'cerebro': l['cerebro'], 'modelo': l['modelo'], 'quando': l['quando'], **json.loads(l['dados'])}
+        'limites': [{'cerebro': l['cerebro'], 'modelo': l['modelo'], 'quando': l['quando'], **json.loads(l['dados']),
+                     **_do_dia(l['cerebro'], l['modelo'], das_24h)}
                     for l in banco.limites_guardados()],
         'codex': cota_do_codex(),
     }

@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import apis, banco, cofre, consumo, main
+from solis import apis, banco, cerebros, cofre, consumo, main
 from solis.etapas import MUDA
 
 
@@ -52,6 +52,21 @@ def test_a_groq_conta_pelo_x_groq_e_os_limites_vem_dos_cabecalhos():
     assert 'stream_options' not in corpos[0]  # a Groq manda sozinha
     r = consumo.relatorio()['limites'][0]
     assert (r['requests_remaining'], r['requests_limit'], r['requests_reset'], r['tokens_limit']) == (990, 1000, '2m', 8000)
+
+
+def test_o_teto_de_tokens_do_dia_vem_da_recusa():
+    """Os cabeçalhos dizem os pedidos do dia e os tokens do minuto; os tokens do dia, só a frase do 429 (31/12/2026)."""
+    chave('groq')
+    consumo.anotar('groq', 'm', 1500, 300)
+    consumo.anotar('groq', 'outro', 9000, 0)
+
+    def rota(r):
+        return httpx.Response(429, headers={'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '30', 'retry-after': '165'},
+                              text='Rate limit reached for model `m` on tokens per day (TPD): Limit 200000, Used 199383, Requested 997. Please try again in 2m44s.')
+    with pytest.raises(cerebros.CerebroFalhou):
+        responder('groq', rota)
+    l, = [x for x in consumo.relatorio()['limites'] if x['modelo'] == 'm']
+    assert (l['requests_remaining'], l['dia_limit'], l['dia_usado']) == (30, 200000, 1800)
 
 
 def test_quem_recusa_contar_responde_do_mesmo_jeito(monkeypatch):

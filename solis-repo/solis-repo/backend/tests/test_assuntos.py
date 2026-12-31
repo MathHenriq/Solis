@@ -278,6 +278,31 @@ def test_no_meio_espera_o_primeiro_modelo_que_volta(monkeypatch):
     assert pedidos[-1] == pedidos[0] and len(set(pedidos)) == 3 and [e for e, _ in k.etapas.lista if e == 'esperando'] == ['esperando']
 
 
+def test_resposta_comprida_demais_pro_minuto_sai_em_partes(monkeypatch):
+    """31/12/2026, o qwen3.8-27b: 1.000 tokens de resposta por minuto, recusados antes de começar e sem hora pra voltar. Três
+    esperas iguais não resolviam; com um teto, passa, e o que faltou vem no pedido seguinte."""
+    _groq_com_reservas()
+    pedidos, esperas = [], []
+
+    def rota(req):
+        d = json.loads(req.content)
+        pedidos.append(d)
+        if 'max_tokens' not in d:
+            return httpx.Response(429, json={'error': {'message': 'Request too large for model `q` in organization `org_x` service tier `on_demand` on output '
+                                                       'tokens per minute (OTPM): Limit 1000, Requested 1128. The request\'s expected output tokens exceed...'}})
+        if len(pedidos) == 3:
+            return httpx.Response(429, text='tokens per minute (OTPM): Please try again in 20s.', headers={'retry-after': '20'})
+        fim = len(pedidos) > 3
+        return resposta_sse({'choices': [{'delta': {'content': 'fim.' if fim else 'começo e '}, 'finish_reason': 'stop' if fim else 'length'}]})
+
+    async def dormir(s):
+        esperas.append(round(s))
+    monkeypatch.setattr(apis.asyncio, 'sleep', dormir)
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'escreve um programa', Gravador(), servico(rota)))) == 'começo e fim.'
+    assert [d.get('max_tokens') for d in pedidos] == [None, 950, 950, 950] and esperas == [20] and len({d['model'] for d in pedidos}) == 1
+    assert pedidos[-1]['messages'][-2:] == [{'role': 'assistant', 'content': 'começo e '}, {'role': 'user', 'content': apis.CONTINUA}]
+
+
 @pytest.mark.parametrize('texto, segundos', [
     ('Rate limit reached... Please try again in 14m24s. Need more', 864), ('Please try again in 4.27s.', 4.27), ('try again in 1h2m3s', 3723),
     ('try again in 350ms', .35), ('try again in 2m', 120), ('sem hora nenhuma', None), ('try again in a while', None),
@@ -454,4 +479,5 @@ def test_guardou_e_o_limite_chegou_responde_com_a_confirmacao(monkeypatch, um_pe
     if um_pedido:
         assert texto == 'Na agenda: Treino, terça (05/01) às 19h.' and esperas == []
     else:
-        assert esperas and 'Na agenda' not in texto
+        # O outro pedido ficou faltando: diz o que já está feito e por que parou.
+        assert esperas and texto.startswith('\n\nJá ficou feito:\n- Na agenda: Treino') and 'o limite grátis acabou' in texto

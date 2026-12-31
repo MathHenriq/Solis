@@ -29,7 +29,13 @@ Antes delas, no `main`: o compromisso que se repete, os avisos com o nome do Sol
 **29/12/2026: a PSIA existe.** Ela pensa com o PC e o Claude juntos (decisão dele): o que ela sabe fica selado no PC, e só os cérebros que
 ele liberou leem a conversa. Como funciona, os três níveis e a medida: `backend/README.md`, "A PSIA".
 
-Tudo foi testado só com cérebro de mentira. **Nenhuma foi medida com um modelo de verdade.**
+**31/12/2026, O FOCO: "quero deixar 100% funcional e aí vamos seguindo frente a frente".** Cada função medida com a Groq de verdade (grátis), e
+o que falha se conserta. O quadro do que já passou está no painel (`docs/progresso.html`).
+- **Como medir:** `design/medir-funcoes.py` conversa com um Solis ligado e confere **no banco** se a função fez o que disse. Só frases inventadas, num banco de teste.
+- **O limite manda:** 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos da Groq (no qwen, só 1.000 de resposta por minuto). O que foi feito pra caber: `backend/README.md`, "Cérebros".
+- **Passaram:** agenda, tarefas, treino, peso, comida, gastos, planos, memória, automação, agendada, skill, tom, criar agente, o Atlas e uma missão do Gerente.
+- **Falta medir com cérebro de verdade:** o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
+  microfone, e tudo isso com o Claude e o Codex (só no notebook).
 
 ## O próximo passo
 
@@ -55,12 +61,12 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      app, no mesmo PC. No galpão não entra, porque lá o Solis já é a esfera (escolha minha: se ele quiser o solzinho lá também, é só dizer). Falta ele ver em movimento.
    - **A fábrica:** a receita de um andar num comando só, a conferência automática e a tarefa agendada.
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
-1. **O FOCO: a comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
+1. **A comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
    na outra, e cinco casas soltas em volta. O que é dele e o que foi proposto: `docs/ESCRITORIO.md`, "A comunidade do lago" e "O prédio" (um andar por equipe, o dele em
    cima). O código e os quadros: `design/lago/LEIAME.md`. **Aprovada por ele em 31/12, "inicialmente"**: vai ganhar mais
    coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu (o código está no
    link particular do andar 1, em `fonte/castelo/`). **Dá pra andar do lado de fora desde 31/12, com o castelo no céu:** https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e.
-   **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
+   **Abre também em PC sem placa de vídeo** (31/12), em fotos de 360 graus, no mesmo link. **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
    do Atlas e da Athena). Falta também a porta de volta: do galpão e da casa da PSIA só se volta ao lago pelo navegador. A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
@@ -132,13 +138,12 @@ cd backend && python3 -m venv .venv
 
 ## Conferir no notebook (a bateria)
 
-De 28/12, com cérebros de verdade (na nuvem, só o de mentira):
+De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi medido na nuvem em 31/12):
 - **agenda**: "treino toda terça e quinta às 19h", "cancela o treino desta quinta", "o que eu tenho semana que
   vem?". Medir com o qwen3:8b e a Groq se usam `repete` e `desmarcar_compromisso`;
 - **agentes**: "cria um agente que…", "pede pro Atlas comparar X e Y", uma missão pro Gerente na tela, a mesma
   coisa pela voz. Medir: escolhem o agente certo? o Gerente divide bem? quanto gasta da Groq grátis?
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
-- repetir a medição das ferramentas: são três a mais (`desmarcar_compromisso`, `chamar_agente`, `criar_agente`);
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.
 
