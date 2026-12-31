@@ -83,6 +83,12 @@ passo 'A tela (o celular abre o Solis por ela)'
 como_solis "cd '$APP' && npm ci --no-audit --no-fund --loglevel=error >/dev/null && npm run build >/dev/null"
 [ -f "$APP/dist/index.html" ] && echo 'construída'
 
+if [ "${SOLIS_SEM_CODEX:-0}" != 1 ]; then
+  passo 'O Codex (o GPT responde com a cota do plano dele; entra-se na conta pela tela)'
+  npm install -g --no-audit --no-fund --loglevel=error @openai/codex >/dev/null && codex --version \
+    || echo 'O Codex não instalou. O resto segue sem ele.'
+fi
+
 if [ "${SOLIS_SEM_MODELOS:-0}" != 1 ]; then
   passo 'O Whisper pequeno (a fala com o cadeado é transcrita aqui)'
   if [ ! -f "$WHISPER/model.bin" ]; then

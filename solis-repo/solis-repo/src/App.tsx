@@ -30,7 +30,7 @@ import {
 import { useConversa } from './conversa';
 import { useNotas } from './notas';
 import { carregarPessoa } from './pessoa';
-import { avisarResposta, useVoltasDoServidor } from './servidor';
+import { avisarResposta, useNuvemFora, useVoltasDoServidor } from './servidor';
 import { useEscuta } from './escuta';
 import { useVozNoLugar } from './lugar';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
@@ -232,6 +232,7 @@ export default function App() {
   // O servidor sumiu e voltou: a tela aberta pergunta tudo de novo. A Conversa não (tem o que ele está escrevendo),
   // nem uma tela em que ele já escreveu algo desde que abriu: refazer apagaria.
   const voltas = useVoltasDoServidor();
+  const nuvemFora = useNuvemFora();
   const escreveu = useRef(false);
   const [refeita, definirRefeita] = useState(0);
   useEffect(() => {
@@ -327,6 +328,15 @@ export default function App() {
         <Chamada fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} camera={camera} comSidebar={comSidebar} />
       )}
       {!noApp && <Legenda estado={legenda} aoAgir={agirLegenda} />}
+      {nuvemFora && (
+        <div
+          role="status"
+          className="fixed text-text-primary border border-[var(--vn-caixa-borda)] bg-canvas"
+          style={{ top: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 60, padding: '8px 14px', borderRadius: 10, fontSize: 'var(--cfg-dica)', maxWidth: 'min(560px, calc(100vw - 28px))' }}
+        >
+          {nuvemFora} Continuo tentando.
+        </div>
+      )}
     </div>
   );
 }

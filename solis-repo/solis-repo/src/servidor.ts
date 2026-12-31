@@ -31,7 +31,12 @@ export const COMO_LIGAR = 'Ele religa sozinho em instantes; se não voltar, fech
  *  trocar de tela (9 de 10 telas, medido em 31/12/2026). */
 const fetch: typeof window.fetch = async (...pedido) => {
   try {
-    return await window.fetch(...pedido);
+    const r = await window.fetch(...pedido);
+    if (r.headers.get('X-Solis-Nuvem') === 'fora') {
+      const { motivo } = (await r.clone().json().catch(() => ({}))) as { motivo?: string };
+      void olharANuvem(motivo || 'A nuvem não respondeu.');
+    }
+    return r;
   } catch (e) {
     const nome = (e as Error)?.name;
     if (nome !== 'AbortError' && nome !== 'TimeoutError') void olharAVolta();
@@ -52,6 +57,35 @@ async function olharAVolta() {
   }
   olhando = false;
   window.dispatchEvent(new Event(VOLTOU));
+}
+
+/** Com a casa na nuvem (backend/solis/casa.py), quem pode sumir é ela: o Solis do PC responde, e diz por quê. */
+const NUVEM = 'solis-nuvem';
+let nuvemFora: string | null = null;
+
+async function olharANuvem(motivo: string) {
+  const ja = nuvemFora !== null;
+  nuvemFora = motivo;
+  window.dispatchEvent(new Event(NUVEM));
+  if (ja) return;
+  for (let vez = 0; nuvemFora !== null; vez++) {
+    await new Promise((pronto) => setTimeout(pronto, vez < 12 ? 5000 : 20000));
+    // /pessoa: a rota mais leve que atravessa a ponte. Se ele voltou a morar no PC, ela também responde.
+    if (await window.fetch(`${BASE}/pessoa`, { signal: AbortSignal.timeout(12000) }).then((r) => r.ok, () => false)) nuvemFora = null;
+  }
+  window.dispatchEvent(new Event(NUVEM));
+  window.dispatchEvent(new Event(VOLTOU));
+}
+
+/** Por que a nuvem não responde agora, ou null. */
+export function useNuvemFora(): string | null {
+  const [fora, definir] = useState(nuvemFora);
+  useEffect(() => {
+    const mudou = () => definir(nuvemFora);
+    window.addEventListener(NUVEM, mudou);
+    return () => window.removeEventListener(NUVEM, mudou);
+  }, []);
+  return fora;
 }
 
 /** Quantas vezes o servidor voltou depois de sumir: como `key` ou dependência, faz a tela perguntar de novo. */
@@ -244,6 +278,10 @@ export type Cerebro = {
   modelo?: string | null;
   nota?: string;
   site?: string;
+  /** Só do Claude, no servidor: a conta dele entra por um token de um ano (`claude setup-token`). null: ainda não entrou. */
+  token?: { vale_ate: string | null };
+  /** Só do Codex, no servidor: dá pra entrar na conta do ChatGPT pela tela (backend/solis/entrar_codex.py). */
+  entra?: boolean;
 };
 
 async function cerebros(caminho: string, init?: RequestInit): Promise<Cerebro[] | null> {
@@ -285,7 +323,7 @@ export const retomarCerebro = (nome: string) => cerebros(`/cerebros/${nome}/reto
 /** O servidor confere a chave no próprio serviço antes de guardar. */
 export type ResultadoChave =
   | { estado: 'ok'; cerebros: Cerebro[] }
-  | { estado: 'recusada' | 'vazia' | 'servico-fora' | 'sem-servidor' };
+  | { estado: 'recusada' | 'vazia' | 'servico-fora' | 'sem-servidor'; detalhe?: string };
 
 export async function guardarChave(nome: string, chave: string): Promise<ResultadoChave> {
   try {
@@ -295,8 +333,8 @@ export async function guardarChave(nome: string, chave: string): Promise<Resulta
       body: JSON.stringify({ chave }),
     });
     if (r.ok) return { estado: 'ok', cerebros: ((await r.json()) as { cerebros: Cerebro[] }).cerebros };
-    const erro = ((await r.json().catch(() => ({}))) as { erro?: string }).erro;
-    if (erro === 'chave_recusada') return { estado: 'recusada' };
+    const { erro, detalhe } = (await r.json().catch(() => ({}))) as { erro?: string; detalhe?: string };
+    if (erro === 'chave_recusada') return { estado: 'recusada', detalhe };
     if (erro === 'chave_vazia') return { estado: 'vazia' };
     if (erro === 'provedor_fora') return { estado: 'servico-fora' };
     return { estado: 'sem-servidor' };
@@ -306,6 +344,27 @@ export async function guardarChave(nome: string, chave: string): Promise<Resulta
 }
 
 export const apagarChave = (nome: string) => cerebros(`/cerebros/${nome}/chave`, { method: 'DELETE' });
+
+export type EntradaCodex = {
+  estado: 'parado' | 'pedindo' | 'esperando' | 'entrou' | 'falhou';
+  link?: string;
+  codigo?: string;
+  motivo?: string;
+  cerebros?: Cerebro[];
+};
+
+async function entradaCodex(method: 'GET' | 'POST'): Promise<EntradaCodex | null> {
+  try {
+    const r = await fetch(`${BASE}/cerebros/codex/entrar`, { method });
+    return r.ok ? ((await r.json()) as EntradaCodex) : null;
+  } catch {
+    return null;
+  }
+}
+/** Pede o link e o código, que valem 15 minutos. */
+export const entrarNoCodex = () => entradaCodex('POST');
+export const comoVaiOCodex = () => entradaCodex('GET');
+export const sairDoCodex = () => cerebros('/cerebros/codex/entrar', { method: 'DELETE' });
 
 const CHAVE_MODELO = 'solis.modelo';
 
@@ -797,6 +856,8 @@ export async function lerArtefato(caminho: string): Promise<{ tipo: 'html' | 'sv
 
 /** Abre o documento no programa do Windows, ou mostra na pasta. */
 export async function abrirArquivo(caminho: string, pasta = false): Promise<boolean> {
+  // No celular, o arquivo mora no servidor: ele baixa e o aparelho abre.
+  if (abertoPeloServidor) return !!window.open(`${BASE}/arquivos/baixar?caminho=${encodeURIComponent(caminho)}`, '_blank');
   try {
     const r = await fetch(`${BASE}/arquivos/abrir`, {
       method: 'POST',
@@ -2800,6 +2861,17 @@ export type ServidorDoPC = {
   pc_erro: string | null;
   /** A placa deste PC que o servidor liga pela rede (acordar.py); null: não achou. */
   acordar?: { placa: string; cabo: boolean; magico: boolean | null } | null;
+  /** Onde o Solis mora (backend/solis/casa.py). Na nuvem, o PC é só mais uma porta. */
+  casa: 'pc' | 'nuvem';
+  nuvem_fora: string | null;
+  mudanca: {
+    /** O passo de agora, em palavras; null: nada em andamento. */
+    etapa: string | null;
+    erro: string | null;
+    feito: { quando: string; linhas: Record<string, number>; arquivos: number; fora: string[]; tamanho: number; nao_abriram: number } | null;
+  };
+  copia: { quando: string; dia: string; tamanho: number } | null;
+  pasta_das_copias: string;
   /** O despertador (backend/despertador.py), que roda na rede de casa e liga o PC
    *  quando o servidor pede: o endereço e a senha dele (só abre a rota dele). */
   despertador?: { endereco: string; token: string } | null;
@@ -2828,6 +2900,32 @@ export async function guardarServidorDoPC(endereco: string, token: string, usaPc
     return null;
   }
 }
+
+export type AcaoDaCasa = 'mudar' | 'morar-la' | 'voltar' | 'restaurar' | 'copiar';
+
+/** Mudar a casa, voltar, restaurar ou copiar. 'ja_tem': ia trocar um Solis que já está lá, e só com ele confirmando (`deNovo`). */
+export async function naCasa(acao: AcaoDaCasa, deNovo = false): Promise<
+  { ok: true; estado: ServidorDoPC } | { ok: false; jaTem: boolean; motivo: string }
+> {
+  try {
+    const r = await window.fetch(`${BASE}/servidor/${acao}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ de_novo: deNovo }),
+    });
+    const corpo = await r.json();
+    if (r.ok) return { ok: true, estado: corpo as ServidorDoPC };
+    return { ok: false, jaTem: corpo.erro === 'ja_tem', motivo: corpo.motivo ?? `o Solis respondeu ${r.status}` };
+  } catch {
+    return { ok: false, jaTem: false, motivo: 'O Solis do PC não respondeu.' };
+  }
+}
+
+/** A mudança acabou (ou a volta): as telas perguntam tudo de novo a quem é a casa agora. */
+export const recomecarAsTelas = () => window.dispatchEvent(new Event(VOLTOU));
+
+/** Aberto pelo servidor: a cópia inteira, trancada com a senha dele. */
+export const urlCopia = `${BASE}/copia`;
 
 /** Traz do servidor e leva pra ele. O motivo, em palavras, se não deu. */
 export async function juntarComServidor(): Promise<

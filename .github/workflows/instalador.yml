@@ -77,6 +77,15 @@ jobs:
           kokoro=$(sudo -u solis env HOME=/var/lib/solis sh -c 'cd "$1" && exec .venv/bin/python /tmp/kokoro.py' sh "$BACKEND")
           echo "::notice title=Voz local (Kokoro no processador · ${{ matrix.maquina }})::$kokoro"
 
+      # O programa de verdade, sem conta nenhuma: até onde dá pra ir sem o login dele. Não reprova: depende da OpenAI.
+      - name: O Claude e o Codex respondem no servidor?
+        timeout-minutes: 3
+        run: |
+          T=$(sudo cat /var/lib/solis/.local/share/solis/token); echo "::add-mask::$T"
+          r=$(curl -s -m 60 -X POST -H "Authorization: Bearer $T" http://127.0.0.1:8765/cerebros/codex/entrar | sed -E 's/("codigo": ?")[^"]+/\1(veio)/')
+          c=$(curl -s -m 100 -X PUT -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"chave":"sk-ant-oat01-de-mentira"}' http://127.0.0.1:8765/cerebros/claude/chave)
+          echo "::notice title=Contas no servidor (${{ matrix.maquina }})::Codex $(codex --version 2>&1 | tail -1): $r%0AClaude com um token de mentira: $c"
+
       - name: Avisos se deu errado
         if: failure()
         run: |

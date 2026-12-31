@@ -164,6 +164,7 @@ app.add_middleware(
     allow_origins=['http://localhost:1420', 'tauri://localhost', 'http://tauri.localhost'],
     allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allow_headers=['*'],
+    expose_headers=['X-Solis-Nuvem'],  # é como a tela sabe que quem não respondeu foi a nuvem
 )
 # Como servidor (SOLIS_SERVIDOR=1, nuvem.py), todo pedido precisa do token. No PC
 # não faz nada. Por último = por fora: confere antes de tudo.
@@ -661,6 +662,8 @@ def _cerebros() -> dict:
         }
         if nome == 'claude' and nuvem.ligado():
             item['token'] = cerebros.token_do_claude() or {'vale_ate': None}
+        if nome == 'codex' and nuvem.ligado():
+            item['entra'] = cerebros._executavel('codex') is not None  # dá pra entrar na conta por aqui
         if tipo == 'api':
             # A chave nunca sai daqui: a tela só sabe que ela existe.
             item.update(modelo=apis.modelo(nome), site=apis.PROVEDORES[nome]['site'], nota=apis.PROVEDORES[nome]['nota'])
@@ -769,6 +772,28 @@ async def _guardar_token_do_claude(token: str):
     except subprocess.TimeoutExpired:
         return JSONResponse({'erro': 'provedor_fora', 'detalhe': 'o Claude não respondeu em 90 s'}, status_code=502)
     cerebros.guardar_token_do_claude(token)
+    return _cerebros()
+
+
+@app.post('/cerebros/codex/entrar')
+async def entrar_no_codex():
+    """No servidor: pede o código pra ele autorizar o Codex na conta do ChatGPT (entrar_codex.py)."""
+    from . import entrar_codex
+    return _so_servidor() or await asyncio.to_thread(entrar_codex.comecar)
+
+
+@app.get('/cerebros/codex/entrar')
+async def como_vai_a_entrada_do_codex():
+    from . import entrar_codex
+    return _so_servidor() or {**entrar_codex.estado(), **_cerebros()}
+
+
+@app.delete('/cerebros/codex/entrar')
+async def sair_do_codex():
+    from . import entrar_codex
+    if fora := _so_servidor():
+        return fora
+    await asyncio.to_thread(entrar_codex.sair)
     return _cerebros()
 
 

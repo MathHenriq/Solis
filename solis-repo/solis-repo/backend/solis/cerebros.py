@@ -124,10 +124,10 @@ async def conferir_token_do_claude(token: str) -> None:
 
 
 def _executavel(nome: str) -> str | None:
-    """O CLI: o instalado na máquina ou, pro Claude, o que vem dentro do Agent SDK (é o do servidor)."""
+    """O CLI instalado na máquina. No servidor, pro Claude, vale o que vem dentro do Agent SDK: ninguém instala o Claude Code lá."""
     if caminho := shutil.which(nome):
         return caminho
-    if nome == 'claude' and (sdk := importlib.util.find_spec('claude_agent_sdk')) and sdk.origin:
+    if nome == 'claude' and nuvem.ligado() and (sdk := importlib.util.find_spec('claude_agent_sdk')) and sdk.origin:
         dentro = Path(sdk.origin).parent / '_bundled' / ('claude.exe' if os.name == 'nt' else 'claude')
         return str(dentro) if dentro.is_file() else None
     return None
@@ -140,6 +140,9 @@ def instalado(nome: str) -> bool:
             return False
         if nome == 'claude' and nuvem.ligado():
             return bool(ambiente_do_claude()) or (Path.home() / '.claude' / '.credentials.json').is_file()
+        if nome == 'codex' and nuvem.ligado():
+            from . import entrar_codex
+            return entrar_codex.login().is_file()
         return True
     from . import apis  # aqui dentro: apis importa este módulo
     return apis.tem_chave(nome)

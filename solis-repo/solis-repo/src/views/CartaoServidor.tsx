@@ -8,14 +8,16 @@ import {
   lerServidorDoPC,
   type ContagemJuntar,
   type ServidorDoPC,
+  urlCopia,
 } from '../servidor';
+import { CasaDoSolis } from './CasaDoSolis';
 
 /** Configurações → Servidor (backend/solis/juntar.py, 26/11/2026): o cérebro na
  *  nuvem com que o Solis do PC se junta. Leva daqui as conversas, as memórias, as
  *  tarefas e a agenda, e traz de lá o que foi dito e aprendido pelo celular. O
  *  privado viaja também, se algum cérebro de fora pode lê-lo. Rodar de novo não duplica nada.
  *
- *  Só no PC: aberto pelo servidor (o celular), o cartão não aparece.
+ *  Aberto pelo servidor (o celular), sobra só a cópia pra baixar. Onde o Solis mora: CasaDoSolis.tsx.
  *  PROVISÓRIO: desenho próprio no molde dos outros cartões; o visual é refeito no fim. */
 
 function resumo(c: ContagemJuntar): string {
@@ -57,8 +59,6 @@ export function CartaoServidor() {
       if (s) definirEndereco(s.endereco);
     });
   }, []);
-
-  if (abertoPeloServidor) return null;
 
   const trocarUsaPc = async (usa: boolean) => {
     definirRecado(null);
@@ -107,18 +107,32 @@ export function CartaoServidor() {
   } as const;
   const botao = { padding: '8px 14px', borderRadius: 10, fontSize: 'var(--cfg-dica)' } as const;
 
+  if (abertoPeloServidor) {
+    return (
+      <section className="cfg-cartao">
+        <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>Servidor</h2>
+        <p className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
+          Este é o Solis da nuvem. A cópia leva tudo que ele tem num arquivo só, que abre com a senha deste servidor.
+        </p>
+        <a href={urlCopia} download className="inline-block border border-[var(--vn-caixa-borda)] text-text-primary hover:bg-[var(--mem-hover)]" style={{ ...botao, marginTop: 10 }}>
+          Baixar a cópia
+        </a>
+      </section>
+    );
+  }
+
   return (
     <section className="cfg-cartao">
       <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>Servidor</h2>
       <p className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
-        O Solis na nuvem, que responde pelo celular com o PC desligado. Juntar leva daqui as conversas, as memórias, as
-        tarefas e a agenda, e traz de lá o que você disse pelo celular. O privado vai cifrado, menos senha.
+        O Solis na nuvem, que responde pelo celular com o PC desligado.
       </p>
 
       {estado === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}
       {estado === null && (
         <p className="text-text-secondary" style={{ ...dica, ...linha }}>Servidor do Solis desligado. {COMO_LIGAR}</p>
       )}
+      {estado && <CasaDoSolis estado={estado} aoMudar={definirEstado} />}
       {estado && (
         <div className="border-t border-divider" style={{ ...linha, display: 'grid', gap: 10 }}>
           <input
@@ -143,16 +157,24 @@ export function CartaoServidor() {
             <button type="button" onClick={() => void guardar()} className="border border-[var(--vn-caixa-borda)] text-text-primary hover:bg-[var(--mem-hover)]" style={botao}>
               Guardar
             </button>
-            <button
-              type="button"
-              onClick={() => void juntar()}
-              disabled={ocupado || !estado.endereco || !estado.tem_senha}
-              className="border border-[var(--vn-caixa-borda)] text-text-primary hover:bg-[var(--mem-hover)] disabled:opacity-50"
-              style={botao}
-            >
-              {ocupado ? 'Juntando…' : 'Juntar agora'}
-            </button>
+            {estado.casa === 'pc' && (
+              <button
+                type="button"
+                onClick={() => void juntar()}
+                disabled={ocupado || !estado.endereco || !estado.tem_senha}
+                className="border border-[var(--vn-caixa-borda)] text-text-primary hover:bg-[var(--mem-hover)] disabled:opacity-50"
+                style={botao}
+              >
+                {ocupado ? 'Juntando…' : 'Só juntar os dois'}
+              </button>
+            )}
           </div>
+          {estado.casa === 'pc' && (
+            <p className="text-text-secondary" style={{ ...dica, marginTop: 0, textWrap: 'pretty' }}>
+              Juntar mantém dois Solis: leva daqui as conversas, as memórias, as tarefas e a agenda, e traz de lá o que você
+              disse pelo celular. Gastos, treino, agentes e automações só vão se ele morar lá.
+            </p>
+          )}
           <div className="flex items-center justify-between border-t border-divider" style={{ ...linha, gap: 'var(--cer-controles-gap)' }}>
             <div className="min-w-0">
               <div className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>Deixar o servidor usar este PC</div>
@@ -195,7 +217,7 @@ export function CartaoServidor() {
               )}
             </div>
           )}
-          {estado.ultima && !recado && (
+          {estado.casa === 'pc' && estado.ultima && !recado && (
             <p className="text-text-secondary" style={{ fontSize: 'var(--cfg-dica)' }}>
               Última vez em {new Date(estado.ultima.quando).toLocaleString('pt-BR')}: trazido {resumo(estado.ultima.trazidos)};
               levado {resumo(estado.ultima.levados)}.

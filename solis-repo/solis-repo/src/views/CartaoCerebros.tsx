@@ -4,11 +4,15 @@ import { Icone } from '../components/icons';
 import {
   COMO_LIGAR,
   apagarChave,
+  comoVaiOCodex,
+  entrarNoCodex,
   guardarChave,
   listarCerebros,
   ordenarCerebros,
   retomarCerebro,
+  sairDoCodex,
   type Cerebro,
+  type EntradaCodex,
   type ResultadoChave,
 } from '../servidor';
 
@@ -30,10 +34,16 @@ function ate(epoch: number) {
   return `até ${(hoje ? HORA : DIA_HORA).format(quando)}`;
 }
 
+const DIA = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const CLI: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
 
 function estadoDe(c: Cerebro): string {
   if (c.tipo === 'local') return 'Ollama, aqui no computador. Sempre ligado: é a reserva sem internet, e o único que lê uma senha marcada como privada.';
+  if (c.token && !c.instalado) {
+    return 'Falta entrar na sua conta aqui na nuvem. No PC, abra o terminal, rode claude setup-token, entre pelo navegador e cole aqui o que ele mostrar. Usa a cota da sua assinatura, sem cobrar à parte.';
+  }
+  if (c.entra && !c.instalado) return 'Falta entrar na sua conta do ChatGPT aqui na nuvem. Usa a cota do seu plano, sem cobrar à parte.';
+  if (c.entra === false) return 'O servidor não tem o programa do Codex. O comando de instalar o Solis põe ele.';
   if (!c.instalado) {
     return c.tipo === 'api'
       ? `Sem chave. ${c.nota ?? ''}`
@@ -43,6 +53,7 @@ function estadoDe(c: Cerebro): string {
   // Motivo vindo do serviço pode ser longo (um JSON de erro): a linha não vira um log.
   if (c.pausa) return `Fora ${ate(c.pausa.ate)}: ${c.pausa.motivo.slice(0, 120) || 'falhou'}.`;
   if (c.tipo === 'api') return `${c.modelo}. ${c.nota ?? ''}`;
+  if (c.token?.vale_ate) return `${CLI[c.nome]}, pela sua assinatura. O token vale até ${DIA.format(new Date(`${c.token.vale_ate}T12:00`))}.`;
   return `${CLI[c.nome]}, pela sua assinatura.`;
 }
 
@@ -79,6 +90,58 @@ function Acao({ destaque, ...resto }: React.ButtonHTMLAttributes<HTMLButtonEleme
   );
 }
 
+/** No servidor: o link e o código do Codex, e a espera até ele autorizar. */
+function EntrarNoCodex({ c, aoMudar }: { c: Cerebro; aoMudar: (lista: Cerebro[]) => void }) {
+  const [entrada, definirEntrada] = useState<EntradaCodex | null>(null);
+  const [pedindo, definirPedindo] = useState(false);
+  const esperando = entrada?.estado === 'esperando';
+
+  useEffect(() => {
+    if (!esperando) return;
+    const de = setInterval(
+      () =>
+        void comoVaiOCodex().then((r) => {
+          if (!r) return;
+          definirEntrada(r);
+          if (r.estado === 'entrou' && r.cerebros) aoMudar(r.cerebros);
+        }),
+      3000,
+    );
+    return () => clearInterval(de);
+  }, [esperando, aoMudar]);
+
+  const pedir = async () => {
+    definirPedindo(true);
+    definirEntrada((await entrarNoCodex()) ?? { estado: 'falhou', motivo: 'O Solis não respondeu.' });
+    definirPedindo(false);
+  };
+  const linha = { fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)', maxWidth: 'var(--cer-texto-max)' } as const;
+  if (c.instalado) {
+    return (
+      <div className="flex" style={linha}>
+        <Acao onClick={async () => { const l = await sairDoCodex(); definirEntrada(null); if (l) aoMudar(l); }}>Sair da conta</Acao>
+      </div>
+    );
+  }
+  return (
+    <>
+      {esperando ? (
+        <div className="text-text-primary" role="status" style={{ ...linha, textWrap: 'pretty' }}>
+          Abra{' '}
+          <a href={entrada.link} target="_blank" rel="noreferrer" className="text-accent hover:underline">{entrada.link}</a>, entre
+          na sua conta e digite <span className="font-mono" style={{ userSelect: 'all' }}>{entrada.codigo}</span>. Vale 15 minutos.
+          Se o site disser que não pode, ligue o login por código nas configurações de segurança do ChatGPT.
+        </div>
+      ) : (
+        <div className="flex" style={linha}>
+          <Acao destaque onClick={() => void pedir()}>{pedindo ? 'Pedindo o código…' : 'Entrar na conta'}</Acao>
+        </div>
+      )}
+      {entrada?.estado === 'falhou' && <p className="text-[var(--erro)]" role="alert" style={linha}>Não entrou: {entrada.motivo}</p>}
+    </>
+  );
+}
+
 /** O campo de colar a chave, aberto na própria linha — sem janela por cima. */
 export function CampoChave({
   c,
@@ -102,6 +165,7 @@ export function CampoChave({
     const r = await guardarChave(c.nome, chave);
     definirConferindo(false);
     if (r.estado === 'ok') aoSalvar(r.cerebros);
+    else if (c.token && r.estado === 'recusada') definirErro(`O Claude não aceitou esse token${r.detalhe ? `: ${r.detalhe}` : '.'}`);
     else definirErro(ERRO_CHAVE[r.estado](c.rotulo));
   }
 
@@ -118,8 +182,8 @@ export function CampoChave({
           if (e.key === 'Enter' && chave.trim()) salvar();
           else if (e.key === 'Escape') aoCancelar();
         }}
-        placeholder={`Cole a chave do ${c.rotulo}`}
-        aria-label={`Chave do ${c.rotulo}`}
+        placeholder={c.token ? 'Cole o token (começa com sk-ant-oat)' : `Cole a chave do ${c.rotulo}`}
+        aria-label={c.token ? `Token do ${c.rotulo}` : `Chave do ${c.rotulo}`}
         className="block w-full bg-transparent outline-none text-text-primary placeholder:text-text-secondary border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
         style={{
           fontSize: 'var(--cfg-dica)',
@@ -240,23 +304,24 @@ export function CartaoCerebros() {
                     </>
                   )}
                 </div>
-                {c.tipo === 'api' && colando !== c.nome && (
+                {(c.tipo === 'api' || c.token) && colando !== c.nome && (
                   <div
                     className="flex"
                     style={{ gap: 'var(--cer-controles-gap)', fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)' }}
                   >
                     {c.instalado ? (
                       <>
-                        <Acao onClick={() => definirColando(c.nome)}>Trocar chave</Acao>
-                        <Acao onClick={async () => definirLista((await apagarChave(c.nome)) ?? lista)}>Remover chave</Acao>
+                        <Acao onClick={() => definirColando(c.nome)}>Trocar {c.token ? 'token' : 'chave'}</Acao>
+                        <Acao onClick={async () => definirLista((await apagarChave(c.nome)) ?? lista)}>Remover {c.token ? 'token' : 'chave'}</Acao>
                       </>
                     ) : (
                       <Acao destaque onClick={() => definirColando(c.nome)}>
-                        Colar chave
+                        Colar {c.token ? 'token' : 'chave'}
                       </Acao>
                     )}
                   </div>
                 )}
+                {c.entra && <EntrarNoCodex c={c} aoMudar={definirLista} />}
                 {colando === c.nome && (
                   <CampoChave
                     c={c}

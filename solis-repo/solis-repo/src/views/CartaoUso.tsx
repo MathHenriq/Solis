@@ -67,7 +67,7 @@ export function CartaoUso() {
 
       {semClaude && (
         <p className="text-text-secondary" style={{ ...dica, marginTop: 'var(--cer-linha-pad)' }}>
-          O Claude Code não está instalado neste computador, então não há cota pra ver.
+          O Claude não está ligado onde o Solis mora (a aba Cérebros diz o que falta), então não há cota pra ver.
         </p>
       )}
       {lido === undefined && (
