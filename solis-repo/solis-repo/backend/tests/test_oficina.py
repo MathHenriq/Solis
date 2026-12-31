@@ -119,6 +119,44 @@ def test_o_nexus_escreve_na_pasta_dele(monkeypatch):
     assert 'instalar_peca' in r and onde['quem'] == 'Nexus' and onde['modo'] == 'aceitar' and onde['pasta'].endswith('soma') and 'somar' in onde['pedido']
 
 
+def test_exemplo_com_a_conta_errada_quem_decide_e_ele():
+    """O código certo e o exemplo não: 123,45 mais 12,5% "devia" dar 139,03 (31/12/2026)."""
+    escrever(exemplos=[{'dados': {'a': 1, 'b': 2}, 'contem': 'Total: 3'}, {'dados': {'a': 5, 'b': 5}, 'contem': 'Total: 11'}])
+    _, [c] = cartao(of.INSTALAR, {'nome': 'soma'})
+    r = asyncio.run(of.instalar_peca({'nome': 'soma'}))
+    assert 'ATENÇÃO' not in c['entrada'] and r.startswith('Não instalei') and '"Total: 11"' in r and '"Total: 10"' in r and not of.instaladas()
+    _, [c] = cartao(of.INSTALAR, {'nome': 'soma'})
+    assert c['entrada'].startswith('ATENÇÃO, um teste não bateu') and 'Total: 10' in c['entrada']
+    assert 'Passou em 1 teste ' in asyncio.run(of.instalar_peca({'nome': 'soma'})) and list(of.instaladas()) == ['soma']
+    # O código mudou: a discordância de antes não vale mais.
+    escrever(SOMA.replace('+', '-'), exemplos=[{'dados': {'a': 1, 'b': 2}, 'contem': 'Total: 3'}, {'dados': {'a': 5, 'b': 5}, 'contem': 'Total: 11'}])
+    _, [c] = cartao(of.INSTALAR, {'nome': 'soma'})
+    assert 'ATENÇÃO' not in c['entrada'] and 'em nenhum teste' in asyncio.run(of.instalar_peca({'nome': 'soma'}))
+
+
+def test_os_blocos_da_resposta_viram_a_peca(monkeypatch):
+    """Um pedido só, sem ferramenta: gravando pelas ferramentas, a Groq grátis levava minutos (31/12/2026)."""
+    levou = []
+
+    async def enviar(conversa, pedido, a, privada):
+        levou.append(agentes.assuntos_de(a, pedido, conversa))
+        banco.adicionar(conversa, 'pessoa', pedido)
+
+        async def eventos():
+            banco.adicionar(conversa, 'solis', f'Aqui está:\n```python\n{SOMA}```\n```json\n{json.dumps(FICHA)}\n```\nSoma dois números.')
+            yield {'etapa': 'fim'}
+        return eventos()
+    monkeypatch.setattr(agentes, 'enviar', enviar)
+    r = asyncio.run(of.criar_peca({'nome': 'soma', 'o_que_faz': 'somar'}, olhos.Contexto(conversa=banco.nova_conversa())))
+    from solis import corpo
+    k = corpo.Corpo(banco.nova_conversa(), cerebro='groq')
+    k.grupos = {'nenhum'}
+    assert asyncio.run(k.especificacoes()) == [] and k.lista_skills() == []
+    assert 'instalar_peca' in r and r.endswith('Soma dois números.') and '```' not in r and levou == [{'nenhum'}]
+    d, [c] = cartao(of.INSTALAR, {'nome': 'soma'})
+    assert d.ok and 'Passou em 1 teste' in asyncio.run(of.instalar_peca({'nome': 'soma'}))
+
+
 def test_o_prototipo_usa_o_endereco_do_atlas():
     banco.guardar_ajuste('pesquisador_ultima', {'quando': '2026-12-28T09:00:00', 'lista': [{'titulo': 'dono/voz', 'url': 'https://github.com/dono/voz', 'por_que': 'Fala rápido.', 'o_que_fazer': ''}]})
     nome, pedido = of.pedido_do_prototipo({'novidade': '1'})

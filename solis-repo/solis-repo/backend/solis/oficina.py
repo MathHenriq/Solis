@@ -43,6 +43,9 @@ AJUSTE = 'pecas'
 INSTALAR, USAR, PROTOTIPO = 'mcp__solis__instalar_peca', 'mcp__solis__usar_peca', 'mcp__solis__construir_prototipo'
 # O que cada cartão mostrou: instala-se exatamente aquilo.
 _mostradas: dict[str, str] = {}
+# O código passou em algum exemplo e discordou de outro: (a digital, o que não bateu). O cartão seguinte mostra, e ele decide.
+# Quem escreve o exemplo faz a conta de cabeça, e erra: duas vezes seguidas o código estava certo e o teste não (31/12/2026).
+_discordou: dict[str, tuple[str, dict[int, str]]] = {}
 
 
 class NaoDeu(ValueError):
@@ -180,17 +183,31 @@ def instalar(nome: str) -> str:
     p = ler_bancada(nome)
     if _mostradas.pop(p['nome'], None) != p['digital']:
         raise NaoDeu('A peça mudou depois do cartão. Peça de novo, pra ele ver a de agora.')
+    digital, aceitos = _discordou.pop(p['nome'], ('', {}))
+    aceitos = aceitos if digital == p['digital'] else {}
     destino = _instalada(p['nome'])
     provisoria = destino.with_name(destino.name + '.nova')
     shutil.rmtree(provisoria, ignore_errors=True)
     provisoria.mkdir(parents=True)
     try:
         (provisoria / 'peca.py').write_text(p['codigo'], encoding='utf-8', newline='')
-        for e in p['ficha']['exemplos']:
+        nao_bateu: dict[int, str] = {}
+        for i, e in enumerate(p['ficha']['exemplos']):
+            if i in aceitos:
+                continue
             ok, saida = _rodar(provisoria, e['dados'])
+            if ok and e['contem'].lower() not in saida.lower() and len(p['ficha']['exemplos']) > 1:
+                nao_bateu[i] = f'com {json.dumps(e["dados"], ensure_ascii=False)[:200]} o exemplo esperava "{e["contem"][:100]}", e o código respondeu "{saida[:200]}"'
+                continue
             if not ok or e['contem'].lower() not in saida.lower():
                 raise NaoDeu(f'Não passou no teste: com {json.dumps(e["dados"], ensure_ascii=False)[:200]} devia ter "{e["contem"][:100]}", e '
                              f'{"disse" if ok else "falhou"}: {saida[:300]}. Não instalei.')
+        if len(nao_bateu) == len(p['ficha']['exemplos']):
+            raise NaoDeu(f'Não passou em nenhum teste: {"; ".join(nao_bateu.values())}. Não instalei.')
+        if nao_bateu:
+            _discordou[p['nome']] = (p['digital'], nao_bateu)
+            raise NaoDeu(f'Não instalei: um teste não bateu, {"; ".join(nao_bateu.values())}. Refaça essa conta. Se quem está certo é o código, chame '
+                         'instalar_peca de novo, sem reescrever: o cartão mostra a diferença, e o usuário decide. Se o código é que errou, chame criar_peca dizendo o erro.')
         shutil.rmtree(destino, ignore_errors=True)
         provisoria.rename(destino)
     finally:
@@ -199,7 +216,7 @@ def instalar(nome: str) -> str:
     todas[p['nome']] = {'descricao': p['ficha']['descricao'], 'dados': p['ficha']['dados'], 'mexe': p['mexe'], 'digital': _digital(p['codigo'], ''),
                         'quando': banco._agora()}
     banco.guardar_ajuste(AJUSTE, todas)
-    n = len(p['ficha']['exemplos'])
+    n = len(p['ficha']['exemplos']) - len(aceitos)
     return f'Passou em {n} {"teste" if n == 1 else "testes"} e está instalada: {p["nome"]}. Use com mcp__solis__usar_peca.'
 
 
@@ -234,31 +251,48 @@ def cartao(entrada: dict) -> tuple[str, str]:
     _mostradas[p['nome']] = p['digital']
     mexe = ('Mexe com: ' + ', '.join(p['mexe']) + '. Vai pedir a sua aprovação a cada uso.') if p['mexe'] else 'Só calcula: não mexe com arquivos, internet nem programas.'
     exemplos = '\n'.join(f'- {json.dumps(e["dados"], ensure_ascii=False)} → deve ter "{e["contem"]}"' for e in p['ficha']['exemplos'])
-    return p['nome'], f'{p["ficha"]["descricao"]}\n{mexe}\n\nTestes que vou rodar antes de instalar:\n{exemplos}\n\nO código:\n{p["codigo"]}'
+    digital, difere = _discordou.get(p['nome'], ('', {}))
+    aviso = f'ATENÇÃO, um teste não bateu: {"; ".join(difere.values())}.\nSe o código é que está certo, aprove pra instalar assim. Na dúvida, recuse.\n\n' if digital == p['digital'] else ''
+    return p['nome'], f'{aviso}{p["ficha"]["descricao"]}\n{mexe}\n\nTestes que vou rodar antes de instalar:\n{exemplos}\n\nO código:\n{p["codigo"]}'
 
 
 # — Os pedidos ao desenvolvedor ———————————————————————————————————————————————————
 def _pedido_da_peca(nome: str, o_que: str, exemplo: str) -> str:
     return (f'Escreva uma peça do Solis chamada "{nome}": um programa Python pequeno que faz isto:\n{o_que[:2000]}\n'
             + (f'Um exemplo que ele deu: {exemplo[:600]}\n' if exemplo else '')
-            + '\nNa pasta deste projeto, escreva dois arquivos (não precisa de mais nada):\n'
-            '1. peca.py: lê um JSON do stdin (json.load(sys.stdin)) com os dados e escreve a resposta no stdout com print, em português, pronta pra ler. '
+            + '\nResponda direto, sem ferramenta e sem gravar arquivo (o Solis grava), com dois blocos de código:\n'
+            '1. ```python com o peca.py: lê um JSON do stdin (json.load(sys.stdin)) com os dados e escreve a resposta no stdout com print, em português, pronta pra ler. '
             'Um arquivo só, com a biblioteca padrão do Python (httpx se precisar de internet). Sem chave de acesso, sem instalar nada, sem código montado '
             'na hora. Mexa com arquivo, internet ou programa só se a função pedir. Um erro de quem usa vira uma frase clara com print, e não um Traceback. Até 200 linhas.\n'
-            '2. peca.json: {"descricao": "o que faz, em uma frase", "dados": {"campo": "o que é"}, "exemplos": [{"dados": {"campo": "valor"}, "contem": '
-            '"um pedaço exato que a resposta tem que ter"}]}. De 2 a 4 exemplos que provam que funciona, com o resultado conferido à mão, um deles de borda. '
-            'Se depende da internet, o "contem" é algo que não muda.\n'
-            'Não rode nada: o Solis roda os exemplos depois que o usuário aprovar o código. Termine dizendo em uma frase o que a peça faz e o que ela não cobre.')
+            '2. ```json com o peca.json: {"descricao": "o que faz, em uma frase", "dados": {"campo": "o que é"}, "exemplos": [{"dados": {"campo": "valor"}, "contem": '
+            '"um pedaço exato que a resposta tem que ter"}]}. 2 ou 3 exemplos que provam que funciona, um deles de borda, só com números redondos que se conferem de cabeça (10% de 100): com '
+            'número quebrado, o erro de conta fica no exemplo e reprova um código certo. '
+            'O "contem" é curto (só o número ou a palavra que decide) e escrito igual ao que o print escreve: em português o decimal é com vírgula, '
+            'então o código troca o ponto por vírgula antes do print. Se depende da internet, o "contem" é algo que não muda.\n'
+            'Não rode nada: o Solis roda os exemplos depois que o usuário aprovar o código. Depois dos dois blocos, diga em uma frase o que a peça faz e o que ela não cobre.')
 
 
-async def _desenvolver(pasta: Path, pedido: str, ctx, fundo: bool, titulo: str) -> dict | None:
+def _gravar(pasta: Path, resposta: str) -> None:
+    """Os dois blocos da resposta viram os arquivos da bancada. Gravando pelas ferramentas, uma peça de 20 linhas levava de 4 a 6
+    pedidos de 6.000 tokens, e a Groq grátis dá um por minuto (medido em 31/12/2026). Assim é um pedido só, com qualquer cérebro."""
+    for arquivo, lingua in (('peca.py', 'python|py'), ('peca.json', 'json')):
+        if m := re.search(rf'```(?:{lingua})[^\n]*\n(.*?)\n?```', resposta, re.S):
+            (pasta / arquivo).write_text(m[1] + '\n', encoding='utf-8')
+
+
+def na_bancada(pasta: str | None) -> bool:
+    """A conversa em que o agente escreve uma peça: não precisa de ferramenta nenhuma (agentes.assuntos_de)."""
+    return bool(pasta) and Path(pasta).parent == _bancada('x').parent
+
+
+async def _desenvolver(pasta: Path, pedido: str, ctx, fundo: bool, titulo: str, no_fim=None) -> dict | None:
     """O Nexus trabalhando só na pasta dele. No fundo, None: o resultado volta sozinho pra conversa."""
     from . import agentes
     quem = agentes.achar('Nexus') or agentes.achar('Desenvolvedor')
     if quem is None:
         raise NaoDeu('O Nexus (Desenvolvedor) foi apagado da tela Agentes. Crie um agente com o cargo Desenvolvedor pra ele construir.')
     pasta.mkdir(parents=True, exist_ok=True)
-    extra = {'de': ctx.conversa, 'onde': (str(pasta), 'aceitar'), 'titulo': titulo}
+    extra = {'de': ctx.conversa, 'onde': (str(pasta), 'aceitar'), 'titulo': titulo, 'no_fim': no_fim}
     if fundo:
         await agentes.mandar(quem, pedido, trazer=True, **extra)
         return None
@@ -281,18 +315,20 @@ async def criar_peca(args: dict, ctx) -> str:
         if not (o_que := str(args.get('o_que_faz') or '').strip()):
             raise NaoDeu('Faltou dizer o que a peça faz.')
         pela_voz = ctx.conversa in agentes.pela_voz
-        r = await _no_laco(_desenvolver(_bancada(nome), _pedido_da_peca(nome, o_que, str(args.get('exemplo') or '')), ctx, pela_voz, f'Peça: {nome}'))
+        pasta = _bancada(nome)
+        r = await _no_laco(_desenvolver(pasta, _pedido_da_peca(nome, o_que, str(args.get('exemplo') or '')), ctx, pela_voz, f'Peça: {nome}',
+                                        lambda texto: _gravar(pasta, texto)))
         if r is None:
             return f'O Nexus começou a escrever a peça "{nome}" no fundo. Diga em uma frase que ele avisa quando acabar, e que aí é só pedir "instala a peça {nome}".'
         if r['estado'] != 'feito':
             # Antes dizia só que faltavam os arquivos, e o cérebro mandava escrever de novo, quatro vezes (31/12/2026).
-            return (f'O Nexus parou antes de acabar a peça "{nome}": {(r["texto"] or "nenhum cérebro conseguiu responder agora")[:400]} '
-                    'Não chame criar_peca de novo agora: conte isso ao usuário e diga que dá pra tentar mais tarde ou com outro cérebro.')
+            return (f'O Nexus parou antes de acabar a peça "{nome}": {(r["texto"] or r.get("motivo") or "nenhum cérebro conseguiu responder agora")[:400]}. '
+                    'Não chame criar_peca de novo agora: conte isso ao usuário, com o motivo, e diga que dá pra tentar mais tarde ou com outro cérebro.')
         p = ler_bancada(nome)
     except NaoDeu as e:
         return f'Não deu: {e}'
     return (f'A peça "{p["nome"]}" está escrita, e ainda não foi testada nem instalada. Chame agora mcp__solis__instalar_peca com esse nome: o usuário vê o código '
-            f'no cartão, e o Solis testa antes de instalar. O que o Nexus disse: {r["texto"][:800]}')
+            f'no cartão, e o Solis testa antes de instalar. O que o Nexus disse: {re.sub(r"```.*?```", "", r["texto"], flags=re.S).strip()[:600]}')
 
 
 async def instalar_peca(args: dict) -> str:

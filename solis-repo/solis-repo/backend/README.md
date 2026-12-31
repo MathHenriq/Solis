@@ -485,6 +485,17 @@ Cérebros.
   `copias_volta`), `Skill` (as skills do Matheus, `skills.do_corpo`) e `WebFetch` (`web.py`: o texto
   principal de uma página, sem janela, e nunca endereço do PC ou da rede de casa). O botão
   Pesquisa, sem o Claude, vai pros de API com o corpo (buscar no navegador, ler com o WebFetch).
+- **O limite da Groq grátis, medido em 31/12/2026: 100 pedidos por dia e 8.000 tokens por minuto, em cada um dos 3 modelos.**
+  Um pedido sozinho acima de 8.000 é recusado (413) nos três. O corpo inteiro pesa uns 6.500, então o que segue existe por isso:
+  - **Só as ferramentas do assunto** (`solis/assuntos.py`): o código reconhece do que o pedido fala (agenda, dinheiro, treino,
+    planos, internet, arquivos…) e manda só as daquele assunto. As outras o cérebro abre com `mais_ferramentas`.
+  - **A agenda ditada é lida em código** (`solis/agenda_dita.py`): marcar, ver, remarcar, cancelar e riscar tarefa, só quando a
+    frase inteira é entendida; na dúvida, vai pro cérebro. Responde na hora, sem gastar pedido, com o dia da semana calculado.
+  - **Leitura comprida é cortada** quando o pedido passa do limite no meio da tarefa (`apis._encurtar`), e a tela conta isso.
+  - **Espera** o primeiro modelo a voltar, no meio da tarefa (`apis.py`) ou quando não sobrou ninguém (`roteador.py`).
+  - **Ordem pro Solis não vira memória** (`memoria.so_ordem`): "cria uma ferramenta que…" não diz nada sobre ele, e gastava um pedido.
+- **A trava contra a confirmação falsa** (31/12/2026): se a resposta diz que anotou, marcou ou cancelou e nenhuma ferramenta fez isso, o
+  Solis corrige no fim da resposta. Ferramenta que recusa com palavras ("Não marquei: faltou o dia") conta como não feita.
 - O Codex roda sem ferramentas (`--sandbox read-only`), numa pasta vazia do Solis. O prompt vai
   pela entrada padrão, nunca pela linha de comando.
 - Custo de tempo: cada mensagem sobe um processo do CLI. Medido no notebook (1º/11/2026), do
@@ -939,8 +950,17 @@ nascença são do Solis).
 - **Furo fechado no caminho:** com a PSIA pensando pelo Claude, um agente chamado dali rodava como conversa comum, e o pedido podia ir pra
   qualquer cérebro da ordem. Agora, chamado de uma fala selada, ele só trabalha no PC, e a conversa dele também fica selada.
 
-Provado com cérebro de mentira. Se os modelos escolhem bem o agente e se o Gerente divide bem ainda não foi medido; nem se o Ed, com uma
-equipe, chama na hora certa ou chama demais.
+**Medido com a Groq de verdade em 31/12/2026**, e o que mudou por isso:
+- O Atlas levava o corpo inteiro e caía na primeira página lida. Agora cada agente leva as ferramentas do ofício dele e do pedido
+  (`agentes.assuntos_de`). Ler dois arquivos no GitHub e comparar: caía aos 96 s, agora entrega em 61 s.
+- "Atlas, compara…" era respondido pelo próprio Solis. O nome do agente na frente agora é reconhecido em código (`agentes.chamado`).
+- Uma peça nova (`oficina.py`) levava de 4 a 6 pedidos de 6.000 tokens. O Nexus agora responde os dois arquivos num pedido só, sem
+  ferramenta, e o Solis grava: ela fica escrita em 4 a 25 s.
+- O código da peça vinha certo e o exemplo de teste errado, porque quem escreve faz a conta de cabeça. Se só um exemplo discorda, o cartão
+  seguinte mostra a diferença, e ele decide.
+- Agente que falha diz o motivo.
+
+Falta medir: se o Gerente divide bem, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
 
 ## Controle da tela
 

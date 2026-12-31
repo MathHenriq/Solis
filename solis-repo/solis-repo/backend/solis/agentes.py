@@ -164,12 +164,15 @@ _DA_EQUIPE = {'ed': {'treino'}, 'eva': {'planos', 'agenda'}, 'assessor': {'dinhe
 
 def assuntos_de(a: dict, pedido: str, conversa: int | None = None) -> set[str]:
     """Os assuntos com que o agente começa: os do ofício dele e os do pedido."""
-    from . import assuntos
+    from . import assuntos, oficina
+    pasta = banco.projeto_da_conversa(conversa)['pasta'] if conversa is not None else None
+    if oficina.na_bancada(pasta):
+        return {'nenhum'}
     oficio, junto = _simples(f'{a["cargo"]} {a["instrucoes"]}'), assuntos.do_pedido(pedido) - {'agentes'}
     junto |= {nome for nome, r in _FAZ.items() if r.search(oficio)} | _DA_EQUIPE.get(a['equipe'], set())
     if a['chefe']:
         junto |= {'agentes'}
-    if conversa is not None and banco.projeto_da_conversa(conversa)['pasta']:
+    if pasta:
         junto |= {'projeto', 'arquivos'}
     return junto or {'memoria'}
 
@@ -226,10 +229,10 @@ def vez_de_agora(agente: int) -> dict | None:
 
 async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: bool = False, titulo: str = '',
                     marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None,
-                    cerebro: str | None = None, onde: tuple[str, str] | None = None) -> dict:
+                    cerebro: str | None = None, onde: tuple[str, str] | None = None, no_fim: Callable[[str], None] | None = None) -> dict:
     """Uma vez do agente, do começo ao fim: {'conversa', 'estado', 'texto'}.
     `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`).
-    `onde`: (a pasta, o modo) dele, em vez da de quem chamou."""
+    `onde`: (a pasta, o modo) dele, em vez da de quem chamou. `no_fim`: recebe a resposta pronta, antes de quem chamou."""
     conversa = banco.nova_conversa()
     banco.guardar_titulo(conversa, titulo or a['nome'])
     vez = banco.abrir_vez(a['id'], conversa, de)
@@ -263,6 +266,8 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         texto = ultima[0]['texto'].strip() if ultima and ultima[0]['papel'] == 'solis' else ''
         if como == 'feito' and not texto:
             como = 'falhou'
+        if no_fim and como == 'feito':
+            no_fim(texto)
         return {'conversa': conversa, 'estado': como, 'texto': texto, 'motivo': motivo}
     except asyncio.CancelledError:
         # Pararam quem chamou: o agente para junto, senão seguiria gastando.

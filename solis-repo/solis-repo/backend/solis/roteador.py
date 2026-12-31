@@ -812,7 +812,7 @@ async def responder(
     if agente:
         com_o_corpo = {c for c in fila if com_corpo(c)}
         grupos = set(agente) if isinstance(agente, set) else set()
-        if grupos and pc.disponivel() and do_pc(mensagem) and not NA_REDE.search(mensagem):
+        if grupos and grupos != {'nenhum'} and pc.disponivel() and do_pc(mensagem) and not NA_REDE.search(mensagem):
             grupos |= {'arquivos'}
     elif agentes.chamado(mensagem):
         grupos = {'agentes'}
@@ -867,7 +867,8 @@ async def responder(
         etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + 'ata_da_reuniao', alvo=qual, ok=bool(qual),
                       id='reuniao-antes')
     de_novo = None
-    esperados: set[str] = set()
+    esperou: dict[str, int] = {}
+    desde = time.time()
     while fila:
         nome = fila.pop(0)
         # A segunda vez do mesmo cérebro, agora com o corpo, é a mesma tentativa na tela.
@@ -998,15 +999,17 @@ async def responder(
             erros[nome] = e
             caderno.esquecer(conversa, nome)
             etapas.marcar('queda', cerebro=nome, motivo=_motivo(e))
-            # O último da fila caiu: quem só está no limite do minuto ganha mais uma vez.
-            if not fila and not voz and (volta := _volta_logo([c for c in ordem if c not in esperados])):
-                esperados.add(volta)
+            # O último da fila caiu: quem só está no limite do minuto ganha outra vez. Até 3, porque a hora que o serviço dá às
+            # vezes vem curta: esperava 5 s, faltavam mais 4, e o agente desistia (31/12/2026).
+            if not fila and not voz and time.time() - desde < ESPERA_TODA and (volta := _volta_logo([c for c in ordem if esperou.get(c, 0) < 3])):
+                esperou[volta] = esperou.get(volta, 0) + 1
                 fila = [volta]
     raise NinguemRespondeu(ordem, erros)
 
 
 # Até quanto o Solis espera pelo limite do minuto de um cérebro, quando nenhum outro atende. Pela voz, nada.
 ESPERA_DA_VEZ = 62.0
+ESPERA_TODA = 90.0  # passado isso, não começa outra espera
 
 
 def _volta_logo(quais: list[str]) -> str | None:

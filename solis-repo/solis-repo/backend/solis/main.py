@@ -2538,7 +2538,7 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
     criadas: list[dict] = list(etapas.anotadas)
     marcados: list[dict] = []
     feitas = assuntos.feitas(etapas.lista)
-    if not memoria.eh_pedido(texto) and (memoria.nao_entendeu(resposta) or assuntos.so_dado(texto, feitas)):
+    if not memoria.eh_pedido(texto) and (memoria.nao_entendeu(resposta) or memoria.so_ordem(texto) or assuntos.so_dado(texto, feitas)):
         novas = []
     else:
         novas = await memoria.aprender(
@@ -4087,7 +4087,7 @@ async def conversa_por_voz(ws: WebSocket):
 
     async def ao_turno(fala_dele: str, resposta: str, cerebro: str = 'gemini-live') -> None:
         id_pessoa, _ = conversa_voz.salvar_turno(conversa, fala_dele, resposta, cerebro)
-        if fala_dele and id_pessoa:
+        if fala_dele and id_pessoa and not memoria.so_ordem(fala_dele):
             # O aprendizado, como no modo Pedido: o que ele disse pode virar memória.
             async def aprender():
                 modelo = await _modelo_de_fundo(MODELO_FUNDO)

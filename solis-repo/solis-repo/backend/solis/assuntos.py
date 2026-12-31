@@ -174,7 +174,7 @@ DA_AGENDA = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'r
 CONFIRMAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao', 'lancar', 'apagar_lancamento',
              'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino'}
 _RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:esse|essa|esses) (?:dia|data|plano)\b|mande\b|o peso da meta|treinos por semana:'
-                      r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez)')
+                      r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez|o nexus parou antes|a pe[çc]a mudou)')
 
 
 def recusou(saida: str) -> bool:

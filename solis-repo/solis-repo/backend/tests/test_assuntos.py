@@ -152,6 +152,17 @@ def test_pedido_que_e_so_numero_nao_gasta_um_aprendizado():
     assert not assuntos.so_dado('oi', set())
 
 
+@pytest.mark.parametrize('frase, so', [
+    ('cria uma ferramenta que converte quilo em libra', True), ('Atlas, compara DuckDB e SQLite pra análise de dados', True),
+    ('traduz isso pro inglês: good morning', True), ('Solis, abre o Spotify', True),
+    ('monta um plano pra eu correr 10 km', False), ('faz um resumo do meu projeto de vendas', False), ('gosto de café', False),
+    ('escreve um e-mail pra Ana. Ela é da equipe de dados.', False), ('lembra que a senha do prédio mudou', False),
+    ('anota: comprar pão', False), ('sempre que eu pedir um relatório, começa pela conclusão', False), ('Solis, treino toda terça', False),
+])
+def test_ordem_pro_solis_nao_vira_memoria(frase, so):
+    assert memoria.so_ordem(frase) is so
+
+
 # — Dois pedidos na mesma frase ————————————————————————————————————————————————————————————————
 
 @pytest.mark.parametrize('frase, tipos', [
@@ -240,6 +251,33 @@ def test_pagina_grande_demais_no_meio_da_tarefa_e_cortada_e_a_resposta_sai(monke
     assert tamanhos[0] > 8000 > tamanhos[-1] > 2000 and any(e == 'encurtado' for e, _ in k.etapas.lista)
 
 
+def test_no_meio_espera_o_primeiro_modelo_que_volta(monkeypatch):
+    """O último a recusar estava sem a cota do dia, e o Solis parava no meio com outro livre em 1 s (31/12/2026)."""
+    _groq_com_reservas()
+    pedidos = []
+
+    def rota(req):
+        d = json.loads(req.content)
+        agiu = any(m['role'] == 'tool' for m in d['messages'])
+        pedidos.append(d['model'])
+        if not agiu:
+            return resposta_sse({'choices': [{'delta': {'tool_calls': [{'index': 0, 'id': 'a', 'function': {
+                'name': corpo.WEBFETCH, 'arguments': '{"url": "https://exemplo.org"}'}}]}}]})
+        if d['model'] != pedidos[0]:
+            return httpx.Response(429, text='requests per day (RPD)', headers={'retry-after': '3000'})
+        if pedidos.count(d['model']) == 2:
+            return httpx.Response(429, text='tokens per minute (TPM)', headers={'retry-after': '1'})
+        return resposta_sse({'choices': [{'delta': {'content': 'Pronto.'}}]})
+
+    async def ler(*a, **k):
+        return 'https://exemplo.org', 'Exemplo', 'curto'
+    monkeypatch.setattr('solis.web.ler', ler)
+    k = _corpo('Atlas, lê isso')
+    k.grupos, k.etapas = {'internet'}, Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'x', k.etapas, servico(rota), corpo=k))) == 'Pronto.'
+    assert pedidos[-1] == pedidos[0] and len(set(pedidos)) == 3 and [e for e, _ in k.etapas.lista if e == 'esperando'] == ['esperando']
+
+
 def test_encurtar_nao_mexe_no_que_ja_e_curto():
     m = [{'role': 'system', 'content': 's' * 9000}, {'role': 'tool', 'content': 'curto'}]
     assert not apis._encurtar(m, 9000, 8000) and m[1]['content'] == 'curto' and len(m[0]['content']) == 9000
@@ -254,12 +292,13 @@ def test_o_agente_leva_so_as_ferramentas_do_oficio(nome, tem, nao_tem):
     assert 'dinheiro' in agentes.assuntos_de(agentes.achar(nome), 'quanto eu gastei esse mês?', None)
 
 
-def test_sem_mais_ninguem_espera_o_limite_do_minuto(monkeypatch):
+@pytest.mark.parametrize('quedas', [1, 3])
+def test_sem_mais_ninguem_espera_o_limite_do_minuto(monkeypatch, quedas):
     vezes = []
 
     async def abrir(nome, *a, **k):
         vezes.append(nome)
-        if len(vezes) == 1:
+        if len(vezes) <= quedas:
             cerebros.pausar(nome, time.time() + 0.2, 'o limite grátis acabou')
             raise cerebros.CerebroFalhou('o limite grátis acabou')
 
@@ -272,7 +311,7 @@ def test_sem_mais_ninguem_espera_o_limite_do_minuto(monkeypatch):
     async def tudo():
         fluxo, quem = await roteador.responder(['groq'], '', 1, [], [], [], None, 'oi', g)
         return ''.join([p async for p in fluxo]), quem
-    assert asyncio.run(tudo()) == ('Pronto.', 'groq') and vezes == ['groq', 'groq']
+    assert asyncio.run(tudo()) == ('Pronto.', 'groq') and vezes == ['groq'] * (quedas + 1)
     assert any(e == 'esperando' for e, _ in g.lista)
 
 

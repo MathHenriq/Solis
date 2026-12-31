@@ -425,6 +425,9 @@ _ORDEM = re.compile(
     r'|mostr[ae]r?|cont[ae]|dig[ae]|diz|dizer|ajud[ae]r?|l[ei](?:a|r)?|convert[ae]|converter|renome[ai]e?|mov[ae]|mover|apag(?:a|ue|ar)|rod[ae]r?|execut[ae]r?)\b')
 # Aqui quem faz é ele, mesmo com o verbo na frase.
 _DELE = re.compile(r'\b(me lembr\w+|lembrete|lembra de|anot[ae]\w*|tarefa|tenho que|tenho de|preciso|vou ter que|devo|falta eu)\b')
+# Algo sobre ele no meio da ordem: aí há o que aprender.
+_FALA_DELE = re.compile(r'\b(eu|sou|estou|to|tou|vou|quero|queria|gosto|odeio|adoro|prefiro|moro|trabalho|estudo|tenho|fiz|comecei|meus?|minhas?|sempre|nunca'
+                        r'|toda|todo|alergi\w+|a partir de|proxima vez)\b')
 _INFINITIVO = re.compile(r'^(?:\w+ )?\w+[aei]r\b')
 
 
@@ -444,6 +447,16 @@ def pedido_pro_solis(tarefa: str, mensagem: str) -> bool:
     if _INFINITIVO.match(limpa) and re.match(r'\w+[aei]r\b', limpa) and not mensagem.rstrip().endswith('?'):
         return False
     return bool(_ORDEM.match(' '.join(limpa.split())))
+
+
+def so_ordem(mensagem: str) -> bool:
+    """Uma frase só, mandando o Solis (ou um agente) fazer algo, sem nada sobre ele: "cria uma ferramenta que converte
+    quilo em libra" virava memória dele, e gastava um dos 100 pedidos do dia na Groq (31/12/2026)."""
+    t = unicodedata.normalize('NFKD', mensagem.lower()).encode('ascii', 'ignore').decode().strip()
+    if len(t) > 160 or re.search(r'[.!?;\n]\s*\S', t) or _DELE.search(t) or _FALA_DELE.search(t) or eh_pedido(mensagem):
+        return False
+    limpa = ' '.join(re.sub(r'[^\w\s]', ' ', t).split())
+    return bool(_ORDEM.match(limpa) or _ORDEM.match(limpa.partition(' ')[2]) and re.match(r'\w+\s*,', t))
 
 
 def eh_pedido(texto: str) -> bool:

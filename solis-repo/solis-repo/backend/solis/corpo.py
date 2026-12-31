@@ -1139,6 +1139,8 @@ class Corpo:
 
     async def _dos_grupos(self) -> list[dict]:
         """As ferramentas dos assuntos abertos (assuntos.py), e a que abre os outros."""
+        if self.grupos == {'nenhum'}:
+            return []  # a tarefa se resolve só escrevendo (oficina.na_bancada)
         quais = assuntos.nomes(self.grupos)
         if 'arquivos' in self.grupos:
             quais |= set(organizar.NOMES) | (set(escritorio.NOMES) if escritorio.oferecer() else set())
@@ -1307,7 +1309,7 @@ class Corpo:
         """As skills do Matheus pra este cérebro (lidas uma vez por resposta)."""
         if self._skills is None:
             self._skills = []
-            if self.skills:
+            if self.skills and self.grupos != {'nenhum'}:
                 from . import skills
                 try:
                     self._skills = skills.do_corpo()
@@ -1457,7 +1459,7 @@ class Corpo:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
             # Recusar com palavras ("Não marquei: faltou o dia") contava como feito: a tela mostrava o passo como certo, e
             # a trava contra a confirmação falsa acreditava (31/12/2026).
-            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente'} and assuntos.recusou(saida):
+            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente', 'criar_peca', 'instalar_peca'} and assuntos.recusou(saida):
                 ok = False
             self._confirmar(nome.removeprefix(SOLIS), saida, ok)
             if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:

@@ -488,13 +488,23 @@ async def responder(
                                     raise
                                 # No meio da tarefa (já rodou ferramenta), o limite
                                 # por minuto se espera; no começo, cai pro próximo.
-                                quanto = (e.ate - time.time()) if e.ate else 10.0
+                                # Espera o primeiro modelo a voltar, e não o último que recusou: o último podia
+                                # estar sem a cota do dia, e a tarefa parava com outro livre em segundos (31/12/2026).
+                                volta = _primeiro_livre(nome, e.ate)
+                                quanto = (volta - time.time()) if volta else 10.0
                                 if rodada == 0 or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
-                                    pausar(nome, _primeiro_livre(nome, e.ate), 'o limite grátis acabou')
+                                    pausar(nome, volta, 'o limite grátis acabou')
                                     raise
                                 esperas += 1
                                 etapas.marcar('esperando', cerebro=nome, segundos=round(max(quanto, 1.0), 1))
                                 await asyncio.sleep(max(quanto, 1.0))
+                                proximo = await _modelo_livre(nome, chave, escolhido, transporte)
+                                if proximo and proximo != escolhido:
+                                    escolhido = pedido['model'] = proximo
+                                    _na_voz(pedido, rapido)
+                                    trocas = 0
+                                    if nome == 'gemini':
+                                        _sem_assinaturas(mensagens)
                     except CerebroFalhou as e:
                         # Já agiu (clicou, anotou): cair pro próximo cérebro
                         # faria de novo. Para aqui, dizendo por quê.
