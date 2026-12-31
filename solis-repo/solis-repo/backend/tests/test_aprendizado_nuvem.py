@@ -2,6 +2,7 @@
 16/11/2026): só o que não é privado, e sem o privado no que vai junto. E o
 teste do aprendizado, que mede sem guardar nada."""
 import asyncio
+import datetime as dt
 import json
 
 import httpx
@@ -125,6 +126,51 @@ def test_pontuar_confere_substituicao_dia_e_sigilo():
     assert not p({'memoria': ['diabetes'], 'privada': True},
                  {'memorias': [{'texto': 'Tem diabetes.', 'privada': False}]})[0]
     assert not p({'nada': True}, {'tarefas': [{'texto': 'algo'}]})[0]
+
+
+def test_sem_cerebro_na_hora_aprende_depois(monkeypatch):
+    """31/12/2026: com a cota da Groq no fim e o Ollama desligado, o que ele contou só virava uma linha no registro."""
+    com_groq()
+    conversa = banco.nova_conversa()
+    comum = banco.adicionar(conversa, 'pessoa', 'Mudei pra Campinas, e amanhã tenho dentista às 15h.')
+    privada = banco.adicionar(conversa, 'pessoa', 'Comecei uma terapia.', privada=True)
+    apagada = 99999
+    agendas = []
+
+    async def sem_cota(*a, **k):
+        raise cerebros.CerebroFalhou('respondeu 429')
+
+    async def sem_ollama(*a, **k):
+        raise ollama.OllamaIndisponivel('fora')
+
+    async def nenhuma(*a, **k):
+        return []
+    monkeypatch.setattr(busca, 'memorias_parecidas', nenhuma)
+    monkeypatch.setattr(ollama, 'responder_json', sem_ollama)
+    monkeypatch.setattr(ollama, 'fora', lambda: True)
+    monkeypatch.setattr(apis, 'responder_json', sem_cota)
+    monkeypatch.setattr(cerebros, 'instalado', lambda nome: True)
+    for texto, m in (('Mudei pra Campinas, e amanhã tenho dentista às 15h.', comum), ('Comecei uma terapia.', privada), ('Sumiu.', apagada)):
+        assert aprender(texto, mensagem_id=m, conversa=conversa) == []
+    fila = lambda: [f['id'] for f in banco.ajuste(memoria.FILA)]
+    assert fila() == [comum, privada, apagada]
+    # Ainda sem cota: a comum volta pro fim, e a passada para nela.
+    assert asyncio.run(memoria.aprender_os_que_ficaram('')) == 0 and fila() == [privada, apagada, comum]
+
+    pedidos = groq_falsa(monkeypatch, {'memorias': [{'texto': 'Mora em Campinas.', 'tema': 'Casa'}], 'tarefas': [],
+                                       'compromissos': [{'titulo': 'Dentista', 'dia': (dt.date.today() + dt.timedelta(days=1)).isoformat(), 'hora': '15:00'}]})
+    monkeypatch.setattr(banco, 'adicionar_compromisso', lambda titulo, dia, hora, *a, **k: agendas.append((titulo, dia, hora)))
+    assert asyncio.run(memoria.aprender_os_que_ficaram('')) == 2
+    assert [m['texto'] for m in banco.memorias()] == ['Mora em Campinas.'] and [a[0] for a in agendas] == ['Dentista']
+    # A privada nunca vai pra nuvem: fica esperando o modelo do PC.
+    assert fila() == [privada] and len(pedidos) == 1 and 'terapia' not in pedidos[0]['prompt']
+
+    # Dita há três dias: "amanhã" se lê com a data daquele dia, e o compromisso, que já passou, não entra na agenda.
+    quando = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3)
+    velha = banco.adicionar(banco.nova_conversa(), 'pessoa', 'Amanhã tenho dentista às 15h.', criada=quando.isoformat(timespec='seconds'))
+    memoria._pra_depois(velha, None, False)
+    assert asyncio.run(memoria.aprender_os_que_ficaram('')) == 1 and fila() == [privada]
+    assert len(agendas) == 1 and quando.astimezone().date().isoformat() in pedidos[-1]['prompt']
 
 
 def test_quando_o_solis_nao_entendeu_nada_vira_memoria(monkeypatch):

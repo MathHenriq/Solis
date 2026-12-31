@@ -92,6 +92,8 @@ async def _vida(_app):
     # O que a PSIA nota (padroes.py): lê uma vez por dia, com o modelo do PC, quando ele está quieto.
     from . import padroes
     leitura_dela = asyncio.create_task(_nada() if servidor else padroes.vigiar())
+    # E a aprender o que ficou sem cérebro na hora (memoria.FILA).
+    fila_dela = asyncio.create_task(memoria.vigiar_fila(_modelo_de_fundo))
     # O Ollama, se estiver instalado e parado: o local responde a voz primeiro.
     # Como servidor, não: o cérebro na nuvem não roda modelo local.
     ligando = asyncio.create_task(_nada() if servidor else ollama.ligar_se_parado())
@@ -120,6 +122,7 @@ async def _vida(_app):
     observacoes.cancel()
     atlas.cancel()
     leitura_dela.cancel()
+    fila_dela.cancel()
     relogio.cancel()
     das_automacoes.cancel()
     ligando.cancel()

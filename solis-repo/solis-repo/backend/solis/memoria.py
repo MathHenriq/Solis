@@ -14,6 +14,7 @@ A mesma pergunta tira as tarefas ("me lembra de pagar a luz dia 15", "tenho que
 entregar o relatório sexta às 14h"), com o prazo já em data: uma chamada só ao
 modelo de fundo, e não duas.
 """
+import asyncio
 import datetime as dt
 import logging
 import re
@@ -582,6 +583,54 @@ async def extrair(onde: str, modelo: str, mensagem: str, candidatas: list[dict],
     return await apis.responder_json(onde, instrucao, texto, esquema, qual=modelo)
 
 
+# O que não deu pra aprender na hora (a cota da Groq acabou, o Ollama desligado): até 31/12/2026 só ia pro registro, e o que
+# ele contou se perdia. A fila guarda o número da mensagem, nunca o texto.
+FILA = 'a_aprender'
+FILA_MAX = 200
+FILA_DIAS = 14
+FILA_CADA = 600.0
+AINDA_VALE = dt.timedelta(hours=24)  # depois disto, a tarefa e o compromisso da mensagem não entram mais: só a memória
+
+
+def _pra_depois(mensagem: int, area: str | None, so_memorias: bool) -> None:
+    fila = [f for f in banco.ajuste(FILA) or [] if f['id'] != mensagem]
+    banco.guardar_ajuste(FILA, (fila + [{'id': mensagem, 'area': area, 'so_memorias': so_memorias}])[-FILA_MAX:])
+
+
+async def aprender_os_que_ficaram(modelo: str) -> int:
+    """Uma passada pela fila; para na primeira que falhar de novo (ela volta pro fim, sozinha). Devolve quantas saíram dela."""
+    foram = 0
+    for f in list(banco.ajuste(FILA) or []):
+        m = next(iter(banco.mensagens_por_id([f['id']])), None)
+        dita = dt.datetime.fromisoformat(m['criada']) if m else None
+        idade = dt.datetime.now(dt.timezone.utc) - dita if dita else None
+        if m and idade.days < FILA_DIAS:
+            if ollama.fora() and (m.get('privada') or not na_nuvem()):
+                continue  # a privada só se lê no PC: espera o Ollama
+            banco.guardar_ajuste(FILA, [x for x in banco.ajuste(FILA) or [] if x['id'] != f['id']])
+            antes = [x for x in banco.mensagens(m['conversa']) if x['id'] < m['id']][-2:]
+            # "Amanhã" é o amanhã do dia em que ele disse.
+            await aprender(modelo, m['conversa'], m['texto'], antes, m['id'], area=f['area'],
+                           so_memorias=f['so_memorias'] or idade > AINDA_VALE, agora=dita.astimezone().replace(tzinfo=None))
+            if any(x['id'] == f['id'] for x in banco.ajuste(FILA) or []):
+                break
+        else:  # apagada, ou velha demais
+            banco.guardar_ajuste(FILA, [x for x in banco.ajuste(FILA) or [] if x['id'] != f['id']])
+        foram += 1
+    return foram
+
+
+async def vigiar_fila(modelo) -> None:
+    """`modelo`: a função que diz o modelo do PC pra isso (main._modelo_de_fundo)."""
+    while True:
+        await asyncio.sleep(FILA_CADA)
+        try:
+            if banco.ajuste(FILA) and (foram := await aprender_os_que_ficaram(await modelo(''))):
+                log.info('aprendeu %d mensagens que tinham ficado pra depois', foram)
+        except Exception:  # noqa: BLE001 — a fila tenta de novo na próxima volta
+            log.exception('a fila do aprendizado falhou')
+
+
 @consumo.funcao('aprendizado')
 async def aprender(
     modelo: str,
@@ -640,6 +689,9 @@ async def aprender(
     except Exception:
         log.exception('extração de memória falhou')
         novas, achadas, marcados = [], [], []
+        # O pedido de guardar já tem a reserva (vai inteiro, no fim); o resto espera um cérebro voltar.
+        if mensagem_id is not None and antiga is None and not pedido:
+            _pra_depois(mensagem_id, area, so_memorias)
 
     if CANCELADO.search(mensagem):
         marcados = []
