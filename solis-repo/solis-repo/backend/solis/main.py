@@ -1536,65 +1536,34 @@ async def voz_no_lugar(corpo: VozNoLugar):
     return {'ok': True}
 
 
-def _abrir_predio(predio: str, caminho: str):
-    """Um prédio em 3D, servido daqui: assim ele alcança o /lugar e mostra o que é de verdade."""
+def _abrir_predio(predio: str, caminho: str, tenho: str | None):
+    """Um prédio em 3D, servido daqui: assim ele alcança o /lugar e mostra o que é de verdade. `tenho`: a marca do arquivo
+    que o navegador já guardou. Igual, vai só um 304: um lugar pesa mais de 130 MB, e na nuvem cada visita baixaria tudo de novo."""
     arquivo = lugar.arquivo_do_predio(predio, caminho)
     if arquivo is None:
         pasta = lugar.pasta_do_predio(predio)
         return JSONResponse({'detail': 'Not Found'} if (pasta / 'index.html').is_file()
                             else {'erro': 'predio_nao_instalado', 'predio': predio, 'pasta': str(pasta)}, status_code=404)
-    return FileResponse(arquivo, media_type=nuvem.tipo_do_arquivo(arquivo) or 'application/octet-stream',
-                        headers={'Cache-Control': 'no-cache'})
+    resposta = FileResponse(arquivo, media_type=nuvem.tipo_do_arquivo(arquivo) or 'application/octet-stream',
+                            headers={'Cache-Control': 'no-cache'}, stat_result=arquivo.stat())
+    marca = resposta.headers['etag']
+    if tenho and marca in tenho:
+        return Response(status_code=304, headers={'ETag': marca, 'Cache-Control': 'no-cache'})
+    return resposta
 
 
-@app.get('/galpao', include_in_schema=False)
-async def porta_do_galpao():
-    return RedirectResponse('/galpao/')
+def _porta_do_predio(predio: str) -> None:
+    @app.get(f'/{predio}', include_in_schema=False)
+    async def porta():
+        return RedirectResponse(f'/{predio}/')
+
+    @app.get(f'/{predio}/{{caminho:path}}', include_in_schema=False)
+    async def abrir(caminho: str, request: Request):
+        return _abrir_predio(predio, caminho, request.headers.get('if-none-match'))
 
 
-@app.get('/galpao/{caminho:path}', include_in_schema=False)
-async def abrir_galpao(caminho: str):
-    return _abrir_predio('galpao', caminho)
-
-
-@app.get('/casa', include_in_schema=False)
-async def porta_da_casa():
-    return RedirectResponse('/casa/')
-
-
-@app.get('/casa/{caminho:path}', include_in_schema=False)
-async def abrir_casa(caminho: str):
-    return _abrir_predio('casa', caminho)
-
-
-@app.get('/vila', include_in_schema=False)
-async def porta_da_vila():
-    return RedirectResponse('/vila/')
-
-
-@app.get('/vila/{caminho:path}', include_in_schema=False)
-async def abrir_vila(caminho: str):
-    return _abrir_predio('vila', caminho)
-
-
-@app.get('/andar1', include_in_schema=False)
-async def porta_do_andar():
-    return RedirectResponse('/andar1/')
-
-
-@app.get('/andar1/{caminho:path}', include_in_schema=False)
-async def abrir_andar(caminho: str):
-    return _abrir_predio('andar1', caminho)
-
-
-@app.get('/lago', include_in_schema=False)
-async def porta_do_lago():
-    return RedirectResponse('/lago/')
-
-
-@app.get('/lago/{caminho:path}', include_in_schema=False)
-async def abrir_lago(caminho: str):
-    return _abrir_predio('lago', caminho)
+for _predio in ('galpao', 'casa', 'vila', 'andar1', 'lago'):
+    _porta_do_predio(_predio)
 
 
 # — O mundo em andares: quem inventa e quem fala por lá (docs/ESCRITORIO.md) ——————————

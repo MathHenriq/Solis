@@ -173,3 +173,16 @@ def test_corrigida_troca_a_antiga_e_e_contada():
     [treino] = lugar.casa()['assuntos']
     assert (treino['quantas'], treino['corrigidas']) == (1, 1)
     assert [m['texto'] for m in lugar.casa()['recentes']] == ['Treina às 19h.']
+
+
+def test_o_que_o_navegador_ja_tem_nao_baixa_de_novo(tmp_path, monkeypatch):
+    monkeypatch.setenv('SOLIS_LAGO', str(tmp_path))
+    (tmp_path / 'index.html').write_text('lago', encoding='utf-8')
+    (tmp_path / 'malha.bin').write_bytes(b'x' * 5000)
+    c = TestClient(main.app)
+    r = c.get('/lago/malha.bin')
+    assert r.status_code == 200 and len(r.content) == 5000
+    de_novo = c.get('/lago/malha.bin', headers={'If-None-Match': r.headers['etag']})
+    assert de_novo.status_code == 304 and de_novo.content == b''
+    (tmp_path / 'malha.bin').write_bytes(b'y' * 6000)  # refeito: baixa
+    assert len(c.get('/lago/malha.bin', headers={'If-None-Match': r.headers['etag']}).content) == 6000
