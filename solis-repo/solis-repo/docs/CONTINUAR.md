@@ -35,8 +35,8 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 - **O limite manda:** 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos da Groq (no qwen, só 1.000 de resposta por minuto). O que foi feito pra caber: `backend/README.md`, "Cérebros".
 - **Passaram:** agenda, tarefas, treino, peso, comida, gastos, planos, memória, automação, agendada, skill, tom, criar agente, o Atlas e uma missão do Gerente.
 - **Num PC sem modelo local** (31/12: ele está usando um sem placa de vídeo): a busca vai pelas palavras (`design/medir-busca.py`: 21 de 24), a conversa longa é
-  resumida na Groq se não tiver nada privado, o que não deu pra aprender entra numa fila, e pedido grande demais perde o começo da conversa em vez de falhar.
-  Segue só no modelo do PC, por regra: o privado e a leitura da PSIA.
+  resumida na Groq, o que não deu pra aprender entra numa fila, e pedido grande demais perde o começo da conversa em vez de falhar.
+  Só o modelo do PC lê o privado que tem senha.
 - **"O servidor está sempre desligado" (31/12):** no desenvolvimento ele pedia um segundo terminal, e a tela ficava presa em "desligado" mesmo depois de ele
   voltar. Os dois consertados: `backend/README.md`, "Todo dia". Longe do PC, só a nuvem resolve: item 0 abaixo.
 - **Falta medir com cérebro de verdade:** a Arena, o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
@@ -47,12 +47,16 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
 0. **O servidor na nuvem, primeiro da fila** (31/12/2026: "Mas o servidor não deveria ficar na nuvem?"). Ele já preferia assim desde 11/11 (`docs/VISAO.md`, "Nuvem
-   primeiro"); ficou parado na escolha da máquina. **Espera ele escolher e criar a conta.** As 4 opções e os preços: `docs/IDEIAS.md`, "O servidor do cérebro na nuvem".
+   primeiro"); ficou parado na escolha da máquina. Ele achou os preços caros e quer "extremamente barato e confiável". **A indicação é a AWS Lightsail em São Paulo; espera
+   ele dizer sim e criar a conta.** As opções, os preços e por que o Railway saiu: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
+   - **Assim que ele escolher:** um texto pra colar na criação da máquina, que instala tudo sem ele abrir o terminal. A máquina de 512 MB não aguenta construir a tela
+     (`npm run build`): levar pronta, pelo contêiner ou por um pacote feito no GitHub. E o https sem comprar domínio (Tailscale, ou Caddy com um endereço grátis).
    - **Pronto:** o instalador de um comando, a tela no celular com senha, a voz, os avisos, e o PC como corpo do servidor (`backend/README.md`, "Como servidor").
    - **Falta, e não depende da conta:** um Solis só. Hoje o app do PC usa o servidor dele, e os dois se juntam por um botão ("Juntar agora"), que não leva tarefas
      agendadas, agentes, automações, planos, treino nem finanças. O certo é o da nuvem ser o principal e o app do PC falar com ele. Com os dois ligados, o
      resumo do dia e os avisos sairiam em dobro.
-   - **Decidir com ele:** o que é privado continua só no PC? Aí, com o PC desligado, o Solis do celular não vê isso.
+   - **O privado pode ir pra nuvem** (decidido por ele em 31/12, e feito): `backend/README.md`, "Quem lê o que é privado".
+   - **Cópia de segurança:** com o servidor sendo o principal, o banco de lá precisa de uma cópia automática fora dele. Ainda não existe.
 1. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
    - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
      https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).
@@ -110,7 +114,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **Decidir com ele depois de usar:** a hora do resumo (20h), se um compromisso também liga, e se de noite também.
    - Falta: receber mensagem (um túnel no PC resolve enquanto ele está ligado), a conversa dos dois lados na ligação, e mais gente recebendo (até umas cinco pessoas, no futuro).
    - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele, pra todas as redes sociais.
-5. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
+5. **Peso e comida são dados privados?** Hoje ficam selados, e uma IA online só lê quando ele pergunta.
 6. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
 7. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
    primeiro. Como funciona: `backend/README.md`, "Tarefas agendadas". Se ele gostar, o mesmo seletor serve pros agentes (hoje só o cérebro) e as automações.
@@ -171,6 +175,8 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
 - **o resumo do dia e a ligação** (31/12): "Mandar o resumo agora" chega com os títulos em negrito? Cada agente vem na mensagem dele? O Telegram toca, a voz sai em
   português (a voz escolhida em `ligacao.Telegram` segue os nomes do Google; não achei a lista do robô) e o áudio funciona no celular dele? "Me liga daqui a 5 minutos" vira tarefa agendada e liga? Quanto demora
   do site cair até o telefone tocar? Fechar o servidor à força pelo Gerenciador de Tarefas: ele volta e avisa?
+- **quem lê o privado** (31/12): em Configurações → Cérebros. "Isso é privado: …" com o Claude e com o Codex: respondem? Não fica arquivo da conversa em
+  `~/.claude/projects`? Uma pergunta comum pro Gemini sobre a agenda diz que há um compromisso privado, sem dizer qual?
 - **as regras do projeto** (31/12): numa conversa com a pasta do Solis, pedir a mesma mudança pequena ao Codex e à Groq. Eles seguem o
   `CLAUDE.md`? O Caderno, na barra do projeto, mostra quais arquivos de regras valem.
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?

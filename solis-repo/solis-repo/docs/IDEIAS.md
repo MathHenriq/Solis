@@ -136,7 +136,23 @@ O que foi medido antes de escolher (os scripts estão em `design/nuvem/`):
   cérebros não dá pra medir sem um servidor lá: as APIs atendem perto (23–36 ms), mas pensam onde a
   empresa quiser.
 
-**Conferido de novo em 31/12/2026** (em sites de terceiros; as páginas oficiais não abriram daqui): a Hostinger segue anunciada a R$ 29,99 no contrato de 24 meses,
+**A escolha refeita em 31/12/2026.** Ele achou caro e pediu algo "extremamente barato e confiável", pensando também nos lugares em 3D. Os preços
+vêm de buscas (as páginas oficiais não abriram daqui): confirmar na hora de fechar.
+
+| | Opção | Custo por mês | O porém |
+| --- | --- | --- | --- |
+| **Indicada** (grátis no começo, depois paga boa) | AWS Lightsail, São Paulo: 512 MB, 20 GB de disco, ~512 GB de tráfego | US$ 0 enquanto durarem os créditos de conta nova (US$ 100, mais até US$ 100, por até 6 meses); depois US$ 5 ≈ R$ 30, sem contrato. Com 1 GB, US$ 7 ≈ R$ 43 | Pede cartão. Os créditos são só pra quem nunca teve conta na AWS |
+| Grátis média | Oracle Always Free, São Paulo ou Vinhedo | R$ 0 | Desliga máquina parada por 7 dias, e o Solis usa 0,2% do processador. As fontes não concordam se a conta paga por uso escapa disso |
+| Paga média | Fly.io, São Paulo, 256 MB | ~US$ 3,70 ≈ R$ 23 com 1 GB de disco | Sem grátis. O tráfego é à parte (US$ 0,04 por GB), e isso pesa com o 3D |
+| Paga boa, com contrato | Hostinger KVM 1 | R$ 29,99 (24 meses) | O contrato |
+
+- **Railway, descartado.** Era o mais simples e caberia no grátis de US$ 1 por mês. Mas em 2026 teve várias quedas, em 30/03 serviu páginas de usuários logados
+  pra outras pessoas, e em 21/10 um invasor leu variáveis secretas de clientes, atrás de chaves de IA. Não é lugar pro que é privado.
+- **O 3D não pesa no servidor:** quem desenha é a placa do aparelho que abre. O servidor guarda e envia os arquivos (130 a 220 MB por lugar) uma vez por aparelho.
+  Os cinco lugares cabem em 1 GB, e 512 GB dão umas 3 mil primeiras visitas por mês. Os agentes também não: quem pensa é a API, e o estado deles é um texto pequeno.
+- **O tamanho medido** (contêiner com 512 MB e 1 processador): 66 MB ao ligar, 104 MB depois de conversar, ler um PDF de 60 páginas, ouvir e abrir uma página.
+
+**Antes disso** (em sites de terceiros; as páginas oficiais não abriram daqui): a Hostinger segue anunciada a R$ 29,99 no contrato de 24 meses,
 e a Oracle segue grátis com a máquina pela metade. A Oracle também pode suspender a conta parada por 30 dias. Confirmar o valor na hora de fechar.
 
 As quatro opções (dólar a R$ 5,88 pela PTAX do Banco Central de 25/11; com os 3,5% de IOF do
@@ -163,9 +179,8 @@ Também entram:
 - O celular pode falar com o servidor por uma rede privada (Tailscale, grátis no uso pessoal),
   sem nada exposto.
 
-O privado: a proposta é que o que está marcado como privado continue só no PC, como hoje. Com o PC
-desligado, o Solis do celular não vê esse conteúdo. Quando o WhatsApp entrar, as finanças pelo
-celular vão precisar morar no servidor, e aí o Matheus decide.
+O privado: decidido em 31/12/2026, pode morar no servidor (`backend/README.md`, "Quem lê o que é
+privado"). As finanças ainda não viajam no "Juntar agora".
 
 ## Personalidades
 

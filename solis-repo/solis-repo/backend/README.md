@@ -113,6 +113,19 @@ curl -fsSL https://raw.githubusercontent.com/MathHenriq/Solis/main/solis-repo/so
   (`.github/workflows/instalador.yml`) e confere o serviço, a senha, a fala com o cadeado e a voz
   local, com os tempos.
 
+**Num contêiner** (31/12/2026; `Dockerfile`, na raiz do repositório), pra uma máquina pequena ou uma hospedagem que aceite Docker:
+
+```sh
+docker build -t solis . && docker run -d --name solis --restart unless-stopped -p 127.0.0.1:8765:8765 -v solis:/dados solis
+```
+
+- **Tudo o que é dele fica em `/dados`** (o banco, a senha, a chave do cofre, os anexos). Sem um disco ali, some na próxima atualização. A senha: `docker exec solis cat /dados/token`,
+  ou a de `SOLIS_TOKEN`.
+- **O que não vai** (`requirements-nuvem.txt`): o Whisper, a voz local, a câmera, o "Solis" de acordar e o Claude Code. Lá, quem ouve é a Groq, quem fala são as vozes da
+  nuvem e quem pensa são os cérebros de API. O Claude e o Codex seguem no PC.
+- **Medido, com limite de 512 MB e 1 processador:** sobe em 2,2 s, com 66 MB; 104 MB depois de conversar, ler um PDF de 60 páginas, ouvir uma fala e abrir uma página; parado,
+  0,2% do processador. A imagem tem 149 MB pra baixar. Conferido a cada mudança pelo GitHub (`.github/workflows/conteiner.yml`).
+
 **À mão**, num Linux, sem o app do PC na frente (`solis/nuvem.py`):
 
 ```sh
