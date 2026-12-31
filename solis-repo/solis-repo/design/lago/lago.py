@@ -193,10 +193,10 @@ def praca():
     for s in (-1,1):
         O+=[obj('painted_wooden_bench',(s*5.2,-6.4,.03),math.pi)]+pega(poste_,s*3.6,-7.7,.03,0,110); O+=[torno([(1.0,-.05),(1.15,-.05),(1.15,.22),(1.0,.22)],(s*11.0,-4.9,0),'meiofio',40),torno([(0,.1),(1.0,.1)],(s*11.0,-4.9,0),'madv',40)]
     grupo([o for o in O if o.parent is None],(L[0],L[1],ZP+.03),L[2]-math.pi/2)
-    g=pega(dentro.pier); e=grupo([o for o in g if o.parent is None and o.type=='LIGHT'],(0,0,0)); x,y,a=beira(PREDIO[0],.9)
+    # o píer do prédio é o mesmo da PSIA, virado pra cá: anda tudo junto, as tábuas, o lampião e a luz dele
+    g=pega(dentro.pier); bpy.context.view_layer.update(); x,y,a=beira(PREDIO[0],margem(-3.4,-8.0)); M0=next(o for o in g if o.type=='EMPTY' and o.parent is None).matrix_world.copy(); T=M.Translation(V((x,y,0)))@M.Rotation(a-math.pi/2,4,'Z')@M0.inverted()
     for o in g:
-        if o.parent is None and o.type!='LIGHT' : base=o
-    M0=M.Translation(base.location)@base.rotation_euler.to_matrix().to_4x4(); M1=M.Translation(V((x,y,0)))@M.Rotation(a-math.pi/2+math.pi,4,'Z'); T=M1@M0.inverted(); base.matrix_world=M1; e.matrix_world=T
+        if o.parent is None: o.matrix_world=T@o.matrix_world
 def poste_(x,y,z,rz=0,w=95): vila._vidro_poste(); obj('street_lamp_01',(x,y,z),rz); luz.ponto((x,y,z+3.27),w,'#ffb566',.09); torno([(0,-.08),(.05,-.05),(.06,.02),(.03,.1),(0,.12)],(x,y,z+3.27),luzidio('lamp3','#ffc583',45),16)
 def volta():
     """a volta do lago: um poste a cada quinze metros, do lado da água, e um banco de vez em quando"""

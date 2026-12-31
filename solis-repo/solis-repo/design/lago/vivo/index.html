@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>A comunidade do lago</title>
+<meta name="claude:search" content="Uma comunidade em volta de um lago, em 3D, para andar em primeira pessoa como num jogo: a casa da PSIA numa margem, o prédio da equipe na outra, cinco casas em volta e um castelo voador no céu. O clima muda sozinho entre fim de tarde, chuva e hora azul. Anda com W A S D e o mouse."><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--papel:#f0e6d2;--claro:#bfc3c4;--luz:#ffcf87;--noite:#10151d;--rua:#1b2029;--tijolo:#8d4034}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--noite);color:var(--papel);overflow:hidden;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#porta{position:fixed;inset:0;display:grid;place-items:center;background:var(--noite);transition:opacity 1.4s ease .2s;z-index:3;text-align:center;padding:24px}
+.pronto #porta{background:#10151d99;cursor:pointer}.dentro #porta{opacity:0;pointer-events:none}
+#rua{display:flex;align-items:flex-end;justify-content:center;gap:16px;width:min(460px,90vw);margin:0 auto 34px;border-bottom:3px solid #3c4a55}
+#rua b{display:grid;grid-template-columns:repeat(2,9px);gap:7px;align-content:end;justify-content:center;padding:10px 9px 8px;background:var(--c);filter:saturate(.75) brightness(.62)}#rua b.predio{grid-template-columns:repeat(5,13px);gap:8px 6px;padding:26px 12px 9px;background:#7a3d31;clip-path:polygon(22% 9%,50% 0,78% 9%,78% 15%,100% 15%,100% 100%,0 100%,0 15%,22% 15%)}
+#rua i{display:block;height:11px;background:#1a2029;transition:background .5s}#rua i.na{background:var(--luz)}.erro #rua i.na{background:#5a5a55}
+h1{font-weight:400;font-size:clamp(26px,4vw,40px);margin:0 0 8px;letter-spacing:.01em}p{margin:0 auto;max-width:44ch;line-height:1.55;color:var(--claro)}
+#ir,#pede{display:none}.espera #sobe,.espera #teclas{display:none}.espera #pede{display:block}.pronto #ir{display:block}.pronto #sobe{display:none}
+button{font:inherit;color:var(--noite);background:var(--luz);border:0;border-radius:6px;min-height:46px;padding:0 20px;margin-top:20px;cursor:pointer}button:focus-visible{outline:2px solid var(--papel);outline-offset:3px}
+#teclas{margin-top:22px;font-size:14px;color:#a2a7ab;max-width:66ch;line-height:2.1}kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;border:1px solid #535a64;border-radius:4px;padding:4px 7px;margin:0 2px;color:var(--papel)}
+#erro{color:#f0a27a;margin-top:16px}#info{position:fixed;right:14px;bottom:12px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#f0e6d2aa;z-index:2;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none}
+#mira{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--papel);opacity:0;z-index:2;pointer-events:none}.dentro #mira{opacity:.45}
+#placa{position:fixed;left:50%;top:calc(50% + 34px);transform:translateX(-50%);z-index:2;pointer-events:none;opacity:0;transition:opacity .28s ease;width:max-content;max-width:min(360px,86vw);padding:10px 16px 11px;background:#10151dd9;font-size:15px;line-height:1.42;text-align:center}
+#placa.vista{opacity:1}#placa b{font-weight:400;font-size:20px;letter-spacing:.01em}#placa span{display:block;margin-top:2px;color:#e4dcc8}
+#aviso,#exemplo{position:fixed;left:22px;z-index:2;color:#eee5d2;font-size:14px;pointer-events:none;text-shadow:0 1px 5px #000,0 0 2px #000;opacity:0;transition:opacity .6s}#aviso{bottom:18px}#exemplo{bottom:40px;color:var(--luz)}.dentro #aviso,.dentro #exemplo{opacity:.92}
+@media (prefers-reduced-motion:reduce){#rua i,#porta{transition:none}}
+</style></head><body>
+<canvas id="c" tabindex="0"></canvas><div id="mira"></div><div id="placa" aria-live="polite"></div><div id="aviso"></div><div id="exemplo"></div><div id="info"><span id="fps"></span><br><span id="motor"></span></div>
+<div id="porta"><div><div id="rua" aria-hidden="true"></div>
+<div id="sobe"><h1>Acendendo as margens</h1><p>Carregando o lago, as casas e o tempo. Da segunda vez é mais rápido.</p></div><div id="pede"><h1>Feito para o computador</h1><p>São uns PESO MB e o desenho pede uma placa de vídeo. No celular pode ficar lento.</p><button id="carrega">Carregar mesmo assim</button></div><div id="ir"><h1>Pode entrar</h1><p>Clique para andar.</p></div>
+<p id="teclas"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> anda &nbsp; <kbd>Shift</kbd> apressa &nbsp; mouse olha &nbsp; <kbd>1</kbd> fim de tarde &nbsp; <kbd>2</kbd> chuva &nbsp; <kbd>3</kbd> hora azul &nbsp; <kbd>4</kbd> deixa o tempo correr &nbsp; <kbd>E</kbd> janelas &nbsp; <kbd>M</kbd> som &nbsp; <kbd>F</kbd> tela cheia &nbsp; <kbd>Esc</kbd> solta</p><p id="erro"></p></div></div>
+<script type="module" src="lago.js"></script></body></html>
