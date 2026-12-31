@@ -33,7 +33,7 @@ function ate(epoch: number) {
 const CLI: Record<string, string> = { claude: 'Claude Code', codex: 'Codex' };
 
 function estadoDe(c: Cerebro): string {
-  if (c.tipo === 'local') return 'Ollama, aqui no computador. Sempre ligado: o que é privado só passa por ele.';
+  if (c.tipo === 'local') return 'Ollama, aqui no computador. Sempre ligado: é a reserva sem internet, e o único que lê uma senha marcada como privada.';
   if (!c.instalado) {
     return c.tipo === 'api'
       ? `Sem chave. ${c.nota ?? ''}`

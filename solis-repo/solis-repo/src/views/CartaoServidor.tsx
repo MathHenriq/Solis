@@ -12,8 +12,8 @@ import {
 
 /** Configurações → Servidor (backend/solis/juntar.py, 26/11/2026): o cérebro na
  *  nuvem com que o Solis do PC se junta. Leva daqui as conversas, as memórias, as
- *  tarefas e a agenda, e traz de lá o que foi dito e aprendido pelo celular — sem
- *  o privado, que fica só onde nasceu. Rodar de novo não duplica nada.
+ *  tarefas e a agenda, e traz de lá o que foi dito e aprendido pelo celular. O
+ *  privado viaja também, se algum cérebro de fora pode lê-lo. Rodar de novo não duplica nada.
  *
  *  Só no PC: aberto pelo servidor (o celular), o cartão não aparece.
  *  PROVISÓRIO: desenho próprio no molde dos outros cartões; o visual é refeito no fim. */
@@ -112,7 +112,7 @@ export function CartaoServidor() {
       <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>Servidor</h2>
       <p className="text-text-secondary" style={{ ...dica, textWrap: 'pretty' }}>
         O Solis na nuvem, que responde pelo celular com o PC desligado. Juntar leva daqui as conversas, as memórias, as
-        tarefas e a agenda, e traz de lá o que você disse pelo celular. O privado não viaja: fica só onde nasceu.
+        tarefas e a agenda, e traz de lá o que você disse pelo celular. O privado vai cifrado, menos senha.
       </p>
 
       {estado === undefined && <p className="text-text-secondary" style={{ ...dica, ...linha }}>Vendo…</p>}

@@ -1,10 +1,9 @@
 import { Icone } from './icons';
 
 /** O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
- *  celular): a próxima mensagem é privada. A fala é transcrita só no Solis (sem
- *  o Whisper da Groq), a mensagem é guardada selada e respondida só pelo modelo
- *  local, e o que ela ensinar vira memória privada. Desliga sozinho depois de
- *  enviar. Sem ele, o privado continua valendo pelas palavras ("isso é privado...").
+ *  celular): a próxima mensagem é privada: guardada selada, respondida e transcrita
+ *  só por quem ele liberou (Configurações → Cérebros; ninguém: só o PC), e o que ela
+ *  ensinar vira memória privada. Desliga sozinho depois de enviar. Sem ele, o privado continua valendo pelas palavras ("isso é privado...").
  *
  *  O desenho é o do botão Pesquisa (o chip em accent com o nome quando ligado).
  *  PROVISÓRIO: o visual é refeito no fim. */
@@ -27,7 +26,7 @@ export function BotaoCadeado({
       aria-label={interativo ? 'Privado' : undefined}
       aria-hidden={!interativo}
       tabIndex={interativo ? undefined : -1}
-      title="Privado: a fala e a mensagem ficam no Solis. Transcrita aqui e respondida só pelo modelo local; nada vai pra nuvem."
+      title="Privado: fica cifrado no Solis, fora dos avisos, e só leem os cérebros que você liberou em Configurações, Cérebros."
       className={`flex items-center justify-center shrink-0 ${ligado ? 'text-accent' : 'text-text-secondary hover:text-text-primary'}`}
       style={{
         height: 'var(--mac-alvo)',

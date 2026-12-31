@@ -11,7 +11,7 @@ import { CartaoCerebros } from './CartaoCerebros';
 import { CartaoConectores } from './CartaoConectores';
 import { CartaoEstilos } from './CartaoEstilos';
 import { CartaoJeito } from './CartaoJeito';
-import { CartaoPersonalidades, CartaoPsia } from './CartaoPersonalidades';
+import { CartaoPersonalidades, CartaoPrivado, CartaoPsia } from './CartaoPersonalidades';
 import { CartaoNoWindows } from './CartaoNoWindows';
 import { CartaoNavegador } from './CartaoNavegador';
 import { CartaoServidoresMcp } from './CartaoServidoresMcp';
@@ -287,6 +287,7 @@ export function Configuracoes({
         {aba === 'cerebros' && (
           <>
             <CartaoCerebros />
+            <CartaoPrivado />
             <CartaoEstilos />
             <CartaoJeito />
             <CartaoPersonalidades />

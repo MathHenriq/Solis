@@ -487,8 +487,8 @@ function Fontes({ abas }: { abas: ReactNode }) {
       recarregar();
       avisar({
         texto: novo.privado
-          ? 'Privado: só o modelo local lê, e o texto fica criptografado'
-          : 'Deixou de ser privado: os cérebros de nuvem podem ler',
+          ? 'Privado: o texto fica cifrado, e só leem os cérebros que você liberou'
+          : 'Deixou de ser privado: qualquer cérebro pode ler',
       });
     }
   }

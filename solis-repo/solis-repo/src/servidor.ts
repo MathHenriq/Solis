@@ -121,8 +121,7 @@ export async function listarModelos(): Promise<Resultado<Modelo[]>> {
   return { estado: 'ok', dados: corpo.modelos };
 }
 
-/** `privada`: nunca sai da máquina — quando modelos de nuvem entrarem, ela fica
- *  de fora do que eles veem. */
+/** `privada`: selada no banco, e só leem os cérebros que ele liberou (quemLe). */
 /** `area`: a personalidade que aprendeu (backend/solis/banco.py); sem ela, o Solis. */
 export type Memoria = {
   id: number;
@@ -2884,17 +2883,18 @@ export async function ajustarTom(id: string, tom: string): Promise<boolean> {
   }
 }
 
-// — Os cérebros em que ele confia pra falar com a PSIA (backend/solis/psia.py) ——————
-export type CerebroDaPsia = { id: string; nome: string; confia: boolean; disponivel: boolean };
+// — Quem pode ler o que é privado, e com quem a PSIA pensa (backend/solis/psia.py) ——————
+export type QuemLe = { id: string; nome: string; confia: boolean; disponivel: boolean; aviso?: string };
 
-export async function lerPsia(confia?: string[]): Promise<CerebroDaPsia[] | null> {
+/** Sem `confia`, só lê a lista; com ela, guarda e devolve como ficou. */
+export async function quemLe(lista: 'privado' | 'psia', confia?: string[]): Promise<QuemLe[] | null> {
   try {
-    const r = await fetch(`${BASE}/psia`, confia && {
+    const r = await fetch(`${BASE}/${lista}`, confia && {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cerebros: confia }),
     });
-    return r.ok ? ((await r.json()) as { cerebros: CerebroDaPsia[] }).cerebros : null;
+    return r.ok ? ((await r.json()) as { cerebros: QuemLe[] }).cerebros : null;
   } catch {
     return null;
   }
