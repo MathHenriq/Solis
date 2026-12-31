@@ -1,5 +1,8 @@
 // Sobe o servidor do Solis com o Python do .venv — é o `npm run backend`.
 //
+// No dia a dia não precisa: a tela liga o servidor junto (junto.mjs). Este é pra
+// mexer no Python, porque recarrega ao salvar.
+//
 // Antes o script chamava `python` do PATH, e sem o .venv ativado o servidor
 // subia com o Python do sistema, com outras bibliotecas (visto no notebook,
 // 1º/11/2026). Aqui o .venv é procurado direto, e sem ele o servidor NÃO sobe:
@@ -8,21 +11,10 @@
 //   npm run backend                 # 127.0.0.1:8765, recarregando ao salvar
 //   npm run backend -- --port 8766  # o que vier depois do -- vai pro uvicorn
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const pasta = dirname(fileURLToPath(import.meta.url));
-const python = [join(pasta, '.venv', 'Scripts', 'python.exe'), join(pasta, '.venv', 'bin', 'python')].find(existsSync);
+import { pasta, python, SEM_VENV } from './venv.mjs';
 
 if (!python) {
-  console.error(
-    'O servidor do Solis precisa do .venv em backend/, e ele não existe.\n' +
-      'Uma vez só, na pasta backend:\n' +
-      '  python -m venv .venv\n' +
-      '  .venv\\Scripts\\Activate.ps1   (no Linux: source .venv/bin/activate)\n' +
-      '  pip install -r requirements.txt -r requirements-dev.txt',
-  );
+  console.error(SEM_VENV);
   process.exit(1);
 }
 

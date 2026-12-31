@@ -43,7 +43,8 @@ def esperar_o_app(ligacao: int, desligar, sair=os._exit, limite: float = LIMITE_
 
 
 def main() -> None:
-    os.environ['SOLIS_NO_APP'] = '1'  # quedas.py: aqui, subir de novo sem ter saído com calma é queda
+    # quedas.py: no app, subir de novo sem ter saído com calma é queda. No desenvolvimento não (backend/junto.mjs diz 0).
+    os.environ.setdefault('SOLIS_NO_APP', '1')
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else PORTA
     ligacao = separar_ligacao()
     servidor = uvicorn.Server(uvicorn.Config(

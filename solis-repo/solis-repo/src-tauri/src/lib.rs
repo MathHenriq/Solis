@@ -179,7 +179,7 @@ pub fn run() {
         ])
         .setup(|app| {
             // Só no app instalado: o servidor vem nos recursos do instalador. No
-            // dev a pasta não existe, e o servidor é o `npm run backend`.
+            // dev a pasta não existe, e quem liga é o Vite (backend/junto.mjs).
             let pasta = app.path().resource_dir()?.join("servidor");
             let instalado = pasta.join("python").join("python.exe").is_file();
             if instalado {
