@@ -10,16 +10,21 @@ já existe no notebook não ganha coluna nova com IF NOT EXISTS.
 """
 import base64
 import binascii
+import contextlib
 import json
+import logging
 import os
 import re
 import sqlite3
 import threading
+import time
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import cofre, repeticao
+
+log = logging.getLogger('solis.banco')
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS conversas (
@@ -803,10 +808,36 @@ def usar(caminho: Path) -> None:
     # servidor do Solis escreve, sem um travar o outro (e vale pras conexões
     # de cada thread, abaixo). Fica gravado no arquivo.
     _conexao.execute('PRAGMA journal_mode = WAL')
+    _copiar_antes(_conexao, caminho)
     _conexao.executescript(ESQUEMA)
     _migrar(_conexao)
     _selar_o_que_falta(_conexao)
     _local.c, _local.geracao = _conexao, _geracao
+
+
+COPIA_DIAS = 7  # o que ele apagou não pode seguir vivo numa cópia
+
+
+def _copiar_antes(c: sqlite3.Connection, caminho: Path) -> None:
+    """Uma atualização do Solis muda o formato do banco dele: antes, uma cópia ao lado (`solis.db.antes-v30`), que some em
+    COPIA_DIAS. O que é selado continua selado nela. Sem espaço pra copiar, segue: cada migração já é tudo ou nada."""
+    for velha in caminho.parent.glob(f'{caminho.name}.antes-v*'):
+        with contextlib.suppress(OSError):
+            if time.time() - velha.stat().st_mtime > COPIA_DIAS * 86400:
+                velha.unlink()
+    versao = c.execute('PRAGMA user_version').fetchone()[0]
+    copia = caminho.with_name(f'{caminho.name}.antes-v{versao}')
+    if not 0 < versao < len(MIGRACOES) or copia.exists():
+        return
+    parcial = copia.with_name(f'{copia.name}.{os.getpid()}.parcial')
+    try:
+        with contextlib.closing(sqlite3.connect(parcial)) as destino:
+            c.backup(destino)
+        os.replace(parcial, copia)
+    except (OSError, sqlite3.Error) as e:
+        log.warning('sem a cópia do banco antes de atualizar: %s', e)
+        with contextlib.suppress(OSError):
+            parcial.unlink()
 
 
 def _migrar(c: sqlite3.Connection) -> None:

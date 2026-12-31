@@ -343,6 +343,10 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
 O modelo da Conversa é o marcado "Em uso" em Modelos locais. Clicar numa linha troca; sem
 escolha, vale o primeiro modelo que conversa (embeddings nunca entra).
 
+**Ao atualizar o Solis**, o formato do banco pode mudar: antes, ele guarda uma cópia ao lado (`solis.db.antes-v30`, com o número da versão
+antiga), apagada na primeira abertura depois de 7 dias. Pra voltar atrás: fechar o Solis, trocar o `solis.db` pela cópia (e apagar o
+`solis.db-wal` e o `solis.db-shm`) e abrir a versão antiga do app.
+
 As conversas ficam num SQLite em `%APPDATA%\Solis\solis.db`. O app reabre a mais recente;
 digitar `/nova` na Conversa começa outra (a anterior continua guardada).
 
