@@ -5,6 +5,7 @@
  *  vago sobre o que aconteceu"). Servidor desligado e Ollama desligado são
  *  problemas diferentes, com consertos diferentes. */
 
+import { useEffect, useState } from 'react';
 import { escrever, ler } from './theme/config';
 
 /** No app do PC (Tauri) e no Vite do dev (porta 1420), o servidor é o do próprio
@@ -21,12 +22,48 @@ const BASE = import.meta.env.VITE_SOLIS_SERVIDOR ?? (doServidor ? window.locatio
 /** A tela veio do servidor (o celular), e não do app do PC. */
 export const abertoPeloServidor = doServidor;
 
-/** O que dizer com o servidor desligado. No app instalado ele liga junto com o
- *  Solis e o app o religa se ele cair (src-tauri/src/lib.rs): o cliente não roda
- *  comando nenhum. Só no dev ele é o `npm run backend`. */
-export const COMO_LIGAR = import.meta.env.DEV
-  ? 'Iniciar com npm run backend.'
-  : 'Ele religa sozinho em instantes; se não voltar, feche e abra o Solis.';
+/** O que dizer com o servidor desligado. Ele liga junto com o Solis e religa se cair, no
+ *  app instalado (src-tauri/src/lib.rs) e no dev (backend/junto.mjs): não há comando a rodar. */
+export const COMO_LIGAR = 'Ele religa sozinho em instantes; se não voltar, feche e abra o Solis.';
+
+/** Todo pedido deste arquivo passa por aqui. Sem resposta nenhuma (o servidor caiu, ou ainda está subindo), o Solis
+ *  fica de olho e avisa quando ele voltar: antes a tela que tinha perguntado naquele instante dizia "desligado" até ele
+ *  trocar de tela (9 de 10 telas, medido em 31/12/2026). */
+const fetch: typeof window.fetch = async (...pedido) => {
+  try {
+    return await window.fetch(...pedido);
+  } catch (e) {
+    const nome = (e as Error)?.name;
+    if (nome !== 'AbortError' && nome !== 'TimeoutError') void olharAVolta();
+    throw e;
+  }
+};
+
+const VOLTOU = 'solis-servidor-voltou';
+let olhando = false;
+
+async function olharAVolta() {
+  if (olhando) return;
+  olhando = true;
+  // De 1 em 1 s no começo, que é quando ele está religando; depois, de 5 em 5.
+  for (let vez = 0; ; vez++) {
+    await new Promise((pronto) => setTimeout(pronto, vez < 30 ? 1000 : 5000));
+    if (await window.fetch(`${BASE}/saude`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) break;
+  }
+  olhando = false;
+  window.dispatchEvent(new Event(VOLTOU));
+}
+
+/** Quantas vezes o servidor voltou depois de sumir: como `key` ou dependência, faz a tela perguntar de novo. */
+export function useVoltasDoServidor(): number {
+  const [voltas, definir] = useState(0);
+  useEffect(() => {
+    const voltou = () => definir((v) => v + 1);
+    window.addEventListener(VOLTOU, voltou);
+    return () => window.removeEventListener(VOLTOU, voltou);
+  }, []);
+  return voltas;
+}
 
 /** O que a tela conta pro galpão em 3D: ouvindo, falando ou nada (lugar.ts). Se não
  *  chegar, só o desenho perde o gesto. */

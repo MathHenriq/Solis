@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { BarraIcones } from './components/BarraIcones';
 import { Chamada, type FaseChamada } from './components/Chamada';
 import { Legenda, type AcaoLegenda } from './components/Legenda';
@@ -29,7 +29,8 @@ import {
 } from './legenda';
 import { useConversa } from './conversa';
 import { useNotas } from './notas';
-import { avisarResposta } from './servidor';
+import { carregarPessoa } from './pessoa';
+import { avisarResposta, useVoltasDoServidor } from './servidor';
 import { useEscuta } from './escuta';
 import { useVozNoLugar } from './lugar';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
@@ -228,12 +229,29 @@ export default function App() {
   useEffect(() => aplicarNav(comSidebar ? 'sidebar' : 'icones'), [comSidebar, nav]);
   const [gaveta, definirGaveta] = useState(false);
 
+  // O servidor sumiu e voltou: a tela aberta pergunta tudo de novo. A Conversa não (tem o que ele está escrevendo),
+  // nem uma tela em que ele já escreveu algo desde que abriu: refazer apagaria.
+  const voltas = useVoltasDoServidor();
+  const escreveu = useRef(false);
+  const [refeita, definirRefeita] = useState(0);
+  useEffect(() => {
+    escreveu.current = false;
+    const digitou = () => (escreveu.current = true);
+    document.addEventListener('input', digitou, true);
+    return () => document.removeEventListener('input', digitou, true);
+  }, [tela]);
+  useEffect(() => {
+    if (!voltas) return;
+    void carregarPessoa();
+    if (!escreveu.current) definirRefeita((n) => n + 1);
+  }, [voltas]);
+
   // A lista de conversas aparece em qualquer tela (na sidebar, ou na gaveta do
   // modo ícones), como no Claude: abrir uma conversa ou começar outra leva pra
   // tela de Conversa.
   const lista: PropsLista = {
     aberta: conversa.conversa,
-    versao: conversa.versao,
+    versao: conversa.versao + voltas,
     aoAbrir: (id) => {
       definirTela('conversa');
       conversa.abrir(id);
@@ -300,7 +318,7 @@ export default function App() {
       {comSidebar && <Sidebar ativo={tela} aoTrocar={definirTela} conversas={lista} notas={notas} aoVerNota={vista} />}
       {!comSidebar && <TopoIcones aoNova={lista.aoNova} aoAlternarLista={() => definirGaveta((g) => !g)} notas={notas} aoVerNota={vista} />}
       {!comSidebar && <GavetaConversas {...lista} visivel={gaveta} aoFechar={() => definirGaveta(false)} />}
-      {(TELAS[tela] ?? TELAS.conversa)()}
+      <Fragment key={!TELAS[tela] || tela === 'conversa' ? 'conversa' : `${tela}-${refeita}`}>{(TELAS[tela] ?? TELAS.conversa)()}</Fragment>
       {!comSidebar && <BarraIcones ativo={tela} aoTrocar={definirTela} />}
       {faseVoz && emFrente && (
         <EsferaVoz fase={faseVoz} legenda={legendaVoz} resposta={respostaVoz} comSidebar={comSidebar} />
