@@ -967,8 +967,8 @@ qualquer cérebro manda quando ele pede ("me manda isso no zap"), pela ferrament
 - **O modelo de mensagem.** Fora das 24 h depois de uma mensagem dele, a Meta só entrega um texto aprovado antes, com lacunas. Ao ligar, o Solis cria o
   `solis_aviso` sozinho, e a Meta o revisa; enquanto isso os avisos por ali não saem, e o teste vai com o `hello_world` dela. A lacuna não aceita quebra
   de linha: a lista vira "a • b • c". Texto comprido vai em até 4 partes, e o resto fica no Solis.
-- **O que vai sozinho**, cada um com a sua chave: compromissos e tarefas na hora, o que espera o ok dele, e o fim de um trabalho (com o texto inteiro, não o
-  corte do aviso do Windows). No máximo 60 por dia. Se a tarefa agendada já mandou pela ferramenta, o aviso do fim não repete.
+- **O que vai sozinho**, cada um com a sua chave: compromissos e tarefas na hora, o que espera o ok dele, o fim de um trabalho (com o texto inteiro, não o
+  corte do aviso do Windows), e o que cai ou dá errado. O agente assina com o nome dele e diz de qual pedido fala. No máximo 60 por dia. Se a tarefa agendada já mandou pela ferramenta, o aviso do fim não repete.
 - **O privado não vai**: passa pelos servidores da Meta. Conversa com algo privado, a ferramenta recusa e o aviso só diz que terminou. O modelo do PC, que lê
   o privado, também não manda nada com cara de saúde, dinheiro ou documento. Linha com chave ou senha sai do texto.
 - **Quando falha.** O que não se resolve sozinho (a chave venceu, o número fora da lista) para as tentativas e vira uma nota no sino. O teste que passa, ou
@@ -977,8 +977,44 @@ qualquer cérebro manda quando ele pede ("me manda isso no zap"), pela ferrament
   "Não chegou". A confirmação de entrega só vem por um endereço público, que o PC não tem.
 - **Responder por lá não dá ainda**, pelo mesmo motivo: a Meta entrega a mensagem dele num endereço público. Um túnel no PC ou o servidor na nuvem
   resolvem (`docs/MENSAGEM_E_LIGACAO.md`).
-- **Custo:** com o número de teste da Meta, zero, pra até cinco números confirmados. Com um número próprio, cada aviso custa perto de US$ 0,007.
+- **"Me avisa no zap quando terminar"** (`main.avisa_no_fim`): quem manda no fim é o Solis, com a resposta, e não depende de o cérebro lembrar. Resposta que
+  levou 3 minutos ou mais (`LONGA`, PROVISÓRIO) avisa sem ele pedir. Só vai pra longe (WhatsApp e celular): no Windows ele já está com a tela aberta.
+- **Custo:** com o número de teste da Meta, zero, pra até cinco números confirmados. Ele vence em uns 90 dias (quem usa diz; a Meta não documenta): o
+  cartão mostra a data, e o sino avisa 10 dias antes. Com um número próprio, cada aviso custa perto de R$ 0,035; é trocar em "Trocar o número que manda".
 - Guardado no ajuste `whatsapp`, com a chave e o número selados no cofre. Testado com uma Meta de mentira: **nenhuma mensagem de verdade saiu ainda.**
+
+### O resumo do dia (31/12/2026)
+
+`solis/diario.py`. Uma vez por dia, na hora que ele escolheu (20h, PROVISÓRIO), vai uma mensagem do Solis e uma de cada agente que trabalhou, todas pelo
+mesmo número: feito, em andamento, deu errado, esperando ele. Também a qualquer hora, por "o que vocês fizeram hoje?" (`resumo_do_dia`) ou "Mandar o resumo agora".
+- **Sem cérebro nenhum.** Sai do que está registrado: conversas, agentes, agendadas, automações, mesas, sites, arquivos mudados. Não inventa e não gasta cota.
+- **O privado só é contado** ("2 privadas"), sem título nem assunto.
+- **O PC estava desligado na hora:** vai assim que ele liga, contando desde o último resumo (no máximo 3 dias). Não deu pra mandar: tenta de novo em 30 minutos.
+- O modelo de mensagem é outro, o `solis_resumo`, com os títulos no texto fixo. Enquanto a Meta não aprova, vai pelo `solis_aviso`, em um texto só.
+
+### A ligação (31/12/2026)
+
+`solis/ligacao.py`. O Solis liga, fala um recado curto e desliga. Ele não escuta.
+
+| Operadora | Custo | Como toca |
+|---|---|---|
+| **Telegram** (CallMeBot) | Grátis, sem prazo e sem garantia | No aplicativo do Telegram, com internet. No iPhone, o áudio às vezes não sai |
+| **Telefone** (Twilio) | US$ 4,25 por mês do número, mais US$ 0,0663 por minuto | Como qualquer ligação, até sem internet |
+
+- As duas podem ficar configuradas, e "Usar esta" troca. Operadora nova é uma classe em `OPERADORAS`, com `conferir`, `ligar` e `mostra`.
+- **Liga sozinho** quando um site ou o próprio Solis cai e quando um trabalho dá errado; compromisso, só se ele marcar. Quem pede é `avisos.mostrar(..., liga=(tipo, do_quê))`:
+  a mensagem vai sempre, a ligação é a mais.
+- **Freios:** das 22h às 7h fica só a mensagem; o mesmo motivo não liga duas vezes em uma hora; 6 por dia. Tudo PROVISÓRIO. O que ele pede não tem esses freios.
+- **Não atendeu ou deu ocupado:** liga de novo 3 minutos depois e, se nada, deixa uma nota no sino. Só a Twilio conta se ele atendeu; o CallMeBot escreve o recado no Telegram.
+- **Quando ele pede:** "me liga agora", "me liga às 7h" (vira tarefa agendada) e "me liga quando terminar". Só pra ele: a ferramenta `me_ligar` não aceita número.
+- **O privado não vai**, pela mesma regra do WhatsApp. Dizer "estou te ligando" sem ligar é corrigido na resposta (`assuntos.fingiu_ligar`).
+- Testado com um CallMeBot e uma Twilio de mentira: **nenhuma ligação de verdade saiu ainda.**
+
+### Quando o próprio Solis cai (31/12/2026)
+
+`solis/quedas.py`. O app instalado religa o servidor sozinho; faltava contar. Ele anota que está vivo a cada minuto, e ao subir compara: parou sem se
+despedir e voltou em até 10 minutos, foi queda. Avisa com a hora e com o agente que parou no meio. No `npm run dev` não avisa, porque lá o servidor reinicia o tempo todo.
+- **O limite:** quem está desligado não avisa. PC sem luz ou sem internet só se conta na volta. Avisar na hora pede algo de fora olhando, o servidor na nuvem.
 
 ## Tarefas agendadas
 
@@ -1487,6 +1523,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 |---|---|---|
 | `consumo.py` | os tokens que cada serviço contou, por cérebro, função e agente | Configurações → Cérebros |
 | `whatsapp.py` (31/12) | os avisos e o que ele pedir, no WhatsApp dele | Configurações → Celular e servidor |
+| `diario.py`, `ligacao.py`, `quedas.py` (31/12) | o resumo do dia, a ligação e o aviso de que o Solis caiu | Configurações → Celular e servidor |
 | `notas.py`, `avisos.py` | os três níveis de interrupção; a resposta num aviso quando a voz está desligada | o sino |
 | `jeito.py` | aprende com as correções ("da próxima vez, mais curto") | Configurações → Cérebros |
 | `personalidades.py` | o tom de cada personalidade | Configurações → Cérebros |

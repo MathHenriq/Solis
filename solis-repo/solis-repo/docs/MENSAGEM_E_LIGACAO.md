@@ -6,11 +6,19 @@ algo cai, dá errado ou precisa dele na hora. Pra frente, um chatbot com o RAG d
 Lido por busca: as páginas da Meta e da Twilio não abrem na nuvem, então os números vêm do que a busca mostrou delas. O que ficou sem
 confirmar está no fim. Terceiro ler a mensagem não é problema pra ele, porque nada privado passa por lá.
 
+**A escolha dele (31/12/2026):** grátis de verdade pra começar, e não um teste com prazo, com o pago já montado pra trocar. Custo pequeno pode, se for
+melhor. Por enquanto é só pra ele; no futuro, até umas cinco pessoas da equipe recebem mensagem e ligação.
+
+| | Grátis, pra começar | Pago, já montado |
+|---|---|---|
+| **Mensagem** | O número de teste da Meta. [Vence em uns 90 dias](https://www.initmax.com/wiki/zabbix-and-whatsapp-notification-integration/) e se renova à mão | Um número só do Solis: [R$ 0,035 por aviso](https://www.pinkapp.com/estudos/custo-whatsapp-api-por-pais). Dez por dia dão uns R$ 10 por mês |
+| **Ligação** | O Telegram, pelo CallMeBot: sem prazo, sem garantia | A Twilio: uns US$ 5 por mês, com dez ligações de um minuto |
+
+O número próprio não pode estar em uso no aplicativo do WhatsApp, e [sem verificar a empresa manda até 250 conversas por dia](https://blueticks.co/blog/whatsapp-api-without-meta-verification).
+Tudo isso está construído (`backend/README.md`, "No WhatsApp dele", "O resumo do dia" e "A ligação").
+
 ## Mensagem
 
-O caminho está pronto (`backend/README.md`, "No WhatsApp dele"). Falta o **resumo do dia**: hoje vai um aviso por acontecimento.
-- A lacuna do modelo de mensagem não aceita quebra de linha, mas o texto fixo em volta aceita. Então o resumo pede um segundo modelo, com as seções
-  no texto fixo (feito, pesquisado, agentes, espera você) e uma lacuna em cada.
 - **Receber** pede um endereço público, mas não um servidor: um túnel no PC resolve enquanto ele está ligado. O
   [Tailscale Funnel](https://sumguy.com/tailscale-funnel-vs-cloudflare-tunnel/) não pede domínio; o
   [Cloudflare Tunnel](https://recca0120.github.io/en/2026/04/14/cloudflare-tunnel-2026/) é grátis e pede. Chatbot que atende outras pessoas não pode depender do PC ligado.
@@ -24,11 +32,10 @@ O caminho está pronto (`backend/README.md`, "No WhatsApp dele"). Falta o **resu
 | **WhatsApp por fora (Wavoip)** | [R$ 169,90 por mês](https://wavoip.zdg.com.br/) | Não achei | Pelo QR do número: quebra os termos |
 | **Telegram, pelo CallMeBot** | [grátis](https://www.callmebot.com/?p=5310) | Não | Até 256 letras, só fala, com falha conhecida de áudio no iPhone |
 
-**Recomendação: a Twilio.** É o que o OpenClaw usa no modo ["notify"](https://docs.openclaw.ai/plugins/voice-call): liga, fala e desliga, com o texto dentro do pedido. Pra
-testar, a [conta grátis](https://www.twilio.com/docs/usage/tutorials/how-to-use-your-free-trial-account) vale 30 dias, liga só pra números confirmados e toca um aviso dela antes.
+**Pra ficar: a Twilio.** É o que o OpenClaw usa no modo ["notify"](https://docs.openclaw.ai/plugins/voice-call): liga, fala e desliga, com o texto dentro do pedido. Pra
+testar, a [conta grátis](https://www.twilio.com/docs/usage/tutorials/how-to-use-your-free-trial-account) vale 30 dias, liga só pra números confirmados e toca um aviso dela antes; por isso
+o grátis ficou com o CallMeBot. Outro caminho grátis e sem prazo, com a voz do próprio Solis e conversa dos dois lados, é o [Linphone](https://www.linphone.org/en/faq/): pede mais construção.
 Um número estrangeiro tem mais chance de cair no [anti-spam da operadora](https://www.ddi-ddd.com.br/noticias/anatel-bloqueio-spam-operadoras-ia-2026).
-
-**Quando liga.** Só no nível urgente, que já existe (`notas.py`). Precisa de: teto por dia, não repetir o mesmo motivo, tentar de novo se ele não atender e, se não atender, mandar mensagem.
 
 ### Ligação em que os dois conversam
 
@@ -43,6 +50,8 @@ A regra "o corpo é do Solis, o cérebro se troca" aponta pro LiveKit ou o Pipec
 ([US$ 0,005 de entrada e US$ 0,018 de saída por minuto](https://foundrysoft.co/blog/gemini-3-8-live-voice-agent-latency-pricing)).
 
 ## O chatbot que conversa com outras pessoas
+
+Pro futuro, dito por ele em 31/12/2026: um chatbot só pra todas as redes sociais, e não só o WhatsApp, que também ajude a prospectar.
 
 **O que se usa no Brasil:** [n8n, Evolution API ou a API oficial, Redis e Supabase com RAG](https://github.com/Dimitrearaujo/n8n-agente-whatsapp-enterprise).
 Três ideias pra trazer, sem o n8n no meio:

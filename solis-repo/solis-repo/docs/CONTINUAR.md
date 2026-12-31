@@ -94,12 +94,13 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
      num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
 2. ~~Juntar a branch no `main`~~: feito em 31/12/2026, a pedido dele, antes da bateria. Falta ele testar no notebook.
-3. **Mensagem e ligação** (31/12/2026; a pesquisa inteira: `docs/MENSAGEM_E_LIGACAO.md`). O pedido dele: mensagem pro **resumo do dia** (o que o Solis e cada agente
-   fizeram) e **ligação** só quando algo cai, dá errado ou precisa dele na hora. Terceiro ler não é problema, porque nada privado passa por lá.
-   - **Mandar no WhatsApp está pronto** (`backend/README.md`, "No WhatsApp dele") e **espera ele** criar o app na Meta e ligar em Configurações → Celular e servidor.
-   - **Falta construir:** o resumo do dia, que não depende de ninguém, e a ligação, depois que ele escolher por onde. A recomendação é telefone comum, pela Twilio.
-   - Receber mensagem não precisa esperar o servidor na nuvem: um túnel no PC resolve enquanto ele está ligado.
-   - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele.
+3. **Mensagem e ligação** (31/12/2026; a pesquisa e a escolha dele: `docs/MENSAGEM_E_LIGACAO.md`). **Construído, com o grátis e o pago trocáveis:** mensagem quando algo cai, dá
+   errado ou termina, o resumo do dia com uma mensagem por agente, e a ligação. Como funciona: `backend/README.md`, "No WhatsApp dele", "O resumo do dia", "A ligação" e
+   "Quando o próprio Solis cai". Nada saiu de verdade ainda.
+   - **Espera ele**, em Configurações → Celular e servidor: criar o app na Meta e ligar o WhatsApp; no Telegram, um nome de usuário e `/start` pro robô. A Twilio, só se a grátis não servir.
+   - **Decidir com ele depois de usar:** a hora do resumo (20h), se um compromisso também liga, e se de noite também.
+   - Falta: receber mensagem (um túnel no PC resolve enquanto ele está ligado), a conversa dos dois lados na ligação, e mais gente recebendo (até umas cinco pessoas, no futuro).
+   - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele, pra todas as redes sociais.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
 5. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
 6. ~~Quem faz as tarefas agendadas~~: decidido e feito em 31/12/2026. Ele escolhe o cérebro e o modelo em cada uma; sem escolha, o Claude
@@ -158,6 +159,9 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
 - **o WhatsApp** (31/12): nenhuma mensagem de verdade saiu ainda, só com uma Meta de mentira. O teste chega? Se não, "Não chegou" resolve? Quanto a Meta leva
   pra aprovar o modelo, e ela o mantém como utilidade ou muda pra marketing? Os nomes dos campos na tela dela batem com os do cartão? Depois: "me manda no zap
   o que eu tenho amanhã", com a Groq, o Claude e o Codex, e uma tarefa agendada às 7h;
+- **o resumo do dia e a ligação** (31/12): "Mandar o resumo agora" chega com os títulos em negrito? Cada agente vem na mensagem dele? O Telegram toca, a voz sai em
+  português (a voz escolhida em `ligacao.Telegram` segue os nomes do Google; não achei a lista do robô) e o áudio funciona no celular dele? "Me liga daqui a 5 minutos" vira tarefa agendada e liga? Quanto demora
+  do site cair até o telefone tocar? Fechar o servidor à força pelo Gerenciador de Tarefas: ele volta e avisa?
 - **as regras do projeto** (31/12): numa conversa com a pasta do Solis, pedir a mesma mudança pequena ao Codex e à Groq. Eles seguem o
   `CLAUDE.md`? O Caderno, na barra do projeto, mostra quais arquivos de regras valem.
 - **a equipe do Ed** (31/12): criar um agente falando com ele, pedir algo da especialidade desse agente e algo rápido. Ele passa só o que deve?
