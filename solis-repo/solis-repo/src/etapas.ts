@@ -116,6 +116,10 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return `Tirei da agenda${alvo ? `: ${alvo}` : ''}`;
     case 'mcp__solis__mandar_no_whatsapp':
       return 'Mandei no seu WhatsApp';
+    case 'mcp__solis__me_ligar':
+      return 'Liguei pra você';
+    case 'mcp__solis__resumo_do_dia':
+      return 'Juntei o que foi feito no dia';
     case 'mcp__solis__agendar_tarefa':
       // O nome e o horário ficam no cartão de aprovação, logo acima.
       return 'Agendei a tarefa';

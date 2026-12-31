@@ -2645,24 +2645,48 @@ export type EstadoWhatsapp = {
   /** Na Meta: APPROVED, PENDING, REJECTED... */
   modelo?: string;
   categoria?: string;
+  /** O dia em que o número de teste da Meta deve vencer (AAAA-MM-DD); vazio se não é o de teste. */
+  vence?: string;
   erro?: string;
   no_mes?: number;
   /** Só na resposta do teste: foi a mensagem pronta da Meta, em inglês. */
   em_ingles?: boolean;
 };
 
+/** O resumo do dia (backend/solis/diario.py). `whatsapp`: há por onde mandar. */
+export type EstadoDiario = { ligado: boolean; hora: string; whatsapp: boolean; mensagens?: number };
+
+/** Uma operadora da ligação: grátis (telegram) ou paga (twilio). `pra`: pra quem ela liga, sem o número inteiro. */
+export type OperadoraDeLigacao = { ligado: boolean; pra?: string; de?: string; teste?: boolean };
+
+/** A ligação (backend/solis/ligacao.py). `ficou`, só no teste: atendeu, nao_atendeu, ocupado ou tocou (a operadora não conta). */
+export type EstadoLigacao = {
+  ligado: boolean;
+  operadora: string;
+  operadoras: Record<string, OperadoraDeLigacao>;
+  quais: Record<string, string>;
+  escolhidos: string[];
+  de_noite: boolean;
+  erro?: string;
+  no_mes: number;
+  ficou?: string;
+};
+
+type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type VoltaDoAviso<T> = { estado: T | null; motivo?: string };
+
+export const whatsapp = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoWhatsapp>(`whatsapp${caminho}`, metodo, corpo);
+export const diario = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoDiario>(`diario${caminho}`, metodo, corpo);
+export const ligacao = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoLigacao>(`ligacao${caminho}`, metodo, corpo);
+
 /** `motivo`: por que não deu, em palavras. */
-export async function whatsapp(
-  metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
-  caminho = '',
-  corpo?: unknown,
-): Promise<{ estado: EstadoWhatsapp | null; motivo?: string }> {
+async function avisosPor<T>(caminho: string, metodo: Metodo, corpo?: unknown): Promise<VoltaDoAviso<T>> {
   try {
-    const r = await fetch(`${BASE}/avisos/whatsapp${caminho}`, {
+    const r = await fetch(`${BASE}/avisos/${caminho}`, {
       method: metodo,
       ...(corpo ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) } : {}),
     });
-    const d = (await r.json().catch(() => ({}))) as EstadoWhatsapp & { motivo?: string; estado?: EstadoWhatsapp };
+    const d = (await r.json().catch(() => ({}))) as T & { motivo?: string; estado?: T };
     if (r.ok) return { estado: d };
     return { estado: d.estado ?? null, motivo: d.motivo ?? `O servidor respondeu ${r.status}.` };
   } catch {

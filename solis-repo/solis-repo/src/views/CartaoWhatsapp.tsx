@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
-import { whatsapp, type EstadoWhatsapp } from '../servidor';
+import { FormularioDeLigar, type Campo } from '../components/FormularioDeLigar';
+import { diario, whatsapp, type EstadoDiario, type EstadoWhatsapp } from '../servidor';
 
 /** Configurações → Celular e servidor → WhatsApp (backend/solis/whatsapp.py, 31/12/2026): o Solis manda
  *  mensagem no WhatsApp dele, pela API oficial da Meta. Ligar é uma vez só: os passos na Meta são dele
- *  (a conta é dele), e o Solis confere cada campo antes de guardar.
+ *  (a conta é dele), e o Solis confere cada campo antes de guardar. O resumo do dia (diario.py) mora aqui porque é por
+ *  aqui que ele chega.
  *  PROVISÓRIO: desenho próprio no molde do cartão Avisos no celular. */
 
 const PASSOS: { texto: string; site?: string; nome?: string }[] = [
@@ -19,14 +21,14 @@ const PASSOS: { texto: string; site?: string; nome?: string }[] = [
   },
 ];
 
-const CAMPOS = [
+const CAMPOS: Campo[] = [
   ['telefone', 'Phone number ID', 'text'],
   ['conta', 'WhatsApp Business Account ID', 'text'],
   ['chave', 'A chave (token)', 'password'],
   ['numero', 'O seu WhatsApp, com DDD', 'tel'],
-] as const;
-
-const VAZIO = { telefone: '', conta: '', chave: '', numero: '' };
+];
+// Já ligado, dá pra trocar só uma parte: a chave que venceu, ou o número que manda (o de teste por um só do Solis).
+const PARTES: Record<'chave' | 'manda', string[]> = { chave: ['chave'], manda: ['telefone', 'conta'] };
 
 const MODELO: Record<string, string> = {
   APPROVED: '',
@@ -38,15 +40,15 @@ const MODELO: Record<string, string> = {
 export function CartaoWhatsapp() {
   const [estado, definirEstado] = useState<EstadoWhatsapp | null | undefined>(undefined);
   const [abrindo, definirAbrindo] = useState(false);
-  const [campos, definirCampos] = useState(VAZIO);
   const [ocupado, definirOcupado] = useState(false);
-  // Quando a chave vence, só ela muda: o resto fica como estava.
-  const [soChave, definirSoChave] = useState(false);
+  const [parte, definirParte] = useState<keyof typeof PARTES | null>(null);
+  const [doDia, definirDoDia] = useState<EstadoDiario | null>(null);
   const [testou, definirTestou] = useState(false);
   const [recado, definirRecado] = useState<{ texto: string; erro?: boolean } | null>(null);
 
   useEffect(() => {
     void whatsapp('GET').then((r) => definirEstado(r.estado));
+    void diario('GET').then((r) => definirDoDia(r.estado));
   }, []);
 
   const pedir = async (...args: Parameters<typeof whatsapp>) => {
@@ -59,11 +61,10 @@ export function CartaoWhatsapp() {
     return r.motivo ? null : r.estado;
   };
 
-  const ligar = async () => {
+  const ligar = async (campos: Record<string, string>) => {
     if (!(await pedir('POST', '', campos))) return;
-    definirCampos(VAZIO);
     definirAbrindo(false);
-    definirSoChave(false);
+    definirParte(null);
     definirRecado({ texto: 'Ligado. Mande um teste pra ver se chega.' });
   };
 
@@ -73,39 +74,19 @@ export function CartaoWhatsapp() {
     if (r) definirRecado({ texto: `A Meta aceitou a mensagem${r.em_ingles ? ' (a de teste dela, em inglês: "Hello World")' : ''}. Chegou no seu WhatsApp?` });
   };
 
+  const mudarDoDia = async (...args: Parameters<typeof diario>) => {
+    definirOcupado(true);
+    definirRecado(null);
+    const r = await diario(...args);
+    definirOcupado(false);
+    if (r.estado) definirDoDia(r.estado);
+    if (args[0] === 'POST') void whatsapp('GET').then((w) => w.estado && definirEstado(w.estado)); // a contagem do mês mudou
+    if (r.motivo) definirRecado({ texto: r.motivo, erro: true });
+    else if (r.estado?.mensagens) definirRecado({ texto: `Mandei o resumo das últimas 24 horas, em ${r.estado.mensagens} ${r.estado.mensagens === 1 ? 'mensagem' : 'mensagens'}.` });
+  };
+
   const trocar = (qual: string, liga: boolean) =>
     void pedir('PUT', '', { escolhidos: liga ? [...(estado?.escolhidos ?? []), qual] : (estado?.escolhidos ?? []).filter((q) => q !== qual) });
-
-  const formulario = (quais: readonly (typeof CAMPOS)[number][], fechar: () => void) => (
-    <form
-      style={{ display: 'grid', gap: 12, marginTop: 'var(--cer-linha-pad)', maxWidth: 'var(--cer-texto-max)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void ligar();
-      }}
-    >
-      {quais.map(([id, nome, tipo]) => (
-        <label key={id} className="block text-text-secondary" style={{ fontSize: 'var(--cfg-dica)' }}>
-          {nome}
-          <input
-            type={tipo}
-            value={campos[id]}
-            onChange={(e) => definirCampos({ ...campos, [id]: e.target.value })}
-            autoComplete="off"
-            spellCheck={false}
-            className="block w-full bg-transparent outline-none text-text-primary border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-            style={{ marginTop: 4, borderRadius: 'var(--mac-campo-raio)', padding: 'var(--mac-campo-py) var(--mac-campo-px)' }}
-          />
-        </label>
-      ))}
-      <div className="flex flex-wrap" style={{ gap: 'var(--mac-botao-gap)' }}>
-        <Botao tipo="destaque" type="submit" disabled={ocupado || quais.some(([id]) => !campos[id].trim())}>
-          {ocupado ? 'Conferindo na Meta…' : 'Ligar'}
-        </Botao>
-        <Botao onClick={fechar}>Cancelar</Botao>
-      </div>
-    </form>
-  );
 
   const dica = { fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)', maxWidth: 'var(--cer-texto-max)', textWrap: 'pretty' } as const;
   const linha = { marginTop: 'var(--cer-linha-pad)', paddingTop: 'var(--cer-linha-pad)' } as const;
@@ -142,7 +123,7 @@ export function CartaoWhatsapp() {
               </li>
             ))}
           </ol>
-          {formulario(CAMPOS, () => definirAbrindo(false))}
+          <FormularioDeLigar campos={CAMPOS} ocupado={ocupado} conferindo="Conferindo na Meta…" aoLigar={(c) => void ligar(c)} aoCancelar={() => definirAbrindo(false)} />
         </div>
       )}
 
@@ -151,6 +132,12 @@ export function CartaoWhatsapp() {
           <p className="text-text-secondary border-t border-divider" style={{ ...dica, ...linha }}>
             Ligado no número com final {estado.numero}. {estado.no_mes ? `${estado.no_mes} ${estado.no_mes === 1 ? 'mensagem' : 'mensagens'} este mês.` : 'Nenhuma mensagem este mês.'}
           </p>
+          {estado.vence && (
+            <p className="text-text-secondary" style={dica}>
+              Este é o número de teste da Meta. Ele vale uns 90 dias: renove lá perto de {new Date(`${estado.vence}T12:00`).toLocaleDateString('pt-BR')}, ou use um
+              número só do Solis.
+            </p>
+          )}
           {modelo && <p className="text-text-secondary" style={dica}>{modelo}</p>}
           {estado.categoria === 'MARKETING' && (
             <p className="text-text-secondary" style={dica}>A Meta classificou o modelo como marketing. Num número pago, cada mensagem custa cerca de nove vezes mais.</p>
@@ -163,14 +150,49 @@ export function CartaoWhatsapp() {
                 <Interruptor ligado={!!estado.escolhidos?.includes(id)} rotulo={nome} aoTrocar={ocupado ? undefined : (v) => trocar(id, v)} />
               </div>
             ))}
+            {doDia && (
+              <div className="flex items-center justify-between flex-wrap" style={{ gap: 'var(--cer-controles-gap)' }}>
+                <span className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>
+                  Resumo do dia
+                  <span className="block text-text-secondary" style={{ fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)' }}>
+                    Uma mensagem do Solis e uma de cada agente que trabalhou
+                  </span>
+                </span>
+                <span className="flex items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
+                  {doDia.ligado && (
+                    <input
+                      type="time"
+                      defaultValue={doDia.hora}
+                      key={doDia.hora}
+                      onBlur={(e) => e.target.value && e.target.value !== doDia.hora && void mudarDoDia('PUT', '', { hora: e.target.value })}
+                      aria-label="A hora do resumo"
+                      className="solis-data text-text-secondary bg-transparent outline-none border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
+                      style={{ borderRadius: 'var(--mac-campo-raio)', padding: 'var(--mac-campo-py) var(--mac-campo-px)', width: 'var(--tf-hora-l)' }}
+                    />
+                  )}
+                  <Interruptor ligado={doDia.ligado} rotulo="Resumo do dia" aoTrocar={ocupado ? undefined : (v) => void mudarDoDia('PUT', '', { ligado: v })} />
+                </span>
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap" style={botoes}>
             <Botao disabled={ocupado} onClick={() => void testar()}>Mandar um teste</Botao>
-            {estado.erro && !soChave && <Botao disabled={ocupado} onClick={() => definirSoChave(true)}>Trocar a chave</Botao>}
+            <Botao disabled={ocupado} onClick={() => void mudarDoDia('POST', '/agora')}>Mandar o resumo agora</Botao>
+            {estado.erro && !parte && <Botao disabled={ocupado} onClick={() => definirParte('chave')}>Trocar a chave</Botao>}
+            {!parte && <Botao disabled={ocupado} onClick={() => definirParte('manda')}>Trocar o número que manda</Botao>}
             {testou && <Botao disabled={ocupado} onClick={() => void testar(true)}>Não chegou</Botao>}
             <Botao disabled={ocupado} onClick={() => void pedir('DELETE')}>Desligar</Botao>
           </div>
-          {soChave && formulario(CAMPOS.filter(([id]) => id === 'chave'), () => definirSoChave(false))}
+          {parte && (
+            <FormularioDeLigar
+              key={parte}
+              campos={CAMPOS.filter(([id]) => PARTES[parte].includes(id))}
+              ocupado={ocupado}
+              conferindo="Conferindo na Meta…"
+              aoLigar={(c) => void ligar(c)}
+              aoCancelar={() => definirParte(null)}
+            />
+          )}
         </>
       )}
 
