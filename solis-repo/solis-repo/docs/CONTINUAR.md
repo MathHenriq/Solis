@@ -68,8 +68,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj. A parede de cadernos conta a memória
      de verdade e o fogo segue o estado do Solis, mas só quando a casa é aberta pelo servidor dele; no link a estante fica vazia e a tecla `E`
      abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. Mais de 150 quadros por segundo no PC dele.
-   - **A PSIA já nota padrões** (31/12/2026: `backend/README.md`, "O que ela nota"), e ele confirma, corrige ou arranca na tela Memória. O próximo
-     passo dela é o mesmo caderno aberto na mesa da casa do lago. Não depende de decisão dele.
+   - **A PSIA já nota padrões** (31/12/2026: `backend/README.md`, "O que ela nota"), e ele confirma, corrige ou arranca na tela Memória ou no caderno da
+     mesa da casa do lago. Falta o varal de momentos da casa: o que vai nele se decide com ele.
    - **A vila** (escolhida por ele em 30/12, "mais animada, meio Londres"): uma rua de casas coladas entre o galpão e a trilha do lago, com o agente
      principal em cima e a equipe na oficina de baixo. **Aprovada por ele em 30/12**, e no mesmo dia ficou pronta pra andar: https://claude.ai/artifact/SqYvmjbLpAvMb7zQceG7vz. O
      clima muda sozinho (sol, chuva, noite, 8 minutos cada, PROVISÓRIO), e as portas do galpão e da casa do lago abrem as outras páginas. Como funciona e
@@ -104,6 +104,7 @@ modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada 
 
 ## Pendências pequenas
 
+- **Decidir com ele:** a conversa íntima fica selada no disco, mas o título dela aparece na barra lateral com o começo da fala. Trocar por "Conversa com a PSIA"?
 - Não disputar a placa de vídeo durante um jogo: só no notebook.
 - Na rede do Conhecimento, no celular, o desenho fica baixo (o cabeçalho ocupa muito). O visual do celular é provisório.
 

@@ -276,8 +276,9 @@ também informa, e é por ela que a PSIA sabe o que perguntar.
 **O que já existe e o que falta.** Existem a memória com tema, a marca de privado, as correções e a busca por sentido. Desde
 28/12/2026 o servidor também diz quanto há em cada assunto (`GET /lugar/casa`), contando o que foi aprendido em qualquer conversa; o
 privado sai só como quantidade, sem texto nem assunto. A PSIA conversa e aprende desde 29/12/2026, e desde 31/12/2026 lê o
-conjunto e nota o que se repete, com a prova; confirmar, corrigir e arrancar a página já dá, pela tela Memória (`backend/README.md`, "O que ela nota"). Falta
-mostrar isso no caderno da mesa, juntar temas parecidos num assunto só e o varal de momentos. Nos quadros parados as quantidades são
+conjunto e nota o que se repete, com a prova; confirmar, corrigir e arrancar a página já dá, pela tela Memória e, com a casa aberta pelo
+servidor, no caderno da mesa (`backend/README.md`, "O que ela nota"). **O que é íntimo não fica à vista na sala:** a mesa mostra só quantas páginas são, e a frase abre quando
+ele chega perto e aperta `1`. Tema escrito de dois jeitos já se junta num só, com o OK dele, pelo bibliotecário (tela Conhecimento). Falta o varal de momentos. Nos quadros parados as quantidades são
 **ilustração**, escolhidas à mão; na versão de andar vêm do banco dele.
 
 **O treinador.** Ele quer alguém que cobre constância, no espírito do David Goggins. É um personagem original com essa atitude,
