@@ -23,7 +23,7 @@ def mat_(n):
     if any(b.startswith(x) for x in MOLHA): d['molha']=1
     return d
 if __name__=='__main__':
-    N=[str(x) for x in np.load(OUT+'/malha.npz')['nomes']]; F=sorted({m.split('.')[0] for p in leva.PARTES for f in json.load(open(f'{OUT}/p_{p}.json'))['folhagem'] for m in f['mats'] if m.startswith('island')}); PL=sorted({j['mat'] for f in('abeto','muda','capim') for j in json.load(open(f'{OUT}/plantas_{f}.json')) if j['esp'] in('abeto','muda','capim','capim2','flor','samb','pedra2',*leva.NOVAS)})+F; M_={}; V_={}
+    N=[str(x) for x in np.load(OUT+'/malha.npz')['nomes']]; F=sorted({m.split('.')[0] for p in leva.PARTES for f in json.load(open(f'{OUT}/p_{p}.json'))['folhagem'] for m in f['mats'] if m.startswith('island')}); PL=sorted({j['mat'] for f in('abeto','muda','capim') for j in json.load(open(f'{OUT}/plantas_{f}.json')) if j['esp'] in(*[x[0] for x in leva.PLACAS],'capim','capim2','flor','samb','pedra2',*leva.NOVAS)})+F; M_={}; V_={}
     for n in N: M_[n]=mat_(n)
     for n in PL:
         d=C.mat_(n)
