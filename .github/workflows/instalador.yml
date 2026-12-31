@@ -59,7 +59,7 @@ jobs:
           done
           echo "$r" | grep -qi 'que horas'
           mb() { echo $(( $(systemctl show solis -p "$1" --value) / 1048576 )); }
-          echo "::notice title=Fala com o cadeado (Whisper pequeno no processador, ${{ matrix.maquina }})::$voz%0Amemória do Solis: $(mb MemoryCurrent) MB agora, $(mb MemoryPeak) MB no pico"
+          echo "::notice title=Fala com o cadeado (Whisper pequeno no processador · ${{ matrix.maquina }})::$voz%0Amemória do Solis: $(mb MemoryCurrent) MB agora, $(mb MemoryPeak) MB no pico"
 
           # A voz local: a resposta privada falada. Como o serviço: o usuário solis,
           # de dentro da pasta dele (a do runner ele não lê).
@@ -75,7 +75,7 @@ jobs:
           PY
           chmod 644 /tmp/kokoro.py
           kokoro=$(sudo -u solis env HOME=/var/lib/solis sh -c 'cd "$1" && exec .venv/bin/python /tmp/kokoro.py' sh "$BACKEND")
-          echo "::notice title=Voz local (Kokoro no processador, ${{ matrix.maquina }})::$kokoro"
+          echo "::notice title=Voz local (Kokoro no processador · ${{ matrix.maquina }})::$kokoro"
 
       - name: Avisos se deu errado
         if: failure()
