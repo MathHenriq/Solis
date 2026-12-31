@@ -250,6 +250,7 @@ Decidido pelo Matheus: "tudo sendo em nuvem, nada máquina". Um Solis só, o do 
 - **O Codex no servidor** (`entrar_codex.py`): `codex login --device-auth` por baixo, com o link e o código na tela. O login fica em `~/.codex/auth.json`, do usuário `solis`. Aqui
   ele também só lê (`--sandbox read-only`).
 - **O Whisper pequeno fica carregado** desde o início, se a máquina tem 1,7 GB ou mais: a primeira fala não espera, e a máquina não conta como parada.
+  Num ARM do GitHub, o Solis com ele: 551 MB, 686 MB no pico (o teste do instalador reprova acima de 900).
 - **O que ainda depende do PC ligado:** as pastas e os programas dele, as automações que vigiam uma pasta, e a leitura do que a PSIA nota (`padroes.vigiar`). O Claude na nuvem trabalha
   nas pastas do servidor, e ainda não edita um projeto que está no PC; os outros cérebros já alcançam as pastas pelo "Deixar o servidor usar este PC".
 - **Conferido** com dois Solis de verdade na mesma máquina, pela tela: a mudança em ~5 s com o banco quase vazio, 9 telas, o celular, a nuvem derrubada à força e a volta em ~4 s. **Não

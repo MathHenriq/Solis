@@ -12,7 +12,7 @@ Nenhuma senha ou chave daqui vai pro repositório nem pra conversa com o Claude.
    - Na página **DNS**: ligar **MagicDNS** e, embaixo, **HTTPS Certificates**. Sem isso o endereço não sai.
    - Em **Settings → Keys → Generate auth key**: deixar *Reusable* e *Ephemeral* **desligados**. Copiar a chave (`tskey-auth-…`): ela serve uma vez só.
 2. **Oracle Cloud**, em https://cloud.oracle.com. Pede cartão pra conferir quem é. A **região** não muda depois: São Paulo ou Vinhedo.
-   - Ligar a verificação em duas etapas.
+   - Ligar a verificação em duas etapas: o texto do passo 2, com a senha do Solis, fica legível pra quem entrar nesta conta.
    - Ficar no **Always Free**. Se ela oferecer "Upgrade" pra conta paga, não aceitar sem conversar antes.
 3. **Uma senha pro Solis**, com 24 letras ou mais, criada e guardada no gerenciador de senhas. Ela abre o Solis **e as cópias de segurança**: sem ela, uma cópia não serve pra nada.
    Só letras, números e hífen, pra colar sem surpresa.
