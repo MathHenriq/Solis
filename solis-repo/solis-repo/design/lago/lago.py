@@ -114,12 +114,12 @@ def dentro_andar(k):
         for j,x in enumerate((-7.2,-4.0,3.6,7.0)): caixa(1.5,.05,.85,(x,2.4,z+1.62),'pretof',.01); caixa(1.42,.01,.78,(x,2.37,z+1.62),luzidio(f'tela{j%2}',('#6fd0ff','#ffb45e')[j%2],2.4),0); caixa(2.3,1.0,.06,(x,2.3,z+.92),'tampo',.01); [viga((x+d,2.3,z),(x+d,2.3,z+.9),.06,.06,'ferro') for d in (-1.05,1.05)]
         obj('steel_frame_shelves_03',(0,4.0,z),0)
     if k==0: estante((-7.2,5.2,z),0,2.8,2.6,6,77); estante((7.2,5.2,z),0,2.8,2.6,6,78); bancada((0,5.6,z),0,3.2,1.1,1.05)
-def astro(p,r=.62):
+def astro(p,r=.95):
     """a esfera do Solis, pequena, na empena: o ponto que se vê do outro lado do lago"""
     from pecas import aro
     O=[]
-    for rot in ((math.pi/2,0,0),(math.pi/2,.6,1.0),(.35,.3,0)): a=aro(r,.06,.012,'latao',72); a.rotation_euler=rot; O.append(a)
-    O.append(torno([(.2*math.sin(math.pi*i/14),-.2*math.cos(math.pi*i/14)) for i in range(15)],(0,0,0),luzidio('solzinho','#ffbe6a',60),28)); O.append(tubo([(0,.75,0),(0,-.02,0)],.02,'latao',8)); O.append(luz.ponto((0,-.75,0),120,'#ffbe6a',.2)); return grupo(O,p)
+    for rot in ((math.pi/2,0,0),(math.pi/2,.6,1.0),(.35,.3,0)): a=aro(r,.10,.022,'latao',72); a.rotation_euler=rot; O.append(a)
+    O.append(torno([(.3*math.sin(math.pi*i/14),-.3*math.cos(math.pi*i/14)) for i in range(15)],(0,0,0),luzidio('solzinho','#ffbe6a',60),28)); O.append(tubo([(0,1.1,0),(0,-.02,0)],.03,'latao',8)); O.append(luz.ponto((0,-.9,0),150,'#ffbe6a',.3)); return grupo(O,p)
 def corpo():
     W=6.02; b=ZT+arq.BEI; hc=ZT+arq.CUM+.12; J=(-1.55,2.75,ZT+.75,ZT+4.95,.62); pa=ZT+1.02; E=(-1.9,1.9,0,3.75,.8)
     JF=[(x-1.3,x+1.3,nivel(k)+.72,nivel(k)+(3.72 if k==0 else 2.98),.30) for k in range(6) for x in BAIA if not(k==0 and x==0)]
@@ -150,17 +150,18 @@ def corpo():
     for y in arq.TES: y=DP-.4-y; viga((-W+.3,y,b-.15),(W-.3,y,b-.15),.22,.28,'viga',.01); [viga((s*(W-.3),y,b),(0,y,hc-.35),.2,.26,'viga',.01) for s in (-1,1)]; viga((0,y,b),(0,y,hc-.3),.18,.18,'viga',.01)
     parede([(-W+.5,ZT),(W-.5,ZT),(W-.5,b),(0,hc-.3),(-W+.5,b)],'tijolo2',y=DP-1.2,e=.1)
     for p,w in (((0,5.4,ZT+3.4),1700),((1.5,2.4,ZT+2.7),420),((-2.6,4.4,ZT+2.2),420),((0,12,ZT+3.2),1100)): luz.ponto(p,w,'#ffb060',.35)
-    caixa(2.3,3.7,.9,(3.4,DP-.4-9.8,hc-1.25),luzidio('clara','#e9a857',1.6),.02)
+    x,y,z=3.0,8.0,hc-(hc-b)/W*3.0+.22                                                                # claraboia na água do telhado, com quadro e pinázios de ferro
+    O=[caixa(2.3,3.7,.05,(0,0,0),luzidio('clara','#ffb866',1.1),0)]+[caixa(2.5,.09,.16,(0,s*1.85,.02),'ferro',.004) for s in (-1,1)]+[caixa(.09,3.7,.16,(s*1.2,0,.02),'ferro',.004) for s in (-1,1)]+[caixa(2.3,.05,.1,(0,k*.74-1.11,.04),'ferro',0) for k in range(4)]+[caixa(.05,3.7,.1,(0,0,.04),'ferro',0)]; grupo(O,(x,y,z),rot=(0,a,0))
     t=hc-.6
     for sx in (-1,1):
         for sy in (-1,1): viga((-3.0+sx*1.1,13+sy*1.1,t-1.2),(-3.0+sx*.95,13+sy*.95,t+2.6),.14,.14,'ferro',0)
     cil(1.5,2.9,(-3.0,13,t+2.6),'forro',28,.02); torno([(1.66,0),(0,1.2)],(-3.0,13,t+5.5),'zinco',28); [torno([(1.505,0),(1.53,.02),(1.53,.05),(1.505,.07)],(-3.0,13,t+2.8+k*.6),'ferro',28) for k in range(5)]
-    astro((0,-.75,ZT+6.35))
+    astro((0,-1.1,ZT+6.35))
 def porta_predio():
     """a entrada: porta de ferro e vidro, marquise pendurada e o nome"""
     aco(-1.9,1.9,0,3.75,.8,8,7,.3); caixa(.09,.12,2.7,(0,.28,1.35),'caixilho',.004); [caixa(1.7,.12,.09,(s*.9,.28,2.72),'caixilho',.004) for s in (-1,1)]; [tubo([(s*.16,.2,.95),(s*.16,.13,1.0),(s*.16,.13,1.75),(s*.16,.2,1.8)],.018,'latao',10) for s in (-1,1)]
     z=4.02; [caixa(.09,1.9,.12,(x,-.98,z),'ferro',.006) for x in (-2.3,-.77,.77,2.3)]; caixa(4.75,.09,.16,(0,-1.92,z),'ferro',.006); caixa(4.6,1.85,.02,(0,-.98,z+.07),vidro(),0); [tubo([(s*2.1,-1.85,z+.05),(s*2.1,-.05,z+1.5)],.018,'ferro',8) for s in (-1,1)]
-    escreve('SOLIS',(0,-1.99,z+.36),.62,'latao','Oswald.ttf'); luz.ponto((0,-2.35,z+.05),26,'#ffcf98',.2); luz.ponto((0,-1.0,z-.25),90,'#ffc07a',.2)
+    escreve('SOLIS',(0,-1.99,z+.42),.8,luzidio('letreiro','#ffc988',3.2),'Oswald.ttf'); luz.ponto((0,-2.35,z+.05),26,'#ffcf98',.2); luz.ponto((0,-1.0,z-.25),90,'#ffc07a',.2)
     for s in (-1,1): arandela(s*2.35,2.6,34)
     caixa(4.4,1.1,.12,(0,-.5,.04),'meiofio',.02)
 def tubos():
@@ -254,7 +255,7 @@ def mata(q):
     t=0
     while len(ar)<28 and t<9000:
         t+=1; x,y,_=beira(q.uniform(0,360),q.uniform(2.6,13))
-        if ocupado(x,y,6,16) or dtri(x,y)<1.7 or (abs(x)<5 and y>-12) or any((a-x)**2+(b-y)**2<20 for a,b in L): continue
+        if ocupado(x,y,12,16) or dtri(x,y)<1.7 or (abs(x)<5 and y>-12) or any((a-x)**2+(b-y)**2<20 for a,b in L): continue
         L.append((x,y)); ar.append((x,y,alt(x,y)-.05,q.random()*6.28,q.uniform(.9,1.5),0))
     t=0
     while len(mu)<620 and t<60000:
