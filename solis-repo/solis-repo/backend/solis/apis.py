@@ -456,6 +456,9 @@ async def responder(
                                     continuou += 1
                                     pedido['messages'] = mensagens + [{'role': 'assistant', 'content': dito}, {'role': 'user', 'content': CONTINUA}]
                                     continue
+                                if continuou and dito.count('```') % 2:
+                                    dito += '\n```'
+                                    yield '\n```'  # quem continua um bloco de código esquece de fechar (visto em 31/12/2026)
                                 break
                             except FormatoErrado:
                                 # 21/11/2026, a Groq: a chamada da ferramenta saiu fora do

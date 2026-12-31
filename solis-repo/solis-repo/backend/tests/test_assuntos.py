@@ -303,6 +303,19 @@ def test_resposta_comprida_demais_pro_minuto_sai_em_partes(monkeypatch):
     assert pedidos[-1]['messages'][-2:] == [{'role': 'assistant', 'content': 'começo e '}, {'role': 'user', 'content': apis.CONTINUA}]
 
 
+def test_bloco_de_codigo_continuado_termina_fechado():
+    """31/12/2026, com a Groq de verdade: a segunda parte trazia o fim do programa sem fechar o bloco."""
+    _groq_com_reservas()
+    pedacos = iter([('```python\nx = 1\n', 'length'), ('y = 2', 'stop')])
+
+    def rota(req):
+        if 'max_tokens' not in json.loads(req.content):
+            return httpx.Response(429, json={'error': {'message': 'Request too large for model `q` on output tokens per minute (OTPM): Limit 1000, Requested 1128.'}})
+        texto, fim = next(pedacos)
+        return resposta_sse({'choices': [{'delta': {'content': texto}, 'finish_reason': fim}]})
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'escreve um programa', Gravador(), servico(rota)))) == '```python\nx = 1\ny = 2\n```'
+
+
 @pytest.mark.parametrize('texto, segundos', [
     ('Rate limit reached... Please try again in 14m24s. Need more', 864), ('Please try again in 4.27s.', 4.27), ('try again in 1h2m3s', 3723),
     ('try again in 350ms', .35), ('try again in 2m', 120), ('sem hora nenhuma', None), ('try again in a while', None),
