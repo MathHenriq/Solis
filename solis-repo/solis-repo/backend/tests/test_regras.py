@@ -147,8 +147,12 @@ def perguntar(monkeypatch, p, cerebro, texto, voz=False):
 @pytest.mark.parametrize('cerebro', ['codex', 'groq', 'gemini', 'mistral', 'openrouter', 'local'])
 def test_todo_cerebro_recebe_as_regras(monkeypatch, projeto, cerebro):
     escrever(projeto, CLAUDE_md='Toda função começa com gs_.')
-    assert 'começa com gs_' in perguntar(monkeypatch, projeto, cerebro, 'cria o soma.py com uma função')['sistema']
-    assert 'começa com gs_' not in perguntar(monkeypatch, None, cerebro, 'cria o soma.py com uma função')['sistema']
+    v = perguntar(monkeypatch, projeto, cerebro, 'cria o soma.py com uma função')
+    # Junto do pedido, depois dele: longe, no meio das instruções, a Groq as recebia e não seguia.
+    assert 'começa com gs_' in (v['sistema'] if cerebro == 'local' else v['prompt'].split('cria o soma.py com uma função')[-1])
+    assert (v['sistema'] + v.get('prompt', '')).count('começa com gs_') == 1
+    v = perguntar(monkeypatch, None, cerebro, 'cria o soma.py com uma função')
+    assert 'começa com gs_' not in v['sistema'] + v.get('prompt', '')
 
 
 def test_no_projeto_a_groq_leva_so_as_ferramentas_de_projeto(monkeypatch, projeto):

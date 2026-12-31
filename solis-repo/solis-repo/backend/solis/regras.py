@@ -209,6 +209,8 @@ def nota(regras: list[dict], cerebro: str, pasta: str | None, pedido: str = '', 
         mais = f'\n- e mais {len(fora) - FORA_MAX} partes desses arquivos' if len(fora) > FORA_MAX else ''
         t.append('Também são regras, e não couberam aqui. Antes de fazer algo de que uma delas trata, leia essa parte (Read, com offset na '
                  'linha):\n' + '\n'.join(f'- {f}' for f in fora[:FORA_MAX]) + mais)
+    if cerebro != 'claude':
+        t.append('Antes de criar ou mudar um arquivo, confira se o texto dele cumpre cada regra acima.')
     return '\n\n'.join(t) + ']'
 
 

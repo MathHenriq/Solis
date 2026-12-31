@@ -471,8 +471,8 @@ Cérebros.
   modelo respondeu no meio e a mensagem nova (`roteador.sessao_claude`); se a sessão não
   continuar, começa outra com o histórico inteiro. `SOLIS_CLAUDE_AGENTE=0` volta ao CLI só de conversa (`--tools ""`).
 - **As regras do projeto valem pra todo cérebro** (`solis/regras.py`, 31/12/2026). Numa conversa com pasta, o `CLAUDE.md`, o `AGENTS.md`,
-  o `CLAUDE.local.md`, o `.claude/rules/` e o que eles puxam com `@arquivo`, da raiz do repositório até a pasta, vão nas instruções de
-  quem responder. Antes só o Claude os lia (é o Claude Code que lê), e quem assumia quando a cota dele acabava não os via.
+  o `CLAUDE.local.md`, o `.claude/rules/` e o que eles puxam com `@arquivo`, da raiz do repositório até a pasta, vão pra
+  quem responder, logo depois do pedido (no modelo do PC, no fim das instruções). Antes só o Claude os lia (é o Claude Code que lê), e quem assumia quando a cota dele acabava não os via.
   - **O Claude** segue lendo os dele. Do Solis recebe só o `AGENTS.md` quando há também um `CLAUDE.md` que não o puxa: nesse caso o
     Claude Code não lê o `AGENTS.md`.
   - **O Codex** roda noutra pasta e não sabia onde era o projeto: agora as regras vão com o endereço.

@@ -914,7 +914,11 @@ async def responder(
             await asyncio.sleep(quanto)
             cerebros.retomar(nome)
         do_caderno = caderno.nota(conversa, nome) + entrevista.nota(conversa)
-        do_projeto = nota_projeto(conversa, le_arquivos=nome == 'claude') + regras.nota(as_regras, nome, pasta, mensagem, voz)
+        # As regras vão junto do pedido, no fim. No meio das instruções, com memórias, tarefas e agenda entre elas e o pedido, a
+        # Groq as recebeu e não seguiu (medido, 31/12/2026). As do Claude e as do modelo do PC seguem nas instruções.
+        do_projeto, no_pedido = nota_projeto(conversa, le_arquivos=nome == 'claude'), regras.nota(as_regras, nome, pasta, mensagem, voz)
+        if nome in ('claude', 'local'):
+            do_projeto, no_pedido = do_projeto + no_pedido, ''
         try:
             if nome == 'local':
                 if not modelo_local:
@@ -983,7 +987,7 @@ async def responder(
                 sistema = sistema_para(nome, navegar, proprio is not None, terminal, arquivos, na_tela, edita,
                                        com_skills, por_assunto=bool(grupos)) + resto
                 if proprio is not None:
-                    proprio.sistema = sistema  # o ajudante (Agent) começa com as instruções inteiras
+                    proprio.sistema = sistema + no_pedido  # o ajudante (Agent) começa com as instruções inteiras
                     if voz and not grupos:
                         # O kit enxuto da voz: as instruções das guardadas vão quando ele pede.
                         proprio.instrucoes_do_kit = instrucoes_do_kit(arquivos, edita, com_skills)
@@ -1001,7 +1005,7 @@ async def responder(
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
-                        + do_caderno + lida + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
+                        + no_pedido + do_caderno + lida + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
                         if nome != 'claude' else com_notas + do_caderno,
                         voz=voz,
                     ),
