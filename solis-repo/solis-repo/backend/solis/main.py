@@ -89,6 +89,9 @@ async def _vida(_app):
     # E o Atlas (pesquisador.py): as novidades de IA, toda segunda.
     from . import pesquisador
     atlas = asyncio.create_task(pesquisador.vigiar())
+    # O que a PSIA nota (padroes.py): lê uma vez por dia, com o modelo do PC, quando ele está quieto.
+    from . import padroes
+    leitura_dela = asyncio.create_task(_nada() if servidor else padroes.vigiar())
     # O Ollama, se estiver instalado e parado: o local responde a voz primeiro.
     # Como servidor, não: o cérebro na nuvem não roda modelo local.
     ligando = asyncio.create_task(_nada() if servidor else ollama.ligar_se_parado())
@@ -116,6 +119,7 @@ async def _vida(_app):
     sites.cancel()
     observacoes.cancel()
     atlas.cancel()
+    leitura_dela.cancel()
     relogio.cancel()
     das_automacoes.cancel()
     ligando.cancel()
@@ -2384,6 +2388,9 @@ async def _responder(
         # de fora não se perde: está no banco, e a busca traz de volta o trecho.
         resumido, historico, desde = resumo.para_o_modelo(conversa)
         memorias, trechos = await busca.contexto(texto, conversa, desde, area=quem.id)
+        if intima:
+            from . import padroes
+            memorias = memorias + padroes.na_conversa()
         arquivos = sum(1 for t in trechos if t.get('arquivo'))
         etapas.marcar('memoria', memorias=len(memorias), trechos=len(trechos) - arquivos, arquivos=arquivos)
         # As tarefas abertas vão no pedido, na mesma lista dos trechos (o filtro
@@ -3435,6 +3442,40 @@ async def guardar_psia(corpo: dict):
         return JSONResponse({'erro': 'cerebros_invalidos'}, status_code=400)
     psia.guardar_confianca([str(c) for c in corpo['cerebros']])
     return await ler_psia()
+
+
+@app.get('/psia/notou')
+async def ler_o_que_ela_notou():
+    """As observações da PSIA, com as falas de onde cada uma saiu (padroes.py). `falas`: quantas ela tem pra ler."""
+    from . import padroes
+    return {'observacoes': padroes.listar(), 'falas': banco.quantas_intimas(0)}
+
+
+@app.post('/psia/notou')
+async def ela_le_agora():
+    """Lê já, sem esperar a leitura do dia. Só com o modelo do PC."""
+    from . import padroes
+    try:
+        r = await padroes.ler()
+    except (ollama.OllamaIndisponivel, ollama.ModeloInexistente):
+        return JSONResponse({'erro': 'sem_modelo', 'motivo': 'Ela lê com o modelo do seu PC, e ele não respondeu.'}, status_code=503)
+    return {**await ler_o_que_ela_notou(), 'novas': len(r['novas'])}
+
+
+@app.put('/psia/notou/{id_}')
+async def responder_ao_que_ela_notou(id_: int, corpo: dict):
+    """{} confirma; {"texto"} corrige: as palavras dele passam a valer."""
+    texto = ' '.join(str(corpo.get('texto') or '').split())[:600]
+    if not banco.mudar_observacao(id_, 'corrigido' if texto else 'certo', texto or None):
+        return JSONResponse({'erro': 'inexistente'}, status_code=404)
+    return await ler_o_que_ela_notou()
+
+
+@app.delete('/psia/notou/{id_}')
+async def arrancar_a_pagina(id_: int):
+    if not banco.arrancar_observacao(id_):
+        return JSONResponse({'erro': 'inexistente'}, status_code=404)
+    return await ler_o_que_ela_notou()
 
 
 @app.put('/personalidades/{id_}/tom')

@@ -739,6 +739,17 @@ MIGRACOES = [
     """
     ALTER TABLE agentes ADD COLUMN equipe TEXT NOT NULL DEFAULT 'solis';
     """,
+    # 42 — o que a PSIA nota (padroes.py, 31/12/2026). `texto` sempre selado; vazio: ele arrancou a
+    # página. `de`: as falas (f12) e memórias (m3) de onde saiu, ou o ritmo (hora:3, dia:6).
+    """
+    CREATE TABLE IF NOT EXISTS observacoes (
+        id     INTEGER PRIMARY KEY,
+        texto  TEXT NOT NULL,
+        de     TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'novo',
+        criada TEXT NOT NULL
+    );
+    """,
 ]
 
 
@@ -1310,6 +1321,78 @@ def adicionar_memoria(
                 (nova, substitui),
             )
         return nova
+
+
+# — o que a PSIA nota (padroes.py) ————————————————————————————————————————————————————
+def observacoes() -> list[dict]:
+    """Todas, da mais nova pra mais antiga; a arrancada vem sem texto, só com as provas."""
+    return [{**dict(l), 'texto': cofre.abrir(l['texto']) if l['texto'] else '', 'de': json.loads(l['de'])}
+            for l in _con().execute('SELECT id, texto, de, estado, criada FROM observacoes ORDER BY id DESC')]
+
+
+def adicionar_observacao(texto: str, de: list[str]) -> int:
+    with _con() as c:
+        return c.execute('INSERT INTO observacoes (texto, de, criada) VALUES (?, ?, ?)',
+                         (cofre.selar(texto), json.dumps(de), _agora())).lastrowid
+
+
+def mudar_observacao(id_: int, estado: str, texto: str | None = None) -> bool:
+    with _con() as c:
+        return c.execute("UPDATE observacoes SET estado = ?, texto = COALESCE(?, texto) WHERE id = ? AND texto <> ''",
+                         (estado, cofre.selar(texto) if texto else None, id_)).rowcount > 0
+
+
+def arrancar_observacao(id_: int, sem_rastro: bool = False) -> bool:
+    """O texto some do banco e do -wal. `sem_rastro`: nem os números das falas ficam."""
+    with _con() as c:
+        foi = c.execute('DELETE FROM observacoes WHERE id = ?' if sem_rastro else
+                        "UPDATE observacoes SET texto = '', estado = 'arrancado' WHERE id = ? AND texto <> ''", (id_,)).rowcount > 0
+    if foi:
+        _limpar_rastros(_con())
+    return foi
+
+
+# O que ele mesmo disse: nem o pedido a um agente, nem o que o relógio manda por uma tarefa agendada.
+_DELE = ("m.papel = 'pessoa' AND c.origem = 'solis' AND m.conversa NOT IN (SELECT conversa FROM vezes) "
+         'AND m.texto NOT IN (SELECT pedido FROM agendadas)')
+
+
+def falas_intimas(limite: int) -> list[dict]:
+    """As mais novas, escritas ou ditas por ele (o pedido a um agente não é fala dele)."""
+    return [{**dict(l), 'texto': cofre.abrir(l['texto'])} for l in _con().execute(
+        f'SELECT m.id, m.texto, m.criada FROM mensagens m JOIN conversas c ON c.id = m.conversa WHERE {_DELE} AND m.intima = 1 '
+        'ORDER BY m.id DESC LIMIT ?', (limite,))]
+
+
+def ultima_fala_intima() -> int:
+    return _con().execute('SELECT COALESCE(MAX(id), 0) FROM mensagens WHERE intima = 1').fetchone()[0]
+
+
+def quantas_intimas(depois_de: int) -> int:
+    return _con().execute(f'SELECT COUNT(*) FROM mensagens m JOIN conversas c ON c.id = m.conversa WHERE {_DELE} AND m.intima = 1 AND m.id > ?',
+                          (depois_de,)).fetchone()[0]
+
+
+def quando_ele_fala() -> list[tuple[str, bool]]:
+    """(quando, é íntima) de cada fala dele, desde a primeira íntima: antes dela, o Solis não
+    marcava, e o que era desabafo contaria como conversa comum."""
+    return [(l['criada'], bool(l['intima'])) for l in _con().execute(
+        f'SELECT m.criada, m.intima FROM mensagens m JOIN conversas c ON c.id = m.conversa WHERE {_DELE} '
+        'AND m.id >= (SELECT MIN(id) FROM mensagens WHERE intima = 1) ORDER BY m.id')]
+
+
+def ultima_mensagem_em() -> str | None:
+    return _con().execute('SELECT MAX(criada) FROM mensagens').fetchone()[0]
+
+
+def de_onde(chaves: list[str]) -> dict[str, dict]:
+    """{chave: {'texto', 'quando'}} do que ainda existe (a memória substituída não vale mais)."""
+    achado = {}
+    for letra, tabela, vale in (('f', 'mensagens', '1'), ('m', 'memorias', 'substituida_por IS NULL')):
+        ids = [int(c[1:]) for c in chaves if c[0] == letra]
+        for l in _con().execute(f'SELECT id, texto, criada FROM {tabela} WHERE {vale} AND id IN ({",".join("?" * len(ids))})', ids):
+            achado[f'{letra}{l["id"]}'] = {'texto': cofre.abrir(l['texto']), 'quando': l['criada']}
+    return achado
 
 
 # — a rede e o bibliotecário (rede.py) —

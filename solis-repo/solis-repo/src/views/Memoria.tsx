@@ -4,6 +4,7 @@ import { quando } from '../datas';
 import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
 import { BuscaColuna, TelaColuna } from '../components/TelaNova';
+import { ElaNotou } from './ElaNotou';
 import {
   COMO_LIGAR,
   CORES_PERSONALIDADE,
@@ -401,6 +402,7 @@ export function Memoria() {
         )
       }
     >
+      {!busca.trim() && <ElaNotou />}
       <ul>
         {filtradas.map((m) => (
           <ItemMemoria

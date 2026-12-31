@@ -134,6 +134,18 @@ def test_a_psia_lembra_e_os_outros_nao(nuvem):
     assert nuvem.pedidos[-1]['cerebro'] == 'claude' and 'decepcionar' not in nuvem.pedidos[-1]['prompt']
 
 
+def test_o_que_ela_notou_so_vai_pra_quem_ele_liberou(nuvem):
+    """A observação (padroes.py) chega na conversa com ela, e só pelo cérebro de confiança."""
+    banco.adicionar_observacao('Você perde o sono antes de reunião.', ['f1', 'f2', 'f3'])
+    banco.mudar_observacao(1, 'certo')
+    mandar(DESABAFO)
+    assert nuvem.pedidos[-1]['cerebro'] == 'claude' and 'ele confirmou: Você perde o sono' in nuvem.pedidos[-1]['prompt']
+    for comum in ('qual a capital da França?', '/claude qual a capital da França?', '/groq ' + DESABAFO):
+        mandar(comum)
+        assert 'perde o sono' not in nuvem.pedidos[-1]['prompt'], comum
+    assert nuvem.pedidos[-1]['cerebro'] == 'groq'
+
+
 def test_o_cadeado_manda_mais_que_a_psia(nuvem):
     conversa, _ = mandar(DESABAFO, privada=True)
     mandar('isso é privado: ' + DESABAFO)

@@ -68,8 +68,8 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **A casa do lago, da PSIA**, também dá pra andar, do píer ao jirau: https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj. A parede de cadernos conta a memória
      de verdade e o fogo segue o estado do Solis, mas só quando a casa é aberta pelo servidor dele; no link a estante fica vazia e a tecla `E`
      abre um exemplo. Como funciona e como refazer: `design/casa/LEIAME.md`. Mais de 150 quadros por segundo no PC dele.
-   - **A PSIA, o próximo passo dela**: notar padrões. O modelo do PC lê as falas íntimas com a data e o que ela já sabe, e cada observação cita
-     de onde saiu; ele confirma, corrige ou arranca no caderno da mesa. Não depende de decisão dele.
+   - **A PSIA já nota padrões** (31/12/2026: `backend/README.md`, "O que ela nota"), e ele confirma, corrige ou arranca na tela Memória. O próximo
+     passo dela é o mesmo caderno aberto na mesa da casa do lago. Não depende de decisão dele.
    - **A vila** (escolhida por ele em 30/12, "mais animada, meio Londres"): uma rua de casas coladas entre o galpão e a trilha do lago, com o agente
      principal em cima e a equipe na oficina de baixo. **Aprovada por ele em 30/12**, e no mesmo dia ficou pronta pra andar: https://claude.ai/artifact/SqYvmjbLpAvMb7zQceG7vz. O
      clima muda sozinho (sol, chuva, noite, 8 minutos cada, PROVISÓRIO), e as portas do galpão e da casa do lago abrem as outras páginas. Como funciona e
@@ -144,6 +144,8 @@ Da PSIA (29/12), com o Ollama ligado:
 - contar algo de verdade a ela, escrevendo e por "Solis": a resposta vem do Claude, na voz local? O jeito dela presta? Em quanto tempo responde?
 - ver se ela aparece quando não devia. Cada frase errada entra em `backend/tests/dados/intimo.json` **reescrita**, nunca a fala dele: o repositório é público;
 - no modo Conversa, o desabafo faz a conversa trocar pra reserva sem engasgar?
+- em Memória, "Ler agora": o que ela nota presta? O registro do servidor diz quantas a conferência recusou e por quê. Frase boa recusada é
+  regra apertada demais;
 
 Do andar 1 (30/12), aberto pelo servidor em `/andar1/` (a pasta vai em `SOLIS_ANDAR1`) ou pelo link:
 - quantos quadros por segundo no campo, na mata e na chuva de noite; ligar um modelo local ao mesmo tempo e ver se cai;

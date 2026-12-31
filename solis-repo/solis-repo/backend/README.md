@@ -1429,6 +1429,25 @@ inventadas, e a conferência pelo modelo **não foi medida**: `design/medir-inti
   reconhecida; dali em diante a conversa troca pra reserva, que transcreve no PC. Começando com a PSIA, nada passa.
 - **A crise:** numa fala de risco, os telefones 192 e 188 chegam sempre, escritos em código, responda quem responder.
 
+### O que ela nota (31/12/2026)
+
+`solis/padroes.py`. Uma vez por dia, com pelo menos 4 falas íntimas novas e ele sem usar o Solis há 10 minutos, o **modelo do PC** lê as falas
+íntimas com a data e as memórias dela, e propõe até 3 coisas que se repetem. O trancado não entra. Nada disso sai do PC.
+
+**O código confere cada uma antes de guardar**, porque modelo pequeno inventa ligação: ela cita pelo menos 3 falas que existem, de 2 dias
+diferentes, com palavras em comum com o que diz; não dá nome de doença; e não repete o que já foi notado.
+
+**O ritmo é conta, sem modelo.** "5 das 6 vezes foram de madrugada" só vale se ele também usa o Solis em outros horários. Por isso a conta
+compara com o costume dele (o teste exato de Fisher, por ocasião e não por mensagem, descontando que são 11 testes de uma vez). Em horários
+sorteados, menos de 1 leitura em 20 acha um ritmo que não existe (`test_o_acaso_sozinho_quase_nunca_vira_observacao`).
+
+**Ele manda no que ela notou**, no topo da tela Memória: confirma, corrige (as palavras dele passam a valer) ou arranca a página. Arrancou, o texto
+some do banco, e só ficam os números das falas, pra ela não insistir. Se ele apaga as falas, a que ele não confirmou some junto. Na conversa, a
+observação passa pela mesma porta (`pode_ler`): só no assunto íntimo e só pro cérebro liberado. Sem aviso do Windows.
+
+Rotas: `GET /psia/notou`, `POST` (ler agora), `PUT /psia/notou/{id}` (`{}` confirma, `{"texto"}` corrige), `DELETE`. Tabela `observacoes`, migração 42.
+**Não foi medido com o modelo de verdade**: quantas propostas prestam, e quantas a conferência recusa (o registro do servidor conta as duas).
+
 ## O que ainda não existe
 
 - O preview na Vercel não tem servidor — lá a tela de Modelos mostra "Servidor do Solis

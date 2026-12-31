@@ -2757,6 +2757,38 @@ export async function lerPsia(confia?: string[]): Promise<CerebroDaPsia[] | null
   }
 }
 
+// — O que a PSIA nota (backend/solis/padroes.py) ————————————————————————————————————
+export type Observacao = {
+  id: number;
+  texto: string;
+  /** 'novo': dedução dela, ele ainda não disse nada. */
+  estado: 'novo' | 'certo' | 'corrigido';
+  /** Saiu da conta de quando ele fala, e não do que ele disse. */
+  ritmo: boolean;
+  criada: string;
+  fontes: { texto: string; quando: string }[];
+};
+export type Notado = { observacoes: Observacao[]; falas: number };
+
+/** Lê; com `pedido`, muda antes: confirma, corrige, arranca a página, ou manda ela ler agora. */
+export async function oQueElaNotou(
+  pedido?: { faz: 'ler' } | { faz: 'confirmar' | 'arrancar'; id: number } | { faz: 'corrigir'; id: number; texto: string },
+): Promise<Notado | { erro: string }> {
+  const id = pedido && 'id' in pedido ? `/${pedido.id}` : '';
+  const como: RequestInit | undefined = pedido && {
+    method: pedido.faz === 'ler' ? 'POST' : pedido.faz === 'arrancar' ? 'DELETE' : 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: pedido.faz === 'corrigir' ? JSON.stringify({ texto: pedido.texto }) : pedido.faz === 'confirmar' ? '{}' : undefined,
+  };
+  try {
+    const r = await fetch(`${BASE}/psia/notou${id}`, como);
+    const corpo = await r.json();
+    return r.ok ? (corpo as Notado) : { erro: corpo.motivo ?? 'Não deu certo. Tente de novo.' };
+  } catch {
+    return { erro: 'Não consegui falar com o servidor do Solis.' };
+  }
+}
+
 /** A última resposta da conversa num aviso do Windows (backend/solis/avisos.py). */
 export async function avisarResposta(conversa: number): Promise<void> {
   await fetch(`${BASE}/avisos/resposta`, {
