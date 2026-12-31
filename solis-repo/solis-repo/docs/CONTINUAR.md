@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 30/12/2026, numa sessão na nuvem.
+Última atualização: 31/12/2026, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -56,8 +56,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **O bosque vivo** (`design/mundo/`, visto de cima) foi o ensaio da mente que hoje está no andar 1: https://claude.ai/artifact/WuCP8MYnCCYwnADNGX4XzE.
 1. **O FOCO: a comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
    na outra, e cinco casas soltas em volta. O que é dele e o que foi proposto: `docs/ESCRITORIO.md`, "A comunidade do lago" e "O prédio" (um andar por equipe, o dele em
-   cima). O código e os quadros: `design/lago/LEIAME.md`. **Espera o OK dele pelos quadros; ainda não dá pra andar.** Depois do OK: a versão de andar do lado de fora,
-   e então o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes. A rua londrina fica no andar 1 e no link dela. O que já existe:
+   cima). O código e os quadros: `design/lago/LEIAME.md`. **Aprovada por ele em 31/12, "inicialmente"**: vai ganhar mais
+   coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu, que está desenhado e
+   entra na versão de andar (o código dele está no link particular do andar 1, em `fonte/castelo/`). **Em andamento: a versão de andar do lado de fora.** Depois, o prédio por
+   dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes. A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas

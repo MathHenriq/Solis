@@ -124,7 +124,10 @@ dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu
 **Dele:** dá pra ter a vila, "mas sem todas aquelas quantidades absurdas de coisas", com o prédio "do outro lado, como uma comunidade em volta do lago". Isso toma o
 lugar da rua londrina como plano. A rua continua no link dela, pra andar, até a comunidade ficar pronta. O desenho e como refazer: `design/lago/LEIAME.md`.
 
-**Proposto nos quadros, esperando o OK dele:**
+**Aprovado por ele, "inicialmente" (31/12/2026)**, com dois recados: vai precisar de mais coisas e, com o tempo, de mais casas; e "principalmente o escritório principal, que
+será grande". Então o lugar é desenhado pra crescer sem refazer o que já existe ("Crescer", abaixo).
+
+**Os quadros aprovados:**
 
 - **O lago fica no meio**, com 120 por 84 metros, menor que o da vila, pra se ver a outra margem de qualquer ponto. Um caminho de 361 metros dá a volta inteira.
 - **A casa da PSIA continua onde estava**, com o píer. **O prédio fica na margem da frente**, a uns 100 metros, virado pra ela: de uma ponta se vê a outra acesa.
@@ -133,6 +136,27 @@ lugar da rua londrina como plano. A rua continua no link dela, pra andar, até a
   fachada até o galpão.
 - **Nos quadros está tudo aceso, só pra mostrar o lugar cheio.** No de verdade vale a regra de sempre: janela acesa é trabalho de verdade.
 - **De quem são as cinco casas não está decidido.** Com as equipes no prédio, elas podem ficar pra quem vier depois.
+
+**Crescer (31/12/2026).** Medido em volta da água, com 9 metros de mata entre uma casa e outra:
+
+- **Cabem mais 12 casas:** seis na margem entre a PSIA e o lado leste, três do outro lado dela, e uma em cada um de três vãos menores. Casa nova é uma linha nas listas `CASAS` e
+  `LISTA` do `lago.py`: o terreno, o caminho até a porta, o capim e as árvores se ajeitam sozinhos.
+- **O prédio tem 33 metros livres de um lado, 23 do outro, e a mata atrás.** Dá pra crescer em alas laterais mais baixas, com um pátio no meio, deixando o corpo de hoje como o
+  centro. O tamanho e o que vai nas alas se decide com ele, com um quadro antes.
+- **Cada casa e o prédio são peças separadas** na versão de andar, com a luz de cada uma guardada à parte. Uma casa a mais custa só ela, não o lago inteiro de novo.
+
+## O castelo voador (31/12/2026)
+
+**Dele:** um castelo enorme voando, na linha do Aincrad. "Por enquanto somente o grande castelo voador, mas vou usar ele futuramente."
+
+- **É o mundo em andares visto de fora.** Fica no céu do outro lado do lago, a 6 quilômetros, e se vê do píer da PSIA, atrás do prédio.
+- **O desenho é nosso:** dez andares grandes de pedra clara, cada um recuado do de baixo, com mata, vila, outono e neve nos terraços; torreões de alturas diferentes; a raiz de
+  pedra que veio junto quando ele se soltou do chão; e, no topo, **o sol do Solis** dentro de três anéis.
+- **As medidas:** 2.300 metros de largura, 3.900 da ponta da raiz ao sol. O andar de baixo tem 290 metros de altura, e o teto do andar 1 que já existe fica a 224: ele cabe lá
+  dentro, e sobra chão em volta (o andar 1 de hoje tem 800 metros de largura).
+- **Só acende janela de andar que existe.** Hoje, só o primeiro. Quando um andar novo ficar pronto, a faixa dele acende, e dá pra ver do lago até onde a gente chegou.
+- **É pra ser visto de longe.** De perto as copas são bolotas e a pedra é lisa. O detalhe entra quando ele for usar.
+- **O código e os quadros ficam fora deste repositório**, como toda homenagem do mundo. Estão no link particular do andar 1, em `fonte/castelo/`, com o LEIAME deles.
 
 ## O prédio (30/12/2026)
 
@@ -310,6 +334,6 @@ Só é mostrado ao Matheus o que passar em tudo:
 
 ## O que ainda falta decidir
 
-- Se a comunidade do lago fica como nos quadros, e de quem são as cinco casas.
+- De quem são as cinco casas do lago, e o tamanho que o prédio vai ter.
 - Quem fica em cada andar do prédio, e qual andar vem primeiro (a proposta está em "O prédio").
 - Quanto tempo dura uma volta do ciclo da vila.

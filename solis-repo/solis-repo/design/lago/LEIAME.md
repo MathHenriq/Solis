@@ -1,7 +1,8 @@
 # A comunidade do lago
 
 A casa da PSIA numa margem, o prédio da equipe na outra, e cinco casas soltas em volta (`docs/ESCRITORIO.md`, "A comunidade do lago"). Pedido dele em 30/12/2026, no lugar da
-rua londrina de `../cidade`, que ele achou cheia demais. **Só existe em quadros, e espera o OK dele** pra virar lugar de andar.
+rua londrina de `../cidade`, que ele achou cheia demais. **Aprovada por ele em 31/12/2026**, pra crescer: mais casas e um
+prédio maior ("Crescer", no mesmo documento).
 
 É feito por código no Blender, com as peças que já existiam: a casa e a mata de `../casa`, as casas de tijolo de `../cidade/londres.py`, o núcleo de `../galpao`. O mundo é
 próprio e menor que o da vila, mas a casa da PSIA continua no mesmo ponto, então os desenhos dela servem aqui. Modelos e texturas escaneados do
