@@ -355,6 +355,7 @@ def remarcar(texto: str, agora: dt.datetime) -> dict | None:
 
 # — As tarefas ———————————————————————————————————————————————————————————————————————————————————————————————————
 _FEITA = re.compile(r'^(?:ja )?(?:risca|risque|conclui|conclua|concluir|terminei|acabei|fiz|finalizei|marca como feit[ao]|da baixa em|da baixa n[ao])\b')
+_JA_FEZ = re.compile(r'^(?:eu )?ja (paguei|liguei|comprei|mandei|enviei|entreguei|levei|busquei|marquei|renovei|resolvi|estudei|terminei|respondi|arrumei|limpei|devolvi|agendei|falei)\b')
 _APAGA_TAREFA = re.compile(r'^(?:cancela|cancele|apaga|apague|tira|tire|remove|remova)\b.*\b(?:lembrete|tarefa)\b')
 _SOBRA_TAREFA = re.compile(r'\b(?:ja|a|o|as|os|de|do|da|que|pra|para|tarefa|lembrete|como|feit[ao]|lista|na|no|ai|minha|meu|por favor)\b')
 
@@ -369,6 +370,14 @@ def as_tarefas(nome: str) -> list[dict]:
 def tarefa(texto: str, agora: dt.datetime) -> dict | None:
     p = _plano(unicodedata.normalize('NFC', texto.strip()))
     p = p[_ANTES.match(p).end():]
+    if (j := _JA_FEZ.match(p)) and not re.search(r'\d|\?', p):
+        # "Já paguei a luz" com a tarefa "Pagar a conta de luz" aberta: o verbo é o mesmo, e o resto é dela.
+        achadas = [t for t in as_tarefas(re.sub(r'\bconta\b', ' ', p[j.end():])) if _plano(t['texto']).startswith(j[1][:3])]
+        if len(achadas) != 1:
+            return None
+        t = achadas[0]
+        return _r(f'Risquei da lista: {_baixo(t["texto"])}.' + (' Se quiser lançar o gasto, me diz o valor.' if j[1] in ('paguei', 'comprei') else ''),
+                  bool(t.get('privada')), lambda conversa: banco.mudar_tarefa(t['id'], feita=True), 'tarefas')
     apaga = bool(_APAGA_TAREFA.match(p))
     m = re.match(r'^\w+\b', p) if apaga else _FEITA.match(p)
     if not m or p.rstrip().endswith('?'):

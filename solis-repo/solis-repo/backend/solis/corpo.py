@@ -1457,7 +1457,7 @@ class Corpo:
                 saida, ok = f'Não deu: faltou ou veio errado {e}.', False
             # Recusar com palavras ("Não marquei: faltou o dia") contava como feito: a tela mostrava o passo como certo, e
             # a trava contra a confirmação falsa acreditava (31/12/2026).
-            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM and assuntos.recusou(saida):
+            if ok and nome.removeprefix(SOLIS) in assuntos.GUARDAM | {'chamar_agente'} and assuntos.recusou(saida):
                 ok = False
             self._confirmar(nome.removeprefix(SOLIS), saida, ok)
             if nome in (SOLIS + 'olhar_tela', SOLIS + 'ata_da_reuniao', SOLIS + 'chamar_agente', oficina.USAR) and ok:

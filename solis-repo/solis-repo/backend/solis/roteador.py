@@ -781,7 +781,7 @@ async def responder(
     etapas=MUDA,
     voz: bool = False,
     notas: str = '',
-    agente: bool = False,
+    agente: set[str] | bool = False,
     intima: bool = False,
 ) -> tuple[AsyncIterator[str], str]:
     """(texto em pedaços, quem está respondendo). Tenta na ordem até alguém
@@ -806,10 +806,21 @@ async def responder(
     # de novo com o corpo (e os de API depois dele também o recebem).
     com_o_corpo: set[str] = set()
     grupos: set[str] = set()
+    # "Atlas, lê o README dos dois": quem abre arquivo e página é o Atlas. Sem isto o "README" trazia o corpo inteiro, e o
+    # Solis fazia no lugar dele (medido, 31/12/2026).
+    # E o próprio agente trabalhando leva as ferramentas do ofício e do pedido (agentes.assuntos_de); as outras ele abre.
+    if agente:
+        com_o_corpo = {c for c in fila if com_corpo(c)}
+        grupos = set(agente) if isinstance(agente, set) else set()
+        if grupos and pc.disponivel() and do_pc(mensagem) and not NA_REDE.search(mensagem):
+            grupos |= {'arquivos'}
+    elif agentes.chamado(mensagem):
+        grupos = {'agentes'}
+        com_o_corpo = {c for c in fila if com_corpo(c)}
     # Pergunta de arquivo (a mesma regra que antes mandava pro local) já vai com
     # o corpo: medido com a Groq (18/11/2026), sem as ferramentas ela respondia
     # "não sei" em vez de pedir.
-    if pc.disponivel() and do_pc(mensagem):
+    elif pc.disponivel() and do_pc(mensagem):
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Pedido que cita um servidor MCP do Matheus pelo nome também (medido com a
     # Groq, 19/11/2026: "anota no caderno de teste (o servidor caderno)" voltou
@@ -825,9 +836,6 @@ async def responder(
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Ligar o PC pela rede (acordar.py): só o servidor liga o PC.
     elif quer_ligar_pc(mensagem) and _no_servidor():
-        com_o_corpo = {c for c in fila if com_corpo(c)}
-    # Um agente trabalhando: o corpo inteiro, ele não sabe de antemão do que vai precisar (agentes.py).
-    elif agente:
         com_o_corpo = {c for c in fila if com_corpo(c)}
     # Trabalho de código que parou no meio (caderno.py): "continua" não diz que precisa de arquivo.
     elif caderno.tem_trabalho(conversa) or entrevista.ligada(conversa):
@@ -934,7 +942,7 @@ async def responder(
                                           'terminal': NOTA_TERMINAL, 'tela': '\n\n' + OLHOS + (NOTA_TELA if na_tela else ''),
                                           'internet': navegador.instrucoes() if navegar else NOTA_HOJE_NA_WEB}
                 resto = (nota_projeto(conversa, le_arquivos=nome == 'claude')
-                         + (_do_assunto(grupos) if proprio is not None and grupos else
+                         + (_do_assunto(grupos) + ''.join(proprio.instrucoes.get(g, '') for g in sorted(grupos)) if proprio is not None and grupos else
                             notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
                                              edita, bool(proprio and proprio.web))))
                 sistema = sistema_para(nome, navegar, proprio is not None, terminal, arquivos, na_tela, edita,
@@ -1026,6 +1034,7 @@ def _assuntos(mensagem: str, conversa: int, historico: list[dict]) -> set[str]:
     return achados
 
 
+NA_REDE = re.compile(r'(?i)github|https?://|\bsites?\b|internet')  # "o README no GitHub" não é arquivo do PC
 SEGUIDA_MAX = 60
 SEGUIDAS = 3  # quantas falas dele pra trás
 

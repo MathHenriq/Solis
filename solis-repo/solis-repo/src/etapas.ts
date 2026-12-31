@@ -44,6 +44,9 @@ const plural = (n: number, um: string, varios: string, nenhum: string) =>
   n === 0 ? nenhum : `${n} ${n === 1 ? um : varios}`;
 
 /** "4,2 s": com uma casa, vírgula decimal. */
+/** A página lida era maior que o limite do minuto (apis._encurtar). */
+const LI_PARTE = 'Usei só uma parte do que li: o resto não coube no limite grátis';
+
 export const segundos = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
 
 /** Etapa com a hora em que chegou no front. Só existe nas respostas ao vivo:
@@ -399,6 +402,10 @@ export function passos(etapas: EtapaRecebida[], vivo: boolean, agora = Date.now(
             ? { estado: 'falhou', texto: `${texto}: não deu`, titulo, saida: doTerminal }
             : { estado: 'feita', texto, titulo, saida: doTerminal },
         );
+      } else if (f.etapa === 'encurtado') {
+        if (!saida.some((p) => p.texto === LI_PARTE)) saida.push({ estado: 'feita', texto: LI_PARTE });
+      } else if (f.etapa === 'correcao') {
+        saida.push({ estado: 'falhou', texto: 'Eu disse que guardei, mas não tinha guardado: corrigi' });
       } else if (f.etapa === 'aprovacao_resposta') {
         const resumo = pedidos.get(f.id)?.resumo ?? 'o pedido';
         recusou = !f.aprovado;

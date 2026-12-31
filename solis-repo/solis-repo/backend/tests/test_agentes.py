@@ -202,7 +202,7 @@ def test_o_que_falha_diz_que_falhou(cerebro):
     async def cai(conversa, _):
         raise RuntimeError('caiu')
     cerebro.respostas['Atlas'] = cai
-    assert 'não terminou (falhou no meio)' in chamar('Atlas')
+    assert chamar('Atlas').startswith('Não terminou: Atlas · Pesquisador (')
     assert banco.vezes(2)[0]['estado'] == 'falhou'
 
 

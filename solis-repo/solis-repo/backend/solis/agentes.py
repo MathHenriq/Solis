@@ -111,11 +111,23 @@ _FUNDO = r'(?:enquanto (?:isso|eu|a gente)|em paralelo|(?:no|em segundo) (?:fund
 AO_FUNDO = re.compile(rf'\bpesquis\w*\b.{{0,120}}\b{_FUNDO}\b|\b{_FUNDO}\b.{{0,120}}\bpesquis', re.S)
 
 
+def chamado(texto: str) -> dict | None:
+    """O agente com quem ele está falando: "Atlas, compara X e Y", "pede pro Atlas comparar". "O que o Atlas faz?" é
+    pergunta sobre ele, e não conta."""
+    t = _simples(texto).strip()
+    for a in banco.agentes():
+        nome = re.escape(_simples(a['nome']))
+        if re.match(rf'(?:(?:solis|ei|oi|ok)[\s,]+)*{nome}(?:\s*[,:]\s*\S|\s+(?!e\b|eh\b|foi\b|esta\b|faz\b)\w{{3,}})', t) \
+                or re.search(rf'\b(?:pede|peca|pedir|manda|mande|fala|fale|diz|diga|chama|chame|passa|passe)\b.{{0,40}}\b(?:o|a|pro|pra|ao|com o|com a|para o|para a) {nome}\b', t):
+            return a
+    return None
+
+
 def citado(texto: str) -> bool:
     """O pedido fala de um agente (pelo nome, ou a palavra): vai com as
     ferramentas, senão o cérebro responde "não tenho agentes"."""
     t = _simples(texto)
-    if re.search(r'\bagentes?\b', t) or AO_FUNDO.search(t):
+    if re.search(r'\bagentes?\b', t) or AO_FUNDO.search(t) or chamado(texto):
         return True
     return any(re.search(rf'\b(o|a|pro|pra|ao|do|da|com o|com a) {re.escape(_simples(a["nome"]))}\b', t)
                for a in banco.agentes())
@@ -137,6 +149,29 @@ def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: in
         raise Invalido('nome repetido')
     return {'nome': nome, 'cargo': cargo[:CARGO_MAX], 'instrucoes': instrucoes[:INSTRUCOES_MAX],
             'cerebro': cerebro or None, 'equipe': equipe or 'solis'}
+
+
+# O que as instruções do agente dizem que ele faz → os assuntos que vão com ele (assuntos.py). O resto ele abre com o
+# mais_ferramentas. Com o corpo inteiro, o Atlas pesava 6.500 tokens antes de ler uma página, e a Groq grátis só aceita
+# 8.000 por pedido: qualquer leitura o derrubava (medido em 31/12/2026).
+_FAZ = {
+    'internet': re.compile(r'\b(?:internet|pesquis\w*|fontes?|sites?|noticias?|navegador)\b'),
+    'arquivos': re.compile(r'\b(?:arquivos?|projeto|codigo|documentos?|planilhas?|pastas?|pdfs?)\b'),
+    'terminal': re.compile(r'\b(?:codigo|programa|testes|terminal|comandos?|scripts?)\b'),
+}
+_DA_EQUIPE = {'ed': {'treino'}, 'eva': {'planos', 'agenda'}, 'assessor': {'dinheiro', 'agenda'}}
+
+
+def assuntos_de(a: dict, pedido: str, conversa: int | None = None) -> set[str]:
+    """Os assuntos com que o agente começa: os do ofício dele e os do pedido."""
+    from . import assuntos
+    oficio, junto = _simples(f'{a["cargo"]} {a["instrucoes"]}'), assuntos.do_pedido(pedido) - {'agentes'}
+    junto |= {nome for nome, r in _FAZ.items() if r.search(oficio)} | _DA_EQUIPE.get(a['equipe'], set())
+    if a['chefe']:
+        junto |= {'agentes'}
+    if conversa is not None and banco.projeto_da_conversa(conversa)['pasta']:
+        junto |= {'projeto', 'arquivos'}
+    return junto or {'memoria'}
 
 
 def nota(a: dict) -> str:
@@ -206,10 +241,12 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
     _vivas[vez] = False
     if ao_abrir:
         ao_abrir(conversa)
-    como, abertos = 'falhou', set()
+    como, abertos, motivo = 'falhou', set(), ''
     try:
         async for e in await enviar(conversa, pedido[:PEDIDO_MAX], {**a, 'cerebro': cerebro or a['cerebro']}, privada):
             etapa = e.get('etapa')
+            if e.get('erro'):
+                motivo = f'{e["cerebro"]}: {e["motivo"]}' if e.get('motivo') else 'nenhum cérebro respondeu'
             if etapa == 'aprovacao':
                 abertos.add(e.get('id'))
                 if marcar is None:  # no fundo: ninguém está vendo o cartão
@@ -226,7 +263,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         texto = ultima[0]['texto'].strip() if ultima and ultima[0]['papel'] == 'solis' else ''
         if como == 'feito' and not texto:
             como = 'falhou'
-        return {'conversa': conversa, 'estado': como, 'texto': texto}
+        return {'conversa': conversa, 'estado': como, 'texto': texto, 'motivo': motivo}
     except asyncio.CancelledError:
         # Pararam quem chamou: o agente para junto, senão seguiria gastando.
         como = 'parou'
@@ -337,7 +374,8 @@ async def _chamar(args: dict, ctx) -> str:
     if r['estado'] == 'feito':
         return f'{rotulo(a)} terminou. O resultado:\n\n{r["texto"]}'
     ate = f' O que ficou pronto antes disso:\n\n{r["texto"]}' if r['texto'] else ''
-    return f'{rotulo(a)} não terminou ({"foi parado" if r["estado"] == "parou" else "falhou no meio"}).{ate}'
+    por = 'foi parado' if r['estado'] == 'parou' else r.get('motivo') or 'falhou no meio'
+    return f'Não terminou: {rotulo(a)} ({por}). Diga isso ao usuário, com o motivo.{ate}'
 
 
 def equipe_pedida(args: dict, conversa: int | None, antes: dict | None = None) -> str:

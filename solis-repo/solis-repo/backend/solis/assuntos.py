@@ -117,6 +117,11 @@ def lembrete_final(assuntos: set[str], mensagem: str = '') -> str:
     if 'personalidades' in assuntos:
         return ('\n\n[Ele quer mudar o tom de uma personalidade: chame ajustar_tom antes de responder. Depois, uma frase, já no '
                 'tom novo.]')
+    from . import agentes
+    # "Atlas, compara X e Y": a Groq respondia de cabeça no lugar dele (medido, 31/12/2026).
+    if 'agentes' in assuntos and (a := agentes.chamado(mensagem)):
+        return (f'\n\n[Ele está pedindo ao agente {a["nome"]}, não a você: chame chamar_agente com agente="{a["nome"]}" e o pedido completo, com o que esta '
+                'conversa já disse. Não responda no lugar dele. Depois, diga o que ele entregou.]')
     if _PODE.search(_simples(mensagem)):
         return ('\n\n[Ele já deu o sim: chame a ferramenta agora, com o que ele contou. O que faltar, suponha o razoável e diga em uma '
                 'frase o que supôs. Não pergunte de novo.]')

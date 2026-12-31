@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import apis, assuntos, banco, cerebros, corpo, main, memoria, psia, rapidas, roteador
+from solis import agentes, apis, assuntos, banco, cerebros, corpo, main, memoria, psia, rapidas, roteador
 from test_apis import Gravador, _groq_com_reservas, coletar, com_chave, resposta_sse, servico
 
 AGORA = dt.datetime(2026, 12, 31, 14, 0)
@@ -216,6 +216,44 @@ def test_pedido_grande_demais_nao_poe_o_servico_de_castigo():
     assert cerebros.pausa('groq')['ate'] - time.time() <= 60
 
 
+def test_pagina_grande_demais_no_meio_da_tarefa_e_cortada_e_a_resposta_sai(monkeypatch):
+    """O Atlas leu uma página e o pedido passou dos 8.000 tokens da Groq grátis: caía o agente inteiro (31/12/2026)."""
+    com_chave()
+    tamanhos = []
+
+    def rota(req):
+        lido = [m['content'] for m in json.loads(req.content)['messages'] if m['role'] == 'tool']
+        if not lido:
+            return resposta_sse({'choices': [{'delta': {'tool_calls': [{'index': 0, 'id': 'a', 'function': {
+                'name': corpo.WEBFETCH, 'arguments': '{"url": "https://exemplo.org"}'}}]}}]})
+        tamanhos.append(len(lido[0]))
+        if len(lido[0]) > 8000:
+            return httpx.Response(413, text='{"error":{"message":"Request too large for model on tokens per minute (TPM): Limit 8000, Requested 8400, please reduce"}}')
+        return resposta_sse({'choices': [{'delta': {'content': 'O DuckDB é colunar.'}}]})
+
+    async def ler(*a, **k):
+        return 'https://exemplo.org', 'Exemplo', 'palavra ' * 1250
+    monkeypatch.setattr('solis.web.ler', ler)
+    k = _corpo('Atlas, compara DuckDB e SQLite')
+    k.grupos, k.etapas = {'internet'}, Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'x', k.etapas, servico(rota), corpo=k))) == 'O DuckDB é colunar.'
+    assert tamanhos[0] > 8000 > tamanhos[-1] > 2000 and any(e == 'encurtado' for e, _ in k.etapas.lista)
+
+
+def test_encurtar_nao_mexe_no_que_ja_e_curto():
+    m = [{'role': 'system', 'content': 's' * 9000}, {'role': 'tool', 'content': 'curto'}]
+    assert not apis._encurtar(m, 9000, 8000) and m[1]['content'] == 'curto' and len(m[0]['content']) == 9000
+
+
+@pytest.mark.parametrize('nome, tem, nao_tem', [
+    ('Atlas', {'internet'}, {'treino', 'dinheiro', 'terminal'}), ('Nexus', {'arquivos', 'terminal'}, {'treino', 'internet'}), ('Manager', {'agentes'}, {'treino'}),
+])
+def test_o_agente_leva_so_as_ferramentas_do_oficio(nome, tem, nao_tem):
+    levados = agentes.assuntos_de(agentes.achar(nome), 'compara DuckDB e SQLite', None)
+    assert tem <= levados and not nao_tem & levados
+    assert 'dinheiro' in agentes.assuntos_de(agentes.achar(nome), 'quanto eu gastei esse mês?', None)
+
+
 def test_sem_mais_ninguem_espera_o_limite_do_minuto(monkeypatch):
     vezes = []
 
@@ -318,6 +356,17 @@ def test_ferramenta_que_recusa_nao_conta_como_feita(monkeypatch):
     assert marcadas[-1]['ok'] is False and k.confirmacao() == ''
     asyncio.run(k.rodar(corpo.SOLIS + 'marcar_compromisso', {'titulo': 'Treino', 'dia': '2027-01-05', 'hora': '19:00'}))
     assert marcadas[-1]['ok'] is True
+
+
+@pytest.mark.parametrize('frase, quem', [
+    ('Atlas, compara DuckDB e SQLite', 'Atlas'), ('Solis, pede pro Atlas comparar DuckDB e SQLite', 'Atlas'), ('atlas pesquisa sobre DuckDB', 'Atlas'),
+    ('o que o Atlas faz?', None), ('Atlas é um bom nome', None), ('muda o Atlas pra ser mais curto', None), ('compara DuckDB e SQLite', None),
+])
+def test_quem_fala_com_um_agente_e_atendido_por_ele(frase, quem):
+    a = agentes.chamado(frase)
+    assert (a and a['nome']) == quem
+    if quem:
+        assert 'agentes' in assuntos.do_pedido(frase) and 'chamar_agente com agente="Atlas"' in assuntos.lembrete_final({'agentes'}, frase)
 
 
 @pytest.mark.parametrize('disse, recusa', [

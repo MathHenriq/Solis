@@ -111,8 +111,15 @@ def test_marcar_de_novo_nao_duplica_e_avisa_o_que_bate_no_horario(agenda):
 
 def test_tarefas(agenda):
     assert dizer('risca a conta de luz') == 'Feito: pagar a conta de luz. Risquei da lista.'
+    banco.adicionar_tarefa('Renovar a CNH')
+    assert dizer('já renovei a CNH') == 'Risquei da lista: renovar a CNH.' and dizer('já liguei pra Bia') is None
     assert dizer('cancela o lembrete de ligar pro João') == 'Apaguei: ligar pro João.'
     assert banco.tarefas_abertas(9) == []
+
+
+def test_ja_paguei_risca_e_oferece_o_gasto(agenda):
+    assert dizer('já paguei a luz') == 'Risquei da lista: pagar a conta de luz. Se quiser lançar o gasto, me diz o valor.'
+    assert dizer('já paguei a conta de luz') is None  # riscada, não há mais do que falar
 
 
 def test_dois_pedidos_de_agenda():

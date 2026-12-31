@@ -101,9 +101,10 @@ class Lotado(CerebroFalhou):
     """O modelo escolhido não atende agora (503 "alta demanda", ou nem começa
     a responder): outro modelo do mesmo serviço pode atender. `por`: quanto
     tempo ele fica de lado."""
-    def __init__(self, motivo: str, por: float | None = None):
+    def __init__(self, motivo: str, por: float | None = None, grande: tuple[int, int] | None = None):
         super().__init__(motivo)
         self.por = por if por is not None else LOTADO_S
+        self.grande = grande  # (os tokens do pedido, os que cabem), quando a recusa é pelo tamanho
 
 
 # Medido em 19/11/2026 na conta do Matheus: o gemini-3.8-flash (o escolhido)
@@ -403,7 +404,7 @@ async def responder(
                     # seguinte voltava 400 (visto em 20/11/2026, a pesquisa longa).
                     na_posicao: dict[int, int] = {}
                     dito = ''
-                    esperas = 0
+                    esperas = encurtou = 0
                     de_novo = 0  # pedidos de novo pela chamada fora do formato
                     try:
                         while True:
@@ -443,6 +444,11 @@ async def responder(
                                 na_posicao.clear()
                                 continue
                             except (Lotado, Limite) as e:
+                                if (rodada > 0 and not dito and encurtou < ENCURTAR_VEZES and getattr(e, 'grande', None)
+                                        and _encurtar(mensagens, *e.grande)):
+                                    encurtou += 1
+                                    etapas.marcar('encurtado', cerebro=nome)
+                                    continue
                                 # No começo (nada dito, nada feito), outro modelo do
                                 # mesmo serviço pode atender: o lotado fica de lado.
                                 # No Gemini e na Groq o limite grátis é por modelo, então
@@ -550,6 +556,26 @@ def _na_voz(pedido: dict, rapido: bool) -> None:
         pedido.update(QWEN_VOZ)
 
 
+ENCURTAR_VEZES = 3
+ENCURTAR_MIN = 700
+
+
+def _encurtar(mensagens: list[dict], pede: int, cabe: int) -> bool:
+    """O pedido passou do que o serviço aceita no meio da tarefa: corta os resultados mais compridos das ferramentas até
+    caber com folga. Uma página lida pela metade responde; o pedido recusado derrubava o agente inteiro (31/12/2026)."""
+    sobra, cortou = (pede - 0.9 * cabe) * 3.5, False  # ~3,5 caracteres por token, em português
+    lidas = [m for m in mensagens if m.get('role') == 'tool' and isinstance(m.get('content'), str)]
+    while sobra > 0:
+        m = max(lidas, key=lambda x: len(x['content']), default=None)
+        if m is None or len(m['content']) <= ENCURTAR_MIN:
+            break
+        fica = max(ENCURTAR_MIN - 110, int(len(m['content']) - min(sobra, len(m['content']) / 2)))
+        sobra -= len(m['content']) - fica
+        m['content'] = m['content'][:fica] + '\n[o resto desta leitura não coube no limite do minuto: responda com o que está aqui, sem ler de novo]'
+        cortou = True
+    return cortou
+
+
 def _primeiro_livre(nome: str, ate: float | None) -> float | None:
     """Até quando o cérebro fica de lado: até o primeiro dos seus modelos voltar
     (o limite é de cada um), ou o que o serviço disse."""
@@ -646,7 +672,8 @@ async def _uma_rodada(c: httpx.AsyncClient, nome: str, chave: str, pedido: dict,
             # a Groq inteira caía). Outro modelo do serviço, com limite maior,
             # atende; este fica de lado o minuto (a voz, menor, cabe nele).
             await r.aread()
-            raise Lotado('o pedido é grande demais pra este modelo (413)', 60)
+            m = re.search(r'Limit (\d+), Requested (\d+)', r.text)
+            raise Lotado('o pedido é grande demais pra este modelo (413)', 60, (int(m[2]), int(m[1])) if m else None)
         if r.status_code >= 400:
             await r.aread()
             if 'tool_use_failed' in r.text:
