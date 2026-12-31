@@ -2,7 +2,7 @@
 
 A casa da PSIA numa margem, o prédio da equipe na outra, e cinco casas soltas em volta (`docs/ESCRITORIO.md`, "A comunidade do lago"). Pedido dele em 30/12/2026, no lugar da
 rua londrina de `../cidade`, que ele achou cheia demais. **Aprovada por ele em 31/12/2026**, pra crescer: mais casas e um
-prédio maior ("Crescer", no mesmo documento).
+prédio maior ("Crescer", no mesmo documento). Dá pra andar nela desde 31/12: https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e (particular).
 
 É feito por código no Blender, com as peças que já existiam: a casa e a mata de `../casa`, as casas de tijolo de `../cidade/londres.py`, o núcleo de `../galpao`. O mundo é
 próprio e menor que o da vila, mas a casa da PSIA continua no mesmo ponto, então os desenhos dela servem aqui. Modelos e texturas escaneados do
@@ -51,7 +51,7 @@ for p in predio casas praca chao psia; do python leva.py malha $p; done
 python leva.py junta && python leva.py visto && python leva.py vira && python leva.py frente && python leva.py plantas
 python anda.py && python leva.py alvo && python como_vila.py materiais && python como_vila.py placas 8
 python leva.py assa sol 1 1                                                    # um minuto
-for r in 1 2 3; do for p in chuva dia noite rua casa; do python leva.py assa $p 16 $r; done; done      # 12,8 GB: uma por vez, com mais nada aberto
+for p in chuva dia noite rua casa; do python leva.py assa $p 16 1; done        # 52 minutos e 12,8 GB: uma por vez, com mais nada aberto. Outra rodada (… 16 2) soma na anterior
 python como_vila.py empacota ceus lut malha plantas sondas copia
 cd ../cidade/ferramentas
 node ktx.mjs ../../lago/out/vivo/tex ../../lago/out/vivo/ktx 0 1 && node pack.mjs ../../lago/out/vivo ../../lago/vivo/dados
@@ -61,6 +61,16 @@ node tex.mjs ../../lago/out/vivo/ktx ../../lago/vivo/dados && LUGAR=../../lago/v
 Conferir: `PASTA=../vivo SERVIDOR=1 node ferramentas/usa.cjs` usa a página com teclado e mouse de verdade, com um servidor fingido em que o Atlas trabalha.
 `PONTOS=../../lago/ferramentas/pontos.json PASTA=../../lago/vivo node conta.cjs`, na pasta de ferramentas da vila, conta os triângulos.
 
+**Medido em 31/12/2026** (sem placa de vídeo; os quadros por segundo só no PC dele):
+
+- **Peso:** 166 MB. A malha 70, as texturas 63, o verde e a mata 14, o resto (céus, chão que se pisa, luz do ar, castelo) 19.
+- **Triângulos por ponto de vista:** de 1,7 a 3,1 milhões nas casas e no chão, de 3,9 a 10,1 milhões no verde. O mais pesado é a volta oeste, olhando pro sul.
+- **Contra os quadros aprovados** (`../cidade/ferramentas/confere.py`, hora azul): a luz fica 0,21 a 0,24 ponto mais escura, a cor a no máximo 0,06, o contraste a 0,14, tudo dentro
+  do limite. Dois cantos passam dele: no do prédio é o castelo, que o quadro não tinha; no das casas (−0,91, limite 0,90), as janelas de cima do prédio.
+- **A luz é de uma rodada só**, de 16 amostras. Na altura de quem anda não se vê grão; mais rodadas só valem se aparecer.
+
+**Falta:** porta de volta. Do prédio e da casa da PSIA só se volta ao lago pelo navegador, porque as páginas do galpão e da casa não têm saída.
+
 ## O que custou achar
 
 - **O morro atrás da casa do lago engolia o prédio** e deixava a água preta, porque ela refletia só mata. Os morros foram pra mais longe e o prédio ficou contra o céu.
@@ -69,3 +79,16 @@ Conferir: `PASTA=../vivo SERVIDOR=1 node ferramentas/usa.cjs` usa a página com 
 - **Janela de prédio pede três vezes a luz de uma sala.** Com a força das casas da vila, ele parecia fábrica abandonada.
 - **A foto grande morria no fim da conta**, sem mensagem, por falta de memória. O peso eram as árvores, não as texturas: 14,6 milhões de faces, com uma de 2 milhões carregada
   duas vezes por estar em dois pedaços. Árvore agora só existe no pedaço `mata`, e o `quadro.py` liga a estrutura compacta do Cycles.
+
+Na versão de andar:
+
+- **A luz de dentro vazava em volta das janelas coladas na parede.** O ponto da parede atrás da folha da janela não vê céu nenhum, mas pega a lâmpada inteira, e a claridade
+  se espalha até o vizinho. O `tapa`, no `empacota.py` da vila, reconhece esses pontos pelo céu que falta e troca a luz deles pela dos vizinhos de fora.
+- **A água ficava preta com neblina.** A neblina entra na imagem depois do espelho, então o reflexo não tinha a dele. A água soma a que existe entre ela e a outra margem.
+- **Luz de lampião virava um pontinho na água.** De longe, cada ponto da tela pega muitas ondinhas de uma vez, e isso estica a luz (`VISTA.risco`).
+- **O 5º andar parecia apagado.** A caixa escura que fecha o miolo do prédio acabava 25 cm abaixo do teto dele e o tapava. Quem mostrou foi o pior pedaço do `confere.py`: a
+  média da imagem estava boa.
+- **Pedra grande ficava preta**, porque a luz dela vinha do chão embaixo dela mesma. Agora vem do chão em volta.
+- **O castelo tinha um contorno riscado**, forte na chuva: a borda da foto já vinha multiplicada pela transparência, e a página multiplicava de novo.
+- **O relógio do prédio se desfazia de longe.** Começar a desenhar a 5 cm do olho gasta a precisão da profundidade; aqui começa a 11 cm (`VISTA.perto`).
+

@@ -122,7 +122,10 @@ dentro) e somada com o peso da hora. Uma fase nova custa só a força de um céu
 ## A comunidade do lago (30/12/2026)
 
 **Dele:** dá pra ter a vila, "mas sem todas aquelas quantidades absurdas de coisas", com o prédio "do outro lado, como uma comunidade em volta do lago". Isso toma o
-lugar da rua londrina como plano. A rua continua no link dela, pra andar, até a comunidade ficar pronta. O desenho e como refazer: `design/lago/LEIAME.md`.
+lugar da rua londrina como plano. A rua continua no link dela e no andar 1. O desenho e como refazer: `design/lago/LEIAME.md`.
+
+**Dá pra andar nela desde 31/12/2026**, do lado de fora: a volta inteira, os dois píeres, o largo do prédio e a varanda da PSIA, com fim de tarde, chuva e hora azul passando
+sozinhos e o solzinho do lado. O link: https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e. **Espera ele andar.**
 
 **Aprovado por ele, "inicialmente" (31/12/2026)**, com dois recados: vai precisar de mais coisas e, com o tempo, de mais casas; e "principalmente o escritório principal, que
 será grande". Então o lugar é desenhado pra crescer sem refazer o que já existe ("Crescer", abaixo).
@@ -155,6 +158,7 @@ será grande". Então o lugar é desenhado pra crescer sem refazer o que já exi
 - **As medidas:** 2.300 metros de largura, 3.900 da ponta da raiz ao sol. O andar de baixo tem 290 metros de altura, e o teto do andar 1 que já existe fica a 224: ele cabe lá
   dentro, e sobra chão em volta (o andar 1 de hoje tem 800 metros de largura).
 - **Só acende janela de andar que existe.** Hoje, só o primeiro. Quando um andar novo ficar pronto, a faixa dele acende, e dá pra ver do lago até onde a gente chegou.
+- **Está no céu da versão de andar** (31/12/2026), nos três climas: rosado na hora azul, claro no fim de tarde, e na chuva só um vulto. O sol dele pulsa com o do Solis.
 - **É pra ser visto de longe.** De perto as copas são bolotas e a pedra é lisa. O detalhe entra quando ele for usar.
 - **O código e os quadros ficam fora deste repositório**, como toda homenagem do mundo. Estão no link particular do andar 1, em `fonte/castelo/`, com o LEIAME deles.
 

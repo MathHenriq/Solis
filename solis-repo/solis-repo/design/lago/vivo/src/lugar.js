@@ -12,8 +12,8 @@ export const piso=c=>noLargo({x:c.x,z:-c.y},13.6)&&c.y<-97.2&&c.y>-107?'pedra':c
 // quem abre porta: o prédio leva pra cobertura, que é o galpão; a casa da PSIA, pra dentro dela. As cinco soltas ainda não têm dono
 let CS=[]; const naFrente=([x,y,a],v)=>({x:x+v*Math.cos(a),y:y+v*Math.sin(a)});
 export const portas=casa=>[{...naFrente(CS[0],-1.4),r:3.2,t:'O prédio da equipe',l:'Enter sobe até a cobertura, o galpão',u:casa?'/galpao/':'https://claude.ai/artifact/XZHoQnjB2foavJ5nYSjVpC'},{x:0,y:-1.4,r:2.6,t:'A casa da PSIA',l:'Enter entra',u:casa?'/casa/':'https://claude.ai/artifact/QuRGQM4wzsmd1t2uXhsNKj'},...CS.slice(1,-1).map(c=>({...naFrente(c,-1.2),r:2.6,t:'Sem morador ainda',l:'Quem vai morar aqui, você decide'}))];
-// o escuro de dentro: uma caixa por casa, até o beiral
-export const caixas=casas=>casas.slice(0,-1).map(([x,y,a,w,p],i)=>{ const h=i?5.2:21; return new THREE.BoxGeometry(w-.5,h,p-.5).rotateY(a+Math.PI/2).translate(x+p/2*Math.cos(a),h/2+.15,-(y+p/2*Math.sin(a))) });
+// o escuro de dentro: uma caixa por casa, até o beiral. A do prédio para entre o teto do 5º andar (21,38) e a laje (21,70)
+export const caixas=casas=>casas.slice(0,-1).map(([x,y,a,w,p],i)=>{ const h=i?5.2:21.4; return new THREE.BoxGeometry(w-.5,h,p-.5).rotateY(a+Math.PI/2).translate(x+p/2*Math.cos(a),h/2+.15,-(y+p/2*Math.sin(a))) });
 // a comunidade que se acende enquanto carrega: uma janela por pedaço que chega
 const casinha=(n,c)=>`<b class="casa" style="--c:${c}">${'<i></i>'.repeat(n)}</b>`;
 export const arte=()=>casinha(4,'#6d6a62')+casinha(6,'#7a4436')+`<b class="predio">${'<i></i>'.repeat(30)}</b>`+casinha(6,'#7f4133')+casinha(4,'#a9a496');

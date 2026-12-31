@@ -27,7 +27,7 @@ export async function extra({cena,A,Q,baixa}){
     // quem está na beira da placa tem de acabar em nada
     const bei=smoothstep(LX/2,LX/2-.16,q.x.abs()).mul(smoothstep(LY/2,LY/2-.06,q.y.abs())),n1=dens(a1).mul(.86).mul(bei).toVar(),n2=dens(a2).mul(.62).mul(bei).toVar();
     // de trás pra frente: nuvem de trás, castelo, auréola do sol, nuvem da frente (que cobre só o pé)
-    const fr=smoothstep(.02,-.30,p.y),r=vec4(mix(ns,nl,l2),1).mul(n2).toVar(); r.assign(vec4(c.mul(al),al).add(r.mul(al.oneMinus()))); r.addAssign(vec4(vec3(1,.62,.27).mul(aura).mul(brilho),0)); const k=n1.mul(fr); r.assign(vec4(mix(ns,nl,l1),1).mul(k).add(r.mul(k.oneMinus()))); return r })();
+    const fr=smoothstep(.02,-.30,p.y),r=vec4(mix(ns,nl,l2),1).mul(n2).toVar(); r.assign(vec4(c.mul(U.chuva.mul(-.26).add(1)),al).add(r.mul(al.oneMinus())));       /* a foto já vem multiplicada pelo quanto cobre: multiplicar de novo riscava o contorno. Na chuva, um vulto */ r.addAssign(vec4(vec3(1,.62,.27).mul(aura).mul(brilho),0)); const k=n1.mul(fr); r.assign(vec4(mix(ns,nl,l1),1).mul(k).add(r.mul(k.oneMinus()))); return r })();
   // a cor já vem multiplicada pelo quanto cobre: a auréola soma sem tapar
   m.fragmentNode=no; m.blending=THREE.CustomBlending; m.blendSrc=THREE.OneFactor; m.blendDst=THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha=THREE.ZeroFactor; m.blendDstAlpha=THREE.OneFactor;
   const o=new THREE.Mesh(g,m); o.name='castelo'; o.frustumCulled=false; o.renderOrder=-8; o.userData={reflete:1}; cena.add(o); grupo.push(o); const FU=CHAMINES.map(fumaca); cena.add(...FU); grupo.push(...FU); const ele=solzinho(cena,{ruido:RUIDO,tempo:U.tempo,naFoto:Q.has('solzinho'),claro:()=>[.10+1.7*U.noite.value+.40*U.chuva.value,.55+.45*U.noite.value],

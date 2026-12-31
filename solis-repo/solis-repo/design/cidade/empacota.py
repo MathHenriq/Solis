@@ -80,10 +80,10 @@ def plantas():
             if 'grass' in j['mat']: T=T[~CE.preto(j['mat'],U[T])]
             grava(f"{j['esp']}|{j['var']}|{j['nivel']}|{j['mat']}",P,Q,U,T,M[j['mat']],j['h'])
     def poe(nome,P,R,E): I[nome]=[sum(len(x) for x in pos),len(P),(R.shape[1]+E.shape[1])]; pos.append(P); rest.append(np.concatenate([R,E],1))
-    # capim: a luz do chão em volta, do lado claro (o ponto debaixo da moita é sombra dela mesma)
+    # capim: a luz do chão em volta, do lado claro (o ponto debaixo da moita é sombra dela mesma); pedra grande tapa mais chão, e olha mais longe
     ch=[(n,i0,nv) for n,i0,nv,_ in inf['malha'] if n.startswith('terreno') and '~fora' not in n]; idx=np.concatenate([np.arange(i,i+n) for _,i,n in ch]); PT=np.concatenate([dm[f'{[x[0] for x in inf["malha"]].index(n)}_a'][:,:2] for n,_,_ in ch]); kd=cKDTree(PT); Y=np.concatenate([L['dia'],*[y[k][:,None] for k in PARTES[1:]]],1)
     for n in('capim','capim2','flor','samb','pedra2',*leva.NOVAS):
-        a,fica=leva.rareia(n,Z[n]); _,q=kd.query(a[:,:2],k=8); X=np.percentile(Y[idx[q]],80,1); v=a[:,5].astype(int); v=np.array([USA[n][k%len(USA[n])] for k in v]) if n in USA else v
+        a,fica=leva.rareia(n,Z[n]); _,q=kd.query(a[:,:2],k=80 if n in leva.NOVAS else 8); X=np.percentile(Y[idx[q]],85 if n in leva.NOVAS else 80,1); v=a[:,5].astype(int); v=np.array([USA[n][k%len(USA[n])] for k in v]) if n in USA else v
         if fica is not None: v=v+.01+.48*fica                                                  # em que distância a moita some, junto da variação (verde.js)
         poe(n,b3(a[:,:3]),np.concatenate([a[:,4:5],np.array([_euler(x) for x in a]),v[:,None]],1),np.concatenate([X,np.full((len(a),1),.72)],1)); print(n,len(a))
     ia,ca=inf['arvores'][0][1:]; topo=(ia+np.arange(ca)[:,None]*45+30+np.arange(3)).ravel(); cla=y['chuva'][topo]>np.percentile(y['chuva'][topo],85); aberto={k:float(np.median((L[k][topo]@LUMA)[cla])) for k in('dia','chuva')}; nk=(np.median(L['noite'][topo][cla],0)/max(aberto['chuva'],1e-4)).round(4).tolist(); print('luz em campo aberto',aberto,'noite/chuva',nk)

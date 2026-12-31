@@ -58,9 +58,10 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 1. **O FOCO: a comunidade do lago** (pedido dele em 30/12/2026, porque a vila tinha coisa demais): o lago no meio, a casa da PSIA numa margem, o prédio da equipe
    na outra, e cinco casas soltas em volta. O que é dele e o que foi proposto: `docs/ESCRITORIO.md`, "A comunidade do lago" e "O prédio" (um andar por equipe, o dele em
    cima). O código e os quadros: `design/lago/LEIAME.md`. **Aprovada por ele em 31/12, "inicialmente"**: vai ganhar mais
-   coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu, que está desenhado e
-   entra na versão de andar (o código dele está no link particular do andar 1, em `fonte/castelo/`). **Em andamento: a versão de andar do lado de fora.** Depois, o prédio por
-   dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes. A rua londrina fica no andar 1 e no link dela. O que já existe:
+   coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu (o código está no
+   link particular do andar 1, em `fonte/castelo/`). **Dá pra andar do lado de fora desde 31/12, com o castelo no céu:** https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e.
+   **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
+   do Atlas e da Athena). Falta também a porta de volta: do galpão e da casa da PSIA só se volta ao lago pelo navegador. A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
@@ -82,7 +83,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
      massinha), modelos prontos, instrumentos, gente de luz, escafandristas, robozinhos, bichos, criaturas mágicas, personagem nas telas,
      recorte animado, sombras, bonecos de madeira e miniatura. Isso é dos agentes; bicho e inimigo do mundo ele pediu em 30/12. O estado real (`GET /lugar`) continua pronto pra quando voltar.
    - **Decidir com ele onde guardar** a malha, a luz e as texturas (de 130 a 170 MB por lugar), que hoje só existem nas páginas. A ideia é uma Release
-     num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra os três, em `/galpao/`, `/casa/` e `/vila/`.
+     num repositório privado, baixada uma vez pelo app. Depois, o botão no app: o servidor já mostra todos, em `/galpao/`, `/casa/`, `/vila/`, `/lago/` e `/andar1/`.
 2. **Juntar a branch no `main`**: antes ou depois da bateria?
 3. **Telegram ou WhatsApp**: falta criar a conta do bot (Telegram, grátis) ou o cadastro na Meta.
 4. **Peso e comida são dados privados?** Hoje ficam selados no PC, e uma IA online só lê quando ele pergunta.
@@ -168,6 +169,8 @@ Das funções novas de 28/12, também com cérebros de verdade:
 - **no Windows**: a automação que vigia uma pasta, a resposta no aviso com "Responder falando" desligado, o aviso urgente
   falado e as frases novas gravadas;
 - **o caderno** com o Claude e o Codex num projeto de verdade, e o portão: a mesma tarefa só com o Claude Code;
+- **a comunidade do lago** (31/12), pelo link ou em `/lago/` (a pasta vai em `SOLIS_LAGO`): quadros por segundo na volta oeste, que é o ponto mais pesado, e na chuva;
+  aberta pelo servidor, a tecla `E` acende só o andar de quem está trabalhando?
 - **o galpão, a casa do lago e a vila**: quadros por segundo já medidos por ele em 30/12 (mais de 150). Falta com um modelo local ligado ao mesmo tempo, e, aberta
   pelo servidor, ver se a estante da casa bate com a tela de Memória;
 - **os endereços prontos** em Servidores MCP (Notion, Canva, Supabase, Vercel, Figma): o login abre e liga?
