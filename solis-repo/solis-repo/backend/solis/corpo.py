@@ -221,6 +221,12 @@ def _selado(ctx, texto: str) -> bool:
     return bool(memoria.SENSIVEL.search(texto)) or banco.ultima_fala_selada(getattr(ctx, 'conversa', None))
 
 
+def _dito(dia: str, hora: str | None = None) -> str:
+    """"terça (05/01) às 19h": com o dia da semana, que o modelo inventava ("quinta-feira, 5 de janeiro", 31/12/2026)."""
+    from . import agenda_dita
+    return agenda_dita.dia_dito(dia, _hoje()) + (f' às {agenda_dita.hora_dita(hora)}' if hora else '')
+
+
 def _ja_foi(dia: str | None) -> str:
     """O dia que já passou, dito pro modelo. Em 31/12/2026 a Groq mandou "quarta" como 03/01/2026: a reunião foi parar um
     ano atrás, e o Solis respondeu "agendada"."""
@@ -238,7 +244,7 @@ async def _criar_lembrete(args: dict, ctx=None) -> str:
     if passou := _ja_foi(dia):
         return f'Não anotei: {passou}'
     banco.adicionar_tarefa(args['texto'].strip(), dia, h, privada=_selado(ctx, args['texto']))
-    return f'Anotado: {args["texto"]}' + (f', {dia}' if dia else '') + (f' às {h}' if h else '') + '.'
+    return f'Anotado: {args["texto"]}' + (f', {_dito(dia, h)}' if dia else f' às {h}' if h else '') + '.'
 
 
 async def _marcar_compromisso(args: dict, ctx=None) -> str:
@@ -264,8 +270,8 @@ async def _marcar_compromisso(args: dict, ctx=None) -> str:
     onde = (args.get('onde') or '').strip() or None
     banco.adicionar_compromisso(args['titulo'].strip(), dia, hora, None, onde, repete=regra, ate=ate if regra else None,
                               privado=_selado(ctx, args['titulo']))
-    return (f'Na agenda: {args["titulo"]}, ' + (f'{repeticao.dizer(regra)}, a partir de {dia}' if regra else dia)
-            + (f' às {hora}' if hora else '') + (f', até {ate}' if regra and ate else '') + '.')
+    return (f'Na agenda: {args["titulo"]}, ' + (f'{repeticao.dizer(regra)}, a partir de {_dito(dia, hora)}' if regra else _dito(dia, hora))
+            + (f', até {_dito(ate)}' if regra and ate else '') + '.')
 
 
 DESMARCAR_DIAS = 90
@@ -313,7 +319,7 @@ async def _remarcar_compromisso(args: dict) -> str:
     c = achados[0]
     todos = bool(c['repete']) and (args.get('todos') is True or str(args.get('todos')).lower() in ('true', 'sim'))
     banco.mudar_compromisso(c['id'], c['dia'] if c['repete'] else None, so_este=bool(c['repete']) and not todos, dia=novo or c['dia'], hora=hora or c['hora'])
-    return (f'Remarcado: {c["titulo"]}, agora em {novo or c["dia"]}' + (f' às {hora or c["hora"]}' if hora or c['hora'] else '') + '.'
+    return (f'Remarcado: {c["titulo"]}, agora {_dito(novo or c["dia"], hora or c["hora"])}.'
             + (f' Os outros ({c["repete"]}) ' + ('mudaram junto.' if todos else 'continuam como estavam.') if c['repete'] else ''))
 
 
@@ -343,7 +349,7 @@ async def _mudar_tarefa(args: dict) -> str:
         return f'Não mexi: {passou}'
     dia = dia or t.get('prazo') or _hoje().isoformat()
     banco.mudar_tarefa(t['id'], prazo=dia, hora=hora or t.get('hora'))
-    return f'Adiada: {t["texto"]}, pra {dia}' + (f' às {hora or t.get("hora")}' if hora or t.get('hora') else '') + '.'
+    return f'Adiada: {t["texto"]}, pra {_dito(dia, hora or t.get("hora"))}.'
 
 
 async def _desmarcar_compromisso(args: dict) -> str:
@@ -367,9 +373,9 @@ async def _desmarcar_compromisso(args: dict) -> str:
             f'{o["titulo"]}, {o["dia"]} {o["hora"] or ""}'.strip() for o in {o['id']: o for o in reversed(achados)}.values()) + '.'
     todos = args.get('todos') is True or str(args.get('todos')).lower() in ('true', 'sim')
     banco.apagar_compromisso(c['id'], c['dia'] if c['repete'] else None, so_este=not todos)
-    quando = f'{c["dia"]}' + (f' às {c["hora"]}' if c['hora'] else '')
+    quando = _dito(c['dia'], c['hora'])
     if c['repete'] and todos:
-        return f'Desmarcado: {c["titulo"]} ({c["repete"]}) saiu da agenda de {c["dia"]} em diante.'
+        return f'Desmarcado: {c["titulo"]} ({c["repete"]}) saiu da agenda de {_dito(c["dia"])} em diante.'
     return f'Desmarcado: {c["titulo"]}, {quando}.' + (f' Os outros ({c["repete"]}) continuam.' if c['repete'] else '')
 
 
@@ -384,10 +390,10 @@ async def _ver_agenda(args: dict) -> str:
     except ValueError:
         pass
     itens.sort(key=lambda c: (c['dia'], c.get('hora') is not None, c.get('hora') or ''))
-    linhas = [f'{c["dia"]} {c.get("hora") or ""} {c["titulo"]}' + (f' ({c["onde"]})' if c.get('onde') else '')
+    linhas = [f'{c["dia"]} ({repeticao.NOMES[date.fromisoformat(c["dia"]).weekday()]}) {c.get("hora") or ""} {c["titulo"]}' + (f' ({c["onde"]})' if c.get('onde') else '')
               + (f' [{c["fonte"]}]' if c.get('fonte') else '')
               + (f' [{c["repete"]}]' if c.get('repete') else '') for c in itens[:100]]
-    return '\n'.join(linhas) or 'Nada na agenda nesse período.'
+    return '\n'.join(linhas) or 'Nada na agenda nesse período (o que é privado não aparece aqui).'
 
 
 async def _ver_tarefas(args: dict) -> str:

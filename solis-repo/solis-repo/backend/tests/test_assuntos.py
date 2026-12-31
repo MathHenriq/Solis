@@ -307,8 +307,9 @@ def test_o_que_o_solis_esta_fazendo_olha_de_verdade():
     assert 'trabalhando' not in assuntos.do_pedido('o que você acha desse texto?')
 
 
-def test_ferramenta_que_recusa_nao_conta_como_feita():
+def test_ferramenta_que_recusa_nao_conta_como_feita(monkeypatch):
     """"Não marquei: faltou o dia" contava como ok: a tela mostrava o passo certo e a trava acreditava."""
+    monkeypatch.setattr(corpo, '_hoje', lambda: AGORA.date())
     k = _corpo('treino toda terça às 19h')
     marcadas = []
     k.etapas = type('E', (), {'marcar': lambda self, e, **d: marcadas.append(d)})()
@@ -348,8 +349,9 @@ def test_guardou_e_o_limite_chegou_responde_com_a_confirmacao(monkeypatch, um_pe
     k = _corpo('treino terça às 19h')
     k.um_pedido, k.etapas = um_pedido, Gravador()
     monkeypatch.setattr(apis.asyncio, 'sleep', dormir)
+    monkeypatch.setattr(corpo, '_hoje', lambda: AGORA.date())
     texto = ''.join(coletar(apis.responder('groq', 'sis', 'treino terça às 19h', k.etapas, servico(rota), corpo=k)))
     if um_pedido:
-        assert texto == 'Na agenda: Treino, 2027-01-05 às 19:00.' and esperas == []
+        assert texto == 'Na agenda: Treino, terça (05/01) às 19h.' and esperas == []
     else:
         assert esperas and 'Na agenda' not in texto

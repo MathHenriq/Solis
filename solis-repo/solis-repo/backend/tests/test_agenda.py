@@ -244,7 +244,7 @@ def test_as_rotas_do_que_se_repete():
 def test_a_ferramenta_marca_repetindo_e_desmarca(monkeypatch):
     monkeypatch.setattr(corpo, '_hoje', lambda: AGORA.date())
     marcar = lambda **a: asyncio.run(corpo._marcar_compromisso({'titulo': 'Treino', 'dia': '', 'hora': '19h', 'onde': '', **a}))  # noqa: E731
-    assert marcar(repete='toda terça') == 'Na agenda: Treino, toda terça, a partir de 2026-11-10 às 19:00.'
+    assert marcar(repete='toda terça') == 'Na agenda: Treino, toda terça, a partir de amanhã, terça (10/11) às 19h.'
     assert 'não entendi a repetição' in marcar(repete='quando der')
     assert 'faltou o dia' in marcar()
     desmarcar = lambda **a: asyncio.run(corpo._desmarcar_compromisso({'titulo': 'treino', **a}))  # noqa: E731

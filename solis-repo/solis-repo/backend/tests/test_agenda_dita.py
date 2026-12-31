@@ -5,7 +5,7 @@ import datetime as dt
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import assuntos, banco, corpo, fala, main, rapidas, repeticao
+from solis import agenda_dita, assuntos, banco, corpo, fala, main, rapidas, repeticao
 
 AGORA = dt.datetime(2026, 12, 31, 14, 0)  # uma quinta
 
@@ -146,12 +146,13 @@ def test_o_modelo_nao_marca_no_passado():
 
 def test_o_modelo_remarca_e_mexe_nas_tarefas():
     d = [(dt.date.today() + dt.timedelta(days=n)).isoformat() for n in (3, 4)]
+    dito = agenda_dita.dia_dito(d[1], dt.date.today())
     banco.adicionar_compromisso('Reunião com a Bia', d[0], '10:00')
     banco.adicionar_tarefa('Pagar a conta de luz', d[0]), banco.adicionar_tarefa('Ligar pro João')
-    assert usar('remarcar_compromisso', titulo='reunião Bia', novo_dia=d[1], nova_hora='11:00') == f'Remarcado: Reunião com a Bia, agora em {d[1]} às 11:00.'
+    assert usar('remarcar_compromisso', titulo='reunião Bia', novo_dia=d[1], nova_hora='11:00') == f'Remarcado: Reunião com a Bia, agora {dito} às 11h.'
     assert [(c['dia'], c['hora']) for c in banco.compromissos(d[0], d[1])] == [(d[1], '11:00')]
     assert assuntos.recusou(usar('remarcar_compromisso', titulo='reunião Bia'))
-    assert usar('mudar_tarefa', texto='conta de luz', acao='adiar', dia=d[1]) == f'Adiada: Pagar a conta de luz, pra {d[1]}.'
+    assert usar('mudar_tarefa', texto='conta de luz', acao='adiar', dia=d[1]) == f'Adiada: Pagar a conta de luz, pra {dito}.'
     assert usar('mudar_tarefa', texto='conta de luz', acao='concluir') == 'Feito: Pagar a conta de luz. Risquei da lista.'
     assert assuntos.recusou(usar('mudar_tarefa', texto='academia', acao='concluir'))
     assert [t['texto'] for t in banco.tarefas_abertas(9)] == ['Ligar pro João']
