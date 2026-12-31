@@ -88,6 +88,10 @@ custo pequeno é aceitável quando compra qualidade (ex.: R$ 20–30/mês por um
 enquanto pensa). Modelo
 "local" também pode rodar na nuvem (ex.: OpenRouter), e o fine-tuning, de preferência, sem custo.
 
+**Em 31/12/2026 virou regra:** "quero jogar todas as memórias, e tudo, sendo em nuvem, nada máquina, dessa forma o Solis fica acessível por qualquer lugar". Um Solis só, na nuvem;
+o PC é mais uma porta, como o celular, e só empresta o que é dele (o microfone, a tela, as pastas). Ao desenhar uma função: ela funciona com o PC desligado? Se não, dizer por quê.
+**O banco segue SQLite**, que já é SQL: uma pessoa, uma máquina, e o banco do lado do programa. Postgres só compensa com várias máquinas gravando ao mesmo tempo.
+
 ## O que ele faz (os pilares — nenhum é "menos importante": o conjunto é o produto)
 
 1. **Memória de verdade, e visível.** Lembra de tudo, busca por significado (RAG), sabe de onde

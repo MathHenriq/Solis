@@ -87,6 +87,8 @@ pedido dele em 18/11/2026.
   mexer numa função, propor o online como principal e o local como reserva, e medir e mostrar o
   custo do online. Grátis por enquanto está ok; quando aparecer custo, avaliar pelo tamanho (US$ 10
   é diferente de US$ 100).
+- **O Solis mora na nuvem** (31/12/2026: "tudo sendo em nuvem, nada máquina"). Um Solis só, no servidor; o PC, o celular e o navegador são portas pra ele. Função nova tem que
+  funcionar com o PC desligado; o que precisa do PC (microfone, tela, pastas) diz isso. Como funciona: `backend/README.md`, "Morar na nuvem".
 - **O privado pode ir pra nuvem** (31/12/2026, muda a regra de antes: "pode subir na nuvem"). O modelo
   local fica como opção, porque "raramente vai ter um desempenho próximo de um modelo grande". Quem lê é
   uma lista que ele controla (Configurações → Cérebros). Seguem valendo: cifrado no banco, fora do

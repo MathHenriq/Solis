@@ -105,9 +105,12 @@ curl -fsSL https://raw.githubusercontent.com/MathHenriq/Solis/main/solis-repo/so
   - o código, o Python 3.14 (pelo `uv`), as bibliotecas e a tela construída;
   - o Whisper pequeno, que o cadeado usa;
   - a voz local (Kokoro);
+  - o Codex (`SOLIS_SEM_CODEX=1` pula), sem conta nenhuma: ela se liga pela tela;
+  - em máquina de menos de 4 GB sem folga de memória, 2 GB no disco: construir a tela chega a 815 MB;
   - o `solis.service`: só em `127.0.0.1`, só grava na casa dele, e volta sozinho se cair.
 - **No fim ele mostra** onde está a senha (`sudo cat …/token`) e os três comandos da Tailscale pro
   https do celular.
+- **Sem terminal nenhum:** com `SOLIS_SENHA` e `SOLIS_TAILSCALE`, o texto colado na criação da máquina deixa o https pronto (`docs/ORACLE.md`).
 - **Atualizar** é rodar o mesmo comando de novo. Banco, senha e chaves ficam.
 - **Teste automático:** a cada mudança do instalador, o GitHub roda ele num Ubuntu limpo
   (`.github/workflows/instalador.yml`) e confere o serviço, a senha, a fala com o cadeado e a voz
@@ -227,6 +230,30 @@ SOLIS_SERVIDOR=1 python -m uvicorn solis.main:app --host 127.0.0.1 --port 8765
   - Como servidor, o microfone da máquina nunca abre.
 - **Teste automático:** a cada mudança no backend, o GitHub roda todos os testes num Ubuntu e sobe o
   servidor assim (`.github/workflows/servidor.yml`, na raiz do repositório).
+
+## Morar na nuvem (31/12/2026)
+
+Decidido pelo Matheus: "tudo sendo em nuvem, nada máquina". Um Solis só, o do servidor; o app do PC, o celular e o navegador são portas pra ele. O passo a passo da máquina: `docs/ORACLE.md`.
+
+- **A mala** (`mala.py`): o Solis inteiro num arquivo trancado com a senha do servidor (scrypt e AES-GCM). Vão o banco, os arquivos de trabalho, as peças, as skills e as chaves das APIs,
+  que são abertas na origem e seladas de novo com a chave do destino, porque o cofre de uma máquina não abre na outra. Não vão: arquivo de mais de 50 MB, `node_modules`, o que é só
+  da máquina (o microfone, as pastas) e a configuração dos servidores MCP. Num servidor sem tela: `python -m solis.mala conferir|instalar ARQUIVO`.
+- **A mudança** (`casa.py`, `POST /servidor/mudar`): o PC para de gravar, faz a mala, manda, e a nuvem confere tudo antes de trocar. Falhou no meio, nada muda. O que já existia lá
+  (uma tarefa dita pelo celular) é juntado antes; o que se perderia pede confirmação.
+- **A ponte** (`casa.Ponte`): com a casa na nuvem, o servidor do PC repassa as rotas pra lá, inclusive a resposta que vai chegando e o WebSocket. Ficam no PC o microfone, a palavra "Solis",
+  a tela, as pastas e os avisos do Windows. As rotinas de fundo param no PC, pra nada sair em dobro.
+- **Se a nuvem cair:** 503 `nuvem_fora`, e uma faixa diz isso na tela. Não há troca automática pro banco do PC, de propósito: dois Solis gravando ao mesmo tempo é como se perde memória.
+- **A cópia do dia:** com o PC ligado, uma por dia em `copias/`, ainda trancada, as 7 últimas. "Voltar a morar neste PC" traz tudo de volta (da nuvem ou, se ela sumiu, da cópia), e
+  "Restaurar a cópia na nuvem" põe a última num servidor novo.
+- **O Claude no servidor:** o token de um ano do `claude setup-token`, colado em Configurações → Cérebros (`PUT /cerebros/claude/chave`), guardado no cofre. Usa a cota da assinatura.
+  O programa é o que vem dentro do Agent SDK.
+- **O Codex no servidor** (`entrar_codex.py`): `codex login --device-auth` por baixo, com o link e o código na tela. O login fica em `~/.codex/auth.json`, do usuário `solis`. Aqui
+  ele também só lê (`--sandbox read-only`).
+- **O Whisper pequeno fica carregado** desde o início, se a máquina tem 1,7 GB ou mais: a primeira fala não espera, e a máquina não conta como parada.
+- **O que ainda depende do PC ligado:** as pastas e os programas dele, as automações que vigiam uma pasta, e a leitura do que a PSIA nota (`padroes.vigiar`). O Claude na nuvem trabalha
+  nas pastas do servidor, e ainda não edita um projeto que está no PC; os outros cérebros já alcançam as pastas pelo "Deixar o servidor usar este PC".
+- **Conferido** com dois Solis de verdade na mesma máquina, pela tela: a mudança em ~5 s com o banco quase vazio, 9 telas, o celular, a nuvem derrubada à força e a volta em ~4 s. **Não
+  conferido:** a Oracle, a saída de um Windows de verdade, e o token e o login dele.
 
 ## Rotas
 

@@ -46,19 +46,15 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 
 Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com 4 opções e o custo.
 
-0. **O servidor na nuvem, primeiro da fila** (31/12/2026: "Mas o servidor não deveria ficar na nuvem?"). Ele já preferia assim desde 11/11 (`docs/VISAO.md`, "Nuvem
-   primeiro"); ficou parado na escolha da máquina. Ele achou os preços caros e quer "extremamente barato e confiável". **No mesmo dia ele pediu
-   "uma opção gratuita de qualidade": a Oracle primeiro (ARM, 1 processador e 2 GB), e a AWS Lightsail em São Paulo de reserva, que ele ia analisar no dia seguinte.** As opções, os preços e por que o Railway saiu: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
-   - **Assim que ele escolher:** um texto pra colar na criação da máquina, que instala tudo sem ele abrir o terminal. A máquina de 512 MB não aguenta construir a tela
-     (`npm run build`): levar pronta, pelo contêiner ou por um pacote feito no GitHub. E o https sem comprar domínio (Tailscale, ou Caddy com um endereço grátis).
-   - **Pronto:** o instalador de um comando, a tela no celular com senha, a voz, os avisos, e o PC como corpo do servidor (`backend/README.md`, "Como servidor").
-   - **Falta, e não depende da conta:** um Solis só. Hoje o app do PC usa o servidor dele, e os dois se juntam por um botão ("Juntar agora"), que não leva tarefas
-     agendadas, agentes, automações, planos, treino nem finanças. O certo é o da nuvem ser o principal e o app do PC falar com ele. Com os dois ligados, o
-     resumo do dia e os avisos sairiam em dobro.
-   - **O privado pode ir pra nuvem** (decidido por ele em 31/12, e feito): `backend/README.md`, "Quem lê o que é privado".
-   - **Cópia de segurança, antes de criar qualquer máquina:** o banco e a chave do cofre, cifrados, copiados todo dia pra fora do servidor, e um comando que remonta tudo em outra
-     máquina. Ainda não existe. É ela que faz o grátis valer: se a Oracle encerrar a conta, muda pra AWS sem perder a memória.
-   - **Se for Oracle:** o Whisper pequeno carregado desde o início, pra máquina não contar como parada, e um aviso de fora se o servidor cair (o próprio Solis não consegue avisar).
+0. **O Solis na nuvem, primeiro da fila** (31/12/2026: "quero jogar todas as memórias, e tudo, sendo em nuvem, nada máquina"). Em 01/01/2027 ele tenta a **Oracle** (grátis, ARM, 1
+   processador e 2 GB); a AWS Lightsail em São Paulo é a reserva. O passo a passo dele: `docs/ORACLE.md`. As opções e os preços: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
+   - **Pronto** (`backend/README.md`, "Morar na nuvem"): levar tudo pelo botão, o app do PC como porta, a cópia trancada por dia, a volta e a restauração noutra máquina, o Claude e o
+     Codex do servidor com a cota da assinatura dele, e a instalação sem terminal.
+   - **O instalador baixa o `main`:** o que está na branch só vale pra ele depois de juntar.
+   - **Decidir com ele: onde fica a segunda cópia.** A de hoje mora no PC, e só anda com ele ligado. Opções: um repositório privado no GitHub (a sugestão), o robô do Telegram (até
+     50 MB), o Cloudflare R2 (10 GB grátis) ou o Google Drive.
+   - **Falta:** um aviso de fora se o servidor cair (o Solis caído não avisa); o Claude na nuvem editar um projeto que está no PC; a PSIA notar padrões no servidor; a configuração dos
+     servidores MCP ir junto.
 1. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
    - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
      https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).
@@ -185,6 +181,10 @@ De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi med
 - **o servidor liga junto** (31/12): `.\scripts\app-dev.ps1`, sem abrir outro terminal. O Solis abre já ligado? Fechar a janela desliga o servidor?
 - **avisos**: chegam como "Solis", com o ícone, e clicar abre a janela (o clique no aviso de verdade não foi
   testado; o endereço `solis:` que ele chama, sim). Clicar na ilha durante uma chamada também abre.
+
+- **a mudança pra nuvem** (31/12), com a máquina de pé: "Levar tudo pra nuvem" de um Windows de verdade (o cofre é outro, o DPAPI). Quanto demora com o banco dele? As chaves das APIs
+  respondem de lá? A resposta escrita antes abre o arquivo dela? O microfone, o "Solis" e os avisos do Windows seguem no PC? Depois, "Copiar agora";
+- **o Claude e o Codex na nuvem** (31/12): o token do `claude setup-token` responde? O cartão de Uso lê a cota com ele? O código do Codex aparece e entra? O login do PC continua valendo?
 
 Da PSIA (29/12), com o Ollama ligado:
 - `cd backend; .venv/Scripts/python ../design/medir-intimo.py`: quantos desabafos o modelo do PC deixa passar como comuns, e em quanto tempo;

@@ -150,7 +150,7 @@ vêm de buscas (as páginas oficiais não abriram daqui): confirmar na hora de f
   pra outras pessoas, e em 21/10 um invasor leu variáveis secretas de clientes, atrás de chaves de IA. Não é lugar pro que é privado.
 - **A máquina parada da Oracle tem saída, sem truque.** Ela só recolhe se, em 7 dias, processador, rede **e memória** ficarem abaixo de 20% (a memória só conta nas ARM). Numa de
   2 GB, 20% são ~410 MB, e o Solis com o Whisper pequeno carregado usa 541 MB: passa da linha com uso de verdade (ele transcreve o que é privado e cobre a Groq quando a cota
-  do dia acaba). Falta fazer o Whisper ficar carregado como servidor: hoje ele só entra no primeiro uso. Nada de processo falso só pra gastar: há fonte dizendo que fere os termos.
+  do dia acaba). O Whisper fica carregado desde o início, desde 31/12. Nada de processo falso só pra gastar: há fonte dizendo que fere os termos.
 - **O Solis roda em ARM**, medido em 31/12 num ARM do GitHub (mais rápido que o da Oracle): instala em 92 s, 63 MB no contêiner, a fala com o cadeado em ~2 s, a voz local em ~0,5 s.
 - **Grátis que ficaram de fora:** o Google (e2-micro) cobra ~US$ 3,65 pelo endereço de internet, fica nos EUA e só deixa sair 1 GB por mês; o Render dorme depois de 15 minutos;
   o Koyeb não tem disco no grátis; a Northflank avisa que o dela é só pra teste; a Azure é grátis por 12 meses, só pra conta nova.
