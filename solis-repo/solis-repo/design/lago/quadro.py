@@ -7,5 +7,5 @@ FASES={'tarde':('kloppenheim_06_puresky',None,.75,1.0,(150,24,9.0,'#ffc48c'),.7,
  'azul':('qwantani_dusk_1_puresky',150,.30,1.2,None,1.15,.95,.0014,0,(.42,.48),1,5300),
  'mapa':('syferfontein_1d_clear_puresky',None,1.0,1.0,(150,38,9,'#ffe8c8'),.35,-.1,0,0,(.5,.6),1,0)}
 if __name__=='__main__':
-    a=sys.argv; W,H,am=map(int,a[2:5]); qv.junta(a[1]); import luz,clima; clima.FASES.update(FASES); clima.neblina.__defaults__=(((-75,90),(-128,9),(-1,16)),); ex=clima.aplica(a[7],[])+(float(a[8]) if len(a)>8 else 0); bpy.context.scene.cycles.use_light_tree=True
+    a=sys.argv; W,H,am=map(int,a[2:5]); qv.junta(a[1]); import luz,clima; clima.FASES.update(FASES); clima.neblina.__defaults__=(((-75,90),(-128,9),(-1,16)),); ex=clima.aplica(a[7],[])+(float(a[8]) if len(a)>8 else 0); s=bpy.context.scene; s.cycles.use_light_tree=True; s.cycles.debug_use_compact_bvh=True; s.render.use_simplify=True; s.cycles.texture_limit_render='1024'      # sem isto a foto grande passa de 15 GB e o sistema mata o processo no fim
     for c in a[6].split(','): t=time.time(); luz.camera(*CAM[c]); bpy.context.scene.camera.data.clip_end=2000; luz.render(os.path.abspath(a[5].replace('#',f'{c}_{a[7]}')),W,H,am,ex); print(c,a[7],round(time.time()-t,1),flush=True)

@@ -190,7 +190,7 @@ def praca():
     L=LOTES[0]; w=26; O=[caixa(w,8.8,.3,(0,-4.4,-.12),'laje',.01,des=(0,0))]; x=-w/2
     while x<w/2: k=Q.uniform(.8,1.15); O.append(caixa(k-.012,.3,.3,(x+k/2,-8.85,-.08),'meiofio',.018,(0,0,Q.gauss(0,.004)))); x+=k
     for s in (-1,1):
-        O+=[obj('tree_small_02',(s*11.0,-4.9,.0),s+1.6,s=.95,tinta=(1.15,1.05,.7)),obj('painted_wooden_bench',(s*5.2,-6.4,.03),math.pi)]+pega(poste_,s*3.6,-7.7,.03,0,110); O+=[torno([(1.0,-.05),(1.15,-.05),(1.15,.22),(1.0,.22)],(s*11.0,-4.9,0),'meiofio',40),torno([(0,.1),(1.0,.1)],(s*11.0,-4.9,0),'madv',40)]
+        O+=[obj('painted_wooden_bench',(s*5.2,-6.4,.03),math.pi)]+pega(poste_,s*3.6,-7.7,.03,0,110); O+=[torno([(1.0,-.05),(1.15,-.05),(1.15,.22),(1.0,.22)],(s*11.0,-4.9,0),'meiofio',40),torno([(0,.1),(1.0,.1)],(s*11.0,-4.9,0),'madv',40)]
     grupo([o for o in O if o.parent is None],(L[0],L[1],ZP+.03),L[2]-math.pi/2)
     g=pega(dentro.pier); e=grupo([o for o in g if o.parent is None and o.type=='LIGHT'],(0,0,0)); x,y,a=beira(PREDIO[0],.9)
     for o in g:
@@ -249,8 +249,10 @@ def mata(q):
         k=2.9+.03*max(0,d-14)
         if any((a-x)**2+(b-y)**2<k*k for a,b in L): continue
         L.append((x,y)); ab.append((x,y,alt(x,y)-.12,q.random()*6.28,q.uniform(.8,1.3),q.choice((0,1,1,2,2)),q.gauss(0,.02),q.gauss(0,.02)))
+    L0=LOTES[0]
+    for u in (-11,11): x,y=L0[0]+u*math.sin(L0[2])-4.9*math.cos(L0[2]),L0[1]-u*math.cos(L0[2])-4.9*math.sin(L0[2]); L.append((x,y)); ar.append((x,y,ZP+.05,u+1.6,.95,0))      # as duas da praça: a árvore pesa 2 milhões de faces, e aqui ela já está carregada
     t=0
-    while len(ar)<26 and t<9000:
+    while len(ar)<28 and t<9000:
         t+=1; x,y,_=beira(q.uniform(0,360),q.uniform(2.6,13))
         if ocupado(x,y,6,16) or dtri(x,y)<1.7 or (abs(x)<5 and y>-12) or any((a-x)**2+(b-y)**2<20 for a,b in L): continue
         L.append((x,y)); ar.append((x,y,alt(x,y)-.05,q.random()*6.28,q.uniform(.9,1.5),0))

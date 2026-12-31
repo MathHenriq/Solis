@@ -17,7 +17,8 @@ próprio e menor que o da vila, mas a casa da PSIA continua no mesmo ponto, ent�
 
 ## Refazer
 
-Precisa do Python e dos materiais dos três lugares (`../cidade/LEIAME.md`, "Refazer"). **Uma foto por vez, e nunca junto da montagem:** duas ao mesmo tempo estouram 15 GB.
+Precisa do Python e dos materiais dos três lugares (`../cidade/LEIAME.md`, "Refazer"). **Uma foto por vez, e nunca junto da montagem:** cada uma
+usa 11,4 GB em 1600×900, medido.
 
 ```bash
 sh ergue.sh                                    # ou só o que mudou: sh ergue.sh casas mata
@@ -32,3 +33,5 @@ python ../cidade/brilho.py r/pier_azul.png quadros/pier.jpg
 - **Chão de mata nu numa ladeira mostra a textura se repetindo**, em riscos. Samambaia, muda e manchas largas de claro e escuro resolvem.
 - **Céu vazando entre os troncos** parece janela acesa no meio da mata. A última fileira de árvores precisa ser mais fechada que as outras.
 - **Janela de prédio pede três vezes a luz de uma sala.** Com a força das casas da vila, ele parecia fábrica abandonada.
+- **A foto grande morria no fim da conta**, sem mensagem, por falta de memória. O peso eram as árvores, não as texturas: 14,6 milhões de faces, com uma de 2 milhões carregada
+  duas vezes por estar em dois pedaços. Árvore agora só existe no pedaço `mata`, e o `quadro.py` liga a estrutura compacta do Cycles.
