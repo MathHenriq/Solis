@@ -36,7 +36,7 @@ if __name__=='__main__':
     # só o que se alcança a pé a partir da varanda, com degrau de até 30 cm
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; n=H.size; I=np.arange(n).reshape(H.shape); E=[]
     for a,b_ in((np.s_[:,1:],np.s_[:,:-1]),(np.s_[1:],np.s_[:-1])): k=(H[a]>-32768)&(H[b_]>-32768)&(np.abs(H[a].astype(int)-H[b_])<300); E.append(np.stack([I[a][k],I[b_][k]]))
-    E=np.concatenate(E,1); _,L=connected_components(coo_matrix((np.ones(E.shape[1],'i1'),(E[0],E[1])),(n,n)),False); L=L.reshape(H.shape); cel=lambda x,y:L[int((y-Y[0])/P),int((x-X[0])/P)]; k=cel(-1.0,-2.2); tot=(H>-32768).sum(); H=np.where(L==k,H,-32768).astype('i2'); print('casas de 10 cm',tot,'que se alcançam',(H>-32768).sum())
+    E=np.concatenate(E,1); _,L=connected_components(coo_matrix((np.ones(E.shape[1],'i1'),(E[0],E[1])),(n,n)),False); L=L.reshape(H.shape); cel=lambda x,y:L[int((y-Y[0])/P),int((x-X[0])/P)]; k=cel(-1.9,-2.1); tot=(H>-32768).sum(); H=np.where(L==k,H,-32768).astype('i2'); print('casas de 10 cm',tot,'que se alcançam',(H>-32768).sum())
     print('alcança:',{n:bool(cel(x,y)==k) for n,(x,y) in {'largo':(12.6,-101.5),'píer dela':(-3.9,-11.5),'píer do prédio':(10.4,-89),**{f'porta {i}':(c[0]-1.4*math.cos(c[2]),c[1]-1.4*math.sin(c[2])) for i,c in enumerate(CASAS)}}.items()})
     print('casas em volta de cada píer:',[int((H[int((b-9-Y[0])/P):int((b+9-Y[0])/P),int((a-9-X[0])/P):int((a+9-X[0])/P)]>-32768).sum()) for a,b in((-3,-13),(11,-88))])
     H.astype('<i2').tofile(OUT+'/anda.bin'); json.dump({'x0':float(X[0]),'y0':float(Y[0]),'p':P,'nx':len(X),'ny':len(Y)},open(OUT+'/anda.json','w'))
