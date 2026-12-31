@@ -20,9 +20,13 @@
 # Tailscale: o fim deste script diz os três comandos.
 #
 # Variáveis (opcionais): SOLIS_RAMO (main), SOLIS_PORTA (8765), SOLIS_SEM_MODELOS=1
-# (pula os modelos de voz), SOLIS_CODIGO_DE=<pasta> (copia de uma cópia local do
+# (pula os modelos de voz), SOLIS_SEM_CODEX=1 (pula o Codex), SOLIS_CODIGO_DE=<pasta> (copia de uma cópia local do
 # app em vez de clonar; é como o teste no GitHub roda).
+# Pra instalar sem abrir o terminal (o texto colado na criação da máquina: docs/ORACLE.md):
+#   SOLIS_SENHA      a senha do Solis, de 24 letras ou mais (sem ela, ele cria uma)
+#   SOLIS_TAILSCALE  uma chave de uso único da Tailscale: o https sai pronto
 set -euo pipefail
+export HOME=${HOME:-/root}  # no primeiro boot (cloud-init) ele vem vazio
 
 REPO=${SOLIS_REPO:-https://github.com/MathHenriq/Solis.git}
 RAMO=${SOLIS_RAMO:-main}
@@ -39,12 +43,28 @@ como_solis() { runuser -u solis -- env HOME="$CASA" PATH="/usr/local/bin:/usr/bi
 
 [ "$(id -u)" = 0 ] || { echo 'Rode como root: sudo bash instalar_servidor.sh'; exit 1; }
 command -v apt-get >/dev/null || { echo 'Este instalador é pra Ubuntu ou Debian (apt).'; exit 1; }
+[ -z "${SOLIS_SENHA:-}" ] || [ "${#SOLIS_SENHA}" -ge 24 ] || { echo 'A SOLIS_SENHA precisa de 24 letras ou mais.'; exit 1; }
 inicio=$(date +%s)
 
 passo 'Pacotes do sistema'
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
+# Máquina recém-ligada costuma estar se atualizando sozinha: espera a vez, em vez de falhar.
+echo 'DPkg::Lock::Timeout "600";' > /etc/apt/apt.conf.d/90solis-espera
+for vez in $(seq 1 20); do apt-get update -qq && break; [ "$vez" = 20 ] && exit 1; sleep 15; done
 apt-get install -y -qq git curl ca-certificates rsync >/dev/null
+
+# Construir a tela chega a 815 MB (medido em 31/12/2026). Numa máquina de 2 GB que já tem o Solis no ar, uma folga no
+# disco evita que o Linux mate um dos dois. Só se não houver nenhuma, e se couber.
+FOLGA=${SOLIS_FOLGA:-/swapfile}; FOLGA_MB=${SOLIS_FOLGA_MB:-2048}
+if [ "$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)" -lt 3900 ] && [ -z "$(swapon --noheadings --show)" ] \
+  && [ ! -e "$FOLGA" ] && [ "$(df -m --output=avail / | tail -1)" -gt $((FOLGA_MB * 4)) ]; then
+  passo "Uma folga de memória no disco ($FOLGA_MB MB)"
+  if fallocate -l "${FOLGA_MB}M" "$FOLGA" && chmod 600 "$FOLGA" && mkswap -q "$FOLGA" && swapon "$FOLGA"; then
+    grep -q "^$FOLGA " /etc/fstab || echo "$FOLGA none swap sw 0 0" >> /etc/fstab
+  else
+    echo "Não deu. O resto segue sem ela (se sobrou o arquivo $FOLGA, pode apagar)."
+  fi
+fi
 
 passo 'Node (pra construir a tela)'
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
@@ -104,6 +124,12 @@ if [ "${SOLIS_SEM_MODELOS:-0}" != 1 ]; then
   du -sh "$KOKORO" | cut -f1
 fi
 
+if [ -n "${SOLIS_SENHA:-}" ] && [ ! -s "$CASA/.local/share/solis/token" ]; then
+  passo 'A senha escolhida'
+  printf '%s\n' "$SOLIS_SENHA" | runuser -u solis -- sh -c "umask 077; mkdir -p '$CASA/.local/share/solis' && cat > '$CASA/.local/share/solis/token'"
+  echo 'guardada'
+fi
+
 passo 'O serviço'
 cat > /etc/systemd/system/solis.service <<EOF
 [Unit]
@@ -140,6 +166,21 @@ for _ in $(seq 1 60); do
 done
 curl -sf "http://127.0.0.1:$PORTA/saude" >/dev/null || { echo 'O Solis não subiu. O log: journalctl -u solis -n 50'; exit 1; }
 TOKEN=$CASA/.local/share/solis/token
+
+if [ -n "${SOLIS_TAILSCALE:-}" ]; then
+  passo 'O endereço com https (Tailscale)'
+  # A chave vai por arquivo, pra não aparecer na lista de processos.
+  chave=$(mktemp); printf '%s' "$SOLIS_TAILSCALE" > "$chave"
+  if { command -v tailscale >/dev/null || curl -fsSL https://tailscale.com/install.sh | sh >/dev/null; } \
+    && tailscale up --auth-key="file:$chave" --hostname=solis --timeout=90s; then
+    # Se o https ainda não foi ligado na conta, o comando mostra o link e espera: tenta por 10 minutos.
+    for _ in $(seq 1 10); do timeout 60 tailscale serve --bg --yes "$PORTA" && tailscale serve status | grep -q https && break; sleep 5; done
+    tailscale serve status || true
+  else
+    echo 'A Tailscale não ligou. O Solis segue no ar; os comandos do fim fazem isso à mão.'
+  fi
+  : > "$chave"
+fi
 
 passo "Pronto em $(( $(date +%s) - inicio )) s"
 cat <<EOF

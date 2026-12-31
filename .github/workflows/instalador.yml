@@ -31,7 +31,11 @@ jobs:
         timeout-minutes: 30
         run: |
           set -o pipefail
-          sudo SOLIS_CODIGO_DE="$GITHUB_WORKSPACE/solis-repo/solis-repo" \
+          # Sem variável nenhuma no ambiente (nem HOME), como no primeiro boot de uma máquina alugada, com a senha
+          # escolhida antes e uma chave de mentira da Tailscale: ela instala, recusa a chave, e o Solis segue.
+          sudo env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            SOLIS_SENHA=senha-de-teste-do-instalador-000 SOLIS_TAILSCALE=tskey-auth-de-mentira \
+            SOLIS_CODIGO_DE="$GITHUB_WORKSPACE/solis-repo/solis-repo" \
             bash solis-repo/solis-repo/backend/instalar_servidor.sh 2>&1 | tee /tmp/instalador.txt
           echo "::notice title=Instalador (${{ matrix.maquina }})::$(grep '^== Pronto em' /tmp/instalador.txt) · $(nproc) núcleos, $(free -g | awk '/Mem/ {print $2}') GB"
 
@@ -44,6 +48,8 @@ jobs:
           test "$(codigo http://127.0.0.1:8765/conversas)" = 401
           T=$(sudo cat /var/lib/solis/.local/share/solis/token)
           echo "::add-mask::$T"
+          test "$T" = senha-de-teste-do-instalador-000
+          tailscale version | head -1
           test "$(codigo -H "Authorization: Bearer $T" http://127.0.0.1:8765/conversas)" = 200
           test "$(sudo stat -c %a /var/lib/solis/.local/share/solis/token)" = 600
 
