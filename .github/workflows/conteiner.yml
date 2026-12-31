@@ -18,7 +18,11 @@ permissions:
 
 jobs:
   conteiner:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [ubuntu-24.04, ubuntu-24.04-arm]  # a segunda é ARM, como a máquina grátis da Oracle
+    runs-on: ${{ matrix.maquina }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -42,4 +46,4 @@ jobs:
           curl -sf -H "$H" -H 'content-type: application/json' -d '{"texto":"Bom dia. Hoje você tem dentista às três da tarde."}' -o fala.mp3 -w 'voz %{http_code} %{size_download} bytes em %{time_total} s\n' $B/fala | tee voz.txt
           liga
           curl -s -H "$H" "$B/agenda?de=2030-01-01&ate=2030-01-03" | grep -q Exame
-          echo "::notice title=O contêiner::$(docker image inspect solis --format '{{.Size}}' | awk '{printf "%.0f MB no disco", $1/1048576}') · $(docker stats --no-stream --format '{{.MemUsage}}' sol) de memória · $(cat voz.txt)"
+          echo "::notice title=O contêiner (${{ matrix.maquina }})::$(docker image inspect solis --format '{{.Size}}' | awk '{printf "%.0f MB no disco", $1/1048576}') · $(docker stats --no-stream --format '{{.MemUsage}}' sol) de memória · $(cat voz.txt)"
