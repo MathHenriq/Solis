@@ -2446,7 +2446,7 @@ async def _responder(
             if intima and not forcado:
                 etapas.erro('psia_sem_cerebro')
                 return
-            etapas.erro(**_ninguem_respondeu(e, forcado, aberta=not (intima or memoria._mensagem_privada(mensagem_id))))
+            etapas.erro(**_ninguem_respondeu(e, forcado, aberta=not (intima or memoria._mensagem_privada(mensagem_id)), letras=len(texto)))
             return
 
         resposta = []
@@ -2586,9 +2586,21 @@ async def _modelo_de_fundo(modelo_da_conversa: str) -> str:
     return MODELO_FUNDO if MODELO_FUNDO in instalados else modelo_da_conversa
 
 
-def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool = False) -> dict:
+def _sem_tecnico(motivo: str) -> str:
+    """"respondeu 500: {json}" e "ConnectError: ..." não dizem nada a quem lê."""
+    if re.match(r'Connect|\w*Timeout|ReadError|RemoteProtocol', motivo):
+        return 'sem conexão com ele'
+    return re.split(r'[:{\n]', motivo)[0].strip()[:120]
+
+
+def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool = False, letras: int = 0) -> dict:
     """O erro diz QUEM falhou, porque o conserto muda: ligar o Ollama, instalar
     um modelo, ou olhar o login e a cota de um CLI."""
+    for nome, erro in e.erros.items():
+        if grande := getattr(erro, 'grande', None):
+            pede, cabe = grande
+            return {'erro': 'grande_demais', 'cerebro': cerebros.NOMES[nome], 'letras': letras,
+                    'cabem': max(0, int(letras - (pede - 0.9 * cabe) * 3.5) // 500 * 500)}
     if forcado and e.ordem != ['local']:
         [nome] = e.ordem
         return {'erro': 'cerebro_indisponivel', 'cerebro': cerebros.NOMES[nome]}
@@ -2603,8 +2615,13 @@ def _ninguem_respondeu(e: roteador.NinguemRespondeu, forcado: bool, aberta: bool
     # consertar a coisa errada (31/12/2026). `aberta`: a mensagem podia ir pra nuvem; o privado segue com o erro de sempre.
     for nome in roteador._ordem() if aberta else []:
         if nome in apis.PROVEDORES and (p := cerebros.pausa(nome)):
-            return {'erro': 'cerebro_de_lado', 'cerebro': cerebros.NOMES[nome], 'motivo': p['motivo'],
+            return {'erro': 'cerebro_de_lado', 'cerebro': cerebros.NOMES[nome], 'motivo': _sem_tecnico(p['motivo']),
                     'volta': max(1, round(p['ate'] - time.time()))}
+    for nome in roteador._ordem() if aberta else []:
+        if nome != 'local' and isinstance(erro := e.erros.get(nome), cerebros.CerebroFalhou):
+            return {'erro': 'cerebro_falhou', 'cerebro': cerebros.NOMES[nome], 'motivo': _sem_tecnico(str(erro))}
+    if aberta and not any(cerebros.instalado(n) for n in (*cerebros.CLIS, *apis.PROVEDORES)):
+        return {'erro': 'nenhum_cerebro'}  # num PC sem placa de vídeo, ligar o Ollama não é a saída
     return {'erro': 'ollama_indisponivel'}
 
 

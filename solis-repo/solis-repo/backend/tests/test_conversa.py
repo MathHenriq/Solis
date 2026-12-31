@@ -128,7 +128,7 @@ def test_rota_diz_quem_falhou_e_nao_guarda_o_aviso(monkeypatch):
     cliente = TestClient(main.app)
     cid = cliente.post('/conversas').json()['id']
     for erro, chave in [
-        (ollama.OllamaIndisponivel, 'ollama_indisponivel'),
+        (ollama.OllamaIndisponivel, 'nenhum_cerebro'),
         (ollama.ModeloInexistente, 'modelo_inexistente'),
     ]:
         async def falha(*_, erro=erro, **__):

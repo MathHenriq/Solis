@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import agentes, apis, assuntos, banco, cerebros, corpo, main, memoria, psia, rapidas, roteador
+from solis import agentes, apis, assuntos, banco, cerebros, corpo, main, memoria, ollama, psia, rapidas, roteador
 from test_apis import Gravador, _groq_com_reservas, coletar, com_chave, resposta_sse, servico
 
 AGORA = dt.datetime(2026, 12, 31, 14, 0)
@@ -339,6 +339,59 @@ def test_conversa_comprida_perde_o_comeco_e_nao_a_resposta(codigo, recusa):
     foi = vistos[-1]
     assert vistos[0] > 8000 and foi.endswith('qual ficou melhor?') and 'fala 11 ' in foi and 'fala 01 ' not in foi and 'não coube' in foi
     assert ('encurtado', {'cerebro': 'groq', 'conversa': True}) in g.lista and not any(e == 'modelo' for e, _ in g.lista)
+
+
+def test_mensagem_que_nao_cabe_diz_quanto_cabe_e_a_seguinte_passa():
+    """31/12/2026: um relatório colado tirava a Groq do ar por um minuto, e o erro mandava olhar o Ollama."""
+    _groq_com_reservas()
+
+    def rota(req):
+        n = len(req.content) // 4
+        if n > 8000:
+            return httpx.Response(413, text=f'Request too large for model `q` on tokens per minute (TPM): Limit 8000, Requested {n}, please reduce')
+        return resposta_sse({'choices': [{'delta': {'content': 'Oi.'}}]})
+    mensagem = 'loja ' * 8000
+    with pytest.raises(cerebros.CerebroFalhou) as caiu:
+        coletar(apis.responder('groq', 'sis', roteador.prompt_nuvem([], [], None, [], mensagem), Gravador(), servico(rota)))
+    assert caiu.value.grande[1] == 8000 and not cerebros.pausa('groq')
+    d = main._ninguem_respondeu(roteador.NinguemRespondeu(['groq', 'local'], {'groq': caiu.value, 'local': ollama.OllamaIndisponivel('x')}),
+                                False, aberta=True, letras=len(mensagem))
+    assert d['erro'] == 'grande_demais' and d['letras'] == 40000 and 25000 <= d['cabem'] <= 32000
+    g = Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'oi', g, servico(rota)))) == 'Oi.' and not any(e == 'modelo' for e, _ in g.lista)
+
+
+@pytest.mark.parametrize('erro, motivo', [('respondeu 500: {"error": "x"}', 'respondeu 500'), ('ConnectError: [Errno -2]', 'sem conexão com ele')])
+def test_o_erro_diz_o_que_houve_com_o_cerebro_escolhido(monkeypatch, erro, motivo):
+    _groq_com_reservas()
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq', 'local'])
+    e = roteador.NinguemRespondeu(['groq', 'local'], {'groq': cerebros.CerebroFalhou(erro), 'local': ollama.OllamaIndisponivel('x')})
+    assert main._ninguem_respondeu(e, False, aberta=True) == {'erro': 'cerebro_falhou', 'cerebro': cerebros.NOMES['groq'], 'motivo': motivo}
+    assert main._ninguem_respondeu(e, False)['erro'] == 'ollama_indisponivel'  # o privado não foi pra ninguém: o aviso de sempre
+
+
+def test_quem_falhou_por_um_pedido_grande_nao_fica_de_lado_e_a_falha_de_rede_dura_pouco(monkeypatch):
+    """Pela tela, a Groq ficava 30 minutos de lado nos dois casos: a pausa padrão é a dos CLIs (31/12/2026)."""
+    _groq_com_reservas()
+    erros = [apis.Lotado('o pedido é grande demais pro limite dele', grande=(9900, 8000)), cerebros.CerebroFalhou('ConnectError: caiu')]
+
+    async def responder(*a, **k):
+        raise erros.pop(0)
+        yield
+    monkeypatch.setattr(apis, 'responder', responder)
+    with pytest.raises(apis.Lotado):
+        asyncio.run(cerebros.abrir('groq', 'sis', 'x', Gravador()))
+    assert not cerebros.pausa('groq')
+    with pytest.raises(cerebros.CerebroFalhou):
+        asyncio.run(cerebros.abrir('groq', 'sis', 'x', Gravador()))
+    assert roteador.ESPERA_DA_VEZ < cerebros.pausa('groq')['ate'] - time.time() < 80
+
+
+def test_sem_nenhum_cerebro_o_aviso_fala_da_chave_gratis(monkeypatch):
+    monkeypatch.setattr(cerebros, 'instalado', lambda nome: False)
+    e = roteador.NinguemRespondeu(['local'], {'local': ollama.OllamaIndisponivel('x')})
+    assert main._ninguem_respondeu(e, False, aberta=True) == {'erro': 'nenhum_cerebro'}
+    assert main._ninguem_respondeu(e, False)['erro'] == 'ollama_indisponivel'
 
 
 def test_encurtar_nao_mexe_no_que_ja_e_curto():

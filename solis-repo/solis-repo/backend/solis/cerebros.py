@@ -68,6 +68,9 @@ SILENCIO_S = {'claude': 20, 'codex': 60}
 # Solis não pagar a espera do erro em toda mensagem. O Claude diz quando a cota
 # renova; o Codex não documenta isso, então vale o padrão.
 PAUSA_PADRAO_S = 30 * 60
+# O de API que falhou sem dizer quando volta (a internet piscou, o serviço deu 500): 30 min era tempo demais pra quem só tem ele
+# (31/12/2026). Passa da espera do roteador (ESPERA_DA_VEZ), pra ninguém ficar um minuto esperando uma internet que caiu.
+PAUSA_API = 75.0
 _fora_ate: dict[str, float] = {}
 _motivo_pausa: dict[str, str] = {}
 
@@ -407,14 +410,16 @@ async def abrir(
         primeiro = await anext(fluxo)
     except StopAsyncIteration:
         await fluxo.aclose()
-        pausar(nome, motivo='não respondeu nada')
+        pausar(nome, None if nome in CLIS else time.time() + PAUSA_API, 'não respondeu nada')
         raise CerebroFalhou('não respondeu nada')
     except (CerebroFalhou, OSError) as e:
         await fluxo.aclose()
+        if getattr(e, 'grande', None):
+            raise  # a mensagem é que não coube: o cérebro segue valendo pra próxima
         # Quem já se pausou com a hora certa (a cota do Claude, o retry-after
         # de uma API) não tem a pausa trocada pelo padrão de 30 min.
         if pausa(nome) is None:
-            pausar(nome, motivo=str(e) or type(e).__name__)
+            pausar(nome, None if nome in CLIS else time.time() + PAUSA_API, str(e) or type(e).__name__)
         raise CerebroFalhou(str(e) or type(e).__name__) from e
     etapas.marcar('primeira_palavra', cerebro=nome)
 

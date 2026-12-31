@@ -414,6 +414,10 @@ export async function votarResposta(mensagem: number, voto: Voto): Promise<boole
 }
 export type Falha =
   | { tipo: 'cerebro-de-lado'; cerebro: string; motivo: string; volta: number }
+  /** A mensagem não coube no limite dele: `cabem`, quantas letras dela caberiam (0 = nem assim). */
+  | { tipo: 'grande-demais'; cerebro: string; letras: number; cabem: number }
+  | { tipo: 'cerebro-falhou'; cerebro: string; motivo: string }
+  | { tipo: 'nenhum-cerebro' }
   | { tipo: 'sem-servidor' | 'sem-ollama' | 'sem-modelo' | 'privado-sem-local' | 'psia-sem-cerebro' }
   /** Um cérebro escolhido com /claude, /groq... não respondeu. */
   | { tipo: 'sem-cerebro'; cerebro: string };
@@ -902,9 +906,12 @@ export type Ouvintes = {
 
 /** O erro que o servidor manda dentro do stream, já aberto, no lugar da
  *  resposta. Mesmos nomes do JSON de erro das outras rotas. */
-function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; volta?: number }): Falha {
+function falhaDoStream(e: { erro: string; cerebro?: string; motivo?: string; volta?: number; letras?: number; cabem?: number }): Falha {
   if (e.erro === 'cerebro_de_lado')
     return { tipo: 'cerebro-de-lado', cerebro: e.cerebro ?? 'cérebro', motivo: e.motivo ?? 'sem motivo', volta: e.volta ?? 60 };
+  if (e.erro === 'grande_demais') return { tipo: 'grande-demais', cerebro: e.cerebro ?? 'cérebro', letras: e.letras ?? 0, cabem: e.cabem ?? 0 };
+  if (e.erro === 'nenhum_cerebro') return { tipo: 'nenhum-cerebro' };
+  if (e.erro === 'cerebro_falhou') return { tipo: 'cerebro-falhou', cerebro: e.cerebro ?? 'cérebro', motivo: e.motivo ?? 'sem motivo' };
   if (e.erro === 'cerebro_indisponivel') return { tipo: 'sem-cerebro', cerebro: e.cerebro ?? 'cérebro' };
   if (e.erro === 'modelo_inexistente') return { tipo: 'sem-modelo' };
   if (e.erro === 'ollama_indisponivel') return { tipo: 'sem-ollama' };

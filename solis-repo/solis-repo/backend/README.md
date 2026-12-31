@@ -504,6 +504,9 @@ Cérebros.
     (`apis._espera_dita`). A mesa do Conselho espera do mesmo jeito (`mesa._esperar_a_vez`).
   - **Conversa comprida perde o começo, e não a resposta** (`apis._encurtar_conversa`): só quando o serviço recusa pelo tamanho, tira das falas
     mais antigas o que sobrou, e a tela conta. A mensagem nova vai sempre inteira.
+  - **Mensagem que não cabe nem sozinha** (um relatório colado): a tela diz quantas letras ela tem e quantas caberiam, e a Groq segue
+    valendo pra próxima. Antes ela ficava 30 minutos de lado, e o aviso mandava olhar o Ollama (`cerebros.abrir`, `main._ninguem_respondeu`).
+  - **Falha sem hora pra voltar** (a internet piscou, o serviço deu 500) tira um cérebro de API de lado por 75 s, e não por 30 minutos.
   - **Resposta comprida sai em partes**: a Groq recusa antes de começar o pedido cuja resposta ela *estima* passar de 1.000 tokens, sem
     dizer quando volta, e esperar não resolvia nunca. O pedido vai de novo com um teto de 950 e sem raciocínio, e o que faltar vem no
     seguinte, continuando de onde parou (`apis._com_teto`, até 4 partes; pela voz, não).

@@ -66,6 +66,16 @@ function aviso(falha: Falha): string {
       const quando = falha.volta < 90 ? `${falha.volta} segundos` : min < 90 ? `${min} minutos` : `${Math.round(min / 60)} horas`;
       return `Ninguém pôde responder agora. ${falha.cerebro}: ${falha.motivo}, volta em ${quando}. Com outro cérebro ligado em Configurações, eu passo pra ele.`;
     }
+    case 'grande-demais': {
+      const n = (x: number) => x.toLocaleString('pt-BR');
+      return falha.cabem
+        ? `Essa mensagem não coube no limite grátis (${falha.cerebro}): ela tem ${n(falha.letras)} letras, e cabem umas ${n(falha.cabem)} por vez. Dá pra mandar em partes, ou ligar outro cérebro em Configurações, que eu passo pra ele.`
+        : `Esse pedido não coube no limite grátis (${falha.cerebro}). Uma conversa nova, ou outro cérebro ligado em Configurações, resolve.`;
+    }
+    case 'nenhum-cerebro':
+      return 'Nenhum cérebro ligado neste computador. O caminho mais rápido é a chave grátis da Groq, em Configurações, Cérebros. O modelo local também serve, se o Ollama estiver rodando.';
+    case 'cerebro-falhou':
+      return `Ninguém pôde responder agora. ${falha.cerebro}: ${falha.motivo}. Mandar de novo, ou ver o cérebro em Configurações.`;
     case 'psia-sem-cerebro':
       return 'A PSIA só responde pelos cérebros que você liberou pra ela e pelo modelo do seu PC, e nenhum respondeu agora. Não mandei pra mais ninguém.';
     case 'privado-sem-local':

@@ -98,7 +98,7 @@ def test_pedido_com_ollama_fora_na_conversa(monkeypatch):
     cliente = TestClient(main.app)
     cid = cliente.post('/conversas').json()['id']
     r = cliente.post(f'/conversas/{cid}/mensagens', json={'modelo': 'm', 'texto': 'grave que eu moro em Campinas'})
-    assert json.loads(r.text.splitlines()[-1])['erro'] == 'ollama_indisponivel'
+    assert json.loads(r.text.splitlines()[-1])['erro'] == 'nenhum_cerebro'
     assert [t for t, *_ in textos()] == ['grave que eu moro em Campinas']
 
 

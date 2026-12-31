@@ -404,6 +404,7 @@ async def responder(
                 fechando = False
                 trocas = 0  # trocas de modelo na resposta inteira
                 tetos: dict[str, int] = {}  # o modelo → quanto ele pode responder de cada vez
+                recusado: tuple[int, int] | None = None  # este pedido não coube (pede, cabe): a culpa é dele, e não do modelo
                 for rodada in range(rodadas + 1):
                     pedido = {'model': escolhido, 'stream': True, 'messages': mensagens}
                     if ferramentas and not fechando:
@@ -478,6 +479,7 @@ async def responder(
                                         encurtou += 1
                                         etapas.marcar('encurtado', cerebro=nome, conversa=velhas)
                                         continue
+                                recusado = recusado or getattr(e, 'grande', None)
                                 # No começo (nada dito, nada feito), outro modelo do
                                 # mesmo serviço pode atender: o lotado fica de lado.
                                 # No Gemini e na Groq o limite grátis é por modelo, então
@@ -496,6 +498,8 @@ async def responder(
                                     volta = e.ate or time.time() + 60 if (nome == 'groq' and isinstance(e, Limite)) \
                                         else time.time() + getattr(e, 'por', LOTADO_S)
                                     _lotados[(nome, escolhido)] = volta
+                                    if getattr(e, 'grande', None):
+                                        _lotados_por_tamanho[(nome, escolhido)] = volta
                                     proximo = await _modelo_livre(nome, chave, escolhido, transporte)
                                     if proximo and proximo != escolhido:
                                         etapas.marcar('modelo', cerebro=nome, modelo=proximo, antes=escolhido, motivo=str(e))
@@ -509,6 +513,12 @@ async def responder(
                                 if not dito and corpo is not None and (pronto := corpo.confirmacao()):
                                     yield pronto  # já guardou: a confirmação não precisa do cérebro
                                     return
+                                if recusado and rodada == 0 and not dito:
+                                    # Ninguém fica de lado por isto: a próxima mensagem, menor, cabe. Antes a Groq inteira
+                                    # parava um minuto, e a tela mandava olhar o Ollama (31/12/2026).
+                                    for quem in [k for k, v in _lotados_por_tamanho.items() if k[0] == nome and _lotados.get(k) == v]:
+                                        _lotados.pop(quem)
+                                    raise Lotado('o pedido é grande demais pro limite dele', grande=recusado)
                                 if isinstance(e, Lotado):
                                     # Nenhum modelo dele atende este pedido agora: de lado só até o
                                     # primeiro voltar. Antes caía na pausa de 30 min, por um pedido
@@ -613,6 +623,7 @@ def _com_teto(pedido: dict, tetos: dict[str, int]) -> None:
 
 
 ENCURTAR_VEZES = 3
+_lotados_por_tamanho: dict[tuple[str, str], float] = {}  # os de _lotados que só recusaram um pedido grande demais
 ENCURTAR_MIN = 700
 
 
