@@ -1679,7 +1679,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `oficina.py` | peças novas com o código aprovado, protótipos, pesquisa no fundo | Agentes |
 | `planos.py`, `trabalhando.py` | planos com passos; o que está rodando agora | Tarefas |
 | `rede.py` | o Conhecimento em rede e o bibliotecário | Conhecimento → Rede |
-| `lugar.py` | o que o Solis e cada agente fazem agora (`GET /lugar`), os lugares em 3D servidos em `/galpao/`, `/casa/`, `/vila/`, `/andar1/` e `/lago/`, quem pensa pelo mundo (`GET /mundo/cerebro` diz qual cérebro da ordem dele está no ar; `POST /mundo/pensa` leva o pedido da página, até 24 mil letras, e devolve só JSON, tentando o próximo cérebro se um falhar), e quanto ele sabe de cada assunto da sua vida, pra casa do lago (`GET /lugar/casa`; o privado só é contado) | o galpão, a casa, a vila e o andar 1 |
+| `lugar.py` | o que o Solis e cada agente fazem agora (`GET /lugar`), os lugares em 3D servidos em `/galpao/`, `/casa/`, `/vila/`, `/andar1/` e `/lago/`, quem pensa pelo mundo (`GET /mundo/cerebro` diz qual cérebro da ordem dele está no ar; `POST /mundo/pensa` leva o pedido da página, até 24 mil letras, e devolve só JSON, tentando o próximo cérebro se um falhar), e quanto ele sabe de cada assunto da sua vida, pra casa do lago (`GET /lugar/casa`; o privado só é contado), e a porta de entrada: `GET /predios` diz quais lugares estão neste computador (`LUGARES`), e Agentes → Lugares entra neles por cima do app ou abre a página particular | o galpão, a casa, a vila, o lago, o andar 1 e a tela Agentes |
 
 Testadas com cérebro de mentira. O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
 

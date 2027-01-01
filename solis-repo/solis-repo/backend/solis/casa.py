@@ -41,7 +41,7 @@ log = logging.getLogger('solis.casa')
 
 VEZ = secrets.token_hex(6)  # muda a cada subida: é como o PC sabe que o servidor reiniciou
 FICA = ('/saude', '/servidor', '/pc', '/tela', '/olhos', '/ativacao', '/escuta', '/voz', '/legenda', '/modelos', '/arquivos/abrir',
-        '/link', '/galpao', '/casa', '/vila', '/andar1', '/lago', '/docs', '/openapi.json')
+        '/link', '/galpao', '/casa', '/vila', '/andar1', '/lago', '/predios', '/docs', '/openapi.json')
 # A chave da Groq e quem lê o privado também decidem a voz, que é do PC: valem nos dois.
 NOS_DOIS = ('/privado',)
 # Um arquivo de antes da mudança pode ter ficado só no PC (grande demais pra mala, ou numa pasta de projeto).

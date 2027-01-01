@@ -109,6 +109,21 @@ export function avisarVozNoLugar(estado: 'ouvindo' | 'falando' | null) {
   }).catch(() => {});
 }
 
+/** Um lugar do mundo em 3D (backend/solis/lugar.py, LUGARES). Instalado, o Solis o serve e ele mostra o que é
+ *  de verdade; sem isso, sobra a página particular no navegador. */
+export type Predio = { id: string; nome: string; faz: string; link: string; instalado: boolean };
+
+export async function listarPredios(): Promise<Predio[] | null> {
+  try {
+    const r = await fetch(`${BASE}/predios`);
+    return r.ok ? ((await r.json()) as Predio[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const enderecoDoPredio = (id: string) => `${BASE}/${id}/`;
+
 /** Espera o servidor responder (GET /saude), até `ate` ms. No app instalado ele
  *  sobe junto com a janela e leva uns 2,5 s (medido em 06/12/2026): as telas só
  *  montam depois disso, e não mostram "desligado" à toa na abertura. */

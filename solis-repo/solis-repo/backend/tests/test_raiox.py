@@ -2,6 +2,8 @@
 import asyncio
 import json
 
+from pathlib import Path
+
 import pytest
 
 from solis import aprovacoes, banco, caderno, cerebros, corpo, entrevista, estilos, mesa, olhos, raiox, roteador, selos
@@ -127,3 +129,9 @@ def test_os_selos_dizem_o_estado_de_verdade(monkeypatch):
 
 def test_o_estilo_didatico_existe():
     assert any(e['id'] == 'didatico' for e in estilos.listar()['estilos'])
+
+
+def test_todo_cartao_de_ferramenta_tem_um_icone_que_existe():
+    """O do Telegram pedia um 'celular' que o front não desenhava, e o cartão saía sem nada (01/01/2027)."""
+    desenhados = (Path(__file__).parents[2] / 'src' / 'components' / 'icons.tsx').read_text('utf-8')
+    assert [c[0] for c in selos.CATALOGO if f"  '{c[3]}':" not in desenhados] == []

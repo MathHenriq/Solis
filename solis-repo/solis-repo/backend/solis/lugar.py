@@ -35,7 +35,22 @@ _GESTOS = (
 )
 
 
-PREDIOS = ('galpao', 'casa', 'vila', 'andar1', 'lago')           # o escritório do Solis, a casa do lago, a rua entre os dois, o andar 1 e a comunidade do lago
+# Os lugares em 3D, na ordem da tela Agentes → Lugares: o lago é a chegada, e dele se entra nos outros. `link`: a página particular dele, que abre sem
+# nada instalado mas não fala com o Solis (a estante fica vazia e as janelas são de exemplo).
+_LINK = 'https://claude.ai/artifact/'
+LUGARES = (
+    ('lago', 'A comunidade do lago', 'A chegada: o lago, o prédio da equipe, a casa da PSIA e o castelo no céu. Abre também sem placa de vídeo, em fotos.', _LINK + 'P3jcWL8qSVvYi9zNtdJB9e'),
+    ('galpao', 'O galpão', 'A cobertura do prédio, onde o Solis trabalha.', _LINK + 'XZHoQnjB2foavJ5nYSjVpC'),
+    ('casa', 'A casa da PSIA', 'A estante com o que ela aprendeu, o fogo e o píer.', _LINK + 'QuRGQM4wzsmd1t2uXhsNKj'),
+    ('vila', 'A vila', 'A rua de casas coladas, com o clima que muda sozinho.', _LINK + 'SqYvmjbLpAvMb7zQceG7vz'),
+    ('andar1', 'O andar 1', 'O primeiro andar do mundo: bichos, gente, combate e o cardinal.', _LINK + '8fGmxmTtGwiR5Zyb8cuKLa'),
+)
+PREDIOS = tuple(l[0] for l in LUGARES)
+
+
+def predios() -> list[dict]:
+    """Por onde se entra no mundo pelo app. `instalado`: a pasta do lugar está neste computador e o Solis o serve com o que é de verdade."""
+    return [{'id': i, 'nome': nome, 'faz': faz, 'link': link, 'instalado': (pasta_do_predio(i) / 'index.html').is_file()} for i, nome, faz, link in LUGARES]
 
 # Quem pensa pelo mundo em andares recebe daqui só o papel; o pedido inteiro (o que aconteceu, quem sabe o quê) vem da página.
 MUNDO = 'Você é a inteligência por trás de um mundo vivo em 3D, em português do Brasil. Responda só com o JSON pedido, sem texto em volta.'

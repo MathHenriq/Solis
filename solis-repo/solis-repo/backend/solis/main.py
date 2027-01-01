@@ -1865,8 +1865,14 @@ def _porta_do_predio(predio: str) -> None:
         return _abrir_predio(predio, caminho, request.headers.get('if-none-match'))
 
 
-for _predio in ('galpao', 'casa', 'vila', 'andar1', 'lago'):
+for _predio in lugar.PREDIOS:
     _porta_do_predio(_predio)
+
+
+@app.get('/predios')
+async def ver_predios():
+    """Os lugares em 3D e quais estão neste computador. Fica no PC (casa.FICA), como eles."""
+    return lugar.predios()
 
 
 # — O mundo em andares: quem inventa e quem fala por lá (docs/ESCRITORIO.md) ——————————

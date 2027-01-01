@@ -24,6 +24,7 @@ import {
 import { tokens } from './CartaoConsumo';
 import { quando } from './CartaoAgendadas';
 import { LinhaDoTempo } from './LinhaDoTempo';
+import { Lugares } from './Lugares';
 import { Mesa } from './Mesa';
 import { Provas } from './Provas';
 
@@ -280,6 +281,7 @@ const ABAS = [
   { id: 'conselho', nome: 'Conselho' },
   { id: 'arena', nome: 'Arena' },
   { id: 'provas', nome: 'Provas' },
+  { id: 'lugares', nome: 'Lugares' },
 ] as const;
 type Aba = (typeof ABAS)[number]['id'];
 const DO_QUE: Record<Exclude<Aba, 'equipe'>, string> = {
@@ -287,6 +289,7 @@ const DO_QUE: Record<Exclude<Aba, 'equipe'>, string> = {
   conselho: 'Várias IAs propõem, criticam umas às outras, e você escolhe o que vira o plano',
   arena: 'A mesma tarefa em 2 ou 3 IAs. Você vota sem saber qual é qual',
   provas: 'Qual modelo acerta mais em cada tipo de tarefa, em quanto tempo e por quanto',
+  lugares: 'O escritório e o mundo em 3D, pra andar por dentro',
 };
 
 export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => void }) {
@@ -317,7 +320,7 @@ export function Agentes({ aoAbrirConversa }: { aoAbrirConversa: (id: number) => 
   if (aba !== 'equipe') {
     return (
       <TelaColuna titulo="Agentes" subtitulo={DO_QUE[aba]} topo={topo}>
-        {aba === 'mudou' ? <LinhaDoTempo aoAbrirConversa={aoAbrirConversa} /> : aba === 'provas' ? <Provas /> : <Mesa key={aba} tipo={aba} />}
+        {aba === 'mudou' ? <LinhaDoTempo aoAbrirConversa={aoAbrirConversa} /> : aba === 'provas' ? <Provas /> : aba === 'lugares' ? <Lugares /> : <Mesa key={aba} tipo={aba} />}
       </TelaColuna>
     );
   }

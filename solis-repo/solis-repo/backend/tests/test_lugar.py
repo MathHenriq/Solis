@@ -186,3 +186,16 @@ def test_o_que_o_navegador_ja_tem_nao_baixa_de_novo(tmp_path, monkeypatch):
     assert de_novo.status_code == 304 and de_novo.content == b''
     (tmp_path / 'malha.bin').write_bytes(b'y' * 6000)  # refeito: baixa
     assert len(c.get('/lago/malha.bin', headers={'If-None-Match': r.headers['etag']}).content) == 6000
+
+
+def test_a_lista_dos_lugares_diz_o_que_esta_instalado(tmp_path, monkeypatch):
+    from solis import casa
+    for p in lugar.PREDIOS:
+        monkeypatch.setenv(f'SOLIS_{p.upper()}', str(tmp_path / p))
+    (tmp_path / 'lago').mkdir()
+    (tmp_path / 'lago' / 'index.html').write_text('<h1>lago</h1>', 'utf-8')
+    r = TestClient(main.app).get('/predios').json()
+    assert [x['id'] for x in r] == list(lugar.PREDIOS) and r[0]['id'] == 'lago'
+    assert [x['id'] for x in r if x['instalado']] == ['lago']
+    assert all(x['link'].startswith('https://claude.ai/artifact/') and x['nome'] and x['faz'] for x in r)
+    assert casa._fica('/predios') and all(casa._fica(f'/{p}/index.html') for p in lugar.PREDIOS)   # com o Solis na nuvem, o 3D segue no PC
