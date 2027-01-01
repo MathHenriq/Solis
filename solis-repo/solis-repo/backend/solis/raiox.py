@@ -264,10 +264,11 @@ def em_texto(r: dict) -> str:
     return '\n'.join(t)
 
 
+PEQUENO, PEQUENO_LETRAS = 600, 6000
 DESCRICAO = ('O Raio-X de um projeto: lê uma pasta de código e devolve as partes, as linguagens, as peças, como roda e quem usa quem. Use quando o '
              'usuário quiser entender um projeto. Com isso em mãos, explique em palavras simples; leia um arquivo antes de afirmar o que ele faz.')
 PARAMETROS = {'type': 'object', 'required': [], 'properties': {
-    'pasta': {'type': 'string', 'description': 'A pasta do projeto. Vazio: a pasta de projeto desta conversa.'}}}
+    'pasta': {'type': 'string', 'description': 'O nome do projeto, ou a pasta. Vazio: o projeto desta conversa.'}}}
 QUANDO = re.compile(r'(?i)raio.?x|(explic|entend|como funciona|o que (faz|tem|é)).{0,60}(projeto|pasta|c[óo]digo|sistema|reposit)|(projeto|c[óo]digo).{0,40}(explic|entend)')
 
 
@@ -280,13 +281,22 @@ def pede(mensagem: str, conversa: int | None) -> bool:
 
 async def ferramenta(args: dict, ctx) -> str:
     import asyncio
+
+    from . import agente, construir
     pasta = str(args.get('pasta') or '').strip()
-    if not pasta and ctx.conversa is not None:
-        pasta = banco.projeto_da_conversa(ctx.conversa)['pasta'] or ''
-    if not pasta or not Path(pasta).is_dir():
-        return 'Diga a pasta do projeto (o caminho inteiro): esta conversa não tem uma, ou essa não existe.'
-    from . import agente
     projeto = banco.projeto_da_conversa(ctx.conversa)['pasta'] if ctx.conversa is not None else None
+    if not pasta:
+        pasta = projeto or ''
+    if not pasta or not Path(pasta).is_dir():
+        try:  # "o raio-x do projeto Conversor": ele fala o nome, não a pasta
+            pasta = projeto = construir.achar(Path(pasta).name, ctx.conversa)['pasta'] or ''
+        except construir.Qual as e:
+            return f'Não achei essa pasta, e {e}.'
+        if not pasta or not Path(pasta).is_dir():
+            return 'Esse projeto ainda não tem pasta neste computador.'
     if not agente._dentro(pasta, projeto):
         return f'{pasta} não está nas pastas que o usuário liberou. Peça pra ele liberar em Ferramentas → Arquivos, ou abrir como projeto.'
-    return em_texto(await asyncio.to_thread(olhar, pasta))
+    r = await asyncio.to_thread(olhar, pasta)
+    if r['linhas'] <= PEQUENO:  # cabe ver o começo dos arquivos: em 01/01/2027 a Groq inventou o que cada um fazia
+        return em_texto(r) + '\n\nO começo dos arquivos:\n' + (await asyncio.to_thread(_material, r))[:PEQUENO_LETRAS]
+    return em_texto(r) + '\n\n[Isto é só o que dá pra contar e medir. O que um arquivo faz, leia com Read antes de dizer; o que não leu, diga que não leu.]'

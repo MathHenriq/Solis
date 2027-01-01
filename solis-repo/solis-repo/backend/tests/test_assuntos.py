@@ -279,6 +279,33 @@ def test_no_meio_espera_o_primeiro_modelo_que_volta(monkeypatch):
     assert pedidos[-1] == pedidos[0] and len(set(pedidos)) == 3 and [e for e, _ in k.etapas.lista if e == 'esperando'] == ['esperando']
 
 
+def test_recusado_pelo_tamanho_no_meio_espera_o_modelo_em_que_cabe(monkeypatch):
+    """01/01/2027, o Raio-X: o último modelo recusou o tamanho, e a tarefa parava com outro livre em 3 s."""
+    _groq_com_reservas()
+    pedidos = []
+
+    def rota(req):
+        d = json.loads(req.content)
+        agiu = any(m['role'] == 'tool' for m in d['messages'])
+        pedidos.append(d['model'])
+        if not agiu:
+            return resposta_sse({'choices': [{'delta': {'tool_calls': [{'index': 0, 'id': 'a', 'function': {
+                'name': corpo.WEBFETCH, 'arguments': '{"url": "https://exemplo.org"}'}}]}}]})
+        if d['model'] != pedidos[0]:
+            return httpx.Response(413, text='Request too large for model `q` on tokens per minute (TPM): Limit 8000, Requested 9000, please reduce')
+        if pedidos.count(d['model']) == 2:
+            return httpx.Response(429, text='tokens per minute (TPM)', headers={'retry-after': '1'})
+        return resposta_sse({'choices': [{'delta': {'content': 'Pronto.'}}]})
+
+    async def ler(*a, **k):
+        return 'https://exemplo.org', 'Exemplo', 'curto'
+    monkeypatch.setattr('solis.web.ler', ler)
+    k = _corpo('Atlas, lê isso')
+    k.grupos, k.etapas = {'internet'}, Gravador()
+    assert ''.join(coletar(apis.responder('groq', 'sis', 'x', k.etapas, servico(rota), corpo=k))) == 'Pronto.'
+    assert len(set(pedidos)) == 3 and [e for e, _ in k.etapas.lista if e == 'esperando'] == ['esperando']
+
+
 def test_resposta_comprida_demais_pro_minuto_sai_em_partes(monkeypatch):
     """31/12/2026, o qwen3.8-27b: 1.000 tokens de resposta por minuto, recusados antes de começar e sem hora pra voltar. Três
     esperas iguais não resolviam; com um teto, passa, e o que faltou vem no pedido seguinte."""

@@ -135,3 +135,24 @@ def test_todo_cartao_de_ferramenta_tem_um_icone_que_existe():
     """O do Telegram pedia um 'celular' que o front não desenhava, e o cartão saía sem nada (01/01/2027)."""
     desenhados = (Path(__file__).parents[2] / 'src' / 'components' / 'icons.tsx').read_text('utf-8')
     assert [c[0] for c in selos.CATALOGO if f"  '{c[3]}':" not in desenhados] == []
+
+
+def test_raio_x_acha_o_projeto_pelo_nome(projeto):
+    """01/01/2027: "faz o raio-x do projeto Conversor" pedia o caminho da pasta."""
+    banco.criar_projeto('Conversor', pasta=str(projeto))
+    banco.criar_projeto('Outro')
+    assert 'TypeScript' in asyncio.run(raiox.ferramenta({'pasta': 'Conversor'}, olhos.Contexto()))
+    assert 'ainda não tem pasta' in asyncio.run(raiox.ferramenta({'pasta': 'outro'}, olhos.Contexto()))
+    assert '"Conversor"' in asyncio.run(raiox.ferramenta({'pasta': '/nao/existe'}, olhos.Contexto()))
+
+
+def test_entrevista_respondida_vira_especificacao():
+    """01/01/2027: a Groq respondia às respostas dele com as mesmas perguntas."""
+    c = banco.nova_conversa()
+    banco.guardar_modo(c, 'entrevistar')
+    assert entrevista.nota(c) == entrevista.NOTA
+    banco.adicionar(c, 'pessoa', 'quero guardar as conversões')
+    banco.adicionar(c, 'solis', '1. **Onde guardar?**\n a) no navegador\n\n2. **Quantas?**')
+    assert entrevista.nota(c) == entrevista.RESPONDIDA
+    banco.guardar_modo(c, 'pedir')
+    assert entrevista.nota(c) == ''

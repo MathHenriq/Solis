@@ -40,6 +40,9 @@ _rodando: dict[int, asyncio.Task] = {}
 
 SISTEMA = ('Você é uma das IAs de uma mesa que ajuda uma pessoa. Responda em português do Brasil, direto, sem elogios e sem dizer '
            'qual modelo você é. Diga o que é fato e o que é suposição sua; não invente fonte nem número.')
+# Na Arena ele compara a resposta como ela sairia no dia a dia: com a regra da mesa, tudo vinha com "**Fato:**" na frente.
+SISTEMA_ARENA = ('Você ajuda uma pessoa no dia a dia. Responda em português do Brasil, direto, sem elogios e sem dizer qual modelo você é. '
+                 'Não invente fonte nem número.')
 PROPOR = ('Proponha a sua resposta, sozinho: os outros da mesa ainda não falaram.\n'
           'Traga: a recomendação, o porquê, os riscos dela e o que faria você mudar de ideia. No máximo 400 palavras.')
 CRITICAR = ('Estas são as propostas da mesa. A sua é a Proposta {minha}.\n\n{propostas}\n\n'
@@ -68,13 +71,35 @@ def lugares() -> list[dict]:
             for c in _ordem() if c == 'local' or cerebros.disponivel(c)]
 
 
+def cadeiras() -> list[dict]:
+    """Quem pode sentar à mesa. Com uma IA online só, os modelos dela sentam separados ("groq|openai/gpt-oss-20b"): são modelos
+    diferentes, com limites separados, e a mesa funciona com uma chave grátis (medido em 01/01/2027: só com a Groq, não abria)."""
+    ha = lugares()
+    online = [l for l in ha if l['online']]
+    if len(online) != 1:
+        return ha
+    from . import apis
+    c = online[0]['nome']
+    modelos = apis.modelos_separados(c)[:LUGARES]
+    if len(modelos) < 2:
+        return ha
+    return [{'nome': f'{c}|{m}', 'rotulo': rotulo(f'{c}|{m}'), 'online': True} for m in modelos] + [l for l in ha if not l['online']]
+
+
+def rotulo(cadeira: str) -> str:
+    """"Groq · gpt-oss-20b", ou só o nome da IA."""
+    from . import apis
+    nome, _, modelo = cadeira.partition('|')
+    return cerebros.NOMES.get(nome, nome) + (f' · {apis.curto(nome, modelo)}' if modelo else '')
+
+
 def _ordem() -> list[str]:
     from . import roteador  # aqui dentro: roteador → corpo → mesa
     return roteador._ordem()
 
 
 def _escolher(pedidos: list[str] | None) -> list[str]:
-    ha = [l['nome'] for l in lugares()]
+    ha = [l['nome'] for l in cadeiras()]
     if pedidos:
         quais = [c for c in dict.fromkeys(pedidos) if c in ha][:LUGARES]
     else:
@@ -124,16 +149,34 @@ async def _esperar_a_vez(nomes: list[str]) -> str | None:
     return volta
 
 
-async def _fala(funcao: str, nome: str, prompt: str) -> dict:
+async def _so_este(nome: str, modelo: str, respondeu: str | None) -> bool:
+    """No limite do minuto, o serviço responde com outro modelo: aqui não vale, a mesa compara modelos. Espera o certo voltar e
+    diz se dá pra tentar de novo."""
+    from . import apis
+    falta = apis._lotados.get((nome, modelo), 0) - time.time()
+    if falta > apis.ESPERA_NO_MEIO_MAX:
+        return False
+    log.info('a mesa: pedi o %s e respondeu o %s', modelo, respondeu)
+    await asyncio.sleep(max(falta, 1.0) + .2)
+    return True
+
+
+async def _fala(funcao: str, cadeira: str, prompt: str) -> dict:
     """{'texto' ou 'erro', 'segundos', 'entrada', 'saida', 'usd', 'modelo'}. Nunca levanta: quem falha não derruba a mesa."""
     contas: list[dict] = []
     r: dict = {}
+    nome, _, modelo = cadeira.partition('|')
     with consumo.como(funcao, contar=contas):
         for vez in range(ESPERAS + 1):
             t0 = time.monotonic()
             try:
-                r = {'texto': await perguntar(nome, SISTEMA, prompt)}
-                break
+                r = {'texto': await perguntar(nome, SISTEMA_ARENA if funcao == 'arena' else SISTEMA, prompt, **({'modelo': modelo} if modelo else {}))}
+                respondeu = contas[-1]['modelo'] if contas else None
+                if not modelo or respondeu in (None, modelo):
+                    break
+                r = {'erro': 'o limite grátis deste modelo acabou'}
+                if vez == ESPERAS or not await _so_este(nome, modelo, respondeu):
+                    break
             except Exception as e:  # noqa: BLE001
                 log.warning('a mesa: %s não falou (%s)', nome, e)
                 r = {'erro': (str(e) or type(e).__name__)[:200]}
@@ -417,7 +460,7 @@ def em_texto(m: dict) -> str:
     s = d.get('sintese')
     if not s:
         return f'O Conselho não terminou: {d.get("motivo") or "parou no meio"}.'
-    nome = {x['letra']: cerebros.NOMES.get(x['nome'], x['nome']) for x in d['quem']}
+    nome = {x['letra']: rotulo(x['nome']) for x in d['quem']}
     partes = [_CONSENSO.get(d.get('consenso'), ''), f'**Recomendação:** {s["recomendacao"]}']
     for titulo, itens in (('Onde concordam', s['convergem']), ('Só uma trouxe', [f'{i["texto"]} ({nome.get(i["de"], "uma delas")})' for i in s['ideias']]),
                           ('Onde discordam', s['divergencias']), ('Riscos', s['riscos'])):

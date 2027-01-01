@@ -202,7 +202,9 @@ export function Mesa({ tipo }: { tipo: TipoMesa }) {
 
   if (tudo === null) return <p className="text-text-secondary" style={MIUDO}>Servidor do Solis desligado. {COMO_LIGAR}</p>;
   if (!tudo) return null;
-  const nome = (c: string) => tudo.lugares.find((l) => l.nome === c)?.rotulo ?? (c ? c.charAt(0).toUpperCase() + c.slice(1) : '');
+  // "groq|openai/gpt-oss-20b": com uma IA só, quem senta são os modelos dela (mesa.cadeiras).
+  const nome = (c: string) => tudo.lugares.find((l) => l.nome === c)?.rotulo
+    ?? (c ? c.charAt(0).toUpperCase() + c.slice(1).replace(/\|(?:.*\/)?/, ' · ') : '');
   const sentar = (c: string) => definirQuem(sentados.includes(c) ? sentados.filter((x) => x !== c) : [...sentados, c].slice(-3));
   const abrir = async () => {
     if (!pedido.trim() || n < 2) return;
@@ -242,6 +244,9 @@ export function Mesa({ tipo }: { tipo: TipoMesa }) {
             </select>
           )}
         </div>
+        {online.some((c) => c.includes('|')) && (
+          <p className="text-text-secondary" style={MIUDO}>Só uma IA online está ligada, então quem senta são modelos diferentes dela. Com outra IA, as opiniões variam mais.</p>
+        )}
         <div className="flex flex-wrap items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
           <Botao tipo="destaque" onClick={() => void abrir()} disabled={!pedido.trim() || n < 2}>{tipo === 'conselho' ? 'Reunir o Conselho' : 'Começar'}</Botao>
           <span className="text-text-secondary" style={MIUDO}>

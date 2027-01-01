@@ -214,3 +214,46 @@ def test_a_linha_do_claude_sem_ferramentas_conta_os_tokens(monkeypatch):
             return ''.join([p async for p in cerebros.claude_sem_ferramentas('s', 'p')]), contas
     texto, contas = asyncio.run(tudo())
     assert texto == 'oi' and contas == [{'modelo': 'claude-x', 'entrada': 15, 'saida': 7, 'usd': None}]
+
+
+def _so_a_groq(monkeypatch, perguntar):
+    from solis import apis
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq', 'local'])
+    monkeypatch.setattr(cerebros, 'disponivel', lambda n: True)
+    banco.guardar_ajuste('modelos:groq', ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'])
+    banco.guardar_ajuste('modelo:groq', 'openai/gpt-oss-120b')
+    monkeypatch.setattr(mesa, 'perguntar', perguntar)
+    return apis
+
+
+def test_so_com_a_groq_sentam_os_modelos_dela(monkeypatch):
+    """01/01/2027: com uma IA só ligada, a Arena e o Conselho não abriam."""
+    async def perguntar(nome, sistema, prompt, modelo=None):
+        consumo.anotar(nome, modelo, 100, 50)
+        return f'Resposta do {modelo}.'
+    _so_a_groq(monkeypatch, perguntar)
+    assert [(c['nome'], c['rotulo']) for c in mesa.cadeiras()][:2] == [
+        ('groq|openai/gpt-oss-120b', 'Groq · gpt-oss-120b'), ('groq|openai/gpt-oss-20b', 'Groq · gpt-oss-20b')]
+    m = rodar('arena', quem=['groq|openai/gpt-oss-120b', 'groq|openai/gpt-oss-20b'])
+    assert m['estado'] == 'feito' and {x['texto'] for x in m['dados']['quem']} == {
+        'Resposta do openai/gpt-oss-120b.', 'Resposta do openai/gpt-oss-20b.'}
+    assert 'gpt' not in json.dumps([{k: v for k, v in x.items() if k != 'texto'} for x in mesa.na_tela(m)['dados']['quem']])
+
+
+def test_resposta_de_outro_modelo_nao_vale_na_mesa(monkeypatch):
+    """No limite do minuto o serviço troca de modelo sozinho: na comparação, isso seria o mesmo modelo duas vezes."""
+    import time
+    vezes = []
+
+    async def perguntar(nome, sistema, prompt, modelo=None):
+        vezes.append(modelo)
+        consumo.anotar(nome, 'openai/gpt-oss-20b' if vezes.count(modelo) == 1 else modelo, 100, 50)
+        return 'ok'
+    apis = _so_a_groq(monkeypatch, perguntar)
+    monkeypatch.setitem(apis._lotados, ('groq', 'openai/gpt-oss-120b'), time.time() + .5)
+    m = rodar('arena', quem=['groq|openai/gpt-oss-120b', 'groq|openai/gpt-oss-20b'])
+    assert m['estado'] == 'feito' and vezes.count('openai/gpt-oss-120b') == 2
+    monkeypatch.setitem(apis._lotados, ('groq', 'openai/gpt-oss-120b'), time.time() + 3000)
+    vezes.clear()
+    m = rodar('arena', quem=['groq|openai/gpt-oss-120b', 'groq|openai/gpt-oss-20b'])
+    assert m['estado'] == 'falhou' and 'limite' in json.dumps(m['dados'], ensure_ascii=False)

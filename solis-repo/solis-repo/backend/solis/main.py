@@ -1696,7 +1696,7 @@ def _nao(e: mesa.Nao) -> JSONResponse:
 
 @app.get('/mesas')
 async def ler_mesas(tipo: Literal['conselho', 'arena']):
-    return {'mesas': [mesa.na_tela(m) for m in banco.mesas(tipo, 30)], 'lugares': mesa.lugares(),
+    return {'mesas': [mesa.na_tela(m) for m in banco.mesas(tipo, 30)], 'lugares': mesa.cadeiras(),
             'placar': mesa.placar() if tipo == 'arena' else []}
 
 

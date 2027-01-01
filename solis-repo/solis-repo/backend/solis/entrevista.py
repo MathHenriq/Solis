@@ -8,6 +8,8 @@ especificação, que vira o plano do caderno do projeto.
 """
 from __future__ import annotations
 
+import re
+
 from . import banco, caderno
 
 MODO = 'entrevistar'
@@ -22,6 +24,12 @@ NOTA = (
     '3. Com as respostas, chame mcp__solis__aprovar_especificacao com: o objetivo em uma frase; o que entra; o que fica de fora; as '
     'telas ou partes; os dados e onde ficam; quanto custa manter; e como saber que ficou pronto (o que testar).\n'
     '4. Aprovada, construa seguindo a especificação. Recusada, pergunte o que mudar.]')
+RESPONDIDA = (
+    '\n\n[Modo entrevista: você já perguntou, e a mensagem dele responde. Não repita pergunta. Chame agora '
+    'mcp__solis__aprovar_especificacao com: o objetivo em uma frase; o que entra; o que fica de fora; as telas ou partes; os dados e onde '
+    'ficam; quanto custa manter; e como saber que ficou pronto (o que testar). O que ele não respondeu, decida pela opção que você recomendou '
+    'e diga na especificação que foi você. Só pergunte de novo se a resposta dele mudou o que é pra construir. Não escreva código nem arquivo '
+    'antes de ele aprovar.]')
 DESCRICAO = ('Mostra ao usuário a especificação do que vai ser construído, pra ele aprovar. Use no fim da entrevista, quando já souber o que '
              'ele quer. Aprovada, a construção pode começar.')
 PARAMETROS = {'type': 'object', 'required': ['especificacao'], 'properties': {'especificacao': {
@@ -32,8 +40,15 @@ def ligada(conversa: int | None) -> bool:
     return conversa is not None and banco.projeto_da_conversa(conversa)['modo'] == MODO
 
 
+def ja_perguntou(conversa: int) -> bool:
+    """A última resposta já trouxe as perguntas numeradas."""
+    ultima = next((m['texto'] for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'solis'), '')
+    return ultima.count('?') >= 2 and bool(re.search(r'(?m)^\W*1[.)]', ultima))
+
+
 def nota(conversa: int) -> str:
-    return NOTA if ligada(conversa) else ''
+    """Em 01/01/2027 a Groq respondeu às respostas dele com as mesmas perguntas: depois da primeira rodada, o pedido é outro."""
+    return '' if not ligada(conversa) else RESPONDIDA if ja_perguntou(conversa) else NOTA
 
 
 async def aprovar(args: dict, ctx) -> str:

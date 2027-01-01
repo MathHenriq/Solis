@@ -255,6 +255,13 @@ async def itens(nome: str, transporte: httpx.AsyncBaseTransport | None = None) -
     return await _lista_do_servico(nome, chave, transporte)
 
 
+def modelos_separados(nome: str) -> list[str]:
+    """Os modelos do serviço que têm limite próprio, o escolhido primeiro. Vazia: nele o limite é um só."""
+    if nome not in LIMITE_POR_MODELO or not banco.ajuste(f'modelos:{nome}'):
+        return []
+    return list(dict.fromkeys([modelo(nome), *_reservas_de(nome, banco.ajuste(f'modelos:{nome}'))]))
+
+
 def curto(nome: str, modelo: str) -> str:
     """"openai/gpt-oss-120b" → "gpt-oss-120b". Na OpenRouter, de quem é o modelo diz muito: fica inteiro."""
     return modelo if nome == 'openrouter' else modelo.rsplit('/', 1)[-1]
@@ -547,6 +554,8 @@ async def responder(
                                     _lotados[(nome, escolhido)] = volta
                                     if getattr(e, 'grande', None):
                                         _lotados_por_tamanho[(nome, escolhido)] = volta
+                                    elif isinstance(e, Limite):
+                                        _lotados_no_minuto[(nome, escolhido)] = volta
                                     proximo = await _modelo_livre(nome, chave, escolhido, transporte)
                                     if proximo and proximo != escolhido:
                                         etapas.marcar('modelo', cerebro=nome, modelo=proximo, antes=escolhido, motivo=str(e))
@@ -566,7 +575,10 @@ async def responder(
                                     for quem in [k for k, v in _lotados_por_tamanho.items() if k[0] == nome and _lotados.get(k) == v]:
                                         _lotados.pop(quem)
                                     raise Lotado('o pedido é grande demais pro limite dele', grande=recusado)
-                                if isinstance(e, Lotado):
+                                # No meio da tarefa, um modelo que recusou pelo tamanho não fala pelos outros: em 01/01/2027 o
+                                # Raio-X parou com outro modelo, em que o pedido cabia, livre em 3 segundos.
+                                cabe_em = _livre_que_cabe(nome) if (rodada > 0 or continuou) else None
+                                if isinstance(e, Lotado) and not cabe_em:
                                     # Nenhum modelo dele atende este pedido agora: de lado só até o
                                     # primeiro voltar. Antes caía na pausa de 30 min, por um pedido
                                     # grande demais pra um modelo (31/12/2026, a Groq inteira).
@@ -577,7 +589,7 @@ async def responder(
                                 # por minuto se espera; no começo, cai pro próximo.
                                 # Espera o primeiro modelo a voltar, e não o último que recusou: o último podia
                                 # estar sem a cota do dia, e a tarefa parava com outro livre em segundos (31/12/2026).
-                                volta = _primeiro_livre(nome, e.ate)
+                                volta = cabe_em or _primeiro_livre(nome, e.ate)
                                 quanto = (volta - time.time()) if volta else 10.0
                                 if (rodada == 0 and not continuou) or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
                                     pausar(nome, volta, 'o limite grátis acabou')
@@ -671,6 +683,7 @@ def _com_teto(pedido: dict, tetos: dict[str, int]) -> None:
 
 ENCURTAR_VEZES = 3
 _lotados_por_tamanho: dict[tuple[str, str], float] = {}  # os de _lotados que só recusaram um pedido grande demais
+_lotados_no_minuto: dict[tuple[str, str], float] = {}  # os que recusaram pelo limite (429): o pedido cabe neles, é só esperar
 ENCURTAR_MIN = 700
 
 
@@ -718,6 +731,12 @@ def _primeiro_livre(nome: str, ate: float | None) -> float | None:
     if nome not in LIMITE_POR_MODELO or not voltas:
         return ate
     return min(voltas + ([ate] if ate else []))
+
+
+def _livre_que_cabe(nome: str) -> float | None:
+    """Quando volta o primeiro modelo que está de lado pelo limite, e não por ter recusado o tamanho do pedido."""
+    agora = time.time()
+    return min((t for k, t in _lotados_no_minuto.items() if k[0] == nome and t > agora and _lotados.get(k) == t), default=None)
 
 
 def _assinatura(nome: str, chamada: dict) -> dict:
