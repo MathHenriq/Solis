@@ -220,3 +220,23 @@ def test_o_aprendizado_percebe_depois_e_o_titulo_muda(monkeypatch):
     asyncio.run(main._depois(etapas, 'm', cid, 'ando meio sem chão', [], mid, 'Conta mais.'))
     assert banco.conversas()[0]['titulo'] == 'Conversa com a PSIA'
     assert [e['titulo'] for e in etapas.lista if e['etapa'] == 'titulo'][-1] == 'Conversa com a PSIA'
+
+
+def test_sem_o_ollama_a_groq_da_o_titulo_e_o_privado_nao_vai(monkeypatch):
+    """01/01/2027: na nuvem não há Ollama, e nenhuma conversa tinha nome."""
+    pedidos = []
+
+    async def groq(nome, sistema, prompt, esquema, qual=None):
+        pedidos.append(prompt)
+        return {'titulo': '"plano da semana."'}
+    monkeypatch.setattr(apis, 'responder_json', groq)
+    monkeypatch.setattr(memoria, 'na_nuvem', lambda: True)
+    cid = banco.nova_conversa()
+    banco.adicionar(cid, 'pessoa', 'Me ajuda com o plano da semana')
+    banco.adicionar(cid, 'solis', 'Claro.')
+    assert asyncio.run(resumo.titular('m', cid)) == 'Plano da semana' and len(pedidos) == 1
+    monkeypatch.setattr('solis.psia.le_conversa', lambda *a: False)
+    outra = banco.nova_conversa()
+    banco.adicionar(outra, 'pessoa', 'isso é privado')
+    banco.adicionar(outra, 'solis', 'Guardado.')
+    assert asyncio.run(resumo.titular('m', outra)) is None and len(pedidos) == 1

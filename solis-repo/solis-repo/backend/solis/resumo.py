@@ -93,13 +93,31 @@ async def titular(modelo: str, conversa: int) -> str | None:
     try:
         bruto = await ollama.responder_texto(modelo, pessoa.nomear(INSTRUCAO_TITULO), linhas[:TITULO_LE], pensar=False)
     except Exception:
-        log.info('título da conversa %s ficou pra próxima', conversa)
-        return None
+        try:
+            bruto = await _titulo_na_nuvem(conversa, linhas[:TITULO_LE])
+        except Exception as e:  # noqa: BLE001 — sem título não atrapalha nada
+            log.info('a Groq não deu título à conversa %s (%s)', conversa, e)
+            bruto = None
+        if bruto is None:
+            log.info('título da conversa %s ficou pra próxima', conversa)
+            return None
     titulo = _limpar_titulo(bruto)
     if not titulo:
         return None
     banco.guardar_titulo(conversa, titulo)
     return titulo
+
+
+async def _titulo_na_nuvem(conversa: int, linhas: str) -> str | None:
+    """Sem o Ollama (o servidor, ou um PC sem modelo local), a Groq dá o título, uma vez por conversa, com a regra do resumo pro
+    privado. Medido em 01/01/2027: sem isto, na nuvem nenhuma conversa tinha nome."""
+    from . import apis, memoria, psia
+    if not memoria.na_nuvem() or not psia.le_conversa(conversa, 'groq', True, linhas):
+        return None
+    d = await apis.responder_json('groq', pessoa.nomear(INSTRUCAO_TITULO), linhas, {
+        'type': 'object', 'properties': {'titulo': {'type': 'string'}}, 'required': ['titulo'], 'additionalProperties': False},
+        qual=memoria.MODELO_NUVEM)
+    return str(d.get('titulo') or '')
 
 
 # O que vai de cada vez pro resumo na nuvem: o minuto da Groq grátis aguenta 8.000 tokens, com a resposta junto.
