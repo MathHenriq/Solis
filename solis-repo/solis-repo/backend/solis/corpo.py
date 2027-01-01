@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, assuntos, automacoes, banco, bases, caderno, construir, diario, editar, entrevista, escritorio, guardiao, injecao, ligacao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, telegram, whatsapp
+from . import acordar, aprovacoes, assuntos, automacoes, banco, bases, caderno, construir, diario, editar, entrevista, escritorio, guardiao, injecao, ligacao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, provas, repeticao, reuniao, skills, tela, trabalhando, treino, telegram, whatsapp
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -684,6 +684,7 @@ DO_SOLIS: list[Ferramenta] = [
     *[Ferramenta(n, d, p, f, contexto=True, quando=planos.QUANDO, em_poucas='planos com passos e prazo') for n, d, p, f in planos.FERRAMENTAS],
     Ferramenta(*trabalhando.FERRAMENTA, contexto=True, quando=trabalhando.QUANDO, em_poucas='ver o que o Claude, o Codex e os agentes estão fazendo'),
     *[Ferramenta(n, d, p, f, contexto=True, quando=bases.QUANDO, em_poucas='os livros e PDFs do Conhecimento') for n, d, p, f in bases.FERRAMENTAS],
+    *[Ferramenta(n, d, p, f, contexto=True, quando=provas.QUANDO, em_poucas='comparar modelos de IA (o Argos)') for n, d, p, f in provas.FERRAMENTAS],
     Ferramenta(*rede.FERRAMENTA, contexto=True, quando=rede.QUANDO, em_poucas='o que se liga a um assunto na memória'),
     Ferramenta(*skills.FERRAMENTA, quando=skills.QUANDO, em_poucas='escrever uma skill'),
     Ferramenta('mandar_no_whatsapp', whatsapp.DESCRICAO, whatsapp.PARAMETROS, whatsapp.ferramenta, contexto=True, quando=whatsapp.QUANDO,
@@ -709,7 +710,7 @@ _POR_NOME = {f.completo: f for f in DO_SOLIS}
 LIGAR_PC = Ferramenta('ligar_pc', acordar.DESCRICAO, acordar.PARAMETROS, acordar.ferramenta, contexto=True)
 _POR_NOME[LIGAR_PC.completo] = LIGAR_PC
 # Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
-_SO_OLHAM = {SOLIS + 'consultar_fontes', SOLIS + 'hora', SOLIS + 'resumo_do_dia', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
+_SO_OLHAM = {SOLIS + 'consultar_fontes', SOLIS + 'ver_provas', SOLIS + 'hora', SOLIS + 'resumo_do_dia', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
              SOLIS + 'ata_da_reuniao'}
 
 # As do navegador que vão pros cérebros de API (ver o topo do arquivo), e de
@@ -1668,7 +1669,7 @@ class Corpo:
         self.etapas.marcar('ferramenta', ferramenta=nome, alvo=alvo, ok=ok, id=id_, **extra)
 
 
-_MODULOS = {'construir': construir.FERRAMENTAS, 'fontes': bases.FERRAMENTAS, 'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
+_MODULOS = {'construir': construir.FERRAMENTAS, 'provas': provas.FERRAMENTAS, 'fontes': bases.FERRAMENTAS, 'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
             'personalidades': [personalidades.FERRAMENTA_TOM], 'skills': [skills.FERRAMENTA], 'trabalhando': [trabalhando.FERRAMENTA],
             'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)], 'whatsapp': [('mandar_no_whatsapp',)], 'telegram': [('mandar_no_telegram',)],
             'ligacao': [('me_ligar',)], 'diario': [diario.FERRAMENTA]}

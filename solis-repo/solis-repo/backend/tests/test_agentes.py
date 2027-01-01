@@ -46,7 +46,7 @@ def chamar(agente, pedido='Pesquise X', conversa=None, **k):
 def test_a_equipe_de_nascenca():
     assert [agentes.rotulo(a) for a in banco.agentes()] == [
         'Manager · Gerente', 'Atlas · Pesquisador', 'Nexus · Desenvolvedor', 'Athena · Documentadora',
-        'Sentinel · Revisor']
+        'Sentinel · Revisor', 'Argos · Avaliador']
     for dito in ('atlas', 'o pesquisador', 'Atlas · Pesquisador', 'ATLAS'):
         assert agentes.achar(dito)['nome'] == 'Atlas'
     assert agentes.achar('') is None and agentes.achar('Fulano') is None
@@ -63,7 +63,7 @@ def test_quem_ja_existia_fica_na_equipe_do_solis(tmp_path):
     banco._con().execute('PRAGMA user_version = 40')
     banco._con().commit()
     banco.usar(caminho)
-    assert {a['equipe'] for a in banco.agentes()} == {'solis'} and len(banco.agentes()) == 6
+    assert {a['equipe'] for a in banco.agentes()} == {'solis'} and len(banco.agentes()) == 7
     assert agentes.achar('Zeca')['cerebro'] == 'groq'
 
 
@@ -349,7 +349,7 @@ def test_rotas():
     assert cli.post(f'/agentes/{a["id"]}/chamar', json={'pedido': ' '}).status_code == 400
     assert cli.post('/agentes/99/chamar', json={'pedido': 'x'}).status_code == 404
     assert cli.get(f'/agentes/{a["id"]}/vezes').json() == {'vezes': []}
-    assert cli.delete(f'/agentes/{a["id"]}').status_code == 200 and len(cli.get('/agentes').json()['agentes']) == 5
+    assert cli.delete(f'/agentes/{a["id"]}').status_code == 200 and len(cli.get('/agentes').json()['agentes']) == 6
 
 
 def test_o_que_e_privado_segue_so_no_local(cerebro):

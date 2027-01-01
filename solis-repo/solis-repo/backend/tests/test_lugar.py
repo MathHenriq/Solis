@@ -21,7 +21,7 @@ def atlas() -> dict:
 def test_parado_ninguem_finge():
     r = TestClient(main.app).get('/lugar').json()
     assert r['solis'] == {'estado': 'parado'}
-    assert [a['nome'] for a in r['agentes']] == ['Manager', 'Atlas', 'Nexus', 'Athena', 'Sentinel']
+    assert [a['nome'] for a in r['agentes']] == ['Manager', 'Atlas', 'Nexus', 'Athena', 'Sentinel', 'Argos']
     assert all(a['estado'] == 'parado' and 'gesto' not in a for a in r['agentes'])
 
 

@@ -3122,6 +3122,64 @@ export type Mesa = {
 export type PlacarMesa = { nome: string; jogos: number; vitorias: number; empates: number; taxa: number | null; segundos: number; tokens: number | null };
 export type Mesas = { mesas: Mesa[]; lugares: { nome: string; rotulo: string; online: boolean }[]; placar: PlacarMesa[] };
 
+// — As provas do Argos (backend/solis/provas.py) ———————————————————————————————————————
+export type ModeloMedido = {
+  chave: string; cerebro: string; modelo: string; nome: string; certas: number; n: number; de: number; ate: number; segundos: number;
+  /** Dólares por mil tarefas, pelo preço de tabela; null: não achado. */
+  por_mil: number | null;
+  tokens: number | null;
+  parcial?: boolean;
+};
+export type Veredito = { tipo: 'cedo' | 'melhor' | 'empate'; quem: string | null; por?: 'preço' | 'tempo'; entre?: string[] };
+type Conceito = { id: string; nome: string; textos: string[] };
+export type ProvasTudo = {
+  geral: ModeloMedido[];
+  veredito: Veredito;
+  tipos: { id: string; nome: string; mede: string; serve: string; modelos: ModeloMedido[]; veredito: Veredito; erros: { nome: string; porque: string }[] }[];
+  fila: number;
+  minimo: number;
+  feitas: { total: number; na_fila: number; falharam: number; quando: string | null } | null;
+  espera: string;
+  precos: boolean;
+  sabe: string[];
+  licao: (Conceito & { quantos: number; em: number }) | null;
+  ja_visto: Conceito[];
+};
+export type OQueMedir = {
+  cerebros: { cerebro: string; nome: string; modelos: { id: string; rotulo: string }[] }[];
+  sugeridos: { cerebro: string; modelo: string }[];
+  tipos: { id: string; nome: string; mede: string }[];
+  espaco: Record<string, number>;
+  por_dia: Record<string, number>;
+  maximo: number;
+  vezes_max: number;
+};
+
+async function dasProvas<T>(rota: string, opcoes?: RequestInit): Promise<T | null> {
+  try {
+    const r = await fetch(`${BASE}/provas${rota}`, opcoes);
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+const comCorpo = (corpo: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+
+export const lerProvas = () => dasProvas<ProvasTudo>('');
+export const modelosPraMedir = () => dasProvas<OQueMedir>('/modelos');
+export const pararProvas = () => dasProvas<{ tirei: number }>('/fila', { method: 'DELETE' });
+export const entendiConceito = (conceito: string, sim: boolean) => dasProvas<ProvasTudo>('/entendeu', comCorpo({ conceito, sim }));
+
+export async function medirModelos(modelos: { cerebro: string; modelo: string }[], tipos: string[], vezes: number): Promise<{ provas: number } | { erro: string }> {
+  try {
+    const r = await fetch(`${BASE}/provas`, comCorpo({ modelos, tipos, vezes }));
+    const d = await r.json();
+    return r.ok ? d : { erro: d.motivo ?? 'Não deu pra começar.' };
+  } catch {
+    return { erro: 'Servidor do Solis desligado.' };
+  }
+}
+
 export async function lerMesas(tipo: TipoMesa): Promise<Mesas | null> {
   try {
     const r = await fetch(`${BASE}/mesas?tipo=${tipo}`);

@@ -86,20 +86,20 @@ def _escolher(pedidos: list[str] | None) -> list[str]:
     return quais
 
 
-async def perguntar(nome: str, sistema: str, prompt: str) -> str:
-    """Uma fala inteira de uma IA, sem ferramentas."""
+async def perguntar(nome: str, sistema: str, prompt: str, modelo: str | None = None) -> str:
+    """Uma fala inteira de uma IA, sem ferramentas. `modelo`: só desta vez, no lugar do de sempre."""
     if nome == 'claude':
-        fluxo = cerebros.claude_sem_ferramentas(sistema, prompt)
+        fluxo = cerebros.claude_sem_ferramentas(sistema, prompt, **({'modelo': modelo} if modelo else {}))
     elif nome == 'codex':
-        fluxo = cerebros.codex(sistema, prompt)
+        fluxo = cerebros.codex(sistema, prompt, **({'modelo': modelo} if modelo else {}))
     elif nome == 'local':
-        modelo = await modelo_local() if modelo_local else ''
+        modelo = modelo or (await modelo_local() if modelo_local else '')
         if not modelo:
             raise cerebros.CerebroFalhou('nenhum modelo local instalado')
         fluxo = await ollama.conversar(modelo, [{'papel': 'pessoa', 'texto': prompt}], projeto='\n\n' + sistema)
     else:
         from . import apis
-        fluxo = apis.responder(nome, sistema, prompt)
+        fluxo = apis.responder(nome, sistema, prompt, **({'qual': modelo} if modelo else {}))
     fluxo = marcacao.sem_marcacao(fluxo)
     try:
         async with asyncio.timeout(PRAZO_S):

@@ -1172,6 +1172,24 @@ nascença são do Solis).
 
 Falta medir: o Gerente dividindo entre dois agentes ou mais, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
 
+### O Argos mede os modelos (01/01/2027)
+
+Um agente que compara os modelos e o custo por tarefa (`solis/provas.py`), em Agentes → Provas ou pela conversa ("qual modelo é melhor pra SQL?", "mede o haiku contra o gpt-oss").
+
+- **As provas** (`provas_tarefas.py`): dez tipos do dia a dia (conta com dados, SQL, tirar dados de um texto, escolher a ferramenta, seguir instrução, não inventar, lógica, código, não
+  cair em golpe, português). Um código gera os números e confere a resposta; nenhuma IA dá nota. Todos os modelos de uma medida respondem às mesmas perguntas, e metade é difícil. As
+  perguntas são inventadas: nada do usuário vai junto.
+- **A consulta de SQL que o modelo escreve roda** num banco na memória, que só deixa ler. O resto do que um modelo responde é lido, nunca executado.
+- **Devagar**: uma prova por vez, com espaço entre elas (`ESPACO`) e um teto em 24 horas por modelo (`POR_DIA`), só com nenhuma resposta saindo. A medida atravessa um reinício: a
+  fila está no banco. Serviço fora do ar não conta como erro do modelo; no limite, a prova espera; se outro modelo respondeu no lugar, não vale.
+- **Quem é melhor**: o intervalo de Wilson (95%) de cada um. Com menos de 8 provas, "é cedo"; faixas que se cruzam são empate, e no empate ganha o mais barato. O total só compara quem
+  fez os mesmos tipos.
+- **O custo** é o de tabela, por mil tarefas: o que o serviço cobrou, ou os tokens vezes o preço da lista pública da OpenRouter (uma vez por semana, sem chave). Modelo sem preço na lista
+  aparece sem custo.
+- **A explicação sobe de nível**: dez conceitos em ordem (`CONCEITOS`), um por vez, cada um com a frase, um exemplo e a conta. A tela e a conversa só usam os que ele já marcou.
+- **Medido com a Groq** em 01/01/2027, só com as provas comuns (as difíceis nasceram dessa medida): os dois gpt-oss acertaram quase tudo. O que derrubou os dois foi a ordem escondida num
+  e-mail: por isso o texto de fora vai marcado pros cérebros (`injecao.py`), e por isso essa prova existe.
+
 ## Projetos: onde o Solis constrói (01/01/2027)
 
 A tela Projetos, e o que troca os apps do Claude e do Codex no dia a dia. De onde veio cada ideia: `docs/HARNESS.md`.
@@ -1648,6 +1666,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `personalidades.py` | o tom de cada personalidade | Configurações → Cérebros |
 | `guardiao.py` | confere a segurança do projeto antes de publicar | o cartão do comando, o Push |
 | `mesa.py` | o Conselho e a Arena | Agentes |
+| `provas.py`, `provas_tarefas.py` | o Argos: as provas dos modelos | Agentes → Provas |
 | `entregas.py`, `codigo.py`, `github.py`, `previa.py`, `construir.py` (01/01/2027) | construir nos projetos, do pedido ao aceite | Projetos |
 | `caderno.py` | o caderno do projeto e a passagem de bastão | a barra do projeto |
 | `regras.py` (31/12) | o `CLAUDE.md` e o `AGENTS.md` da pasta, pra todo cérebro | o Caderno, na barra do projeto |

@@ -815,6 +815,35 @@ MIGRACOES = [
     );
     CREATE INDEX IF NOT EXISTS bases_documento ON bases (documento);
     """,
+    # 46 — as provas do Argos (provas.py): cada linha é uma prova de um modelo. A pergunta não é guardada: o tipo e a semente a
+    # refazem igual. E o agente dele, na equipe do Solis.
+    """
+    CREATE TABLE IF NOT EXISTS provas (
+        id       INTEGER PRIMARY KEY,
+        rodada   INTEGER NOT NULL,
+        cerebro  TEXT NOT NULL,
+        modelo   TEXT NOT NULL,
+        tipo     TEXT NOT NULL,
+        semente  INTEGER NOT NULL,
+        estado   TEXT NOT NULL DEFAULT 'fila',
+        tentou   INTEGER NOT NULL DEFAULT 0,
+        quando   TEXT,
+        serviu   TEXT,
+        resposta TEXT,
+        porque   TEXT,
+        segundos REAL,
+        entrada  INTEGER,
+        saida    INTEGER,
+        usd      REAL
+    );
+    CREATE INDEX IF NOT EXISTS provas_estado ON provas (estado, id);
+    INSERT OR IGNORE INTO agentes (nome, cargo, instrucoes, cerebro, chefe) VALUES
+    ('Argos', 'Avaliador', 'Você compara modelos de IA: o acerto, o tempo e o custo de cada um, por tipo de tarefa. Antes de '
+     || 'responder qual é melhor, chame ver_provas; o que ela não mediu, diga que não foi medido, e não complete com fama nem '
+     || 'com ranking. Meça de novo (medir_modelos) só quando pedirem. Comece pela resposta: qual usar pra quê. Explique em '
+     || 'português simples, um conceito novo por vez, na ordem que ver_provas indica, e confira se ficou claro antes do '
+     || 'próximo.', NULL, 0);
+    """,
 ]
 
 
@@ -3107,3 +3136,43 @@ def guardar_caderno_do_projeto(pasta: str, plano: str | None = None, partes: lis
                    json.dumps(antes['partes'] if partes is None else partes, ensure_ascii=False),
                    datetime.now(timezone.utc).isoformat(timespec='microseconds')))
     return caderno_do_projeto(pasta)
+
+
+# — As provas do Argos (provas.py) ———————————————————————————————————————————————————————
+def nova_rodada(linhas: list[tuple]) -> int:
+    """(cérebro, modelo, tipo, semente) de cada prova, na ordem em que saem."""
+    with _con() as c:
+        rodada = c.execute('SELECT COALESCE(MAX(rodada), 0) + 1 FROM provas').fetchone()[0]
+        c.executemany('INSERT INTO provas (rodada, cerebro, modelo, tipo, semente) VALUES (?, ?, ?, ?, ?)', [(rodada, *l) for l in linhas])
+    return rodada
+
+
+def provas_na_fila() -> list[dict]:
+    return [dict(l) for l in _con().execute("SELECT * FROM provas WHERE estado = 'fila' ORDER BY id")]
+
+
+def guardar_prova(id_: int, estado: str, **campos) -> None:
+    campos = {'estado': estado, 'quando': datetime.now(timezone.utc).isoformat(timespec='seconds'), **campos}
+    with _con() as c:
+        c.execute(f'UPDATE provas SET {", ".join(f"{k} = ?" for k in campos)} WHERE id = ?', (*campos.values(), id_))
+
+
+def provas_feitas() -> list[dict]:
+    return [dict(l) for l in _con().execute("SELECT * FROM provas WHERE estado IN ('certa', 'errada') ORDER BY id")]
+
+
+def provas_desde(desde: str) -> dict[str, int]:
+    """{'cérebro|modelo': quantas saíram desde então}, com as que falharam (também gastaram um pedido)."""
+    return {f'{l[0]}|{l[1]}': l[2] for l in _con().execute(
+        'SELECT cerebro, modelo, COUNT(*) FROM provas WHERE quando >= ? GROUP BY cerebro, modelo', (desde,))}
+
+
+def ultima_rodada() -> dict | None:
+    l = _con().execute("SELECT rodada, COUNT(*) total, SUM(estado = 'fila') na_fila, SUM(estado = 'falhou') falharam, MAX(quando) quando FROM provas "
+                       'WHERE rodada = (SELECT MAX(rodada) FROM provas)').fetchone()
+    return dict(l) if l and l['total'] else None
+
+
+def limpar_fila_de_provas() -> int:
+    with _con() as c:
+        return c.execute("DELETE FROM provas WHERE estado = 'fila'").rowcount

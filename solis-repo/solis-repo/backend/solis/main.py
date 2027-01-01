@@ -113,6 +113,10 @@ async def _vida(_app):
     # As entregas dos projetos (entregas.py): o que parou no meio volta sozinho. E a cópia de fora, no GitHub (github.py).
     from . import entregas, github
     das_entregas = asyncio.create_task(aqui(entregas.vigiar))
+    # O Argos (provas.py): a fila das provas dos modelos, só quando nenhuma resposta dele está saindo.
+    from . import provas
+    provas.ocupado = lambda: bool(_tarefas)
+    das_provas = asyncio.create_task(aqui(provas.vigiar))
     # O Telegram (telegram.py): o que ele manda do celular. Só onde o Solis mora: dois perguntando ao mesmo robô, o Telegram recusa.
     telegram.conversar, telegram.guardar_arquivo, telegram.parar = _pelo_telegram, _guardar_anexo, _parar_daqui
     telegram.transcrever = transcricao.apertar_pra_falar
@@ -155,6 +159,7 @@ async def _vida(_app):
     relogio.cancel()
     das_automacoes.cancel()
     das_entregas.cancel()
+    das_provas.cancel()
     do_telegram.cancel()
     de_fora.cancel()
     pulso.cancel()
@@ -1725,6 +1730,60 @@ async def plano_da_mesa(id_: int, corpo: PedidoDePlano):
 async def apagar_mesa(id_: int):
     mesa.parar(id_)
     return {'ok': banco.apagar_mesa(id_)}
+
+
+# As provas do Argos (provas.py): qual modelo acerta mais, em quanto tempo e por quanto.
+class ModeloMedido(BaseModel):
+    cerebro: str
+    modelo: str = ''
+
+
+class PedidoDeMedida(BaseModel):
+    modelos: list[ModeloMedido] | None = None
+    tipos: list[str] | None = None
+    vezes: int = 2
+
+
+class Entendeu(BaseModel):
+    conceito: str
+    sim: bool = True
+
+
+@app.get('/provas')
+async def ler_provas():
+    from . import provas
+    return provas.relatorio()
+
+
+@app.get('/provas/modelos')
+async def modelos_pra_medir():
+    from . import provas
+    return {'cerebros': await provas.quem_da(), 'sugeridos': await provas.sugeridos(), 'espaco': provas.ESPACO, 'por_dia': provas.POR_DIA,
+            'tipos': [{'id': t.id, 'nome': t.nome, 'mede': t.mede} for t in provas.TIPOS.values()], 'maximo': provas.MODELOS_MAX, 'vezes_max': provas.VEZES_MAX}
+
+
+@app.post('/provas')
+async def medir_modelos(corpo: PedidoDeMedida):
+    from . import provas
+    try:
+        return await provas.medir([m.model_dump() for m in corpo.modelos] if corpo.modelos else None, corpo.tipos, corpo.vezes)
+    except provas.Nao as e:
+        return JSONResponse({'erro': 'provas', 'motivo': str(e)}, status_code=400)
+
+
+@app.delete('/provas/fila')
+async def parar_as_provas():
+    return {'tirei': banco.limpar_fila_de_provas()}
+
+
+@app.post('/provas/entendeu')
+async def entendeu_o_conceito(corpo: Entendeu):
+    from . import provas
+    try:
+        provas.entendeu(corpo.conceito, corpo.sim)
+    except provas.Nao as e:
+        return JSONResponse({'erro': 'provas', 'motivo': str(e)}, status_code=400)
+    return provas.relatorio()
 
 
 class Agente(BaseModel):
