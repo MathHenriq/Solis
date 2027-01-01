@@ -123,6 +123,13 @@ def chamado(texto: str) -> dict | None:
     return None
 
 
+def nota_dos_citados(texto: str) -> str:
+    """"O Atlas é bom em quê?": quem responde precisa saber quem ele é (a Groq dizia que não conhecia nenhum Atlas, 01/01/2027)."""
+    t = _simples(texto)
+    quais = [a for a in banco.agentes() if re.search(rf'\b{re.escape(_simples(a["nome"]))}\b', t)]
+    return f'\n\n[Agentes dele com um nome citado nesta mensagem (pode ser outra pessoa com o mesmo nome: veja pelo assunto):\n{_um_por_linha(quais[:4])}]' if quais else ''
+
+
 def citado(texto: str) -> bool:
     """O pedido fala de um agente (pelo nome, ou a palavra): vai com as
     ferramentas, senão o cérebro responde "não tenho agentes"."""
@@ -266,7 +273,8 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         ao_abrir(conversa)
     como, abertos, motivo = 'falhou', set(), ''
     try:
-        quem = {**a, 'cerebro': cerebro or a['cerebro'], 'modelo': modelo, 'entrega': entrega, 'so_ele': so_ele}
+        from . import roteador
+        quem = {**a, 'cerebro': cerebro or (a['cerebro'] if roteador.ligado(a['cerebro']) else None), 'modelo': modelo, 'entrega': entrega, 'so_ele': so_ele}
         async for e in await enviar(conversa, pedido if entrega else pedido[:PEDIDO_MAX], quem, privada):
             etapa = e.get('etapa')
             if e.get('erro'):
@@ -412,11 +420,15 @@ async def _chamar(args: dict, ctx) -> str:
 def equipe_pedida(args: dict, conversa: int | None, antes: dict | None = None) -> str:
     """A dita no pedido; senão a que o agente já tem; senão a de quem está respondendo."""
     dita = re.sub(r'^(o|a) ', '', _simples(str(args.get('equipe') or '')))
+    quem = personalidades.da_conversa(conversa)
+    if dita == 'solis' and not antes and quem in EQUIPES and conversa is not None:
+        # A Groq preenche "solis" sozinha em "Ed, cria um agente" (medido em 01/01/2027): só vale se ele falou do Solis.
+        fala = next((m['texto'] for m in reversed(banco.mensagens(conversa)) if m['papel'] == 'pessoa'), '')
+        dita = 'solis' if re.search(r'\bsolis\b', _simples(fala)) else ''
     if dita in EQUIPES:
         return dita
     if antes:
         return antes['equipe']
-    quem = personalidades.da_conversa(conversa)
     return quem if quem in EQUIPES else 'solis'
 
 

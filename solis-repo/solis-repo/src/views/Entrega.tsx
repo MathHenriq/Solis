@@ -268,6 +268,7 @@ function Conferencia({ e }: { e: Entrega }) {
   else if (c.por === null) {
     if (!c.falta?.length) linhas.push({ ok: null, texto: 'Nenhuma IA conseguiu conferir: veja com mais calma.' });
   } else linhas.push({ ok: c.pronta, texto: `${cerebro(c.por)} conferiu${c.mesma ? ' (foi ela mesma quem fez, então vale menos)' : ''}: ${c.pronta ? 'faz o que foi pedido.' : 'ainda falta algo.'}` });
+  if (c.so_disse) linhas.push({ ok: null, texto: 'Quem fez disse que testou, mas não rodou nem abriu nada: confira você.' });
   return (
     <div style={{ ...MIUDO }}>
       {linhas.map((l, i) => (

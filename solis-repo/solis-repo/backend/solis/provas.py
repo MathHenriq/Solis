@@ -434,7 +434,7 @@ def em_texto(r: dict | None = None, tipo: str | None = None) -> str:
     """O relatório pro cérebro contar: só o que foi medido, e o que ele já entende."""
     r = r or relatorio()
     if not r['geral']:
-        return 'Nada medido ainda.' + (f' Há {r["fila"]} provas na fila.' if r['fila'] else ' Chame medir_modelos.')
+        return 'Nada medido ainda.' + (f' Há {r["fila"]} provas na fila.' if r['fila'] else ' Diga isso e ofereça medir. Medir gasta a cota grátis: medir_modelos só quando ele pedir.')
 
     def linha(m):
         usd = '' if m['por_mil'] is None else ', de graça (roda no PC)' if not m['por_mil'] else f', US$ {m["por_mil"]:.2f} por mil tarefas (preço de tabela)'

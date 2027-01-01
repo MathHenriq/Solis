@@ -14,6 +14,8 @@ export type Conferida = {
   /** O comando do projeto passou? null: não há comando. */
   passou: boolean | null;
   ja_falhava?: boolean;
+  /** Quem fez afirma que testou, e não rodou nem abriu nada. */
+  so_disse?: boolean;
   mudou: number;
   saida?: string;
 };

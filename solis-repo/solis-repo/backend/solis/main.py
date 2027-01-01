@@ -1040,7 +1040,7 @@ async def enviar(conversa: int, envio: Envio):
         # cita); sem ele (a cota acabou), os de API pelo corpo do Solis — o
         # navegador pra buscar e o WebFetch pra ler (19/11/2026: as funções são
         # do Solis). Antes era só o Claude, e sem ele a pesquisa falhava.
-        ordem = (['claude'] if cerebros.disponivel('claude') else []) + [
+        ordem = (['claude'] if roteador.ligado('claude') and cerebros.disponivel('claude') else []) + [
             c for c in ordem if c != 'claude' and roteador.com_corpo(c)]
         # Sem nenhum: o Claude mesmo assim, pra falhar com a mensagem certa.
         ordem, forcado = ordem or ['claude'], True
@@ -1048,14 +1048,14 @@ async def enviar(conversa: int, envio: Envio):
         # Quem ele escolheu pra esta tarefa (agendadas.py). Sem escolha, o Claude;
         # sem ele (a cota acabou), segue nos outros, que fazem pelo corpo do Solis.
         ordem = roteador.com_a_escolha(ordem, envio.cerebro) if envio.cerebro else \
-            (['claude'] if cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
+            (['claude'] if roteador.ligado('claude') and cerebros.disponivel('claude') else []) + [c for c in ordem if c != 'claude']
     agente_ = banco.agente(envio.agente) if envio.agente is not None else None
     if agente_:
-        agente_ = {**agente_, 'cerebro': envio.cerebro or agente_['cerebro']}
+        agente_ = {**agente_, 'cerebro': envio.cerebro or (agente_['cerebro'] if roteador.ligado(agente_['cerebro']) else None)}
     if agente_ and agente_['cerebro']:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
         ordem = [agente_['cerebro']] if envio.so_ele else roteador.com_a_escolha(ordem, agente_['cerebro'])
-    elif not (forcado or envio.cerebro or envio.agendada or envio.automacao) and (dono := agentes.de_quem_e(conversa)) and dono['cerebro']:
+    elif not (forcado or envio.cerebro or envio.agendada or envio.automacao) and (dono := agentes.de_quem_e(conversa)) and roteador.ligado(dono['cerebro']):
         ordem = roteador.com_a_escolha(ordem, dono['cerebro'])  # ele voltou à conversa do agente
     if anexos and not forcado:
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
@@ -3017,7 +3017,7 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada) + canal.nota(),
-                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=(agentes.nota(agente_) if agente_ else agentes.nota(dono, conversando=True) + jeito.nota() if dono else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id)) + bases.nota(quais_bases),
+                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=(agentes.nota(agente_) if agente_ else agentes.nota(dono, conversando=True) + jeito.nota() if dono else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id) + agentes.nota_dos_citados(texto)) + bases.nota(quais_bases),
                                    agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {}),
                                    **({'modelos': so_agora} if so_agora else {})),
                 parar,

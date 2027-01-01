@@ -92,6 +92,12 @@ def _ordem() -> list[str]:
     return [p['nome'] for p in preferencia() if p['ligado']]
 
 
+def ligado(nome: str | None) -> bool:
+    """Ele deixou este cérebro ligado (Configurações → Cérebros)? O que vai na frente por costume (o Claude na pesquisa, na tarefa
+    agendada e no Nexus) só vai se estiver: desligado é desligado. Escolher na hora ("/claude", a tarefa com o Claude) ainda vale."""
+    return nome in _ordem()
+
+
 def com_a_escolha(ordem: list[str], cerebro: str | None) -> list[str]:
     """A ordem com o cérebro escolhido na frente. A reserva é do mesmo porte: se ele escolheu um grátis, o Claude e o Codex ficam
     por último (escolheu pra não gastar a cota deles); se escolheu um dos dois, o outro vem logo depois."""

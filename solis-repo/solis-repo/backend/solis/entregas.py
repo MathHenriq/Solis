@@ -34,7 +34,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from . import agentes, avisos, banco, cerebros, consumo, git, guardiao, licoes
+from . import agentes, avisos, banco, cerebros, consumo, git, guardiao, licoes, navegador
 
 log = logging.getLogger('solis.entregas')
 
@@ -116,6 +116,9 @@ def _abrir_copia(e: dict, raiz: str) -> tuple[Path, str]:
     if copia.is_dir() and e['base'] and git.repositorio(str(copia)):
         return copia, e['base']
     copia.parent.mkdir(parents=True, exist_ok=True)
+    if copia.is_dir() and any(copia.iterdir()):
+        # Sobrou de outro banco (um Solis restaurado aqui) e pode ter trabalho dentro: sai da frente, sem apagar.
+        copia.rename(copia.with_name(f'{copia.name}-sobrou-{int(time.time())}'))
     nome = ramo(e)
     _git(raiz, 'worktree', 'prune')
     existe = bool(_git(raiz, 'branch', '--list', nome).strip())
@@ -531,7 +534,7 @@ async def _prova(e: dict, combinado: dict, copia: Path, contou: str, ja_falhava:
     """{'pronta', 'falta', 'resumo', 'por', 'mesma', 'comando', 'passou', 'saida', 'ja_falhava', 'mudou'}. Tudo o que está aqui foi visto, não suposto."""
     mudou = await asyncio.to_thread(mudancas, e)
     c = {'pronta': False, 'falta': [], 'resumo': '', 'por': None, 'mesma': False, 'comando': combinado['conferir'].strip(), 'passou': None, 'saida': '',
-         'ja_falhava': bool(ja_falhava), 'mudou': len(mudou), 'contou': contou[:4000], 'quando': datetime.now().isoformat(timespec='seconds')}
+         'ja_falhava': bool(ja_falhava), 'mudou': len(mudou), 'so_disse': _so_disse(e, contou), 'contou': contou[:4000], 'quando': datetime.now().isoformat(timespec='seconds')}
     if not mudou:
         return c  # nada mudou: é ele que lê a resposta e decide
     if marcados := await asyncio.to_thread(_com_marcas, copia, mudou):
@@ -551,6 +554,22 @@ async def _prova(e: dict, combinado: dict, copia: Path, contou: str, ja_falhava:
     if visto := await _conferir(e, contou, testes):
         c.update(visto)
     return c
+
+
+# "Tudo foi verificado manualmente", de quem só escreveu o arquivo (visto com a Groq, 01/01/2027).
+_DISSE_QUE_TESTOU = re.compile(r'(?i)\b(?:testei|verifiquei|conferi|validei|foi (?:testad|verificad|conferid|validad)[oa]|(?:testes|testad[oa]|verificad[oa]) (?:manualmente|no navegador|com sucesso)|'
+                               r'testes? pass(?:ou|aram)|funcionou (?:como|no|na|corretamente))\b')
+_NEGOU = re.compile(r'(?i)\bn(?:ão|ao|em)\b[^.!?;,\n]{0,40}$')
+
+
+def _so_disse(e: dict, contou: str) -> bool:
+    """Ele afirma que testou e não rodou nada: nem um comando, nem a página no navegador."""
+    if not any(not _NEGOU.search(contou[:m.start()]) for m in _DISSE_QUE_TESTOU.finditer(contou)):
+        return False
+    falas = banco.mensagens(e['conversa']) if e['conversa'] else []
+    desde = max((i for i, m in enumerate(falas) if m['papel'] == 'pessoa'), default=0)
+    usou = [x.get('ferramenta') or '' for m in falas[desde:] for x in m.get('etapas') or [] if x.get('etapa') == 'ferramenta' and x.get('ok')]
+    return not any(f in ('Bash', 'PowerShell') or navegador.acao(f) for f in usou)
 
 
 def _com_marcas(copia: Path, mudou: list[dict]) -> list[str]:

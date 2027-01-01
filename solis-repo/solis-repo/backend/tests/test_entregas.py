@@ -840,3 +840,35 @@ def test_desfazer_para_se_o_que_veio_depois_mexeu_no_mesmo_lugar(projeto, mundo,
     with pytest.raises(entregas.NaoDeu, match='mexeu nos mesmos lugares'):
         asyncio.run(entregas.desfazer(e['id']))
     assert 'a + b + c' in (pasta / 'soma.py').read_text() and not git(pasta, 'status', '--porcelain') and banco.entrega(e['id'])['estado'] == 'pronta'
+
+
+def test_a_pasta_que_sobrou_de_outro_banco_sai_da_frente_sem_perder_nada(projeto, mundo):
+    sobra = banco.pasta_da_copia(1)
+    sobra.mkdir(parents=True)
+    (sobra / 'rascunho.txt').write_text('trabalho de outro dia')
+    e = uma(projeto)
+    assert e['id'] == 1
+    mundo.faz = [conserta]
+    voltas()
+    assert banco.entrega(1)['estado'] == 'revisao'
+    (guardada,) = sobra.parent.glob('1-sobrou-*')
+    assert (guardada / 'rascunho.txt').read_text() == 'trabalho de outro dia'
+
+
+def test_disse_que_testou_e_nao_rodou_nada(projeto, mundo):
+    """A Groq escreveu "tudo foi verificado manualmente" sem ter aberto a página (01/01/2027)."""
+    e = uma(projeto)
+    mundo.faz = [lambda p: conserta(p) and 'Consertei. Não há testes; tudo foi verificado manualmente.']
+    voltas()
+    assert banco.entrega(e['id'])['conferida']['so_disse']
+    b = uma(projeto)
+    mundo.faz = [lambda p: conserta(p) and 'Consertei, mas não testei nem foi verificado no navegador.']
+    voltas()
+    assert not banco.entrega(b['id'])['conferida']['so_disse']
+
+
+@pytest.mark.parametrize('usou, mentiu', [(['Write'], True), (['Write', 'Bash'], False), (['mcp__navegador__browser_navigate'], False)])
+def test_testar_de_verdade_e_rodar_ou_abrir(monkeypatch, usou, mentiu):
+    passos = [{'etapa': 'ferramenta', 'ferramenta': f, 'ok': True} for f in usou]
+    monkeypatch.setattr(banco, 'mensagens', lambda c: [{'papel': 'pessoa'}, {'papel': 'solis', 'etapas': passos}])
+    assert entregas._so_disse({'conversa': 1}, 'Pronto. Testei a soma e os testes passaram.') is mentiu

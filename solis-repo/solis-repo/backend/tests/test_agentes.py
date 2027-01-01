@@ -380,7 +380,7 @@ def test_quem_so_olha_nao_muda_nada_e_nao_mostra_cartao(tmp_path):
     assert banco.agente(a['id'])['so_olha']
     solis = 'mcp__solis__'
     nao = [('Write', {'file_path': str(tmp_path / 'a.txt'), 'content': 'x'}), ('Bash', {'command': 'ls'}), (solis + 'criar_lembrete', {'texto': 'x'}),
-           (solis + 'mandar_no_whatsapp', {'texto': 'x'}), (solis + 'pedir_entrega', {}), (solis + 'chamar_agente', {}), ('mcp__playwright__browser_click', {}),
+           (solis + 'mandar_no_whatsapp', {'texto': 'x'}), (solis + 'pedir_entrega', {}), (solis + 'chamar_agente', {}), ('mcp__navegador__browser_click', {}),
            (solis + 'uma_que_ainda_nao_existe', {}), ('mcp__notion__criar', {})]
     pedidos = []
     assert [d.ok for d in _rodar(conversa, *nao, pedidos=pedidos)] == [False] * len(nao)
@@ -470,3 +470,40 @@ def test_a_ia_so_e_chamada_quando_parece_regra(cerebro, monkeypatch):
     assert asyncio.run(licoes.aprender('agente', a['id'], frase, 'Pesquise monitores')) == 1
     assert len(pedidos) == 1 and 'Pesquise monitores' in pedidos[0]
     assert [x['texto'] for x in banco.licoes('agente', a['id'])] == ['Os preços vêm sempre com o frete incluído.']
+
+
+def test_cerebro_desligado_nao_volta_pelo_costume(cerebro, monkeypatch):
+    """O Nexus prefere o Claude de nascença, e ele era chamado mesmo desligado em Configurações (medido em 01/01/2027)."""
+    async def nada(*a, **k):
+        return None
+    monkeypatch.setattr(main, '_depois', nada)
+    monkeypatch.setattr(roteador, '_ordem', lambda: ['groq', 'local'])
+    assert agentes.achar('Nexus')['cerebro'] == 'claude'
+    chamar('Nexus', 'Escreva um arquivo')
+    assert cerebro.vistos[-1]['ordem'] == ['groq', 'local']
+    asyncio.run(_ler_tudo(main.Envio(texto='as notícias de hoje', agendada='Notícias')))
+    asyncio.run(_ler_tudo(main.Envio(texto='compare três monitores', pesquisa=True)))
+    assert all('claude' not in v['ordem'] for v in cerebro.vistos[-2:]) and len(cerebro.vistos) == 3
+    # Escolhido na hora, vale.
+    asyncio.run(_ler_tudo(main.Envio(texto='as notícias de hoje', agendada='Notícias', cerebro='claude')))
+    assert cerebro.vistos[-1]['ordem'][0] == 'claude'
+
+
+async def _ler_tudo(envio):
+    async for _ in (await main.enviar(banco.nova_conversa(), envio)).body_iterator:
+        pass
+
+
+def test_quem_responde_sabe_de_que_agente_ele_fala():
+    nota = agentes.nota_dos_citados('O Atlas é bom em quê?')
+    assert 'Atlas · Pesquisador' in nota and 'Nexus' not in nota
+    assert agentes.nota_dos_citados('que dia é hoje?') == '' == agentes.nota_dos_citados('o atlasdecor fecha às 18h?')
+
+
+def test_criado_falando_com_o_ed_e_da_equipe_do_ed_mesmo_que_a_ia_escreva_solis():
+    conversa = banco.nova_conversa()
+    banco.guardar_personalidade(conversa, 'ed')
+    banco.adicionar(conversa, 'pessoa', 'Ed, cria um agente que monta cardápio, o nome dele é Nico')
+    assert agentes.equipe_pedida({'equipe': 'solis'}, conversa) == 'ed'
+    banco.adicionar(conversa, 'pessoa', 'Ed, cria outro, mas na equipe do Solis')
+    assert agentes.equipe_pedida({'equipe': 'solis'}, conversa) == 'solis'

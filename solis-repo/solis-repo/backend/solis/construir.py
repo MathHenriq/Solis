@@ -108,8 +108,9 @@ async def _ver(args: dict, ctx) -> str:
         vivas = [e for e in lista if e['estado'] not in entregas.FECHADAS]
         prontas = [e for e in lista if e['estado'] == 'pronta']
         if vivas or (nome.strip() and lista):
-            partes.append(f'Projeto "{p["nome"]}" ({len(prontas)} {"entrega já entrou" if len(prontas) == 1 else "entregas já entraram"}):\n'
-                          + '\n'.join(_linha(e) for e in [*vivas, *(prontas[-3:] if nome.strip() else [])][:15]))
+            partes.append(f'Projeto "{p["nome"]}". Abertas agora: ' + ('\n' + '\n'.join(_linha(e) for e in vivas[:15]) if vivas else 'nenhuma.')
+                          + (f'\nJá terminadas e dentro do projeto: {len(prontas)}' + (' (as últimas: ' + '; '.join(f'"{e["titulo"]}"' for e in prontas[-3:]) + ')' if nome.strip() else '') + '.'
+                             if prontas else ''))
         elif nome.strip():
             partes.append(f'O projeto "{p["nome"]}" não tem nenhuma entrega.')
     return '\n\n'.join(partes) or ('Nenhuma entrega aberta. Projetos: ' + (', '.join(f'"{p["nome"]}"' for p in quais[:12]) or 'nenhum') + '.')
