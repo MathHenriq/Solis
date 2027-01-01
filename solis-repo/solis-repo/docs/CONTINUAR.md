@@ -45,7 +45,7 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
 **01/01/2027, O SOLIS É O HARNESS DELE:** *"todos meus projetos, tudo vou usar o solis"*, pra abrir mão dos apps do Claude e do Codex. O mundo é do Solis, tem que dar pra
 entrar por ele, e não é o foco. Ele estava longe e pediu tudo que não depende dele. Está na branch `claude/eloquent-bardeen-u1p9v0`, **fora do `main` até ele dizer**:
 - **Projetos → entregas** (`backend/README.md`, "Projetos: onde o Solis constrói"): cada trabalho numa cópia separada, outra IA confere, ele revê na linha ou apontando na página, e
-  segue sozinha quando a cota volta. Com recado no meio, corrida entre duas IAs, desfazer, a aba Arquivos, mandar e trazer do GitHub.
+  segue sozinha quando a cota volta. Com recado no meio, corrida entre duas IAs, desfazer, a aba Arquivos, mandar e trazer do GitHub, a foto da página antes e depois, e os modelos pra começar um site, um painel, um robô ou um script.
 - **Agentes:** base de livros de cada um (`.epub` também), o que aprendem com as correções, "só olha", e a resposta assinada por quem respondeu.
 - **O Argos**, o agente de benchmark: provas repetíveis com acerto, tempo e custo, a explicação que sobe de nível, e o boletim do trabalho de verdade.
 - **Celular:** falar com o Solis pelo Telegram (texto, áudio, foto, aprovar). Um aviso de fora quando a nuvem cai. A PSIA nota no servidor, e os servidores MCP vão na mudança.
@@ -135,7 +135,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 14. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
 15. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
-**Pra fazer sem perguntar:** a lista "O que vale pegar depois", em `docs/HARNESS.md`, na ordem (a primeira é o print da página antes e depois, em cada entrega).
+**Pra fazer sem perguntar:** a lista "O que vale pegar depois", em `docs/HARNESS.md`, na ordem (a primeira é o modelo pequeno que avisa "isso vocês já tentaram").
 
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
@@ -172,6 +172,7 @@ cd backend && python3 -m venv .venv
 De 01/01/2027, na branch:
 - **uma entrega** com o Claude e outra com o Codex (o `workspace-write` dele nunca rodou aqui), num projeto de verdade: passa de primeira? A cota acaba e ela segue sozinha?
 - **o GitHub de verdade:** o token, mandar, trazer e a segunda cópia trancada; e o Atlas lendo as versões novas dos harnesses;
+- **a foto do antes e depois** tirada pelo Edge (na nuvem foi com o Chromium), e um projeto começado pelo modelo de painel, com o Claude: a Groq grátis não dá conta;
 - **apontar na página** e Agentes → Lugares dentro do app instalado (WebView2);
 - **o Telegram** com um robô de verdade; o aviso do Healthchecks; um livro de verdade na base do Ed; o Argos com o Claude, o Codex e a lista de preços.
 

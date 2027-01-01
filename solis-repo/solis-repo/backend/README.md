@@ -1237,6 +1237,15 @@ na aba Código, vira uma entrega nova. A página continua fechada: ela só conta
 **O código** (`codigo.py`, `github.py`): projeto do zero nasce com a pasta e o git prontos; do GitHub, é trazido. Mandar e trazer são botões, e mandar passa pelo
 Guardião antes. Com o Solis na nuvem, o projeto que ficou no PC é trazido pelo GitHub, e o que nasceu no Solis muda de casa junto com o resto.
 
+**Modelos de projeto** (`modelos_projeto.py`): site, painel de dados, robô de mensagens e script. O projeto nasce dividido em três ou quatro entregas, uma esperando
+a outra, com as regras e a conferência já escritas. Nada começa sem ele, e nada pede instalação: página pura, ou só o que vem com o Python. Pela conversa também:
+"cria um projeto de painel pra…". Quem faz a entrega já recebe a lista de arquivos, pra não gastar pedido abrindo pasta que não existe.
+
+**O que cabe na Groq grátis** (medido em 01/01/2027, com 8.000 tokens por minuto): mexer numa página pequena, sim, em segundos. Escrever um programa em Python com
+testes, não: a primeira entrega do modelo de painel parou no limite depois de 119 linhas. Foi essa medida que achou três defeitos, já consertados: ela ia pra revisão
+vazia quando parava no meio; voltava sem avançar e recomeçava sem fim (agora, na terceira vez, para e diz por quê); e cada releitura do mesmo arquivo somava no pedido.
+Entrega desse tamanho é pro Claude ou pro Codex.
+
 **A prova em foto** (`retrato.py`): a entrega de uma página chega com o print dela antes e depois, lado a lado, e o aviso do Telegram leva o de
 depois. Quem tira é o navegador que já está na máquina (o Edge, no Windows), sem janela e num perfil vazio. Numa entrega de verdade com a Groq,
 a foto levou 2,3 s. Sem navegador na máquina, como no contêiner pequeno da nuvem, não há foto e o resto segue igual. As fotos somem quando ele

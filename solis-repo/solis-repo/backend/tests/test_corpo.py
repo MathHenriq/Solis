@@ -214,6 +214,7 @@ def test_depois_de_agir_uma_falha_para_ali_em_vez_de_cair_pro_proximo(monkeypatc
     # O que ficou feito vem primeiro: só "Parei no meio" faria ele pedir tudo de novo.
     assert saida.startswith('\n\nJá ficou feito:\n- ') and 'Pagar a luz' in saida and 'Parei aqui porque o limite grátis acabou' in saida
     assert len(banco.tarefas_abertas(10)) == 1
+    assert [d['motivo'] for e, d in g.lista if e == 'interrompida'] == ['o limite grátis acabou']  # a entrega de um projeto espera e segue
 
 
 def test_o_que_ficou_feito_em_uma_frase():

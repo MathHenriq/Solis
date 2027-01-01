@@ -601,3 +601,12 @@ def test_guardou_e_o_limite_chegou_responde_com_a_confirmacao(monkeypatch, um_pe
     else:
         # O outro pedido ficou faltando: diz o que já está feito e por que parou.
         assert esperas and texto.startswith('\n\nJá ficou feito:\n- Na agenda: Treino') and 'o limite grátis acabou' in texto
+
+
+def test_o_mesmo_arquivo_lido_de_novo_ocupa_o_pedido_uma_vez_so():
+    def leu(id_, caminho, texto, **mais):
+        return [{'role': 'assistant', 'content': None, 'tool_calls': [{'id': id_, 'type': 'function', 'function': {'name': 'Read', 'arguments': json.dumps({'file_path': caminho, **mais})}}]},
+                {'role': 'tool', 'tool_call_id': id_, 'content': texto}]
+    m = [*leu('a', 'limpar.py', 'velha'), *leu('b', 'outro.py', 'outro'), *leu('c', './limpar.py', 'nova'), *leu('d', 'limpar.py', 'um pedaço', offset=40)]
+    apis._so_a_ultima_leitura(m)
+    assert [x['content'] for x in m if x['role'] == 'tool'] == [apis.LEITURA_VELHA, 'outro', 'nova', 'um pedaço']

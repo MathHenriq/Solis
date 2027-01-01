@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import banco, codigo, entregas
+from . import banco, codigo, entregas, modelos_projeto
 
 QUANDO = re.compile(r'(?i)\bentregas?\b|\b(?:cri|come[cç]|mont|abr|inici)\w*\b.{0,25}\bprojeto\b|\b(?:n[oa]s?|d[oa]s?|pr[oa]s?) (?:meus? )?projetos?\b'
                     r'|\bdivid\w+\b.{0,40}\b(?:partes|etapas|entregas)\b')
@@ -67,9 +67,12 @@ def _linha(e: dict) -> str:
 
 async def _criar_projeto(args: dict, ctx) -> str:
     try:
-        p = await _fora(codigo.do_zero, str(args.get('nome') or ''), str(args.get('objetivo') or ''))
+        p = await _fora(modelos_projeto.comecar, str(args.get('nome') or ''), str(args.get('objetivo') or ''), str(args.get('modelo') or ''))
     except (codigo.NaoDeu, entregas.NaoDeu) as e:
         return f'Não criei: {e}.'
+    if feitas := sorted(banco.entregas(p['id']), key=lambda e: e['id']):
+        return (f'Criei o projeto "{p["nome"]}", já dividido em {len(feitas)} entregas. Nenhuma começou: ele escolhe na tela Projetos.\n'
+                + '\n'.join(f'{i}. {e["titulo"]}' for i, e in enumerate(feitas, 1)))
     return f'Criei o projeto "{p["nome"]}", com a pasta e o git prontos. Ele abre na tela Projetos. Pra construir nele, use pedir_entrega.'
 
 
@@ -159,5 +162,7 @@ FERRAMENTAS = [
      {'type': 'object', 'properties': {'texto': {'type': 'string', 'description': 'O recado inteiro, com tudo que ele disse.'},
                                        'entrega': {'type': 'string', 'description': 'O título dela, ou parte.'}, 'projeto': _PROJETO}, 'required': ['texto']}, _recado),
     ('criar_projeto', 'Cria um projeto de código novo, do zero, com a pasta e o git.',
-     {'type': 'object', 'properties': {'nome': _T, 'objetivo': {'type': 'string', 'description': 'Pra que ele existe, nas palavras do usuário.'}}, 'required': ['nome']}, _criar_projeto),
+     {'type': 'object', 'properties': {'nome': _T, 'objetivo': {'type': 'string', 'description': 'Pra que ele existe, nas palavras do usuário.'},
+                                       'modelo': {'type': 'string', 'enum': list(modelos_projeto.MODELOS),
+                                                  'description': 'Só se for claramente um destes: já nasce com as entregas divididas.'}}, 'required': ['nome']}, _criar_projeto),
 ]

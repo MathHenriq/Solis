@@ -49,6 +49,8 @@ O Atlas olha as versões novas de 12 deles toda semana (`pesquisador.HARNESSES`)
 | Um agente que só olha | Paperclip, Cline | `limites.py` |
 | Prova repetível de modelo, com custo por tarefa | promptfoo | o Argos |
 | O boletim: quantas entregas de cada agente e de cada IA passaram de primeira | Paperclip, e a nota é dele | `boletim.py` |
+| A página antes e depois, em foto, também no celular | Cursor, Symphony | `retrato.py` |
+| Começar um projeto já dividido, com regras e conferência | Paperclip | `modelos_projeto.py` |
 | "Ele disse que testou, mas não rodou nada" | nosso | a conferência |
 
 ## O que o Solis já tinha, e poucos deles têm
@@ -77,13 +79,11 @@ No mesmo dia, numa pasta de teste, sem o Claude e sem o Codex:
 
 Na ordem em que eu faria. O filtro é o de sempre: resolve algo que o Matheus vive, e o Claude Code não faz melhor.
 
-1. **Prova em foto.** A entrega de uma página chega com o print dela antes e depois, tirado pelo Solis. (Cursor, Symphony)
-2. **Um modelo pequeno que lembra o grande.** Antes de começar, um barato lê o que já foi feito e avisa "isso vocês já tentaram". (oh-my-opencode)
-3. **Skill que nasce do uso.** Fez a mesma coisa três vezes: o Solis propõe virar skill, com um cartão. (Hermes)
-4. **Modelos de projeto.** Começar um site, um painel ou um robô de mensagem já com as entregas, o combinado e as regras prontas. (Paperclip)
-5. **Ordem permanente.** "Toda segunda, atualiza as dependências do projeto X, e só me chama se quebrar": alcance, hora, e quando me chamar. (OpenClaw)
-6. **Perguntar a uma entrega antiga** por que ela fez daquele jeito. (Gas Town)
-7. **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands)
+1. **Um modelo pequeno que lembra o grande.** Antes de começar, um barato lê o que já foi feito e avisa "isso vocês já tentaram". (oh-my-opencode)
+2. **Skill que nasce do uso.** Fez a mesma coisa três vezes: o Solis propõe virar skill, com um cartão. (Hermes)
+3. **Ordem permanente.** "Toda segunda, atualiza as dependências do projeto X, e só me chama se quebrar": alcance, hora, e quando me chamar. (OpenClaw)
+4. **Perguntar a uma entrega antiga** por que ela fez daquele jeito. (Gas Town)
+5. **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands)
 
 **Depende do Matheus decidir:** orçamento por agente e por projeto com parada automática (Paperclip), deixar a IA rodar qualquer comando dentro da
 cópia, e o Codex escrevendo direto na pasta principal.

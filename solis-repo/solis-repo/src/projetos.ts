@@ -108,9 +108,13 @@ async function pedir<T>(metodo: string, caminho: string, corpo?: unknown): R<T> 
 
 export type Pasta = { pastas: { nome: string; quantos: number }[]; arquivos: { nome: string; caminho: string; tamanho: number }[] };
 
+/** Um começo pronto (modelos_projeto.py): as entregas que ele propõe, na ordem. */
+export type ModeloDeProjeto = { id: string; nome: string; dica: string; entregas: string[] };
+
 export const projetos = {
   resumo: () => pedir<{ projetos: ProjetoResumo[] }>('GET', '/projetos/resumo'),
-  doZero: (nome: string, objetivo: string) => pedir<{ id: number }>('POST', '/projetos/do-zero', { nome, objetivo }),
+  doZero: (nome: string, objetivo: string, modelo: string) => pedir<{ id: number }>('POST', '/projetos/do-zero', { nome, objetivo, modelo }),
+  modelos: () => pedir<{ modelos: ModeloDeProjeto[] }>('GET', '/projetos/modelos'),
   doGitHub: (repo: string, projeto?: number) => pedir<{ id: number }>('POST', '/projetos/do-github', { repo, projeto }),
   codigo: (id: number) => pedir<Codigo>('GET', `/projetos/${id}/codigo`),
   combinar: (id: number, c: Combinado) => pedir<Combinado>('PUT', `/projetos/${id}/combinado`, c),

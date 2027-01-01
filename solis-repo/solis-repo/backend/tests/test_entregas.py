@@ -50,6 +50,7 @@ def mundo(monkeypatch):
     async def responder(ordem, modelo, conversa, historico, memorias, trechos, resumo, mensagem, etapas, **k):
         m.pedidos.append(mensagem)
         m.ordens.append(ordem)
+        m.etapas = etapas
         passo = m.faz.pop(0) if m.faz else (lambda pasta: 'Nada a fazer.')
         if isinstance(passo, Exception):
             raise roteador.NinguemRespondeu(ordem, {ordem[0]: passo})
@@ -942,3 +943,54 @@ def test_sem_pagina_ou_sem_navegador_nao_ha_foto_e_a_entrega_segue(projeto, mund
     e = uma(projeto, 'Cria uma página')
     voltas()
     assert banco.entrega(e['id'])['estado'] == 'revisao' and retrato.quais(e['id']) == []
+
+
+def test_o_limite_do_minuto_no_meio_nao_vai_pra_revisao_e_ela_segue(projeto, mundo):
+    """Com a Groq grátis, 01/01/2027: parou no meio sem escrever nada, e a entrega foi pra revisão vazia."""
+    def parou(pasta):
+        (pasta / 'parte1.py').write_text('a = 1\n')
+        mundo.etapas.marcar('interrompida', cerebro='groq', motivo='o limite grátis acabou')
+        return 'Vou olhar.\n\nParei no meio: o limite grátis acabou.'
+
+    def parou_com_cota(pasta):
+        for c in ('claude', 'groq'):
+            cerebros.pausar(c, time.time() + 40, 'o limite grátis acabou')
+        return parou(pasta)
+    mundo.faz = [parou_com_cota, conserta]
+    e = uma(projeto)
+    voltas()
+    e = banco.entrega(e['id'])
+    assert e['estado'] == 'esperando' and 'limite grátis' in e['motivo'] and e['tentativas'] == 0
+    assert not [a for a in mundo.avisos if 'espera' in a[0]]  # 40 segundos não viram aviso no celular
+    cerebros._fora_ate.clear()
+    banco.mudar_entrega(e['id'], volta=time.time() - 1)
+    voltas()
+    assert banco.entrega(e['id'])['estado'] == 'revisao' and 'Você parou no meio' in mundo.pedidos[1] and 'parte1.py' in mundo.pedidos[1]
+
+
+def test_quem_faz_ja_sabe_que_arquivos_existem(projeto, mundo, monkeypatch):
+    mundo.faz = [conserta, conserta]
+    uma(projeto)
+    voltas()
+    assert 'O projeto só tem estes arquivos: ' in mundo.pedidos[0] and 'soma.py' in mundo.pedidos[0]
+    monkeypatch.setattr(entregas, 'LISTA_MAX', 1)
+    uma(projeto)
+    voltas()
+    assert 'Na raiz: ' in mundo.pedidos[1]
+
+
+def test_parar_no_meio_sem_avancar_nao_vira_um_ciclo_sem_fim(projeto, mundo):
+    """Com a Groq grátis, 01/01/2027: cada volta lia o mesmo arquivo, parava no limite e voltava, gastando a cota do dia."""
+    def so_leu(pasta):
+        mundo.etapas.marcar('interrompida', cerebro='groq', motivo='o pedido é grande demais pra este modelo (413)')
+        cerebros.pausar('claude', time.time() + 40, 'x')
+        cerebros.pausar('groq', time.time() + 40, 'x')
+        return 'Li o arquivo.\n\nParei no meio.'
+    mundo.faz = [so_leu] * 10
+    e = uma(projeto)
+    for _ in range(6):
+        cerebros._fora_ate.clear()
+        banco.mudar_entrega(e['id'], volta=time.time() - 1)
+        voltas()
+    e = banco.entrega(e['id'])
+    assert e['estado'] == 'parada' and 'sem avançar' in e['motivo'] and 'entregas menores' in e['motivo'] and len(mundo.pedidos) == entregas.PATINADAS_MAX

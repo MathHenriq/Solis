@@ -271,7 +271,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
     _vivas[vez] = False
     if ao_abrir:
         ao_abrir(conversa)
-    como, abertos, motivo = 'falhou', set(), ''
+    como, abertos, motivo, no_meio = 'falhou', set(), '', False
     try:
         from . import roteador
         quem = {**a, 'cerebro': cerebro or (a['cerebro'] if roteador.ligado(a['cerebro']) else None), 'modelo': modelo, 'entrega': entrega, 'so_ele': so_ele}
@@ -285,8 +285,10 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
                     await avisos.esperando(rotulo(a), e.get('resumo') or '', conversa)
             elif etapa == 'aprovacao_resposta':
                 abertos.discard(e.get('id'))
+            elif etapa == 'interrompida' and entrega:
+                motivo, no_meio = e.get('motivo') or 'parou no meio', True
             elif etapa == 'fim':
-                como = 'parou' if e.get('parada') else 'falhou' if e.get('cortada') else 'feito'
+                como = 'parou' if e.get('parada') else 'falhou' if e.get('cortada') or no_meio else 'feito'
             if etapa in ('aprovacao', 'aprovacao_resposta'):
                 _vivas[vez] = bool(abertos)
                 if marcar:
@@ -297,7 +299,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
             como = 'falhou'
         if no_fim and como == 'feito':
             no_fim(texto)
-        return {'conversa': conversa, 'estado': como, 'texto': texto, 'motivo': motivo}
+        return {'conversa': conversa, 'estado': como, 'texto': texto, 'motivo': motivo, 'no_meio': no_meio}
     except asyncio.CancelledError:
         # Pararam quem chamou: o agente para junto, senão seguiria gastando.
         como = 'parou'

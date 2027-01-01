@@ -366,3 +366,29 @@ def test_a_conversa_nasce_no_projeto(cliente):
     assert banco.projeto_da_conversa(id_)['pasta'] == p['pasta'] and cliente.get(f'/projetos/{p["id"]}/conversas').json()['conversas'] == []
     banco.adicionar(id_, 'pessoa', 'oi')
     assert [c['id'] for c in cliente.get(f'/projetos/{p["id"]}/conversas').json()['conversas']] == [id_]
+
+
+def test_um_modelo_nasce_dividido_com_as_regras_e_nada_comeca(cliente):
+    from solis import modelos_projeto
+    assert [m['id'] for m in cliente.get('/projetos/modelos').json()['modelos']] == list(modelos_projeto.MODELOS)
+    sem = cliente.post('/projetos/do-zero', json={'nome': 'Vendas', 'modelo': 'painel'})
+    assert sem.status_code >= 400 and banco.projetos() == []
+    assert cliente.post('/projetos/do-zero', json={'nome': 'Vendas', 'objetivo': 'x', 'modelo': 'foguete'}).status_code >= 400
+    for chave, m in modelos_projeto.MODELOS.items():
+        p = cliente.post('/projetos/do-zero', json={'nome': f'Um {chave}', 'objetivo': 'Ver as vendas do mês.', 'modelo': chave}).json()
+        todas = sorted(banco.entregas(p['id']), key=lambda e: e['id'])
+        assert [e['titulo'] for e in todas] == [e[0] for e in m['entregas']] and {e['estado'] for e in todas} == {'proposta'}
+        assert [e['depende'] for e in todas] == [[]] + [[todas[i]['id']] for i in range(len(todas) - 1)]
+        assert banco.projeto(p['id'])['instrucoes'] == m['instrucoes'] and banco.combinado(p['id'])['conferir'] == m['conferir']
+        assert all(e['pronta_quando'] for e in todas)
+
+
+def test_pela_conversa_o_projeto_ja_nasce_dividido():
+    import asyncio
+    from types import SimpleNamespace
+
+    from solis import construir
+    ctx = SimpleNamespace(conversa=None)
+    r = asyncio.run(construir._criar_projeto({'nome': 'Vendas', 'objetivo': 'Ver as vendas do mês.', 'modelo': 'painel'}, ctx))
+    assert 'dividido em 4 entregas' in r and '1. Ler e limpar os dados' in r and 'Nenhuma começou' in r
+    assert 'Não criei' in asyncio.run(construir._criar_projeto({'nome': 'Outro', 'modelo': 'site'}, ctx))

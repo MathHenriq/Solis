@@ -12,7 +12,7 @@ import {
   type Codigo,
   type Combinado,
   type Contas,
-  type Entrega,
+  type Entrega, type ModeloDeProjeto,
   type EstadoEntrega,
   type Item,
   type NaoDeu,
@@ -79,12 +79,18 @@ function NovoProjeto({ aoCriar, aoCancelar, aoIrGitHub }: { aoCriar: (id: number
   const [repo, definirRepo] = useState('');
   const [erro, definirErro] = useState<NaoDeu | null>(null);
   const [criando, definirCriando] = useState(false);
-  const pronto = de === 'zero' ? nome.trim() : repo.trim();
+  const [modelos, definirModelos] = useState<ModeloDeProjeto[]>([]);
+  const [modelo, definirModelo] = useState('');
+  useEffect(() => {
+    void projetos.modelos().then((r) => !naoDeu(r) && definirModelos(r.modelos));
+  }, []);
+  const escolhido = modelos.find((m) => m.id === modelo);
+  const pronto = de === 'zero' ? nome.trim() && (!modelo || objetivo.trim()) : repo.trim();
   const criar = async () => {
     if (!pronto || criando) return;
     definirCriando(true);
     definirErro(null);
-    const r = de === 'zero' ? await projetos.doZero(nome, objetivo) : await projetos.doGitHub(repo);
+    const r = de === 'zero' ? await projetos.doZero(nome, objetivo, modelo) : await projetos.doGitHub(repo);
     definirCriando(false);
     if (naoDeu(r)) definirErro(r);
     else aoCriar(r.id);
@@ -99,6 +105,16 @@ function NovoProjeto({ aoCriar, aoCancelar, aoIrGitHub }: { aoCriar: (id: number
             value={objetivo} rows={3} maxLength={4000} onChange={(e) => definirObjetivo(e.target.value)} aria-label="Pra que ele existe"
             placeholder="Pra que ele existe, em uma ou duas frases. Toda IA que trabalhar nele lê isto." className={`w-full resize-y ${CAMPO}`} style={TEXTO}
           />
+          {modelos.length > 0 && (
+            <>
+              <div className="flex max-w-full overflow-x-auto">
+                <Segmentado opcoes={[['', 'Vazio'], ...modelos.map((m) => [m.id, m.nome] as const)]} valor={modelo} aoTrocar={definirModelo} rotulo="O começo do projeto" />
+              </div>
+              <p className="text-text-secondary" style={MIUDO}>
+                {escolhido ? `${escolhido.dica} Já vem dividido: ${escolhido.entregas.join(', ').toLowerCase()}. Nada começa sem você mandar.` : 'Só a pasta e o git. Você pede a primeira entrega.'}
+              </p>
+            </>
+          )}
         </>
       ) : (
         <input

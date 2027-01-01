@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, previa, retrato
+from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, modelos_projeto, previa, retrato
 
 rotas = APIRouter()
 
@@ -43,6 +43,7 @@ def pra_tela(e: dict) -> dict:
 class Zero(BaseModel):
     nome: str
     objetivo: str = ''
+    modelo: str = ''
 
 
 class Repo(BaseModel):
@@ -70,10 +71,15 @@ async def resumo_dos_projetos():
     return {'projetos': [{**p, 'entregas': _conta(por.get(p['id'], [])), 'objetivo': banco.combinado(p['id'])['objetivo']} for p in banco.projetos()]}
 
 
+@rotas.get('/projetos/modelos')
+async def ver_modelos():
+    return {'modelos': modelos_projeto.lista()}
+
+
 @rotas.post('/projetos/do-zero')
 async def projeto_do_zero(corpo: Zero):
     try:
-        return await asyncio.to_thread(codigo.do_zero, corpo.nome, corpo.objetivo)
+        return await asyncio.to_thread(modelos_projeto.comecar, corpo.nome, corpo.objetivo, corpo.modelo)
     except codigo.NaoDeu as e:
         return _erro(e)
 

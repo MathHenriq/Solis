@@ -22,6 +22,7 @@ privado nunca chega aqui — o roteador tira antes, como faz pro Claude e o Code
 import asyncio
 import json
 import logging
+import os
 import re
 import contextlib
 import time
@@ -99,6 +100,9 @@ class Limite(CerebroFalhou):
 ESPERA_NO_MEIO_MAX = 62.0  # escrevendo; o limite é por minuto, e com 30 s a tarefa caía faltando pouco (31/12/2026)
 ESPERA_NO_MEIO_VOZ = 30.0
 ESPERAS_NO_MEIO = 3
+LEITURAS = ('Read', 'ler_arquivo')
+LEITURA_VELHA = '[leitura antiga: você leu este arquivo de novo depois, e a que vale é a de baixo]'
+ESPERAS_NA_ENTREGA = 12  # ninguém está olhando: parar custa reler tudo na volta
 
 
 class Lotado(CerebroFalhou):
@@ -443,6 +447,7 @@ async def responder(
         corpo.transporte = transporte  # o ajudante (Agent) fala pelo mesmo caminho
     ferramentas = await corpo.especificacoes() if corpo is not None else []
     rodadas = _corpo.RODADAS_MAX if ferramentas else 0
+    esperas_max = ESPERAS_NA_ENTREGA if corpo is not None and corpo.conversa is not None and banco.entrega_da_conversa(corpo.conversa) else ESPERAS_NO_MEIO
     # A conexão guardada (conexoes.py); com um transporte de teste, uma só desta vez.
     async with contextlib.AsyncExitStack() as pilha:
         if transporte is None:
@@ -591,7 +596,7 @@ async def responder(
                                 # estar sem a cota do dia, e a tarefa parava com outro livre em segundos (31/12/2026).
                                 volta = cabe_em or _primeiro_livre(nome, e.ate)
                                 quanto = (volta - time.time()) if volta else 10.0
-                                if (rodada == 0 and not continuou) or esperas == ESPERAS_NO_MEIO or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
+                                if (rodada == 0 and not continuou) or esperas == esperas_max or quanto > (ESPERA_NO_MEIO_VOZ if rapido else ESPERA_NO_MEIO_MAX):
                                     pausar(nome, volta, 'o limite grátis acabou')
                                     raise
                                 esperas += 1
@@ -609,6 +614,7 @@ async def responder(
                         # Já agiu (clicou, anotou): cair pro próximo cérebro
                         # faria de novo. Para aqui, dizendo por quê.
                         if corpo is not None and corpo.agiu:
+                            etapas.marcar('interrompida', cerebro=nome, motivo=str(e))  # a entrega de um projeto espera e segue (entregas.py)
                             yield _parou(corpo, e)
                             return
                         raise
@@ -625,6 +631,7 @@ async def responder(
                     if not chamadas:
                         return
                     if rodada == rodadas:
+                        etapas.marcar('interrompida', cerebro=nome, motivo='foram muitas ações seguidas sem chegar numa resposta')
                         yield '\n\nParei: foram muitas ações seguidas sem chegar numa resposta.'
                         return
                     pedidas = [{'id': d['id'] or f'chamada_{rodada}_{i}', 'type': 'function',
@@ -645,6 +652,7 @@ async def responder(
                                                             _corpo.argumentos(p['function']['arguments'])))
                     for p, saida in zip(pedidas, saidas):
                         mensagens.append({'role': 'tool', 'tool_call_id': p['id'], 'content': saida})
+                    _so_a_ultima_leitura(mensagens)
                     if corpo.kit_mudou:  # pediu as outras ferramentas (o kit da voz): vão na próxima rodada
                         corpo.kit_mudou = False
                         ferramentas = await corpo.especificacoes()
@@ -721,6 +729,28 @@ def _encurtar(mensagens: list[dict], pede: int, cabe: int) -> bool:
         m['content'] = m['content'][:fica] + '\n[o resto desta leitura não coube no limite do minuto: responda com o que está aqui, sem ler de novo]'
         cortou = True
     return cortou
+
+
+def _so_a_ultima_leitura(mensagens: list[dict]) -> None:
+    """Leu o mesmo arquivo de novo: a leitura de antes sai do pedido. Nove cópias do mesmo arquivo passaram do limite do minuto
+    e derrubaram uma entrega (com a Groq, 01/01/2027)."""
+    de_quem: dict[str, tuple] = {}
+    for m in mensagens:
+        for c in m.get('tool_calls') or []:
+            if c['function']['name'] in LEITURAS:
+                try:
+                    args = json.loads(c['function']['arguments'] or '{}')
+                    caminho = os.path.normpath(str(args.pop('file_path', '') or args.pop('caminho', '')))
+                except (ValueError, AttributeError):
+                    continue
+                de_quem[c['id']] = (caminho, json.dumps(args, sort_keys=True))
+    vistas = set()
+    for m in reversed(mensagens):
+        if m.get('role') != 'tool' or not (k := de_quem.get(m.get('tool_call_id'))):
+            continue
+        if k in vistas:
+            m['content'] = LEITURA_VELHA
+        vistas.add(k)
 
 
 def _primeiro_livre(nome: str, ate: float | None) -> float | None:

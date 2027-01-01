@@ -43,7 +43,10 @@ ABERTAS = ('proposta', *VIVAS, 'revisao', 'parada')
 FECHADAS = ('pronta', 'descartada')
 
 TENTATIVAS = 3          # quantas vezes a IA refaz sozinha antes de chamar ele
+PATINADAS_MAX = 3       # trabalhou e parou no meio sem mudar nada, tantas vezes: chama ele
 QUEDAS_MAX = 6          # falhas seguidas que não são cota
+LISTA_MAX = 40          # arquivos ditos um a um no pedido; passou disso, só a raiz
+AVISAR_ESPERA_S = 600.0  # pausa menor que isto (o limite por minuto) não vira aviso no celular
 ESPERA_MAX_S = 300.0    # entre uma falha e a próxima: 10 s, 20 s, 40 s... até aqui
 COMANDO_MAX_S = 15 * 60
 SAIDA_MAX = 6000
@@ -296,9 +299,28 @@ def comando_livre(conversa: int, comando: str) -> bool:
 
 
 # — O pedido ———————————————————————————————————————————————————————————————————————————————————————
+def _o_que_ha(e: dict) -> str:
+    """Os arquivos da cópia, pra ninguém gastar um pedido por pasta que não existe (a Groq abriu sete, 01/01/2027)."""
+    copia = banco.pasta_da_copia(e['id']) / e['sub']
+    try:
+        todos = [x for x in git._git(str(copia), 'ls-files', '-c', '-o', '--exclude-standard', '-z', tempo=20).split('\0') if x]
+    except (git.GitFalhou, OSError):
+        return ''
+    if not todos:
+        return 'A pasta do projeto está vazia.'
+    if len(todos) <= LISTA_MAX:
+        return 'O projeto só tem estes arquivos: ' + ', '.join(sorted(todos)) + '.'
+    topo: dict[str, int] = {}
+    for x in todos:
+        topo[x.split('/', 1)[0] + ('/' if '/' in x else '')] = topo.get(x.split('/', 1)[0] + ('/' if '/' in x else ''), 0) + 1
+    return f'O projeto tem {len(todos)} arquivos. Na raiz: ' + ', '.join(f'{k} ({n})' if k.endswith('/') else k for k, n in sorted(topo.items())[:LISTA_MAX]) + '.'
+
+
 def _pedido(e: dict, projeto: dict, combinado: dict) -> str:
     """A primeira mensagem: o trabalho inteiro, com o porquê."""
     partes = [f'Entrega {e["id"]}: {e["titulo"]}', e['pedido']]
+    if tem := _o_que_ha(e):
+        partes.append(tem)
     if e['pronta_quando'].strip():
         partes.append(f'Está pronta quando:\n{e["pronta_quando"].strip()}')
     if combinado['objetivo'].strip():
@@ -512,11 +534,11 @@ async def _tentar(e: dict, a: dict, projeto: dict, combinado: dict, copia: Path,
             raise _ElePediu
         quem = next((m['cerebro'] for m in reversed(banco.mensagens(e['conversa'])) if m['papel'] == 'solis' and m.get('cerebro') in cerebros.NOMES), None)
         e = banco.mudar_entrega(id_, **({'feita_por': quem} if quem else {}))
-        await asyncio.to_thread(_guardar, copia, f'{e["titulo"]} ({"no meio" if r["estado"] != "feito" else f"tentativa {e["tentativas"] + 1}"})')
+        andou = await asyncio.to_thread(_guardar, copia, f'{e["titulo"]} ({"no meio" if r["estado"] != "feito" else f"tentativa {e["tentativas"] + 1}"})')
         if no_meio := r['estado'] == 'parou':
             continue  # parou pra ouvir o que ele mandou
         if r['estado'] != 'feito':
-            return await _adiar(e, r.get('motivo') or '')
+            return await _adiar(e, r.get('motivo') or '', patinou=bool(r.get('no_meio')) and not andou)
         e = banco.mudar_entrega(id_, quedas=0, recado='', tentativas=e['tentativas'] + 1)
         conferida = None if id_ in _recados else await _prova(e, combinado, copia, r['texto'], ja_falhava, parar)
         if no_meio := id_ in _recados:  # chegou quando ela acabava, ou durante a conferência
@@ -588,15 +610,18 @@ def _o_que_falta(c: dict, combinado: dict) -> str:
     return f'{quem}, e ainda falta:\n{itens}{saida}\n\nConserte na mesma cópia. Se um item não fizer sentido, diga por quê em vez de mudar.\n\n{_regras(combinado)}'
 
 
-async def _adiar(e: dict, motivo: str) -> None:
-    """Não terminou: a cota acabou, ou ninguém respondeu. Espera e segue sozinha."""
+async def _adiar(e: dict, motivo: str, patinou: bool = False) -> None:
+    """Não terminou: a cota acabou, ou ninguém respondeu. Espera e segue sozinha.
+    `patinou`: trabalhou e parou no meio sem mudar nada. Repetir isso gastaria a cota do dia sem sair do lugar."""
     volta, de_cota = _espera(e)
-    quedas = e['quedas'] if de_cota else e['quedas'] + 1
+    quedas = e['quedas'] + 1 if patinou or not de_cota else 1
+    if patinou and quedas >= PATINADAS_MAX:
+        return await _parou(e, f'parou no meio várias vezes sem avançar ({motivo}). Divida em entregas menores, ou escolha um cérebro com mais limite')
     if quedas > QUEDAS_MAX:
         return await _parou(e, motivo or 'caiu várias vezes seguidas')
     antes = e['motivo']
     e = banco.mudar_entrega(e['id'], estado='esperando', volta=volta, quedas=max(quedas, 1), motivo=de_cota or motivo or 'caiu no meio')
-    if de_cota and antes != de_cota:
+    if de_cota and antes != de_cota and volta - time.time() > AVISAR_ESPERA_S:
         await _contar(e, f'Entrega em espera: {e["titulo"]}', f'{de_cota}. Sigo sozinho de onde parei: {_hora(volta)}.')
 
 
