@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
-import { enderecoDaPrevia, entregas, naoDeu, type ArquivoEntrega, type Entrega, type EntregaInteira } from '../projetos';
+import { enderecoDaPrevia, entregas, naoDeu, type ArquivoEntrega, type Comentario, type Entrega, type EntregaInteira } from '../projetos';
 
 /** Uma entrega aberta: o pedido, como foi conferida, os arquivos com o diff e a revisão dele.
  *
  *  Na revisão, um clique numa linha do diff abre um comentário, e todos voltam juntos pra quem fez, com o arquivo e a linha
- *  (a ideia é do Vibe Kanban e do Paradev: docs/HARNESS.md). Quando o projeto tem uma página pronta, dá pra ver ali mesmo.
+ *  (a ideia é do Vibe Kanban e do Paradev: docs/HARNESS.md). Quando o projeto tem uma página pronta, dá pra ver ali mesmo, e
+ *  apontar nela o que mudar. Com a entrega andando, um recado chega na hora em quem está fazendo.
  *
  *  PROVISÓRIO — desenho próprio, na moldura do visual novo; sem prints pra aprovação (29/11/2026). */
 
@@ -22,8 +23,6 @@ export const MIUDO: CSSProperties = { fontSize: 'var(--mem-origem)', lineHeight:
 
 export const CEREBROS: Record<string, string> = { claude: 'Claude', codex: 'Codex', groq: 'Groq', openrouter: 'OpenRouter', gemini: 'Gemini', local: 'o modelo do PC' };
 const cerebro = (c: string | null) => (c ? CEREBROS[c] ?? c : 'a IA');
-
-type Comentario = { arquivo: string; linha: number | null; texto: string };
 
 /** O diff de um arquivo, com o número da linha de hoje. Clicar numa linha comenta nela. */
 function DiffDaEntrega({ texto, arquivo, comentarios, aoComentar }: {
@@ -160,8 +159,58 @@ function Arquivo({ id, a, comentarios, aoComentar, primeiro }: {
   );
 }
 
-/** A página do projeto, fechada numa caixa: ela não enxerga o Solis. */
-export function Previa({ endereco, titulo }: { endereco: string; titulo: string }) {
+type Apontado = { pagina: string; elemento: string; rotulo: string };
+const MARCAS: Record<string, string> = { button: 'o botão', a: 'o link', img: 'a imagem', input: 'o campo', textarea: 'o campo', p: 'o texto', h1: 'o título', h2: 'o título', h3: 'o título', li: 'o item', nav: 'o menu', video: 'o vídeo', svg: 'o desenho' };
+const txt = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+
+/** A página do projeto, fechada numa caixa: ela não enxerga o Solis. Com `aoApontar`, ele clica num pedaço dela e diz o que mudar. */
+export function Previa({ endereco, titulo, aoApontar, botao = 'Comentar' }: {
+  endereco: string;
+  titulo: string;
+  aoApontar?: (pagina: string, elemento: string, texto: string) => void;
+  botao?: string;
+}) {
+  const quadro = useRef<HTMLIFrameElement>(null);
+  const [apontando, definirApontando] = useState<'nao' | 'pedindo' | 'sim' | 'fechada'>('nao');
+  const [onde, definirOnde] = useState<Apontado | null>(null);
+  const [texto, definirTexto] = useState('');
+  const mandar = useCallback((ligado: boolean) => quadro.current?.contentWindow?.postMessage({ solis: 'apontar', ligado }, '*'), []);
+  const largar = () => {
+    mandar(false);
+    definirApontando('nao');
+    definirOnde(null);
+    definirTexto('');
+  };
+  // O que vem da página é só texto pra mostrar: ela foi escrita por uma IA.
+  useEffect(() => {
+    const ouvir = (e: MessageEvent) => {
+      if (e.source !== quadro.current?.contentWindow || !e.data || typeof e.data !== 'object') return;
+      if (e.data.solis === 'apontando') definirApontando((a) => (a === 'pedindo' ? 'sim' : a));
+      else if (e.data.solis === 'desistiu') definirApontando('nao');
+      else if (e.data.solis === 'apontado') {
+        const [marca, escrito] = [txt(e.data.marca, 20), txt(e.data.texto, 80)];
+        definirApontando('nao');
+        definirOnde({
+          pagina: txt(e.data.pagina, 120) || 'index.html',
+          elemento: `<${marca}>${escrito ? ` "${escrito}"` : ''} (${txt(e.data.seletor, 300)})`,
+          rotulo: `${MARCAS[marca] ?? 'este pedaço'}${escrito ? ` “${escrito.slice(0, 48)}”` : ''}`,
+        });
+      }
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, []);
+  useEffect(() => {
+    if (apontando !== 'pedindo') return;
+    mandar(true);
+    const t = setTimeout(() => definirApontando('fechada'), 1500);
+    return () => clearTimeout(t);
+  }, [apontando, mandar]);
+  const guardar = () => {
+    if (!onde || !texto.trim()) return;
+    aoApontar?.(onde.pagina, onde.elemento, texto.trim());
+    largar();
+  };
   const [largura, definirLargura] = useState<'toda' | 'celular'>('toda');
   const [vez, definirVez] = useState(0);
   const url = enderecoDaPrevia(endereco);
@@ -169,13 +218,35 @@ export function Previa({ endereco, titulo }: { endereco: string; titulo: string 
     <div>
       <div className="flex flex-wrap items-center" style={{ gap: 4, marginBottom: 8 }}>
         <Botao onClick={() => definirLargura((l) => (l === 'toda' ? 'celular' : 'toda'))}>{largura === 'toda' ? 'Ver como no celular' : 'Ver na largura toda'}</Botao>
-        <Botao onClick={() => definirVez((v) => v + 1)}>Recarregar</Botao>
+        {aoApontar && (
+          <Botao tipo={apontando === 'sim' ? 'destaque' : 'texto'} aria-pressed={apontando === 'sim'} onClick={() => (apontando === 'sim' || onde ? largar() : definirApontando('pedindo'))}>
+            {apontando === 'sim' ? 'Clique no que mudar' : 'Apontar o que mudar'}
+          </Botao>
+        )}
+        <Botao onClick={() => { largar(); definirVez((v) => v + 1); }}>Recarregar</Botao>
         <a href={url} target="_blank" rel="noreferrer" className="text-text-secondary hover:text-text-primary" style={{ fontSize: 'var(--mac-botao-texto)', padding: '0 var(--mac-botao-px)' }}>
           Abrir no navegador
         </a>
       </div>
+      {apontando === 'fechada' && <p role="status" className="text-text-secondary" style={{ ...MIUDO, marginBottom: 8 }}>Esta página não deixa apontar. Escreva o que mudar.</p>}
+      {onde && (
+        <div className="flex flex-wrap items-center" style={{ gap: 8, marginBottom: 8 }}>
+          <label className="w-full text-text-primary" style={MIUDO}>
+            {`O que mudar n${onde.rotulo}`}
+            <textarea
+              autoFocus rows={2} value={texto} onChange={(e) => definirTexto(e.target.value)} className={`w-full resize-y ${CAMPO}`} style={{ ...TEXTO, marginTop: 6, display: 'block' }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') largar();
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) guardar();
+              }}
+            />
+          </label>
+          <Botao tipo="destaque" onClick={guardar} disabled={!texto.trim()}>{botao}</Botao>
+          <Botao onClick={largar}>Cancelar</Botao>
+        </div>
+      )}
       <iframe
-        key={vez} src={url} title={`A página de ${titulo}`} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        ref={quadro} key={vez} src={url} title={`A página de ${titulo}`} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
         style={{ width: largura === 'toda' ? '100%' : 390, maxWidth: '100%', height: 560, border: '1px solid var(--vn-caixa-borda)', borderRadius: 12, background: '#fff', display: 'block' }}
       />
     </div>
@@ -213,6 +284,7 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
   const [erro, definirErro] = useState<string | null>(null);
   const [fazendo, definirFazendo] = useState<string | null>(null);
   const [vendo, definirVendo] = useState(false);
+  const [avisado, definirAvisado] = useState(false);
   const [descartando, definirDescartando] = useState(false);
   const [editando, definirEditando] = useState<{ pedido: string; pronta_quando: string } | null>(null);
 
@@ -235,6 +307,7 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
     ler();
   };
   const revendo = e.estado === 'revisao' || e.estado === 'parada';
+  const andando = e.estado === 'fila' || e.estado === 'fazendo' || e.estado === 'esperando';
   const mudou = (inteira?.arquivos.length ?? 0) > 0;
   const temRecado = Boolean(texto.trim() || comentarios.length);
 
@@ -259,7 +332,12 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
       {e.conferida?.resumo && e.conferida.por && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.conferida.resumo}</p>}
 
       {inteira?.previa && (vendo
-        ? <Previa endereco={inteira.previa} titulo={e.titulo} />
+        ? (
+          <Previa
+            endereco={inteira.previa} titulo={e.titulo}
+            aoApontar={revendo ? (pagina, elemento, t) => definirComentarios((cs) => [...cs, { arquivo: pagina, linha: null, elemento, texto: t }]) : undefined}
+          />
+        )
         : <div><Botao onClick={() => definirVendo(true)}>Ver a página</Botao></div>)}
 
       {mudou && inteira && (
@@ -271,6 +349,32 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
             />
           ))}
         </ul>
+      )}
+
+      {comentarios.some((c) => c.elemento) && (
+        <ul aria-label="O que você apontou na página">
+          {comentarios.map((c, i) => c.elemento && (
+            <li key={i} className="flex items-start justify-between border-t border-divider" style={{ gap: 12, padding: '8px 0' }}>
+              <p className="min-w-0" style={{ ...MIUDO, overflowWrap: 'anywhere' }}>
+                <span className="text-text-primary">{c.texto}</span>
+                <span className="block text-text-secondary">{c.elemento.replace(/ \([^()]*(?:\([^()]*\)[^()]*)*\)$/, '')}</span>
+              </p>
+              <Botao onClick={() => definirComentarios((cs) => cs.filter((_, j) => j !== i))}>Tirar</Botao>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {andando && (
+        <div className="flex flex-wrap items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
+          <input
+            value={texto} onChange={(x) => { definirTexto(x.target.value); definirAvisado(false); }} aria-label="Um recado pra quem está fazendo"
+            onKeyDown={(x) => x.key === 'Enter' && texto.trim() && void agir('recado', () => entregas.recado(e.id, texto)).then(() => definirAvisado(true))}
+            placeholder={e.estado === 'fazendo' ? 'Um recado: quem está fazendo lê agora e segue' : 'Acrescentar ao pedido'} className={`min-w-0 flex-1 ${CAMPO}`} style={TEXTO}
+          />
+          <Botao disabled={!texto.trim() || fazendo !== null} onClick={() => void agir('recado', () => entregas.recado(e.id, texto)).then(() => definirAvisado(true))}>Mandar</Botao>
+          {avisado && !texto && !erro && <span role="status" className="text-text-secondary" style={MIUDO}>Entrou no pedido.</span>}
+        </div>
       )}
 
       {revendo && (

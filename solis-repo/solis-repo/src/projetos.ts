@@ -127,6 +127,9 @@ export type NovaEntrega = {
   ja?: boolean;
 };
 
+/** O que ele comenta na revisão: numa linha do código, ou num elemento apontado na página. */
+export type Comentario = { arquivo: string; linha: number | null; elemento?: string; texto: string };
+
 export const entregas = {
   lista: (projeto: number) => pedir<{ entregas: Entrega[]; ao_mesmo_tempo: number }>('GET', `/entregas?projeto=${projeto}`),
   ver: (id: number) => pedir<EntregaInteira>('GET', `/entregas/${id}`),
@@ -134,8 +137,8 @@ export const entregas = {
   criar: (e: NovaEntrega) => pedir<{ entregas: Entrega[] }>('POST', '/entregas', e),
   mudar: (id: number, campos: Partial<Pick<Entrega, 'titulo' | 'pedido' | 'pronta_quando' | 'cerebro' | 'so_ele'>>) => pedir<Entrega>('PUT', `/entregas/${id}`, campos),
   fazer: (id: number, acao: 'comecar' | 'parar' | 'aceitar' | 'descartar') => pedir<Entrega>('POST', `/entregas/${id}/${acao}`),
-  devolver: (id: number, texto: string, comentarios: { arquivo: string; linha: number | null; texto: string }[]) =>
-    pedir<Entrega>('POST', `/entregas/${id}/devolver`, { texto, comentarios }),
+  devolver: (id: number, texto: string, comentarios: Comentario[]) => pedir<Entrega>('POST', `/entregas/${id}/devolver`, { texto, comentarios }),
+  recado: (id: number, texto: string) => pedir<Entrega>('POST', `/entregas/${id}/recado`, { texto }),
 };
 
 export const precisaDeVoce = () => pedir<{ itens: Item[]; agora: number }>('GET', '/precisa-de-voce');

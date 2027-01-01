@@ -345,7 +345,10 @@ function CodigoDoProjeto({ id, nome, c, aoMudar, aoIrGitHub }: { id: number; nom
                   : <Botao onClick={aoIrGitHub}>Ligar o GitHub</Botao>}
                 {c.previa && <Botao onClick={() => definirVendo((v) => !v)}>{vendo ? 'Fechar a página' : 'Ver a página'}</Botao>}
               </div>
-              {c.previa && vendo && <div className="w-full"><Previa endereco={c.previa} titulo={nome} /></div>}
+              {c.previa && vendo && <div className="w-full"><Previa
+                endereco={c.previa} titulo={nome} botao="Pedir a mudança"
+                aoApontar={(pagina, elemento, t) => void agir('apontar', () => entregas.criar({ projeto: id, pedido: `Na página ${pagina}, no elemento ${elemento}: ${t}` }), () => 'Virou uma entrega. Ela aparece em Entregas.')}
+              /></div>}
             </>
           )}
           <Erro e={erro} />

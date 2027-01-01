@@ -31,6 +31,26 @@ TIPOS = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css'
          '.woff2': 'font/woff2', '.webp': 'image/webp', '.wasm': 'application/wasm'}
 
 
+# Ele aponta um elemento da página e diz o que mudar nele (o Design Mode do Cursor). A página não enxerga o Solis: o pedaço
+# abaixo só conta qual elemento foi, e fica parado até a tela pedir.
+APONTAR = b"""<script>(()=>{if(parent===window)return;let on=false,el=null;const q=document.createElement('div');
+q.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #f2b544;background:rgba(242,181,68,.16);border-radius:4px;display:none';
+const um=e=>{let s=e.tagName.toLowerCase();if(e.id)return s+'#'+e.id;s+=[...e.classList].slice(0,2).map(c=>'.'+c).join('');
+const i=e.parentElement?[...e.parentElement.children].filter(x=>x.tagName===e.tagName):[];return i.length>1?s+':nth-of-type('+(i.indexOf(e)+1)+')':s};
+const onde=e=>{const p=[];for(let x=e;x&&x!==document.documentElement&&p.length<4;x=x.parentElement){p.unshift(um(x));if(x.id)break}return p.join(' > ')};
+const larga=()=>{on=false;el=null;q.remove();document.documentElement.style.cursor=''};
+const marca=e=>{el=e;const r=e.getBoundingClientRect();Object.assign(q.style,{display:'block',left:r.left-2+'px',top:r.top-2+'px',width:r.width+'px',height:r.height+'px'})};
+addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.solis!=='apontar')return;if(!e.data.ligado)return larga();on=true;
+document.documentElement.append(q);q.style.display='none';document.documentElement.style.cursor='crosshair';parent.postMessage({solis:'apontando'},'*')});
+addEventListener('mousemove',e=>{if(on&&e.target instanceof Element&&e.target!==el)marca(e.target)},true);
+for(const t of ['pointerdown','mousedown','mouseup','pointerup','submit'])addEventListener(t,e=>{if(on){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('keydown',e=>{if(on&&e.key==='Escape'){larga();parent.postMessage({solis:'desistiu'},'*')}},true);
+addEventListener('click',e=>{if(!on)return;e.preventDefault();e.stopImmediatePropagation();const x=e.target instanceof Element?e.target:el;if(!x)return;marca(x);on=false;
+document.documentElement.style.cursor='';parent.postMessage({solis:'apontado',marca:x.tagName.toLowerCase(),seletor:onde(x).slice(0,300),
+texto:(x.innerText||x.getAttribute('alt')||x.getAttribute('aria-label')||x.getAttribute('placeholder')||'').trim().replace(/\\s+/g,' ').slice(0,80),
+pagina:location.pathname.split('/').slice(4).join('/')||'index.html'},'*')},true)})()</script>"""
+
+
 def _segredo() -> bytes:
     """Próprio, e não o token do servidor: no PC não há token."""
     s = banco.ajuste('previa_segredo')
@@ -90,7 +110,7 @@ def arquivo(alvo: str, caminho: str) -> tuple[bytes, str] | None:
     if tipo == 'text/html':
         # "/assets/x.js" seria da raiz do Solis: aqui a raiz é a da página.
         volta = '../' * len(p.relative_to(base).parts[:-1]) or './'
-        dados = re.sub(rb'(?i)(\b(?:src|href|poster)\s*=\s*["\'])/(?!/)', rb'\1' + volta.encode(), dados)
+        dados = re.sub(rb'(?i)(\b(?:src|href|poster)\s*=\s*["\'])/(?!/)', rb'\1' + volta.encode(), dados) + APONTAR
     elif tipo == 'text/css':
         volta = '../' * len(p.relative_to(base).parts[:-1]) or './'
         dados = re.sub(rb'(?i)(url\(\s*["\']?)/(?!/)', rb'\1' + volta.encode(), dados)

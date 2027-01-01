@@ -665,3 +665,94 @@ def test_o_resumo_do_dia_diz_o_que_espera_ele(projeto, mundo):
 def test_quando_ele_fala_de_construir(frase, vai):
     from solis import assuntos
     assert ('construir' in assuntos.do_pedido(frase)) is vai
+
+
+# — O recado no meio e o elemento apontado na página (o que veio dos outros harnesses, 01/01/2027) ————————————————————
+def test_o_recado_no_meio_chega_em_quem_faz_e_em_quem_confere(projeto, mundo):
+    e = uma(projeto)
+
+    async def longo(pasta):
+        conserta(pasta)
+        assert entregas.recado(e['id'], 'Põe também um comentário dizendo o que ela faz.')['estado'] == 'fazendo'
+        await asyncio.sleep(30)
+
+    def comenta(pasta):
+        (pasta / 'soma.py').write_text('# Soma dois números.\ndef soma(a, b):\n    return a + b\n')
+        return 'Pronto, com o comentário.'
+    mundo.faz = [longo, comenta]
+    t = time.time()
+    voltas()
+    assert time.time() - t < 15
+    d = banco.entrega(e['id'])
+    assert d['estado'] == 'revisao' and len(mundo.pedidos) == 2 and d['tentativas'] == 1
+    assert 'enquanto você trabalhava' in mundo.pedidos[1] and 'Põe também um comentário' in mundo.pedidos[1] and 'A soma está subtraindo' in mundo.pedidos[1]
+    assert 'Põe também um comentário' in mundo.vistos[-1][1] and not entregas._recados
+    # O que já havia ficou guardado, e a mudança inteira está na cópia.
+    assert 'Soma dois números' in entregas.diff(d) and 'a + b' in entregas.diff(d)
+
+
+def test_o_recado_durante_a_conferencia_refaz_antes_de_chamar_ele(projeto, mundo, monkeypatch):
+    e = uma(projeto)
+    de_verdade = mesa.perguntar
+
+    async def perguntar(nome, sistema, prompt):
+        if len(mundo.pedidos) == 1:
+            entregas.recado(e['id'], 'Muda o LEIAME também.')
+        return await de_verdade(nome, sistema, prompt)
+    monkeypatch.setattr(mesa, 'perguntar', perguntar)
+    mundo.faz = [conserta, lambda p: (p / 'LEIAME.md').write_text('Uma loja que soma.\n') and 'Mudei.']
+    voltas()
+    d = banco.entrega(e['id'])
+    assert d['estado'] == 'revisao' and {x['caminho'] for x in entregas.mudancas(d)} == {'soma.py', 'LEIAME.md'}
+    assert sum(1 for a in mundo.avisos if a[0].startswith('Pra você rever')) == 1
+
+
+def test_o_recado_antes_de_comecar_entra_no_pedido_e_na_corrida_vale_pras_duas(projeto, mundo):
+    a = uma(projeto)
+    entregas.recado(a['id'], 'Sem mudar o nome da função.')
+    mundo.faz = [conserta]
+    voltas()
+    assert len(mundo.pedidos) == 1 and mundo.pedidos[0].count('Sem mudar o nome da função.') == 1
+    x, y = entregas.criar(projeto['id'], 'Faz um rodapé', corrida=['claude', 'groq'])
+    entregas.recado(x['id'], 'Com o ano.')
+    assert all('Com o ano.' in banco.entrega(i['id'])['pedido'] for i in (x, y))
+    with pytest.raises(entregas.NaoDeu, match='escreva o recado'):
+        entregas.recado(x['id'], '  ')
+    with pytest.raises(entregas.NaoDeu, match='não está andando'):
+        entregas.recado(a['id'], 'mais uma coisa')
+
+
+def test_o_recado_depois_de_devolver_vai_junto_com_a_revisao(projeto, mundo):
+    e = uma(projeto)
+    mundo.faz = [conserta, lambda p: 'ok']
+    voltas()
+    entregas.devolver(e['id'], comentarios=[{'arquivo': 'index.html', 'elemento': '<button>  "Comprar" (main > button)', 'texto': 'mais largo'}])
+    entregas.recado(e['id'], 'E verde.')
+    voltas()
+    assert 'Na página index.html, no elemento <button> "Comprar" (main > button): mais largo' in mundo.pedidos[-1] and 'E acrescentou: E verde.' in mundo.pedidos[-1]
+    assert 'mais largo' in mundo.vistos[-1][1] and 'E verde.' in mundo.vistos[-1][1]  # quem confere sabe da revisão
+
+
+def test_o_pedido_grande_perde_o_meio_e_nunca_o_que_ele_acrescentou():
+    t = entregas._as_pontas('começo ' + 'x' * 9000 + ' fim', 1000)
+    assert t.startswith('começo') and t.endswith('fim') and len(t) < 1010 and entregas._as_pontas('curto', 1000) == 'curto'
+
+
+def test_o_recado_pela_conversa_acha_a_entrega(projeto, mundo):
+    assert 'não há nenhuma entrega aberta' in _diga('recado_na_entrega', texto='verde')
+    a = uma(projeto, titulo='Fazer a página inicial')
+    b = uma(projeto, titulo='Consertar a soma')
+    assert 'não sei pra qual' in _diga('recado_na_entrega', texto='verde')
+    assert 'Fazer a página inicial' in _diga('recado_na_entrega', texto='O botão é verde.', entrega='a da página inicial')
+    assert 'O botão é verde.' in banco.entrega(a['id'])['pedido'] and 'verde' not in banco.entrega(b['id'])['pedido']
+    banco.mudar_entrega(b['id'], estado='revisao')
+    assert 'devolvi com esse pedido' in _diga('recado_na_entrega', texto='Arredonda.', entrega='soma') and banco.entrega(b['id'])['estado'] == 'fila'
+    from solis import construir
+    assert construir.pede('avisa na entrega da página inicial que o botão é verde')
+
+
+def test_a_rota_do_recado(projeto, mundo):
+    c = TestClient(main.app)
+    e = uma(projeto)
+    assert 'Com teste.' in c.post(f'/entregas/{e["id"]}/recado', json={'texto': 'Com teste.'}).json()['pedido']
+    assert c.post(f'/entregas/{e["id"]}/recado', json={'texto': ''}).status_code == 409

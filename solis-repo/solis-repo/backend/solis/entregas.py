@@ -54,6 +54,7 @@ VOLTA_S = 20.0
 _fazendo: dict[int, asyncio.Task] = {}
 _fase: dict[int, str] = {}                   # o que ela está fazendo agora, em palavras
 _mandou_parar: dict[int, threading.Event] = {}
+_recados: dict[int, list[str]] = {}          # o que ele mandou com ela trabalhando, até chegar em quem faz
 _trancas: dict[int, asyncio.Lock] = {}        # uma entrega entra no projeto por vez
 _acorda = asyncio.Event()
 
@@ -321,6 +322,17 @@ def _retomada(e: dict, projeto: dict, combinado: dict) -> str:
             'de onde parou.\n\n' + (f'{resto}\n\n(Lembrando: {e["titulo"]}. {e["pedido"]})\n\n{_regras(combinado)}' if resto else _pedido(e, projeto, combinado)))
 
 
+def _no_meio(e: dict, recados: list[str], combinado: dict) -> str:
+    return ('O usuário mandou enquanto você trabalhava:\n' + '\n'.join(f'- {x}' for x in recados)
+            + '\n\nO que você já tinha feito está na pasta. Siga a entrega daí, levando isso em conta: onde discordar do que ele pediu antes, vale o de agora.'
+            + f'\n\n(Lembrando: {e["titulo"]}. {e["pedido"]})\n\n{_regras(combinado)}')
+
+
+def _as_pontas(texto: str, n: int) -> str:
+    """O que não cabe perde o meio: o começo é o pedido, e o fim é o que ele acrescentou por último."""
+    return texto if len(texto) <= n else f'{texto[:n // 2]}\n[…]\n{texto[-(n // 2):]}'
+
+
 def quem_faz(e: dict) -> dict:
     """O agente da entrega. Sem escolha, quem programa na equipe."""
     a = banco.agente(e['agente']) if e['agente'] else None
@@ -351,7 +363,7 @@ async def _conferir(e: dict, contou: str, testes: str) -> dict | None:
         # O grátis da Groq aceita 8.000 tokens num pedido: o que não cabe é cortado, e quem confere sabe.
         cabe = 60_000 if nome in cerebros.CLIS else 14_000
         o_que = await asyncio.to_thread(diff, e, None, cabe)
-        pedido = _CONFERE.format(titulo=e['titulo'], pedido=e['pedido'][:cabe // 4], pronta=e['pronta_quando'].strip() or '(não foi dito: julgue pelo pedido)',
+        pedido = _CONFERE.format(titulo=e['titulo'], pedido=_as_pontas(e['pedido'], cabe // 4), pronta=e['pronta_quando'].strip() or '(não foi dito: julgue pelo pedido)',
                                  contou=contou[:2000] or '(nada)', testes=testes[-cabe // 8:], diff=guardiao.sem_chaves(o_que))
         try:
             with consumo.como('entrega', e['conversa'], e['agente']):
@@ -451,6 +463,7 @@ async def _fazer(id_: int) -> None:
     finally:
         _fase.pop(id_, None)
         _mandou_parar.pop(id_, None)
+        _recados.pop(id_, None)  # já está no pedido
 
 
 class _ElePediu(Exception):
@@ -483,21 +496,29 @@ async def _antes_de_mexer(e: dict, projeto: dict, combinado: dict, copia: Path, 
 
 
 async def _tentar(e: dict, a: dict, projeto: dict, combinado: dict, copia: Path, retomando: bool, ja_falhava: str, parar: threading.Event) -> None:
-    id_ = e['id']
+    id_, no_meio = e['id'], False
     while True:
+        e = banco.entrega(id_)
+        novos = _recados.pop(id_, [])  # antes de começar, já estão no pedido
         # `quedas`: ela caiu e está voltando. Sem isso, o recado é uma mensagem nova (a correção, o comentário dele).
-        texto = _retomada(e, projeto, combinado) if retomando and e['quedas'] else e['recado'].strip() or _pedido(e, projeto, combinado)
+        texto = _no_meio(e, novos, combinado) if no_meio and novos else _retomada(e, projeto, combinado) if retomando and e['quedas'] else e['recado'].strip() or _pedido(e, projeto, combinado)
         _fase[id_] = f'{agentes.rotulo(a)} está trabalhando'
         r = await agentes.trabalhar(a, texto, conversa=e['conversa'], cerebro=e['cerebro'], modelo=e['modelo'], entrega=True, so_ele=e['so_ele'] and bool(e['cerebro']))
-        if r['estado'] == 'parou' or parar.is_set():
+        if parar.is_set() or r['estado'] == 'parou' and id_ not in _recados:
             raise _ElePediu
         quem = next((m['cerebro'] for m in reversed(banco.mensagens(e['conversa'])) if m['papel'] == 'solis' and m.get('cerebro') in cerebros.NOMES), None)
         e = banco.mudar_entrega(id_, **({'feita_por': quem} if quem else {}))
         await asyncio.to_thread(_guardar, copia, f'{e["titulo"]} ({"no meio" if r["estado"] != "feito" else f"tentativa {e["tentativas"] + 1}"})')
+        if no_meio := r['estado'] == 'parou':
+            continue  # parou pra ouvir o que ele mandou
         if r['estado'] != 'feito':
             return await _adiar(e, r.get('motivo') or '')
         e = banco.mudar_entrega(id_, quedas=0, recado='', tentativas=e['tentativas'] + 1)
-        conferida = await _prova(e, combinado, copia, r['texto'], ja_falhava, parar)
+        conferida = None if id_ in _recados else await _prova(e, combinado, copia, r['texto'], ja_falhava, parar)
+        if no_meio := id_ in _recados:  # chegou quando ela acabava, ou durante a conferência
+            retomando = False
+            e = banco.mudar_entrega(id_, tentativas=0)
+            continue
         e = banco.mudar_entrega(id_, conferida=conferida)
         if conferida['pronta'] or e['tentativas'] >= TENTATIVAS or not conferida['falta']:
             return await _pra_ele(e)
@@ -691,16 +712,51 @@ def parar(id_: int) -> dict:
     return banco.mudar_entrega(id_, estado='parada', motivo='você parou', volta=None)
 
 
+def _onde(c: dict) -> str:
+    if elemento := ' '.join(str(c.get('elemento') or '').split())[:500]:
+        return f'Na página {c["arquivo"]}, no elemento {elemento}'
+    return f'{c["arquivo"]}{":" + str(c["linha"]) if c.get("linha") else ""}'
+
+
+def _acrescentar(e: dict, texto: str) -> dict:
+    """O que ele pede depois entra no pedido: quem confere também precisa saber."""
+    pedido = f'{e["pedido"]}\n\nAcrescentado depois: {texto}'
+    if len(pedido) > PEDIDO_MAX:
+        raise NaoDeu('o pedido ficou grande demais: pare esta e abra outra')
+    return banco.mudar_entrega(e['id'], pedido=pedido)
+
+
+def recado(id_: int, texto: str) -> dict:
+    """Com ela andando: quem está fazendo para, lê e segue de onde estava. Numa corrida, vale pras duas, senão não dá pra comparar."""
+    e, texto = _a_entrega(id_), texto.strip()
+    if e['estado'] not in VIVAS:
+        raise NaoDeu('ela não está andando')
+    if not texto:
+        raise NaoDeu('escreva o recado')
+    juntas = [x for x in banco.entregas(e['projeto'], VIVAS) if x['id'] == id_ or e['corrida'] and x['corrida'] == e['corrida']]
+    for x in juntas:
+        _acrescentar(x, texto)
+        if x['recado'].strip():
+            banco.mudar_entrega(x['id'], recado=f'{x["recado"]}\n\nE acrescentou: {texto}')
+        if x['estado'] == 'fazendo':
+            _recados.setdefault(x['id'], []).append(texto)
+            if x['conversa']:
+                agentes.parar(x['conversa'])
+    return banco.entrega(id_)
+
+
 def devolver(id_: int, texto: str = '', comentarios: list[dict] | None = None) -> dict:
     """O que ele escreveu na revisão volta pra quem fez, com o arquivo e a linha de cada comentário."""
     e = _a_entrega(id_)
     if e['estado'] not in ('revisao', 'parada'):
         raise NaoDeu('ela não está esperando a sua revisão')
-    itens = [f'- {c["arquivo"]}{":" + str(c["linha"]) if c.get("linha") else ""}: {" ".join(str(c["texto"]).split())}'
+    itens = [f'- {_onde(c)}: {" ".join(str(c["texto"]).split())}'
              for c in comentarios or [] if str(c.get('texto') or '').strip() and str(c.get('arquivo') or '').strip()]
     if not itens and not texto.strip():
         raise NaoDeu('escreva o que mudar')
-    recado = 'O usuário reviu e pediu:\n' + '\n'.join(x for x in (texto.strip(), *itens) if x)
+    pediu = '\n'.join(x for x in (texto.strip(), *itens) if x)
+    _acrescentar(e, pediu)
+    recado = f'O usuário reviu e pediu:\n{pediu}'
     e = banco.mudar_entrega(id_, estado='fila', tentativas=0, quedas=0, motivo='', recado=f'{recado}\n\n{_regras(banco.combinado(e["projeto"]))}')
     _acorda.set()
     return e

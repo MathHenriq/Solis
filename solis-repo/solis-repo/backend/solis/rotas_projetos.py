@@ -189,6 +189,8 @@ class MudaEntrega(BaseModel):
 class Comentario(BaseModel):
     arquivo: str
     linha: int | None = None
+    # O que ele apontou na página, no lugar da linha: '<button> "Comprar" (main > button)'.
+    elemento: str = ''
     texto: str
 
 
@@ -291,6 +293,11 @@ async def parar(id_: int):
 @rotas.post('/entregas/{id_}/devolver')
 async def devolver(id_: int, corpo: Devolver):
     return await _na_entrega(id_, lambda: entregas.devolver(id_, corpo.texto, [c.model_dump() for c in corpo.comentarios]))
+
+
+@rotas.post('/entregas/{id_}/recado')
+async def recado(id_: int, corpo: Devolver):
+    return await _na_entrega(id_, lambda: entregas.recado(id_, corpo.texto))
 
 
 @rotas.post('/entregas/{id_}/aceitar')

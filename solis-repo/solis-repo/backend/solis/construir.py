@@ -12,7 +12,7 @@ from . import banco, codigo, entregas
 
 QUANDO = re.compile(r'(?i)\bentregas?\b|\b(?:cri|come[cç]|mont|abr|inici)\w*\b.{0,25}\bprojeto\b|\b(?:n[oa]s?|d[oa]s?|pr[oa]s?) (?:meus? )?projetos?\b'
                     r'|\bdivid\w+\b.{0,40}\b(?:partes|etapas|entregas)\b')
-_PEDE = re.compile(r'(?i)\b(?:cri|come[cç]|mont|inici|abr)\w*\b.{0,25}\b(?:um|novo|outro) (?:novo )?projeto\b|\b(?:cri|ped|faz|fa[cç]|mont|abr|mand|ver|mostr|divid)\w*\b.{0,60}\bentregas?\b'
+_PEDE = re.compile(r'(?i)\b(?:cri|come[cç]|mont|inici|abr)\w*\b.{0,25}\b(?:um|novo|outro) (?:novo )?projeto\b|\b(?:cri|ped|faz|fa[cç]|mont|abr|mand|ver|mostr|divid|avis|fal|diz|diga)\w*\b.{0,60}\bentregas?\b'
                    r'|\b(?:como|quais|quantas|que|cad[eê]|minhas|as) (?:est[aã]o |v[aã]o |andam |s[aã]o )?(?:as )?entregas?\b(?! d[oa] (?:correio|mercado|ifood))'
                    r'|\b(?:como|o que) (?:est[áa]|t[áa]|anda|vai|falta|tem)\b.{0,30}\b(?:no|do|o) projeto\b|\bno projeto\b.{0,80}\b(?:faz|fa[cç]a|cri[ae]|conserta|corrig|adiciona|coloca|p[õo]e|muda)\w*\b'
                    r'|\b(?:faz|fa[cç]a|cri[ae]|conserta|corrig\w+|adiciona|coloca|p[õo]e|muda)\b.{0,80}\bno projeto\b')
@@ -115,6 +115,34 @@ async def _ver(args: dict, ctx) -> str:
     return '\n\n'.join(partes) or ('Nenhuma entrega aberta. Projetos: ' + (', '.join(f'"{p["nome"]}"' for p in quais[:12]) or 'nenhum') + '.')
 
 
+async def _recado(args: dict, ctx) -> str:
+    texto, qual, nome = (str(args.get(k) or '').strip() for k in ('texto', 'entrega', 'projeto'))
+    try:
+        dele = achar(nome, ctx.conversa)['id'] if nome else None
+    except Qual as e:
+        return f'{str(e)[0].upper()}{str(e)[1:]}.'
+    abertas = [e for e in banco.entregas(dele) if e['estado'] in (*entregas.VIVAS, 'revisao', 'parada')]
+    if alvo := set(_simples(qual).split()):
+        # A de título mais parecido: "a da página inicial" acha "Fazer a página inicial da loja".
+        notas = [(len({p for p in alvo & set(_simples(e['titulo']).split()) if len(p) > 2}), e) for e in abertas]
+        melhor = max((n for n, _ in notas), default=0)
+        abertas = [e for n, e in notas if n == melhor] if melhor else abertas if len(abertas) == 1 else []
+    if len(abertas) > 1 and not qual:
+        abertas = [e for e in abertas if e['estado'] == 'fazendo'] or abertas
+    if len({e['corrida'] or e['id'] for e in abertas}) != 1:
+        lista = [e for e in banco.entregas(dele) if e['estado'] in (*entregas.VIVAS, 'revisao', 'parada')]
+        return 'Não mandei: ' + ('não há nenhuma entrega aberta.' if not lista else 'não sei pra qual entrega. As abertas:\n' + '\n'.join(_linha(e) for e in lista[:12]))
+    e = abertas[0]
+    try:
+        if e['estado'] in entregas.VIVAS:
+            entregas.recado(e['id'], texto)
+            return f'O recado chegou em "{e["titulo"]}": quem está fazendo leva em conta daqui pra frente.'
+        entregas.devolver(e['id'], texto)
+    except entregas.NaoDeu as erro:
+        return f'Não mandei: {erro}.'
+    return f'"{e["titulo"]}" estava {"pra rever" if e["estado"] == "revisao" else "parada"}: devolvi com esse pedido, e ela voltou a andar.'
+
+
 _T = {'type': 'string'}
 _PROJETO = {'type': 'string', 'description': 'O nome do projeto. Sem ele, vale o desta conversa.'}
 FERRAMENTAS = [
@@ -126,6 +154,9 @@ FERRAMENTAS = [
          'dividir': {'type': 'boolean', 'description': 'true se ele quer o pedido dividido em partes pra escolher.'}}, 'required': ['pedido']}, _pedir),
     ('ver_entregas', 'O que está sendo construído nos projetos do usuário: o que anda, o que espera ele, o que parou e por quê.',
      {'type': 'object', 'properties': {'projeto': _PROJETO}, 'required': []}, _ver),
+    ('recado_na_entrega', 'Manda um recado pra quem está fazendo uma entrega que já existe ("avisa que o botão é verde"). Se ela já esperava a revisão, volta com o pedido.',
+     {'type': 'object', 'properties': {'texto': {'type': 'string', 'description': 'O recado inteiro, com tudo que ele disse.'},
+                                       'entrega': {'type': 'string', 'description': 'O título dela, ou parte.'}, 'projeto': _PROJETO}, 'required': ['texto']}, _recado),
     ('criar_projeto', 'Cria um projeto de código novo, do zero, com a pasta e o git.',
      {'type': 'object', 'properties': {'nome': _T, 'objetivo': {'type': 'string', 'description': 'Pra que ele existe, nas palavras do usuário.'}}, 'required': ['nome']}, _criar_projeto),
 ]

@@ -1202,6 +1202,12 @@ A tela Projetos, e o que troca os apps do Claude e do Codex no dia a dia. De ond
 2. o agente trabalha na cópia, com a ordem de cérebros dele. Recebe o objetivo do projeto, o pedido e o "está pronta quando";
 3. o comando que confere roda. Falhou, o erro volta pra quem fez. Passou, **outra IA** lê o diff e diz o que falta (até 3 idas e vindas);
 4. vira "pra você rever". Aceitar põe tudo no projeto num commit só; devolver manda os comentários, com o arquivo e a linha.
+
+Com ela andando, ele pode mandar um **recado** (na tela, ou "avisa na entrega da página inicial que o botão é verde"): quem faz para, lê e segue de onde estava.
+O recado entra no pedido, porque quem confere também precisa saber. Numa corrida, vale pras duas.
+
+**Apontar o que mudar:** na página aberta dentro do Solis, ele clica num pedaço dela e escreve a mudança. Na revisão, vira um comentário com o elemento;
+na aba Código, vira uma entrega nova. A página continua fechada: ela só conta qual elemento foi, como texto (`previa.APONTAR`).
 - **Segue sozinha.** A cota acabou ou o Solis reiniciou: ela espera a hora certa e continua de onde parou, com outro cérebro se houver.
 - **O projeto andou no meio:** no aceite, o Solis junta os dois na cópia e confere de novo. Se os dois mexeram no mesmo lugar, a entrega volta pra IA juntar.
 - **Corrida:** o mesmo pedido pra duas IAs, e ele fica com a melhor. **Dividir em entregas:** uma IA propõe as partes, e nada começa sem ele.
@@ -1216,7 +1222,7 @@ uma IA, então abre fechada: sem a origem do Solis, ela não lê nada do servido
 
 **Precisa de você** (`GET /precisa-de-voce`): tudo que está parado esperando ele, num lugar só: cartão aberto, entrega pra rever ou parada, proposta e Arena sem voto.
 
-**Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega` e `ver_entregas`, com qualquer cérebro. Aceitar é só na tela.
+**Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega`, `ver_entregas` e `recado_na_entrega`, com qualquer cérebro. Aceitar é só na tela.
 
 **A segunda cópia** (`github.py`): uma vez por dia, o Solis inteiro vai trancado pra um repositório privado, como Release, e ficam as 7 últimas. No servidor, quem tranca
 é a senha dele; no PC, uma que ele escolhe.

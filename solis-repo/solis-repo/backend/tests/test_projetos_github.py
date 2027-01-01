@@ -355,6 +355,7 @@ def test_a_previa_abre_fechada_e_so_o_que_e_da_pagina(cliente, monkeypatch):
     assert cliente.get(onde + 'assets/a.css').text == 'b{background:url(../assets/f.png)}' and cliente.get(onde + 'sobre').text == r.text
     for ruim in ('.env', '../segredo.txt', '%2e%2e/segredo.txt', '..%2fsegredo.txt', 'assets/nao.js'):
         assert cliente.get(onde + ruim).status_code in (401, 404) and 'x' != cliente.get(onde + ruim).text
+    assert r.text.count("solis:'apontado'") == 1 and 'parent===window' in r.text  # o que aponta, só na página e parado fora do Solis
     assert cliente.get(f'/previa/p{p["id"]}/{"0" * 32}/').status_code == 404
     assert cliente.get(onde.replace(f'/p{p["id"]}/', '/p99/')).status_code == 404
 
