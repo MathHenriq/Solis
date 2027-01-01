@@ -139,6 +139,8 @@ modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada 
 - Na rede do Conhecimento, no celular, o desenho fica baixo (o cabeçalho ocupa muito). O visual do celular é provisório.
 
 A lista inteira do que falta e o que espera decisão dele: `docs/progresso.html`.
+**01/01/2027:** ele notou que o resumo do que falta deixava ideias dele de fora. A lista do painel tinha parado em 02/12; as de 27/12 pra cá, que só
+estavam nas conversas, entraram lá. O painel particular tem um grupo a mais, que não vem pra este repositório. **Ideia nova dele entra na lista no mesmo dia.**
 
 ## Trabalhar na nuvem
 
