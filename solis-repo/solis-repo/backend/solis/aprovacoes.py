@@ -16,6 +16,7 @@ import concurrent.futures
 import json
 import logging
 import re
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +41,7 @@ LEITURA = {'Read', 'Glob', 'Grep', 'LS'}
 # responder_aprovacao, que roda no laço do servidor; o Future é seguro entre
 # threads).
 _pendentes: dict[str, concurrent.futures.Future] = {}
+_abertos: dict[str, dict] = {}  # os mesmos, com o que o cartão mostra: a tela "Precisa de você" junta os de todas as conversas
 
 
 @dataclass
@@ -467,12 +469,14 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     if diff:
         pedido['diff'] = diff
     por('etapa', ('aprovacao', pedido))
+    _abertos[id_] = {**pedido, 'conversa': conversa, 'desde': time.time()}
     try:
         ok = await asyncio.wait_for(asyncio.wrap_future(fut), APROVACAO_MAX_S)
     except asyncio.TimeoutError:
         ok = False
     finally:
         _pendentes.pop(id_, None)
+        _abertos.pop(id_, None)
     # Agendar se aprova uma a uma; no navegador, o sempre é do site (sem site, não há).
     if ok == 'sempre' and nome not in SOLIS_PEDEM and nome not in (CAMERA, APAGAR) and not (
             navegador.acao(nome) and not navegador.site_da_acao(nome, entrada, pagina)):

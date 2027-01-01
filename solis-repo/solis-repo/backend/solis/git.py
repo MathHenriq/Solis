@@ -19,12 +19,26 @@ REDE_S = 120
 LOCAL_S = 30
 
 
+DA_REDE = {'push', 'fetch', 'pull', 'clone', 'ls-remote'}
+
+
 class GitFalhou(Exception):
     pass
 
 
+def _comando(args: tuple[str, ...]) -> str:
+    """'push' em `-c a.b=c push -u origin`."""
+    i = 0
+    while i < len(args) and args[i].startswith('-'):
+        i += 2 if args[i] in ('-c', '-C') else 1
+    return args[i] if i < len(args) else ''
+
+
 def _git(pasta: str, *args: str, tempo: float = LOCAL_S, entrada: str | None = None) -> str:
     env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0', 'GCM_INTERACTIVE': 'never', 'LC_ALL': 'C.UTF-8'}
+    if _comando(args) in DA_REDE:
+        from . import github
+        env.update(github.ambiente())  # o token dele, se o GitHub está ligado no Solis
     try:
         r = subprocess.run(
             ['git', '-C', pasta, *args], capture_output=True, timeout=tempo, env=env, input=entrada,
@@ -191,7 +205,7 @@ def push(pasta: str) -> dict:
 
 
 def pr(pasta: str) -> dict:
-    """Abre o PR do ramo atual pelo gh, com o título e o texto dos commits."""
+    """Abre o PR do ramo atual pelo gh, com o título e o texto dos commits. Com o GitHub ligado no Solis, é pela API (github.abrir_pr)."""
     if shutil.which('gh') is None:
         raise GitFalhou('o gh (GitHub CLI) não está instalado')
     e = estado(pasta)

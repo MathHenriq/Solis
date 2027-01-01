@@ -43,6 +43,7 @@ PEDACO = 1024 * 1024
 SELO = 16  # o que o AES-GCM acrescenta a cada pedaço
 SCRYPT = {'n': 2 ** 15, 'r': 8, 'p': 1, 'maxmem': 64 * 1024 * 1024, 'dklen': 32}
 ARQUIVO_MAX = 50 * 1024 * 1024
+CODIGO = '/trabalho/codigo'  # os projetos que nasceram no Solis (codigo.py)
 FORA = {'.git', 'node_modules', '.venv', 'venv', '__pycache__', 'target', '.next', '.cache'}
 _SELADO = re.compile(r'cofre:v[12]:[A-Za-z0-9+/=]+')
 
@@ -194,14 +195,16 @@ def _arquivos(fora: list[str]):
     """(nome dentro da mala, arquivo) de cada arquivo do Solis. O que fica de fora entra em `fora`."""
     for raiz, pasta in _raizes().items():
         for atual, subpastas, nomes in os.walk(pasta):
-            subpastas[:] = sorted(s for s in subpastas if s not in FORA and not (Path(atual) / s).is_symlink())
+            # O projeto que nasceu no Solis (codigo.py) leva o histórico do git: fora daqui ele não existe em lugar nenhum.
+            do_git = raiz == 'trabalho' and 'codigo' in Path(atual).relative_to(pasta).parts[:1]
+            subpastas[:] = sorted(s for s in subpastas if (s not in FORA or s == '.git' and do_git) and not (Path(atual) / s).is_symlink())
             for nome in sorted(nomes):
                 p = Path(atual) / nome
                 dentro = f'{raiz}/{p.relative_to(pasta).as_posix()}'
                 with contextlib.suppress(OSError):
                     if p.is_symlink() or not p.is_file():
                         continue
-                    if p.stat().st_size > ARQUIVO_MAX:
+                    if p.stat().st_size > (10 * ARQUIVO_MAX if do_git and '.git' in p.relative_to(pasta).parts else ARQUIVO_MAX):
                         fora.append(dentro)
                         continue
                     yield dentro, p
@@ -247,6 +250,9 @@ def fazer(destino: Path, senha: str, de: str = 'nuvem') -> dict:
     if cofre.AESGCM is None:
         raise MalaRuim('Falta a biblioteca cryptography neste computador.')
     _identidades()
+    if de == 'pc':
+        from . import codigo
+        codigo.anotar_remotos()
     chave = secrets.token_bytes(32)
     with tempfile.TemporaryDirectory(prefix='mala-', dir=banco.pasta(), ignore_cleanup_errors=True) as tmp:
         copia = Path(tmp) / 'solis.db'
@@ -334,6 +340,11 @@ def instalar(arquivo: Path, senha: str, no_pc: bool = False) -> dict:
             abrir, _ = _da_mala(base64.b64decode(manifesto['chave']))
             with c:
                 _, perdidos = _trocar_selos(c, abrir, cofre.selar)
+                # A pasta do projeto que nasceu no Solis veio junto; a dos outros, _virar_nuvem tira.
+                for tabela, k in (('projetos', 'id'), ('projetos_conversa', 'conversa')):
+                    for id_, caminho in c.execute(f'SELECT {k}, pasta FROM {tabela} WHERE pasta IS NOT NULL').fetchall():
+                        if novo := _traduzido(caminho, manifesto['pasta'] + CODIGO, Path(str(banco.pasta()) + CODIGO)):
+                            c.execute(f'UPDATE {tabela} SET pasta = ? WHERE {k} = ?', (novo, id_))
                 if no_pc:
                     _virar_pc(c)
                 elif manifesto['de'] == 'pc':
@@ -369,10 +380,11 @@ def _virar_nuvem(c: sqlite3.Connection) -> None:
     for tabela in TABELAS_DA_MAQUINA:
         c.execute(f'DELETE FROM {tabela}')
     # As pastas de projeto ficam no PC. Guardadas à parte: o Solis daqui não pode achar que trabalha nelas.
-    pastas = {t: {str(id_): p for id_, p in c.execute(f'SELECT {k}, pasta FROM {t} WHERE pasta IS NOT NULL').fetchall()}
-              for t, k in (('projetos', 'id'), ('projetos_conversa', 'conversa'))}
-    for tabela in pastas:
-        c.execute(f'UPDATE {tabela} SET pasta = NULL')
+    pastas = {}
+    for t, k in (('projetos', 'id'), ('projetos_conversa', 'conversa')):
+        pastas[t] = {str(id_): p for id_, p in c.execute(f'SELECT {k}, pasta FROM {t} WHERE pasta IS NOT NULL').fetchall()
+                     if not _traduzido(p, str(banco.pasta()) + CODIGO, banco.pasta())}
+        c.executemany(f'UPDATE {t} SET pasta = NULL WHERE {k} = ?', [(int(i),) for i in pastas[t]])
     c.execute(f'DELETE FROM ajustes WHERE chave IN ({",".join("?" * len(SO_DA_MAQUINA + SO_DA_NUVEM))})', SO_DA_MAQUINA + SO_DA_NUVEM)
     novos = {'pastas_do_pc': json.dumps(pastas, ensure_ascii=False)}
     for chave in SO_DA_NUVEM:
@@ -388,7 +400,8 @@ def _virar_pc(c: sqlite3.Connection) -> None:
     if l := c.execute("SELECT valor FROM ajustes WHERE chave = 'pastas_do_pc'").fetchone():
         pastas = json.loads(l[0])
         for tabela, k in (('projetos', 'id'), ('projetos_conversa', 'conversa')):
-            c.executemany(f'UPDATE {tabela} SET pasta = ? WHERE {k} = ? AND pasta IS NULL', [(p, int(i)) for i, p in pastas.get(tabela, {}).items()])
+            # Também o que a nuvem clonou do GitHub: no PC, vale a pasta que já era dele. O clone continua em trabalho/codigo.
+            c.executemany(f'UPDATE {tabela} SET pasta = ? WHERE {k} = ?', [(p, int(i)) for i, p in pastas.get(tabela, {}).items()])
     daqui = banco._con().execute(f'SELECT chave, valor FROM ajustes WHERE chave IN ({",".join("?" * len(SO_DA_MAQUINA))})', SO_DA_MAQUINA).fetchall()
     c.execute(f'DELETE FROM ajustes WHERE chave = ? OR chave IN ({",".join("?" * len(SO_DA_MAQUINA))})', ('pastas_do_pc', *SO_DA_MAQUINA))
     c.executemany('INSERT INTO ajustes (chave, valor) VALUES (?, ?)', [tuple(l) for l in daqui])

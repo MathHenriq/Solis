@@ -2264,7 +2264,7 @@ def guardar_modo(conversa: int, modo: str) -> dict:
 def pasta_da_copia(id_: int) -> Path:
     """A cópia separada do projeto em que a entrega trabalha. Sai do número dela: nada a corrigir quando o banco muda de máquina.
     É do repositório inteiro; `sub` é onde o projeto fica dentro dele."""
-    return caminho_padrao().parent / 'copias' / str(id_)
+    return pasta() / 'entregas' / str(id_)
 
 
 def _entrega(l) -> dict:

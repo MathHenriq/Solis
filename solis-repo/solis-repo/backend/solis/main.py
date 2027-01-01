@@ -110,6 +110,10 @@ async def _vida(_app):
     relogio = asyncio.create_task(aqui(_vigiar_agendadas))
     automacoes.pedir = _pedir_da_automacao
     das_automacoes = asyncio.create_task(aqui(automacoes.vigiar))
+    # As entregas dos projetos (entregas.py): o que parou no meio volta sozinho. E a cópia de fora, no GitHub (github.py).
+    from . import entregas, github
+    das_entregas = asyncio.create_task(aqui(entregas.vigiar))
+    de_fora = asyncio.create_task(aqui(github.vigiar))
     # E a tirar o Whisper da memória quando ninguém fala há um tempo.
     ouvido = asyncio.create_task(voz.vigiar())
     boca = asyncio.create_task(fala.vigiar())
@@ -142,6 +146,8 @@ async def _vida(_app):
     fila_dela.cancel()
     relogio.cancel()
     das_automacoes.cancel()
+    das_entregas.cancel()
+    de_fora.cancel()
     ligando.cancel()
     corpo_de_longe.cancel()
     ouvido.cancel()
@@ -1153,6 +1159,11 @@ def _pasta_projetos() -> Path:
     return agente._pasta_trabalho().resolve() / 'projetos'
 
 
+from .rotas_projetos import rotas as _rotas_projetos  # noqa: E402 — antes de /projetos/{projeto}: "resumo" não é um número
+
+app.include_router(_rotas_projetos)
+
+
 @app.get('/projetos')
 async def listar_projetos():
     """Os projetos, o mais mexido primeiro (com quantos arquivos e conversas)."""
@@ -1200,6 +1211,8 @@ async def apagar_projeto(projeto: int):
     conversas ficam, sem projeto."""
     if not banco.projeto(projeto):
         return JSONResponse({'erro': 'projeto_inexistente'}, status_code=404)
+    from . import entregas
+    await entregas.apagar_do_projeto(projeto)
     for c in banco.conversas_do_projeto(projeto):
         banco.esquecer_sessao_claude(c)
     for caminho in banco.apagar_projeto(projeto):
@@ -2513,8 +2526,13 @@ async def git_push(conversa: int, mesmo_assim: bool = False):
 
 @app.post('/conversas/{conversa}/git/pr')
 async def git_pr(conversa: int):
-    """O PR do ramo atual, pelo gh (precisa estar instalado e logado)."""
-    from . import git
+    """O PR do ramo atual: pela API, com o GitHub ligado no Solis; sem ele, pelo gh do computador (instalado e logado)."""
+    from . import git, github
+    if github.token() and (pasta := _pasta_git(conversa) if banco.existe(conversa) else None) and github.remoto(pasta):
+        try:
+            return await github.abrir_pr(pasta)
+        except (github.NaoDeu, git.GitFalhou) as e:
+            return JSONResponse({'erro': 'git', 'motivo': str(e)}, status_code=400)
     return await _git_acao(conversa, 'pr', git.pr)
 
 
