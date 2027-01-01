@@ -653,6 +653,11 @@ main {
 
 /* O painel da rede do Conhecimento: ao lado no PC, embaixo no celular. */
 .rede-painel { width: 320px; border-left-width: 1px; }
+@media (min-width: 768px) { .rede-abrir { display: none; } }
 @media (max-width: 767px) {
-  .rede-painel { width: auto; height: 38%; border-left-width: 0; border-top-width: 1px; padding-top: 14px !important; padding-bottom: 96px !important; }
+  .rede-painel { width: auto; height: 46%; border-left-width: 0; border-top-width: 1px; padding-top: 14px !important; padding-bottom: 96px !important; }
+  /* Sem nada escolhido, o bibliotecário é uma linha só: no celular, a tela é do desenho. */
+  .rede-painel-quieto { height: auto; }
+  .rede-painel-quieto .rede-arrumar { display: none; }
+  .vn-tela-larga { --mem-titulo-top: 10px; --mem-titulo: 28px; }
 }

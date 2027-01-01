@@ -68,6 +68,7 @@ export function RedeDoConhecimento({ busca, aoAbrirConversa, aoContar }: {
   const [escondidos, definirEscondidos] = useState<Tipo[]>([]);
   const [escolhido, definirEscolhido] = useState<string | null>(null);
   const [erro, definirErro] = useState('');
+  const [arrumando, definirArrumando] = useState(false); // no celular, o bibliotecário aberto
   const tela = useRef<HTMLCanvasElement>(null);
   const desenho = useRef<Desenho | null>(null);
   const vista = useRef({ x: 0, y: 0, zoom: 1, mexida: false });
@@ -123,11 +124,12 @@ export function RedeDoConhecimento({ busca, aoAbrirConversa, aoContar }: {
     const enquadrar = () => {
       const v = vista.current;
       const l = limites(r.pontos);
-      const folga = 60;
-      v.zoom = Math.min(1.6, (c.clientWidth - folga * 2) / Math.max(1, l.x1 - l.x0), (c.clientHeight - folga * 2) / Math.max(1, l.y1 - l.y0));
+      // Embaixo fica a legenda, e o nome de cada ponto sai por baixo dele; numa tela estreita, a folga dos lados encolhe.
+      const [lado, cima, baixo] = [Math.min(60, c.clientWidth * 0.12), 44, 68];
+      v.zoom = Math.min(1.6, (c.clientWidth - lado * 2) / Math.max(1, l.x1 - l.x0), (c.clientHeight - cima - baixo) / Math.max(1, l.y1 - l.y0));
       v.zoom = Math.max(0.15, v.zoom);
       v.x = c.clientWidth / 2 - ((l.x0 + l.x1) / 2) * v.zoom;
-      v.y = c.clientHeight / 2 - ((l.y0 + l.y1) / 2) * v.zoom;
+      v.y = (cima + c.clientHeight - baixo) / 2 - ((l.y0 + l.y1) / 2) * v.zoom;
     };
 
     const pintar = () => {
@@ -431,7 +433,7 @@ export function RedeDoConhecimento({ busca, aoAbrirConversa, aoContar }: {
         </div>
       </div>
 
-      <aside aria-label="Detalhes" className="rede-painel shrink-0 overflow-y-auto border-divider" style={{ padding: '4px 20px 20px' }}>
+      <aside aria-label="Detalhes" className={`rede-painel ${!no && !achados && !arrumando ? 'rede-painel-quieto' : ''} shrink-0 overflow-y-auto border-divider`} style={{ padding: '4px 20px 20px' }}>
         {achados ? (
           <>
             <h2 className="text-text-secondary" style={{ ...DICA, marginBottom: 6 }}>{achados.size === 1 ? '1 achado' : `${achados.size} achados`}</h2>
@@ -455,7 +457,16 @@ export function RedeDoConhecimento({ busca, aoAbrirConversa, aoContar }: {
         )}
         {!no && !achados && (
           <section>
-            <h2 className="text-text-primary" style={{ fontSize: 'var(--mem-item-texto)' }}>Bibliotecário</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-text-primary" style={{ fontSize: 'var(--mem-item-texto)' }}>Bibliotecário</h2>
+              <button
+                type="button" aria-expanded={arrumando} onClick={() => definirArrumando(!arrumando)}
+                className="rede-abrir text-accent" style={{ ...DICA, minHeight: 44, paddingInline: 8, marginBlock: -10 }}
+              >
+                {arrumando ? 'Fechar' : lida.propostas.length ? `Ver ${lida.propostas.length} pra arrumar` : 'Ver'}
+              </button>
+            </div>
+            <div className="rede-arrumar">
             <p className="text-text-secondary" style={{ ...DICA, marginTop: 4 }}>
               {lida.propostas.length ? 'O que dá pra arrumar na memória. Nada muda sem o seu clique.' : 'Tudo arrumado: nada repetido, nem tema em dobro.'}
             </p>
@@ -478,6 +489,7 @@ export function RedeDoConhecimento({ busca, aoAbrirConversa, aoContar }: {
                 As ligações por sentido aparecem quando o Ollama indexar as memórias.
               </p>
             )}
+            </div>
           </section>
         )}
       </aside>

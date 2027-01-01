@@ -50,7 +50,7 @@ export function TelaColuna({
   }, []);
 
   return (
-    <main className="vn-tela relative flex-1 flex flex-col overflow-hidden bg-canvas" style={{ zIndex: 1 }}>
+    <main className={`vn-tela ${larga ? 'vn-tela-larga' : ''} relative flex-1 flex flex-col overflow-hidden bg-canvas`} style={{ zIndex: 1 }}>
       <div
         className="shrink-0"
         style={{
