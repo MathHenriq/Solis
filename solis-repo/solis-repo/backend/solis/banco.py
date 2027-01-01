@@ -844,16 +844,19 @@ MIGRACOES = [
      || 'português simples, um conceito novo por vez, na ordem que ver_provas indica, e confira se ficou claro antes do '
      || 'próximo.', NULL, 0);
     """,
-    # 47 — o que ele já corrigiu em cada projeto e vale sempre (entregas.py): sai das revisões dele, e ele tira o que não servir.
+    # 47 — o que ele já corrigiu em cada projeto ou agente e vale sempre (licoes.py), e o agente que só olha (limites.py).
     """
     CREATE TABLE IF NOT EXISTS licoes (
         id      INTEGER PRIMARY KEY,
-        projeto INTEGER NOT NULL REFERENCES projetos(id) ON DELETE CASCADE,
+        projeto INTEGER REFERENCES projetos(id) ON DELETE CASCADE,
+        agente  INTEGER REFERENCES agentes(id) ON DELETE CASCADE,
         texto   TEXT NOT NULL,
         entrega INTEGER,
         quando  TEXT NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS licoes_projeto ON licoes (projeto);
+    CREATE TABLE IF NOT EXISTS agentes_que_olham (
+        agente INTEGER PRIMARY KEY REFERENCES agentes(id) ON DELETE CASCADE
+    );
     """,
 ]
 
@@ -2432,18 +2435,22 @@ def apagar_entrega(id_: int) -> bool:
         return c.execute('DELETE FROM entregas WHERE id = ?', (id_,)).rowcount > 0
 
 
-def licoes(projeto_: int) -> list[dict]:
-    return [dict(l) for l in _con().execute('SELECT id, texto, entrega, quando FROM licoes WHERE projeto = ? ORDER BY id', (projeto_,))]
+def licoes(de: str, dono: int) -> list[dict]:
+    """`de`: 'projeto' ou 'agente' (licoes.py)."""
+    coluna = {'projeto': 'projeto', 'agente': 'agente'}[de]
+    return [dict(l) for l in _con().execute(f'SELECT id, texto, entrega, quando FROM licoes WHERE {coluna} = ? ORDER BY id', (dono,))]
 
 
-def nova_licao(projeto_: int, texto: str, entrega_: int | None = None) -> None:
+def nova_licao(de: str, dono: int, texto: str, entrega_: int | None = None) -> None:
+    coluna = {'projeto': 'projeto', 'agente': 'agente'}[de]
     with _con() as c:
-        c.execute('INSERT INTO licoes (projeto, texto, entrega, quando) VALUES (?, ?, ?, ?)', (projeto_, texto, entrega_, _agora()))
+        c.execute(f'INSERT INTO licoes ({coluna}, texto, entrega, quando) VALUES (?, ?, ?, ?)', (dono, texto, entrega_, _agora()))
 
 
-def tirar_licao(projeto_: int, id_: int) -> bool:
+def tirar_licao(de: str, dono: int, id_: int) -> bool:
+    coluna = {'projeto': 'projeto', 'agente': 'agente'}[de]
     with _con() as c:
-        return c.execute('DELETE FROM licoes WHERE id = ? AND projeto = ?', (id_, projeto_)).rowcount > 0
+        return c.execute(f'DELETE FROM licoes WHERE id = ? AND {coluna} = ?', (id_, dono)).rowcount > 0
 
 
 def combinado(projeto_: int) -> dict:
@@ -2770,25 +2777,32 @@ def apagar_agendada(id_: int) -> bool:
 
 # — Agentes (agentes.py) —————————————————————————————————————————————————————————
 def agentes() -> list[dict]:
-    return [{**dict(l), 'chefe': bool(l['chefe'])} for l in _con().execute(
-        'SELECT id, nome, cargo, instrucoes, cerebro, chefe, equipe FROM agentes ORDER BY chefe DESC, id')]
+    return [{**dict(l), 'chefe': bool(l['chefe']), 'so_olha': bool(l['so_olha'])} for l in _con().execute(
+        'SELECT id, nome, cargo, instrucoes, cerebro, chefe, equipe, EXISTS (SELECT 1 FROM agentes_que_olham WHERE agente = agentes.id) so_olha '
+        'FROM agentes ORDER BY chefe DESC, id')]
 
 
 def agente(id_: int) -> dict | None:
     return next((a for a in agentes() if a['id'] == id_), None)
 
 
-def criar_agente(nome: str, cargo: str, instrucoes: str, cerebro: str | None = None, equipe: str = 'solis') -> dict:
+def criar_agente(nome: str, cargo: str, instrucoes: str, cerebro: str | None = None, equipe: str = 'solis', so_olha: bool = False) -> dict:
     with _con() as c:
         id_ = c.execute('INSERT INTO agentes (nome, cargo, instrucoes, cerebro, equipe) VALUES (?, ?, ?, ?, ?)',
                         (nome, cargo, instrucoes, cerebro, equipe)).lastrowid
+        _so_olha(c, id_, so_olha)
     return agente(id_)
 
 
-def mudar_agente(id_: int, nome: str, cargo: str, instrucoes: str, cerebro: str | None, equipe: str = 'solis') -> dict | None:
+def _so_olha(c, id_: int, sim: bool) -> None:
+    c.execute('INSERT OR IGNORE INTO agentes_que_olham (agente) VALUES (?)' if sim else 'DELETE FROM agentes_que_olham WHERE agente = ?', (id_,))
+
+
+def mudar_agente(id_: int, nome: str, cargo: str, instrucoes: str, cerebro: str | None, equipe: str = 'solis', so_olha: bool = False) -> dict | None:
     with _con() as c:
         c.execute('UPDATE agentes SET nome = ?, cargo = ?, instrucoes = ?, cerebro = ?, equipe = ? WHERE id = ?',
                   (nome, cargo, instrucoes, cerebro, equipe, id_))
+        _so_olha(c, id_, so_olha)
     return agente(id_)
 
 

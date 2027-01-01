@@ -35,7 +35,7 @@ import time
 import unicodedata
 from typing import AsyncIterator, Awaitable, Callable
 
-from . import avisos, banco, personalidades
+from . import avisos, banco, licoes, limites, personalidades
 
 log = logging.getLogger('solis.agentes')
 
@@ -134,7 +134,7 @@ def citado(texto: str) -> bool:
 
 
 def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: int | None = None,
-            equipe: str | None = None) -> dict:
+            equipe: str | None = None, so_olha: bool = False) -> dict:
     from . import cerebros
     nome, cargo, instrucoes = ' '.join(nome.split()), ' '.join(cargo.split()), instrucoes.strip()
     if not nome or len(nome) > NOME_MAX:
@@ -148,7 +148,7 @@ def validar(nome: str, cargo: str, instrucoes: str, cerebro: str | None, id_: in
     if any(_simples(a['nome']) == _simples(nome) and a['id'] != id_ for a in banco.agentes()):
         raise Invalido('nome repetido')
     return {'nome': nome, 'cargo': cargo[:CARGO_MAX], 'instrucoes': instrucoes[:INSTRUCOES_MAX],
-            'cerebro': cerebro or None, 'equipe': equipe or 'solis'}
+            'cerebro': cerebro or None, 'equipe': equipe or 'solis', 'so_olha': bool(so_olha)}
 
 
 # O que as instruções do agente dizem que ele faz → os assuntos que vão com ele (assuntos.py). O resto ele abre com o
@@ -179,8 +179,15 @@ def assuntos_de(a: dict, pedido: str, conversa: int | None = None) -> set[str]:
     return junto or {'memoria'}
 
 
-def nota(a: dict) -> str:
-    """Quem o cérebro é nesta resposta."""
+def de_quem_e(conversa: int) -> dict | None:
+    """O agente dono da conversa, quando o usuário volta a escrever nela: é com ele que se continua falando, a não ser que o
+    usuário tenha chamado o Ed, a Eva ou outro ali. None numa conversa comum."""
+    vez = banco.vez_da_conversa(conversa)
+    return banco.agente(vez['agente']) if vez and personalidades.da_conversa(conversa) == 'solis' else None
+
+
+def nota(a: dict, conversando: bool = False) -> str:
+    """Quem o cérebro é nesta resposta. `conversando`: o usuário voltou à conversa do agente e está falando com ele agora."""
     equipe = ''
     if a['chefe']:
         outros = _um_por_linha(x for x in banco.agentes() if not x['chefe'])
@@ -192,11 +199,16 @@ def nota(a: dict) -> str:
     elif a['equipe'] != 'solis':
         p = personalidades.de(a['equipe'])
         equipe = f'\nVocê é da equipe d{p.chamado}, que cuida de {p.nicho}: quem lê o seu resultado primeiro é {p.artigo} {p.nome}.'
+    aprendeu = licoes.em_texto('agente', a['id'])
+    aprendeu = f'\nO que o usuário já corrigiu em você, e vale sempre:\n{aprendeu}' if aprendeu else ''
+    olha = f'\n{limites.TEXTO}' if a['so_olha'] else ''
+    fim = ('O trabalho desta conversa você já fez, e o usuário está falando com você agora sobre ele: responda ao que ele disse e refaça o '
+           'que ele pedir. Nunca invente um resultado.' if conversando else
+           'Você trabalha sozinho: o usuário pode não estar olhando agora. Faça o trabalho inteiro com as '
+           'suas ferramentas, sem perguntar, e termine com o resultado pronto pra ler. Diga o que não conseguiu fazer '
+           'ou confirmar; nunca invente um resultado. O que precisa da aprovação do usuário mostra um cartão pra ele.')
     return (f'\n\n[Nesta conversa você é {rotulo(a)}, um agente do Solis. As suas instruções:\n{a["instrucoes"]}'
-            f'{equipe}\nVocê trabalha sozinho: o usuário pode não estar olhando agora. Faça o trabalho inteiro com as '
-            'suas ferramentas, sem perguntar, e termine com o resultado pronto pra ler. Diga o que não conseguiu fazer '
-            'ou confirmar; nunca invente um resultado. O que precisa da aprovação do usuário mostra um cartão pra '
-            'ele.]')
+            f'{aprendeu}{equipe}{olha}\n{fim}]')
 
 
 def _um_por_linha(quais) -> str:
@@ -408,13 +420,17 @@ def equipe_pedida(args: dict, conversa: int | None, antes: dict | None = None) -
     return quem if quem in EQUIPES else 'solis'
 
 
+def olha_pedido(args: dict, antes: dict | None) -> bool:
+    return (antes or {}).get('so_olha', False) if args.get('so_olha') is None else str(args['so_olha']).lower() in ('true', 'sim', '1')
+
+
 async def criar(args: dict, conversa: int | None = None) -> str:
     """Cria, ou muda o que já existe com o mesmo nome (o cartão diz qual dos dois)."""
     antes = achar(str(args.get('nome') or ''))
     try:
         campos = validar(antes['nome'] if antes else str(args.get('nome') or ''),
                          str(args.get('cargo') or (antes or {}).get('cargo') or ''), str(args.get('instrucoes') or ''),
-                         (antes or {}).get('cerebro'), (antes or {}).get('id'), equipe_pedida(args, conversa, antes))
+                         (antes or {}).get('cerebro'), (antes or {}).get('id'), equipe_pedida(args, conversa, antes), olha_pedido(args, antes))
     except Invalido as e:
         return f'Não deu pra criar: confira {e}.'
     if antes:
@@ -432,8 +448,10 @@ def resumo_criar(entrada: dict, conversa: int | None = None) -> str:
     equipe = equipe_pedida(entrada, conversa, antes)
     if antes:
         muda = f', que passa pra equipe d{personalidades.de(equipe).chamado}' if equipe != antes['equipe'] else ''
+        olha = olha_pedido(entrada, antes)
+        muda += '' if olha == antes['so_olha'] else ', que passa a só olhar, sem mudar nada' if olha else ', que passa a poder mudar coisas'
         return f'Mudar o agente {rotulo(antes)}{muda}'
-    return f'Criar o agente {r}' + (f', {e}' if (e := _na_equipe(equipe)) else '')
+    return f'Criar o agente {r}' + (f', {e}' if (e := _na_equipe(equipe)) else '') + (', que só olha, sem mudar nada' if olha_pedido(entrada, None) else '')
 
 
 def eventos(linhas: AsyncIterator[str]) -> AsyncIterator[dict]:

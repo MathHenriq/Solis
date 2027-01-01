@@ -84,7 +84,7 @@ def falso_que_responde(monkeypatch, pedacos=PEDACOS, quebra_no=None):
 def test_conversa_e_guardada_e_volta_inteira(monkeypatch):
     recebido = falso_que_responde(monkeypatch)
     cliente = TestClient(main.app)
-    assert cliente.get('/conversas/atual').json() == {'id': None, 'mensagens': []}
+    assert cliente.get('/conversas/atual').json() == {'id': None, 'mensagens': [], 'agente': None}
 
     cid = cliente.post('/conversas').json()['id']
     r = cliente.post(f'/conversas/{cid}/mensagens', json={'modelo': 'm', 'texto': 'oi'})

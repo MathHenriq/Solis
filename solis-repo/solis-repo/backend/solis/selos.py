@@ -136,7 +136,7 @@ CATALOGO = [
      'Pela API oficial da Meta, só pro seu número. Os avisos vão sozinhos, e "me manda isso no WhatsApp" funciona com qualquer IA. O que é privado não vai.', _whatsapp),
     ('telegram', 'Telegram', 'Falar com o Solis pelo celular', 'celular', ['Passa pelo Telegram', NET, GRATIS],
      'Um robô só seu: texto, áudio, foto e arquivo, com o PC desligado se o Solis estiver na nuvem. Sem WhatsApp, os avisos vão por ele. O que é privado não vai.', _telegram),
-    ('ligacao', 'Ligação', 'Ligar pra você quando é urgente', 'voz', ['Passa por uma operadora', NET, 'Grátis pelo Telegram, ou paga'],
+    ('ligacao', 'Ligação', 'Ligar pra você quando é urgente', 'telefone', ['Passa por uma operadora', NET, 'Grátis pelo Telegram, ou paga'],
      'Liga quando algo cai ou dá errado, e quando você pede ("me liga às 7h"). Só fala o recado: não escuta. O que é privado não vai.', _ligacao),
     ('vigia', 'Vigia', 'Avisar quando um site muda ou cai', 'web', [PC, NET, GRATIS],
      'O Solis abre a página de tempos em tempos e compara, sem IA. Com o Solis no PC, só vigia com ele ligado; na nuvem, sempre.', None),

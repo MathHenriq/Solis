@@ -357,3 +357,116 @@ def test_o_que_e_privado_segue_so_no_local(cerebro):
     banco.adicionar(minha, 'pessoa', 'isso é privado: ...', privada=True)
     chamar('Nexus', conversa=minha, privado=True)
     assert cerebro.vistos[0]['ordem'] == ['local']
+
+
+# — Só olha, e o que ele aprende com as correções (licoes.py, limites.py) ————————————————————————————————————————
+def _rodar(conversa, *chamadas, pedidos=None, **k):
+    pedidos = [] if pedidos is None else pedidos
+
+    async def tudo():
+        return [await aprovacoes.decidir(n, e, lambda t, v=None: pedidos.append((t, v)), conversa=conversa, **k) for n, e in chamadas]
+    return asyncio.run(tudo())
+
+
+def _vez(nome='Lia', **k):
+    a = banco.criar_agente(nome, 'Fiscal', 'Você confere.', 'groq', **k)
+    conversa = banco.nova_conversa()
+    banco.abrir_vez(a["id"], conversa, None)
+    return a, conversa
+
+
+def test_quem_so_olha_nao_muda_nada_e_nao_mostra_cartao(tmp_path):
+    a, conversa = _vez(so_olha=True)
+    assert banco.agente(a['id'])['so_olha']
+    solis = 'mcp__solis__'
+    nao = [('Write', {'file_path': str(tmp_path / 'a.txt'), 'content': 'x'}), ('Bash', {'command': 'ls'}), (solis + 'criar_lembrete', {'texto': 'x'}),
+           (solis + 'mandar_no_whatsapp', {'texto': 'x'}), (solis + 'pedir_entrega', {}), (solis + 'chamar_agente', {}), ('mcp__playwright__browser_click', {}),
+           (solis + 'uma_que_ainda_nao_existe', {}), ('mcp__notion__criar', {})]
+    pedidos = []
+    assert [d.ok for d in _rodar(conversa, *nao, pedidos=pedidos)] == [False] * len(nao)
+    assert not pedidos and not aprovacoes._pendentes
+    sim = [('WebSearch', {'query': 'x'}), (solis + 'buscar_memoria', {'busca': 'x'}), (solis + 'ver_agenda', {})]
+    assert all(d.ok for d in _rodar(conversa, *sim)) and _rodar(conversa, ('mcp__claude_ai_Notion__ler', {}), so_le=True)[0].ok
+    # Outro agente, e a conversa comum, seguem como eram.
+    assert _rodar(_vez('Ana')[1], (solis + 'criar_lembrete', {'texto': 'x'}))[0].ok and _rodar(None, (solis + 'criar_lembrete', {'texto': 'x'}))[0].ok
+    assert 'só olha' in agentes.nota(banco.agente(a['id']))
+
+
+def test_so_olha_pela_tela_e_pela_conversa():
+    c = TestClient(main.app)
+    a = c.post('/agentes', json={'nome': 'Lia', 'instrucoes': 'Você confere.', 'so_olha': True}).json()
+    assert a['so_olha'] and a['licoes'] == []
+    # Quem salva sem dizer não muda o que já era.
+    assert c.put(f'/agentes/{a["id"]}', json={'nome': 'Lia', 'instrucoes': 'Você confere tudo.'}).json()['so_olha']
+    assert not c.put(f'/agentes/{a["id"]}', json={'nome': 'Lia', 'instrucoes': 'Você confere.', 'so_olha': False}).json()['so_olha']
+    pede = {'nome': 'Bia', 'cargo': 'Fiscal', 'instrucoes': 'Você confere os gastos.', 'so_olha': True}
+    assert 'só olha' in agentes.resumo_criar(pede)
+    asyncio.run(agentes.criar(pede, None))
+    assert agentes.achar('Bia')['so_olha']
+    asyncio.run(agentes.criar({**pede, 'so_olha': None}, None))
+    assert agentes.achar('Bia')['so_olha']
+
+
+def test_o_hook_do_claude_tambem_para_as_livres():
+    from solis import agente
+    _, conversa = _vez(so_olha=True)
+    viva = agente._Viva(conversa, None, None, 'pedir')
+    antes = agente._proibido_antes(viva)
+    r = asyncio.run(antes({'tool_name': 'mcp__solis__criar_lembrete', 'tool_input': {'texto': 'x'}}, None, None))
+    assert r['hookSpecificOutput']['permissionDecision'] == 'deny' and 'só olha' in r['hookSpecificOutput']['permissionDecisionReason']
+    assert asyncio.run(antes({'tool_name': 'WebSearch', 'tool_input': {'query': 'x'}}, None, None)) == {}
+
+
+def _escrever(conversa, texto):
+    with TestClient(main.app) as c:
+        r = c.post(f'/conversas/{conversa}/mensagens', json={'texto': texto})
+        assert r.status_code == 200, r.text
+
+
+def test_voltar_a_conversa_do_agente_e_falar_com_ele(cerebro, monkeypatch):
+    async def nada(*a, **k):
+        return None
+    monkeypatch.setattr(main, '_depois', nada)
+    a, conversa = _vez()
+    banco.adicionar(conversa, 'pessoa', 'Pesquise três monitores')
+    banco.adicionar(conversa, 'solis', 'Achei três.', cerebro='claude')
+    _escrever(conversa, 'Da próxima vez, traga o preço em reais.')
+    v = cerebro.vistos[-1]
+    assert 'você é Lia · Fiscal' in v['notas'] and 'falando com você agora' in v['notas'] and v['ordem'][0] == 'groq'
+    # O que ele corrigiu é da Lia, não de todo mundo.
+    from solis import jeito
+    assert [x['texto'] for x in banco.licoes('agente', a['id'])] == ['Da próxima vez, traga o preço em reais'] and not jeito.listar()
+    assert 'vale sempre:\n- Da próxima vez, traga o preço em reais' in agentes.nota(banco.agente(a['id']))
+    assert 'preço em reais' not in agentes.nota(agentes.achar('Atlas'))
+    c = TestClient(main.app)
+    (l,) = next(x for x in c.get('/agentes').json()['agentes'] if x['id'] == a['id'])['licoes']
+    assert c.delete(f'/agentes/{a["id"]}/licoes/{l["id"]}').json()['ok'] and not banco.licoes('agente', a['id'])
+    # O assunto é do Assessor, e quem continua respondendo é ela.
+    _escrever(conversa, 'E quanto eu gastei nos gastos do orçamento?')
+    assert 'você é Lia' in cerebro.vistos[-1]['notas'] and banco.mensagens(conversa)[-1]['personalidade'] is None
+    # Chamou o Ed ali: quem responde é o Ed.
+    _escrever(conversa, 'Ed, o que você acha disso?')
+    assert 'você é Lia' not in cerebro.vistos[-1]['notas']
+
+
+def test_o_trabalho_do_agente_nao_sai_assinado_por_outro(cerebro):
+    banco.criar_agente('Lia', 'Fiscal', 'Você confere.')
+    chamar('Lia', 'Confere os gastos e o orçamento do Ed')
+    assert banco.mensagens(cerebro.vistos[-1]['conversa'])[-1]['personalidade'] is None
+
+
+def test_a_ia_so_e_chamada_quando_parece_regra(cerebro, monkeypatch):
+    from solis import licoes, mesa
+    a, conversa = _vez()
+    pedidos = []
+
+    async def alguem(funcao, sistema, prompt):
+        pedidos.append(prompt)
+        return json.dumps({'regras': ['Os preços vêm sempre com o frete incluído.']}), 'groq'
+    monkeypatch.setattr(mesa, 'alguem', alguem)
+    assert not licoes.parece_regra('E qual deles é o mais leve?') and not licoes.parece_regra('Da próxima vez, traga o preço em reais.')
+    frase = 'Os preços têm que vir com o frete incluído toda vez, senão não serve'
+    assert licoes.parece_regra(frase) and not licoes.na_hora(a, frase)
+    assert asyncio.run(licoes.aprender('agente', a['id'], frase, 'Pesquise monitores')) == 1
+    assert len(pedidos) == 1 and 'Pesquise monitores' in pedidos[0]
+    assert [x['texto'] for x in banco.licoes('agente', a['id'])] == ['Os preços vêm sempre com o frete incluído.']

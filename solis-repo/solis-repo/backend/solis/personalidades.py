@@ -212,11 +212,17 @@ def da_conversa(conversa: int | None) -> str:
     return banco.personalidade_da_conversa(conversa) or 'solis'
 
 
-def escolher(conversa: int | None, texto: str, intima: bool = False) -> tuple[Personalidade, bool]:
+def escolher(conversa: int | None, texto: str, intima: bool = False, agente: str = '') -> tuple[Personalidade, bool]:
     """(quem responde, se acabou de entrar) — e guarda na conversa. "Acabou de
-    entrar": é a primeira resposta dela agora, e ela se apresenta."""
+    entrar": é a primeira resposta dela agora, e ela se apresenta.
+    `agente`: a conversa é de um agente, e o assunto não a tira dele (o pedido à Lia pra conferir
+    os gastos saía assinado pelo Assessor, 01/01/2027). 'trabalhando': ninguém entra; 'falando'
+    (o usuário voltou a ela): só quem ele chamar pelo nome, ou a PSIA no que for íntimo."""
     antes = da_conversa(conversa)
-    agora = quem(texto, antes, intima)
+    if agente:
+        agora = antes if agente == 'trabalhando' else chamado(texto) or ('psia' if intima else None) or antes
+    else:
+        agora = quem(texto, antes, intima)
     if conversa is not None and agora != antes:
         banco.guardar_personalidade(conversa, agora)
     return de(agora), agora != antes

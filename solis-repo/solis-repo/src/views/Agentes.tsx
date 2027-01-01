@@ -12,7 +12,7 @@ import {
   listarCerebros,
   pararResposta,
   pedirAoAgente,
-  salvarAgente,
+  salvarAgente, tirarLicaoDoAgente,
   vezesDoAgente,
   type Agente,
   type CamposAgente,
@@ -48,7 +48,7 @@ const ESTADO: Record<EstadoAgente, string> = {
   interrompida: 'Interrompido no meio',
 };
 const VIVO: EstadoAgente[] = ['trabalhando', 'esperando'];
-const VAZIO: CamposAgente = { nome: '', cargo: '', instrucoes: '', cerebro: null, equipe: 'solis' };
+const VAZIO: CamposAgente = { nome: '', cargo: '', instrucoes: '', cerebro: null, equipe: 'solis', so_olha: false };
 const DONOS = Object.keys(EQUIPES) as Equipe[];
 const ARTIGO: Record<Equipe, string> = { solis: 'do', eva: 'da', ed: 'do', assessor: 'do' };
 
@@ -99,7 +99,7 @@ function Formulario({ inicial, aoSalvar, aoCancelar }: {
   const salvar = async () => {
     if (!pronto) return;
     definirSalvando(true);
-    const r = await salvarAgente({ nome: c.nome, cargo: c.cargo, instrucoes: c.instrucoes, cerebro: c.cerebro, equipe: c.equipe }, inicial?.id);
+    const r = await salvarAgente({ nome: c.nome, cargo: c.cargo, instrucoes: c.instrucoes, cerebro: c.cerebro, equipe: c.equipe, so_olha: c.so_olha }, inicial?.id);
     definirSalvando(false);
     if ('erro' in r) definirErro(r.erro);
     else aoSalvar(r);
@@ -137,6 +137,13 @@ function Formulario({ inicial, aoSalvar, aoCancelar }: {
             {DONOS.map((d) => <option key={d} value={d}>{`Equipe ${ARTIGO[d]} ${EQUIPES[d]}`}</option>)}
           </select>
         )}
+        <select
+          value={c.so_olha ? 'olha' : 'age'} onChange={(e) => mudar({ so_olha: e.target.value === 'olha' })} aria-label="O que ele pode"
+          className={`solis-data text-text-secondary bg-canvas ${CAMPO}`} style={CAIXA}
+        >
+          <option value="age">Pode agir, com os cartões de sempre</option>
+          <option value="olha">Só olha: lê e pesquisa, sem mudar nada</option>
+        </select>
         <Botao tipo="destaque" onClick={() => void salvar()} disabled={!pronto}>
           {salvando ? 'Salvando…' : inicial ? 'Salvar' : 'Criar agente'}
         </Botao>
@@ -220,6 +227,18 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
       </div>
       {erro && <p role="alert" className="text-[var(--erro)]" style={MIUDO}>{erro}</p>}
       <p className="text-text-secondary whitespace-pre-wrap" style={{ ...MIUDO, textWrap: 'pretty' }}>{a.instrucoes}</p>
+      {a.so_olha && <p className="text-text-secondary" style={MIUDO}>Só olha: lê e pesquisa, sem mudar nada no computador nem no Solis.</p>}
+      {a.licoes.length > 0 && (
+        <ul aria-label={`O que ${a.nome} aprendeu com você`}>
+          <li className="text-text-secondary" style={MIUDO}>Aprendeu com você</li>
+          {a.licoes.map((l) => (
+            <li key={l.id} className="flex items-baseline" style={{ gap: 12 }}>
+              <span className="flex-1 min-w-0 text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{l.texto}</span>
+              <Acao onClick={() => void tirarLicaoDoAgente(a.id, l.id).then(aoMudar)}>Esquecer</Acao>
+            </li>
+          ))}
+        </ul>
+      )}
       {a.base.length > 0 && (
         <p className="text-text-secondary" style={{ ...MIUDO, textWrap: 'pretty' }}>{`Consulta: ${a.base.map((d) => d.nome).join(' · ')}`}</p>
       )}

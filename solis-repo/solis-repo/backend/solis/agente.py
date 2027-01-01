@@ -800,6 +800,10 @@ def _proibido_antes(viva: '_Viva'):
         nome = dados.get('tool_name') or ''
         recusa = await asyncio.to_thread(proibido.conferir, nome, dados.get('tool_input') or {}, viva.pagina)
         if not recusa:
+            from . import limites
+            # As livres não passam pelo can_use_tool: o agente que só olha é parado aqui.
+            if limites.recusa(nome, viva.conversa) and (motivo := limites.recusa(nome, viva.conversa, await viva.so_le(nome))):
+                return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': motivo}}
             return {}
         aprovacoes.proibir(recusa, nome, viva.resposta.por if viva.resposta is not None else viva.por_fundo,
                            viva.conversa)

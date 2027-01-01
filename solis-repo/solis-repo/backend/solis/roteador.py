@@ -27,7 +27,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, apis, assuntos, automacoes, banco, bases, caderno, canal, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
+from . import agentes, apis, assuntos, automacoes, banco, bases, caderno, canal, cerebros, entrevista, corpo, injecao, licoes, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.roteador')
@@ -670,8 +670,8 @@ def nota_projeto(conversa: int, le_arquivos: bool) -> str:
     partes = [f'\n\nEsta conversa é do projeto "{proj["nome"]}".']
     if proj['instrucoes'].strip():
         partes.append(f'Instruções do projeto (siga sempre):\n{proj["instrucoes"].strip()}')
-    if licoes := banco.licoes(p['id']):
-        partes.append('O que o usuário já corrigiu neste projeto, e vale sempre:\n' + '\n'.join(f'- {x["texto"]}' for x in licoes))
+    if regras := licoes.em_texto('projeto', p['id']):
+        partes.append(f'O que o usuário já corrigiu neste projeto, e vale sempre:\n{regras}')
     if proj['arquivos']:
         if le_arquivos:
             partes.append('Arquivos do projeto (leia quando a pergunta precisar deles):\n' + '\n'.join(

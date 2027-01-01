@@ -88,8 +88,11 @@ Nexus, a Athena e o Sentinel existem de verdade, com qualquer cérebro. Decidido
 - **Criar é pela conversa** ("cria um agente que…"), com um cartão que mostra as instruções inteiras, ou
   pela tela. Num horário, a tarefa agendada ganhou "quem faz".
 - **O que o agente faz não vira memória**: o pedido pode ter sido escrito pelo Gerente, não por ele.
-- **Ainda não**: o consumo por agente, memória própria de cada um, ferramentas limitadas por agente (hoje
-  todos têm as mesmas, com os mesmos cartões), o escritório. O PC e o servidor ainda não trocam os
+- **Cada um aprende com ele** (01/01/2027, `licoes.py`): voltou à conversa do agente e disse "da próxima vez, traga o preço em reais", a regra
+  fica naquele agente, aparece na tela e ele pode mandar esquecer. Quem responde ali continua sendo o agente, com o nome dele, e não o Solis.
+- **Só olha** (`limites.py`): a opção que tira do agente tudo o que muda alguma coisa, com qualquer cérebro. A lista é do que ele pode, então
+  ferramenta nova nasce de fora.
+- **Ainda não**: o escritório. O PC e o servidor ainda não trocam os
   agentes entre si (`juntar.py`).
 
 O Vigia e o Atlas semanal dão a voz pelo Solis e rodam dentro do servidor do Solis: só

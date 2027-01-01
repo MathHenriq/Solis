@@ -289,6 +289,9 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     recusa = await asyncio.to_thread(proibido.conferir, nome, entrada, pagina, None, not tela_de_longe)
     if recusa:
         return proibir(recusa, nome, por, conversa)
+    from . import limites
+    if so_olha := limites.recusa(nome, conversa, so_le):
+        return Decisao(False, so_olha)
     if nome == oficina.USAR and oficina.instaladas().get(str(entrada.get('nome') or '')) and not oficina.livre(entrada.get('nome')):
         pedir = True  # a que mexe com arquivo, internet ou programa: um cartão a cada uso
     if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM

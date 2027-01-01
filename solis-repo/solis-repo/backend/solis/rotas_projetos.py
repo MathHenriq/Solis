@@ -93,7 +93,7 @@ async def ver_codigo(projeto: int):
     p = banco.projeto(projeto)
     if not p:
         return _sem_projeto()
-    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto), 'licoes': banco.licoes(projeto), 'previa': await asyncio.to_thread(previa.endereco, f'p{projeto}')}
+    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto), 'licoes': banco.licoes('projeto', projeto), 'previa': await asyncio.to_thread(previa.endereco, f'p{projeto}')}
 
 
 @rotas.put('/projetos/{projeto}/combinado')
@@ -105,7 +105,7 @@ async def guardar_combinado(projeto: int, corpo: Combinado):
 
 @rotas.delete('/projetos/{projeto}/licoes/{licao}')
 async def tirar_licao(projeto: int, licao: int):
-    return {'ok': banco.tirar_licao(projeto, licao)}
+    return {'ok': banco.tirar_licao('projeto', projeto, licao)}
 
 
 @rotas.get('/projetos/{projeto}/pasta')

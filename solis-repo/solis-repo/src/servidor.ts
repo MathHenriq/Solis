@@ -967,7 +967,7 @@ export async function responderAprovacao(id: string, aprovar: boolean, sempre = 
   }
 }
 
-export async function carregarConversa(): Promise<{ id: number | null; mensagens: Mensagem[] } | null> {
+export async function carregarConversa(): Promise<{ id: number | null; mensagens: Mensagem[]; agente: string | null } | null> {
   try {
     const r = await fetch(`${BASE}/conversas/atual`);
     return r.ok ? await r.json() : null;
@@ -1016,7 +1016,7 @@ export async function apagarConversa(id: number): Promise<true | 'respondendo' |
   }
 }
 
-export async function abrirConversa(id: number): Promise<{ id: number; mensagens: Mensagem[] } | null> {
+export async function abrirConversa(id: number): Promise<{ id: number; mensagens: Mensagem[]; agente: string | null } | null> {
   try {
     const r = await fetch(`${BASE}/conversas/${id}`);
     return r.ok ? await r.json() : null;
@@ -2699,6 +2699,8 @@ export type CamposAgente = {
   /** O cérebro que vai primeiro (cerebros.NOMES); null: a ordem de sempre. */
   cerebro: string | null;
   equipe: Equipe;
+  /** Só olha e conta o que achou: não muda nada, nem com cartão. */
+  so_olha: boolean;
 };
 
 export type Agente = CamposAgente & {
@@ -2709,6 +2711,8 @@ export type Agente = CamposAgente & {
   ultima: Omit<Vez, 'estado'> | null;
   /** As tarefas agendadas que ele faz. */
   horarios: { id: number; nome: string; quando: string; ativa: boolean }[];
+  /** O que o usuário já corrigiu nele, e vale sempre. */
+  licoes: { id: number; texto: string }[];
   /** As fontes da base dele (Conhecimento). */
   base: { id: number; nome: string }[];
   /** O que ele costuma gastar (a mediana); null com menos de 3 vezes. */
@@ -2725,6 +2729,14 @@ export async function listarAgentes(): Promise<Agente[] | null> {
 }
 
 /** Cria (sem id) ou muda. */
+export async function tirarLicaoDoAgente(id: number, licao: number): Promise<boolean> {
+  try {
+    return (await fetch(`${BASE}/agentes/${id}/licoes/${licao}`, { method: 'DELETE' })).ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function salvarAgente(dados: CamposAgente, id?: number): Promise<Agente | { erro: string }> {
   try {
     const r = await fetch(`${BASE}/agentes${id ? `/${id}` : ''}`, {

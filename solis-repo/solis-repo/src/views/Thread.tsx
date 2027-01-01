@@ -433,7 +433,7 @@ function RespostaSolis({
   // nos claros. O Solis de sempre fica no accent e sem nome.
   const cor = t.personalidade ? CORES_PERSONALIDADE[t.personalidade] : undefined;
   const tinta = cor ? `color-mix(in srgb, ${cor} var(--vn-persona-mix), var(--text-primary))` : 'var(--accent)';
-  const nome = t.personalidade ? NOMES_PERSONALIDADE[t.personalidade] : undefined;
+  const nome = t.personalidade ? NOMES_PERSONALIDADE[t.personalidade] ?? t.agente : t.agente;
   // O símbolo (16 de altura) no meio da primeira linha: a do nome (19) ou a do
   // texto (15,5 × 1,65 = 25,6).
   const alturaSimbolo = nome ? 2 : 5;

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import agentes, aprovacoes, avisos, banco, cerebros, entregas, main, mesa, roteador
+from solis import agentes, aprovacoes, avisos, banco, cerebros, entregas, licoes, main, mesa, roteador
 
 PY = f'"{sys.executable}"'
 
@@ -81,7 +81,7 @@ def conserta(pasta):
 
 async def _aceitar(id_):
     d = await entregas.aceitar(id_)
-    await asyncio.gather(*entregas._do_fundo)
+    await asyncio.gather(*licoes.tarefas)
     return d
 
 
@@ -779,7 +779,7 @@ def test_o_que_ele_corrigiu_e_vale_sempre_fica_no_projeto(projeto, mundo):
     mundo.confere = [{'regras': ['O botão é sempre verde, a cor da marca.', 'Use a fonte Inter em todos os títulos grandes do site.']}]
     asyncio.run(_aceitar(e['id']))
     # A segunda não saiu das palavras dele: a IA inventou, e não entra.
-    assert [x['texto'] for x in banco.licoes(projeto['id'])] == ['O botão é sempre verde, a cor da marca.']
+    assert [x['texto'] for x in banco.licoes('projeto', projeto['id'])] == ['O botão é sempre verde, a cor da marca.']
     assert 'O botão tem que ser verde' in mundo.vistos[-1][1]
     # A próxima entrega já sabe, quem confere também, e a conversa do projeto com qualquer cérebro.
     b = uma(projeto, 'Faz o rodapé')
@@ -789,7 +789,7 @@ def test_o_que_ele_corrigiu_e_vale_sempre_fica_no_projeto(projeto, mundo):
     assert 'vale sempre:\n- O botão é sempre verde' in roteador.nota_projeto(banco.entrega(b['id'])['conversa'], True)
     c = TestClient(main.app)
     (l,) = c.get(f'/projetos/{projeto["id"]}/codigo').json()['licoes']
-    assert c.delete(f'/projetos/{projeto["id"]}/licoes/{l["id"]}').json()['ok'] and not banco.licoes(projeto['id'])
+    assert c.delete(f'/projetos/{projeto["id"]}/licoes/{l["id"]}').json()['ok'] and not banco.licoes('projeto', projeto['id'])
 
 
 def test_sem_correcao_ninguem_e_chamado_e_a_repetida_nao_entra(projeto, mundo):
@@ -799,17 +799,17 @@ def test_sem_correcao_ninguem_e_chamado_e_a_repetida_nao_entra(projeto, mundo):
     n = len(mundo.vistos)
     asyncio.run(_aceitar(e['id']))
     assert len(mundo.vistos) == n
-    banco.nova_licao(projeto['id'], 'O botão é sempre verde, a cor da marca.')
+    banco.nova_licao('projeto', projeto['id'], 'O botão é sempre verde, a cor da marca.')
     b = _revisada(projeto, mundo)
     mundo.confere = [{'regras': ['O botão sempre é da cor da marca, verde.']}]
     asyncio.run(_aceitar(b['id']))
-    assert len(banco.licoes(projeto['id'])) == 1
+    assert len(banco.licoes('projeto', projeto['id'])) == 1
 
 
 def test_sem_ia_pra_aprender_a_entrega_entra_do_mesmo_jeito(projeto, mundo):
     e = _revisada(projeto, mundo)
     mundo.confere = [RuntimeError('sem cota')] * 9
-    assert asyncio.run(_aceitar(e['id']))['estado'] == 'pronta' and not banco.licoes(projeto['id'])
+    assert asyncio.run(_aceitar(e['id']))['estado'] == 'pronta' and not banco.licoes('projeto', projeto['id'])
 
 
 def test_desfazer_uma_que_ja_entrou(projeto, mundo, tmp_path):

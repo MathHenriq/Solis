@@ -33,7 +33,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, bases, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, bases, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, licoes, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -882,12 +882,18 @@ async def apagar_chave(nome: str):
     return _cerebros()
 
 
+def _agente_da(conversa: int | None) -> str | None:
+    vez = banco.vez_da_conversa(conversa) if conversa else None
+    a = banco.agente(vez['agente']) if vez else None
+    return agentes.rotulo(a) if a else None
+
+
 @app.get('/conversas/atual')
 async def conversa_atual():
     """A conversa mais recente, pra o app reabrir onde parou. Sem nenhuma ainda,
     id null — a primeira só é criada quando houver o que guardar."""
     conversa = banco.ultima_conversa()
-    return {'id': conversa, 'mensagens': banco.mensagens(conversa) if conversa else []}
+    return {'id': conversa, 'mensagens': banco.mensagens(conversa) if conversa else [], 'agente': _agente_da(conversa)}
 
 
 @app.get('/conversas')
@@ -939,7 +945,7 @@ async def apagar_conversa(conversa: int):
 async def abrir_conversa(conversa: int):
     if not banco.existe(conversa):
         return JSONResponse({'erro': 'conversa_inexistente'}, status_code=404)
-    return {'id': conversa, 'mensagens': banco.mensagens(conversa)}
+    return {'id': conversa, 'mensagens': banco.mensagens(conversa), 'agente': _agente_da(conversa)}
 
 
 @app.post('/conversas')
@@ -1049,6 +1055,8 @@ async def enviar(conversa: int, envio: Envio):
     if agente_ and agente_['cerebro']:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
         ordem = [agente_['cerebro']] if envio.so_ele else roteador.com_a_escolha(ordem, agente_['cerebro'])
+    elif not (forcado or envio.cerebro or envio.agendada or envio.automacao) and (dono := agentes.de_quem_e(conversa)) and dono['cerebro']:
+        ordem = roteador.com_a_escolha(ordem, dono['cerebro'])  # ele voltou à conversa do agente
     if anexos and not forcado:
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
         # local não enxerga imagem nem tem a pasta de trabalho.
@@ -1793,6 +1801,8 @@ class Agente(BaseModel):
     cerebro: str | None = None
     # A quem ele responde (agentes.EQUIPES). Sem dizer: o Solis, ou a que ele já tem.
     equipe: str | None = None
+    # Só olha e conta, sem mudar nada (limites.py). Sem dizer: como já era.
+    so_olha: bool | None = None
 
 
 class PedidoAoAgente(BaseModel):
@@ -1807,6 +1817,7 @@ def _agente_na_tela(a: dict) -> dict:
     de = banco.bases()
     return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima, 'previsao': consumo.previsao(a['id']),
             'base': [{'id': d['id'], 'nome': d['nome']} for d in banco.documentos_curtos() if f'a{a["id"]}' in de.get(d['id'], ())],
+            'licoes': banco.licoes('agente', a['id']),
             'horarios': [{'id': x['id'], 'nome': x['nome'], 'quando': agendadas.descrever(x), 'ativa': x['ativa']}
                          for x in horarios]}
 
@@ -1907,7 +1918,7 @@ async def listar_agentes():
 @app.post('/agentes')
 async def criar_agente(corpo: Agente):
     try:
-        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, equipe=corpo.equipe)
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, equipe=corpo.equipe, so_olha=bool(corpo.so_olha))
     except agentes.Invalido as e:
         return _agente_invalido(e)
     return _agente_na_tela(banco.criar_agente(**campos))
@@ -1918,10 +1929,16 @@ async def mudar_agente(id_: int, corpo: Agente):
     if not (antes := banco.agente(id_)):
         return JSONResponse({'erro': 'agente_inexistente'}, status_code=404)
     try:
-        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, id_, corpo.equipe or antes['equipe'])
+        campos = agentes.validar(corpo.nome, corpo.cargo, corpo.instrucoes, corpo.cerebro, id_, corpo.equipe or antes['equipe'],
+                                 antes['so_olha'] if corpo.so_olha is None else corpo.so_olha)
     except agentes.Invalido as e:
         return _agente_invalido(e)
     return _agente_na_tela(banco.mudar_agente(id_, **campos))
+
+
+@app.delete('/agentes/{id_}/licoes/{licao}')
+async def tirar_licao_do_agente(id_: int, licao: int):
+    return {'ok': banco.tirar_licao('agente', id_, licao)}
 
 
 @app.delete('/agentes/{id_}')
@@ -2924,8 +2941,10 @@ async def _responder(
         # Quem responde (personalidades.py): o chamado pelo nome, o dono do
         # assunto ou quem já estava falando. A tela e a voz sabem por esta etapa.
         intima = memoria._mensagem_intima(mensagem_id)
-        quem, entrou = personalidades.escolher(conversa, texto, intima)
-        etapas.marcar('personalidade', quem=quem.id, nome=quem.nome, entrou=entrou)
+        quem, entrou = personalidades.escolher(conversa, texto, intima,
+                                               'trabalhando' if agente_ else 'falando' if agentes.de_quem_e(conversa) else '')
+        dono = None if agente_ else agentes.de_quem_e(conversa)
+        etapas.marcar('personalidade', quem=quem.id, nome=quem.nome, entrou=entrou, **({'agente': agentes.rotulo(agente_ or dono)} if agente_ or dono else {}))
         crise = agente_ is None and psia.crise(texto)
         # O básico (hora, data, lembrete, agenda, tarefas) sai em código, antes
         # de tudo: sem busca na memória e sem modelo (rapidas.py). Comando na
@@ -2977,7 +2996,14 @@ async def _responder(
             trechos.append({'lembrete': True, 'dia': pedida[0], 'hora': pedida[1], 'relativa': pedida[2], 'privada': False})
 
         # As correções dele (jeito.py): o que é pra sempre já vale nesta resposta.
-        if not agente_ and not memoria._mensagem_privada(mensagem_id) and not memoria.eh_privado(texto):
+        # Na conversa de um agente, o que ele corrige é do agente (licoes.py), e quem responde é o agente.
+        aberta = not agente_ and not memoria._mensagem_privada(mensagem_id) and not memoria.eh_privado(texto)
+        if dono and aberta and not intima:
+            if aprendido := licoes.na_hora(dono, texto):
+                etapas.marcar('jeito', textos=aprendido)
+            elif licoes.parece_regra(texto):
+                licoes.no_fundo(licoes.aprender('agente', dono['id'], texto, next((m['texto'] for m in historico if m['papel'] == 'pessoa'), '')))
+        elif not dono and aberta:
             if aprendido := jeito.aprender(texto, conversa, any(m['papel'] == 'solis' for m in historico)):
                 etapas.marcar('jeito', textos=aprendido)
         # A foto da pasta do projeto, pro caderno (caderno.py) saber o que esta resposta mudou.
@@ -2991,7 +3017,7 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada) + canal.nota(),
-                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=(agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id)) + bases.nota(quais_bases),
+                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=(agentes.nota(agente_) if agente_ else agentes.nota(dono, conversando=True) + jeito.nota() if dono else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id)) + bases.nota(quais_bases),
                                    agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {}),
                                    **({'modelos': so_agora} if so_agora else {})),
                 parar,

@@ -38,6 +38,8 @@ export type Turno = {
   cerebro?: string | null;
   /** A personalidade que respondeu ('eva', 'ed', 'assessor'); vazio = o Solis. */
   personalidade?: string | null;
+  /** O agente que respondeu ("Atlas · Pesquisador"), numa conversa dele. */
+  agente?: string | null;
   /** O que o servidor fez pra responder, em ordem, com os tempos. */
   etapas?: EtapaRecebida[];
   /** Fala da pessoa: o id dela no banco, pra editar ou refazer. Chega com a
@@ -108,7 +110,7 @@ const hora = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minut
 let proximoId = 0;
 const novoId = () => ++proximoId;
 
-const turnosDe = (mensagens: Mensagem[]): Turno[] =>
+const turnosDe = (mensagens: Mensagem[], agente: string | null): Turno[] =>
   mensagens.map((m) => ({
     id: novoId(),
     de: m.papel,
@@ -116,6 +118,7 @@ const turnosDe = (mensagens: Mensagem[]): Turno[] =>
     hora: hora(new Date(m.criada)),
     cerebro: m.cerebro,
     personalidade: m.personalidade ?? null,
+    agente: m.personalidade ? null : agente,
     etapas: m.etapas ?? undefined,
     mensagem: m.papel === 'pessoa' ? m.id : undefined,
     resposta: m.papel === 'solis' ? m.id : undefined,
@@ -137,7 +140,7 @@ export function useConversa() {
     carregarConversa().then((c) => {
       if (!vivo || !c) return;
       definirConversa(c.id);
-      definirTurnos(turnosDe(c.mensagens));
+      definirTurnos(turnosDe(c.mensagens, c.agente));
     });
     return () => {
       vivo = false;
@@ -160,7 +163,7 @@ export function useConversa() {
     const c = await abrirConversa(id);
     if (!c) return;
     definirConversa(c.id);
-    definirTurnos(turnosDe(c.mensagens));
+    definirTurnos(turnosDe(c.mensagens, c.agente));
   }, []);
 
   /** `desde`: editar ou refazer — a thread volta a antes da fala com esse id
@@ -212,6 +215,7 @@ export function useConversa() {
             etapas: [...(t.etapas ?? []), { ...etapa, recebida: Date.now() }],
             cerebro: etapa.etapa === 'primeira_palavra' ? etapa.cerebro : t.cerebro,
             personalidade: etapa.etapa === 'personalidade' ? etapa.quem : t.personalidade,
+            agente: etapa.etapa === 'personalidade' ? etapa.agente : t.agente,
             digitando: etapa.etapa === 'fim' ? false : t.digitando,
             resposta: etapa.etapa === 'fim' && etapa.mensagem ? etapa.mensagem : t.resposta,
             // Parou antes da primeira palavra: no lugar da resposta, o aviso

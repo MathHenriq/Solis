@@ -646,9 +646,9 @@ DO_SOLIS: list[Ferramenta] = [
                'quando ele pedir um agente. nome: curto, um nome próprio; se ele não disser, escolha. cargo: o que ele '
                'é, em uma ou duas palavras. instrucoes: escritas pro agente ("Você..."): o que ele faz, como faz, o que '
                'entrega e o que não deve fazer, só com o que o usuário disse. equipe: só se ele disser de quem o agente é '
-               '("um agente pro Ed"). O usuário lê e aprova antes.',
+               '("um agente pro Ed"). so_olha: true só se ele disser que o agente não pode mudar nada, só ver e contar. O usuário lê e aprova antes.',
                _objeto({'nome': _TEXTO, 'cargo': _TEXTO, 'instrucoes': _TEXTO,
-                        'equipe': {'type': 'string', 'enum': ['solis', 'eva', 'ed', 'assessor']}},
+                        'equipe': {'type': 'string', 'enum': ['solis', 'eva', 'ed', 'assessor']}, 'so_olha': {'type': 'boolean'}},
                        ['nome', 'cargo', 'instrucoes']), _criar_agente, contexto=True),
     # Os olhos (olhos.py): a câmera e a tela viram texto pelo modelo de visão,
     # pra qualquer cérebro.
