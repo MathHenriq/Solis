@@ -194,6 +194,65 @@ def ler(nome: str) -> dict | None:
             'para': [p for p, l in (('claude', claude), ('codex', codex)) if nome in l]}
 
 
+# — a mudança (mala.py) ————————————————————————————————————————————————————————
+NA_MALA, FICARAM = 'mcp_na_mala', 'mcp_ficaram'
+
+
+def pra_mala() -> str:
+    """Os dele, com as chaves, em JSON; '' sem nenhum. Quem chama sela."""
+    try:
+        seus = [x for s in listar() if s['origem'] == 'seu' and (x := ler(s['nome']))]
+    except Exception:
+        log.exception('não deu pra ler os servidores MCP')
+        return ''
+    return json.dumps(seus, ensure_ascii=False) if seus else ''
+
+
+def _serve_aqui(s: dict) -> tuple[dict, str]:
+    """(ele, por que não serve nesta máquina). Por endereço serve sempre; por comando, se o programa existe e nada aponta pro disco de lá."""
+    if s['tipo'] == 'endereco':
+        return s, ''
+    partes = _partes(s['comando'])
+    if len(partes) > 2 and partes[0].lower().removesuffix('.exe') == 'cmd' and partes[1].lower() == '/c':
+        partes = partes[2:]
+    programa = re.sub(r'(?i)\.(?:cmd|exe|bat)$', '', re.split(r'[\\/]', partes[0])[-1]) if partes else ''
+    if not programa or not shutil.which(programa):
+        return s, f'usa um programa que não há aqui ({programa or "?"})'
+    if os.name != 'nt' and any(re.search(r'(?:^|[=\s"])[A-Za-z]:[\\/]', x) for x in (*partes[1:], *(s['variaveis'] or '').splitlines())):
+        return s, 'aponta pra um arquivo do outro computador'
+    return {**s, 'comando': _comando_legivel([programa, *partes[1:]])}, ''
+
+
+def chegar() -> None:
+    """Na subida, depois de uma mudança: os servidores que vieram entram nos CLIs daqui. O que não serve fica dito na tela."""
+    guardado = cofre.abrir(banco.ajuste(NA_MALA))
+    if not guardado or guardado == cofre.ILEGIVEL:
+        return
+    ha = {s['nome'] for s in listar()}
+    ficaram, depois = [], []
+    for s in json.loads(guardado):
+        if s['nome'] in ha:
+            continue
+        s, porque = _serve_aqui(s)
+        para = [p for p in s['para'] if shutil.which(p)]
+        if not porque and not para:
+            depois.append(s)  # o Claude Code ou o Codex ainda não foi instalado: tenta na próxima subida
+            continue
+        try:
+            if not porque:
+                salvar(s['nome'], s['tipo'], s['comando'], s['url'], s['variaveis'], para)
+        except (ServidorInvalido, OSError, subprocess.SubprocessError) as e:
+            porque = str(e)[:200] or 'não deu pra ligar'
+        if porque:
+            ficaram.append({'nome': s['nome'], 'porque': porque})
+    banco.guardar_ajuste(FICARAM, ficaram)
+    if depois:
+        banco.guardar_ajuste(NA_MALA, cofre.selar(json.dumps(depois, ensure_ascii=False)))
+    else:
+        banco.apagar_ajuste(NA_MALA)
+    log.info('servidores MCP da mudança: %d ficaram de fora, %d esperam o CLI', len(ficaram), len(depois))
+
+
 # — escrever ——————————————————————————————————————————————————————————————————
 def _partes(linha: str) -> list[str]:
     """A linha de comando como o Windows divide (aspas pra caminho com espaço)."""

@@ -237,7 +237,8 @@ Decidido pelo Matheus: "tudo sendo em nuvem, nada máquina". Um Solis só, o do 
 
 - **A mala** (`mala.py`): o Solis inteiro num arquivo trancado com a senha do servidor (scrypt e AES-GCM). Vão o banco, os arquivos de trabalho, as peças, as skills e as chaves das APIs,
   que são abertas na origem e seladas de novo com a chave do destino, porque o cofre de uma máquina não abre na outra. Não vão: arquivo de mais de 50 MB, `node_modules`, o que é só
-  da máquina (o microfone, as pastas) e a configuração dos servidores MCP. Num servidor sem tela: `python -m solis.mala conferir|instalar ARQUIVO`.
+  da máquina (o microfone, as pastas). Os servidores MCP vão desde 01/01/2027, com as chaves seladas, e entram no Claude Code e no Codex de lá na primeira subida
+  (`servidores_mcp.chegar`); o que usa um programa ou um arquivo do PC fica, e a tela diz qual e por quê. Num servidor sem tela: `python -m solis.mala conferir|instalar ARQUIVO`.
 - **A mudança** (`casa.py`, `POST /servidor/mudar`): o PC para de gravar, faz a mala, manda, e a nuvem confere tudo antes de trocar. Falhou no meio, nada muda. O que já existia lá
   (uma tarefa dita pelo celular) é juntado antes; o que se perderia pede confirmação.
 - **A ponte** (`casa.Ponte`): com a casa na nuvem, o servidor do PC repassa as rotas pra lá, inclusive a resposta que vai chegando e o WebSocket. Ficam no PC o microfone, a palavra "Solis",
@@ -251,8 +252,8 @@ Decidido pelo Matheus: "tudo sendo em nuvem, nada máquina". Um Solis só, o do 
   ele também só lê (`--sandbox read-only`).
 - **O Whisper pequeno fica carregado** desde o início, se a máquina tem 1,7 GB ou mais: a primeira fala não espera, e a máquina não conta como parada.
   Num ARM do GitHub, o Solis com ele: 551 MB, 686 MB no pico (o teste do instalador reprova acima de 900).
-- **O que ainda depende do PC ligado:** as pastas e os programas dele, as automações que vigiam uma pasta, e a leitura do que a PSIA nota (`padroes.vigiar`). O Claude na nuvem trabalha
-  nas pastas do servidor, e ainda não edita um projeto que está no PC; os outros cérebros já alcançam as pastas pelo "Deixar o servidor usar este PC".
+- **O que ainda depende do PC ligado:** as pastas e os programas dele, e as automações que vigiam uma pasta. Um projeto que está no PC chega na nuvem pelo GitHub (tela Projetos, "Trazer"),
+  e aí qualquer cérebro trabalha nele; os outros cérebros já alcançam as pastas pelo "Deixar o servidor usar este PC".
 - **Conferido** com dois Solis de verdade na mesma máquina, pela tela: a mudança em ~5 s com o banco quase vazio, 9 telas, o celular, a nuvem derrubada à força e a volta em ~4 s. **Não
   conferido:** a Oracle, a saída de um Windows de verdade, e o token e o login dele.
 
@@ -1071,7 +1072,10 @@ mesmo número: feito, em andamento, deu errado, esperando ele. Também a qualque
 
 `solis/quedas.py`. O app instalado religa o servidor sozinho; faltava contar. Ele anota que está vivo a cada minuto, e ao subir compara: parou sem se
 despedir e voltou em até 10 minutos, foi queda. Avisa com a hora e com o agente que parou no meio. No `npm run dev` não avisa, porque lá o servidor reinicia o tempo todo.
-- **O limite:** quem está desligado não avisa. PC sem luz ou sem internet só se conta na volta. Avisar na hora pede algo de fora olhando, o servidor na nuvem.
+- **O limite:** quem está desligado não avisa. PC sem luz ou sem internet só se conta na volta.
+- **No servidor, quem avisa está de fora** (`batimento.py`, 01/01/2027): a cada 5 minutos o Solis abre um endereço que é só dele, e o serviço que o hospeda avisa quando as
+  batidas param (Configurações → Celular e servidor → Se o Solis cair; o Healthchecks é grátis). Nada do Solis vai no pedido. E o app do PC, quando está ligado, mostra um aviso do Windows
+  se a nuvem some por 4 minutos com a internet de pé, e outro quando ela volta. Testado com um serviço de mentira.
 
 ## Tarefas agendadas
 
@@ -1669,7 +1673,7 @@ inventadas, e a conferência pelo modelo **não foi medida**: `design/medir-inti
 
 ### O que ela nota (31/12/2026)
 
-`solis/padroes.py`. Uma vez por dia, com pelo menos 4 falas íntimas novas e ele sem usar o Solis há 10 minutos, o **modelo do PC** (ou a Groq, sem ele, se ela estiver liberada pra PSIA) lê as falas
+`solis/padroes.py`. Uma vez por dia, com pelo menos 4 falas íntimas novas e ele sem usar o Solis há 10 minutos, o **modelo do PC** (ou, sem ele, uma IA liberada pra PSIA: a Groq primeiro, que é grátis; no servidor é sempre assim) lê as falas
 íntimas com a data e as memórias dela, e propõe até 3 coisas que se repetem. O trancado não entra.
 
 **O código confere cada uma antes de guardar**, porque modelo pequeno inventa ligação: ela cita pelo menos 3 falas que existem, de 2 dias

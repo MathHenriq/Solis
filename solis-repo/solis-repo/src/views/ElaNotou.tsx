@@ -125,7 +125,7 @@ export function ElaNotou() {
           {lendo ? 'Lendo…' : 'Ler agora'}
         </Botao>
         <span role="status" className="text-text-secondary" style={MIUDO}>
-          {recado ?? (notado.observacoes.length ? 'Ela lê uma vez por dia, só no seu PC.' : 'Nada ainda. Ela lê uma vez por dia, só no seu PC, e só anota o que se repete em dias diferentes.')}
+          {recado ?? (notado.observacoes.length ? 'Ela lê uma vez por dia, só com as IAs em que você confia pra isso.' : 'Nada ainda. Ela lê uma vez por dia, só com as IAs em que você confia pra isso, e só anota o que se repete em dias diferentes.')}
         </span>
       </div>
       <GrupoColuna>O que o Solis sabe</GrupoColuna>

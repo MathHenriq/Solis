@@ -96,9 +96,9 @@ async def _vida(_app):
     # E o Atlas (pesquisador.py): as novidades de IA, toda segunda.
     from . import pesquisador
     atlas = asyncio.create_task(aqui(pesquisador.vigiar))
-    # O que a PSIA nota (padroes.py): lê uma vez por dia, com o modelo do PC, quando ele está quieto.
+    # O que a PSIA nota (padroes.py): lê uma vez por dia, com o modelo do PC ou uma IA em que ele confia, quando ele está quieto.
     from . import padroes
-    leitura_dela = asyncio.create_task(_nada() if servidor else aqui(padroes.vigiar))
+    leitura_dela = asyncio.create_task(aqui(padroes.vigiar))
     # E a aprender o que ficou sem cérebro na hora (memoria.FILA).
     fila_dela = asyncio.create_task(aqui(lambda: memoria.vigiar_fila(_modelo_de_fundo)))
     # O Ollama, se estiver instalado e parado: o local responde a voz primeiro.
@@ -114,6 +114,10 @@ async def _vida(_app):
     from . import entregas, github
     das_entregas = asyncio.create_task(aqui(entregas.vigiar))
     de_fora = asyncio.create_task(aqui(github.vigiar))
+    # A nuvem caiu: no servidor, a batida pra fora; no PC, a olhada nela (batimento.py). E os servidores MCP que vieram na mudança.
+    from . import batimento, servidores_mcp
+    pulso = asyncio.create_task(batimento.vigiar() if servidor else batimento.olhar_sempre())
+    dos_mcp = asyncio.create_task(asyncio.to_thread(servidores_mcp.chegar))
     # E a tirar o Whisper da memória quando ninguém fala há um tempo.
     ouvido = asyncio.create_task(voz.vigiar())
     boca = asyncio.create_task(fala.vigiar())
@@ -148,6 +152,8 @@ async def _vida(_app):
     das_automacoes.cancel()
     das_entregas.cancel()
     de_fora.cancel()
+    pulso.cancel()
+    dos_mcp.cancel()
     ligando.cancel()
     corpo_de_longe.cancel()
     ouvido.cancel()
@@ -2219,7 +2225,37 @@ async def listar_servidores_mcp():
     GPT (Codex): os seus, o da memória do Solis e os internos do Codex, com
     `para` e as `ferramentas` da última conferida."""
     from . import servidores_mcp
-    return {'servidores': await asyncio.to_thread(servidores_mcp.listar)}
+    return {'servidores': await asyncio.to_thread(servidores_mcp.listar), 'ficaram': banco.ajuste(servidores_mcp.FICARAM) or []}
+
+
+@app.delete('/mcp/ficaram')
+async def esquecer_os_que_ficaram():
+    """O aviso dos que não vieram na mudança some da tela."""
+    from . import servidores_mcp
+    banco.apagar_ajuste(servidores_mcp.FICARAM)
+    return {'ok': True}
+
+
+@app.get('/batimento')
+async def ver_batimento():
+    from . import batimento
+    return batimento.pra_tela()
+
+
+@app.put('/batimento')
+async def ligar_batimento(corpo: dict):
+    """{"endereco": "https://..."}: o servidor bate nele a cada 5 minutos, e quem hospeda avisa quando as batidas param."""
+    from . import batimento
+    try:
+        return await batimento.ligar(str(corpo.get('endereco') or ''))
+    except batimento.NaoDeu as e:
+        return JSONResponse({'erro': 'nao_deu', 'motivo': f'Não liguei: {e}.'}, status_code=400)
+
+
+@app.delete('/batimento')
+async def desligar_batimento():
+    from . import batimento
+    return batimento.desligar()
 
 
 @app.get('/mcp/{nome}')
@@ -3919,12 +3955,12 @@ async def ler_o_que_ela_notou():
 
 @app.post('/psia/notou')
 async def ela_le_agora():
-    """Lê já, sem esperar a leitura do dia. Só com o modelo do PC."""
+    """Lê já, sem esperar a leitura do dia."""
     from . import padroes
     try:
         r = await padroes.ler()
-    except (ollama.OllamaIndisponivel, ollama.ModeloInexistente):
-        return JSONResponse({'erro': 'sem_modelo', 'motivo': 'Ela lê com o modelo do seu PC, e ele não respondeu.'}, status_code=503)
+    except (ollama.OllamaIndisponivel, ollama.ModeloInexistente, cerebros.CerebroFalhou):
+        return JSONResponse({'erro': 'sem_modelo', 'motivo': 'Nenhuma IA em que você confia pra isso respondeu agora.'}, status_code=503)
     return {**await ler_o_que_ela_notou(), 'novas': len(r['novas'])}
 
 

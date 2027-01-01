@@ -2,7 +2,7 @@
 do que ele contou e aponta o que se repete, em vez de guardar fatos soltos.
 
 Duas origens:
-- **o que ele disse**: o modelo do PC (ou a Groq, sem ele e se ele confia nela pra isso) lê as falas íntimas, com a data, e as memórias
+- **o que ele disse**: o modelo do PC (ou, sem ele, uma IA em que ele confia pra isso) lê as falas íntimas, com a data, e as memórias
   íntimas, e propõe até PROPOSTAS observações. Cada uma diz de quais falas saiu, e o
   código confere antes de guardar (`conferir`): fontes que existem, FONTES_MIN delas, em
   mais de um dia, com palavras em comum com o que a observação diz. Modelo pequeno inventa
@@ -29,7 +29,7 @@ import logging
 import math
 import re
 
-from . import banco, ollama, psia
+from . import banco, cerebros, ollama, psia
 
 log = logging.getLogger('solis.padroes')
 
@@ -179,11 +179,16 @@ async def ler() -> dict:
             banco.adicionar_observacao(frase, [chave])
             novas.append(frase)
     if len(material) >= FONTES_MIN:
-        if quem_le() == 'groq':
+        quem = quem_le()
+        if quem == 'groq':
             from . import apis
             while len(material) > FONTES_MIN and len(_escrever(material, ja)) > NUVEM_LETRAS:
                 material.pop(0)  # o minuto da Groq grátis não aguenta tudo: as mais velhas ela já leu antes
             r = await apis.responder_json('groq', INSTRUCAO, _escrever(material, ja), ESQUEMA)
+        elif quem not in (None, 'local'):
+            from . import consumo, mesa
+            with consumo.como('psia'):
+                r = mesa.so_o_json(await mesa.perguntar(quem, INSTRUCAO + _SO_JSON, _escrever(material, ja))) or {}
         else:
             r = await ollama.responder_json(MODELO_FUNDO, INSTRUCAO, _escrever(material, ja), ESQUEMA)
         for o in (r.get('observacoes') or [])[:PROPOSTAS]:
@@ -203,10 +208,19 @@ async def ler() -> dict:
 NUVEM_LETRAS = 12_000
 
 
+_SO_JSON = '\nResponda só com um JSON, sem nada em volta: {"observacoes": [{"texto": "Você...", "de": [1, 4, 7]}]}'
+
+
 def quem_le() -> str | None:
-    """O modelo do PC; sem ele, a Groq, se ele confia nela pra PSIA (psia.confianca)."""
+    """O modelo do PC; sem ele (no servidor é sempre assim), uma IA em que ele confia pra PSIA (psia.confianca): a Groq, que é
+    grátis, e depois as outras na ordem dele. É uma leitura por dia, no máximo."""
     from . import memoria
-    return 'local' if not ollama.fora() else 'groq' if 'groq' in psia.confianca() and memoria.na_nuvem() else None
+    if not ollama.fora():
+        return 'local'
+    de_fora = [c for c in psia.ordem() if c != 'local']
+    if 'groq' in de_fora and memoria.na_nuvem():
+        return 'groq'
+    return next((c for c in de_fora if c != 'groq'), None)
 
 
 def hora_de_ler() -> bool:
@@ -225,8 +239,8 @@ async def vigiar() -> None:
         try:
             if hora_de_ler():
                 await ler()
-        except (ollama.OllamaIndisponivel, ollama.ModeloInexistente):
-            pass  # o modelo do PC caiu no meio: fica pra próxima
+        except (ollama.OllamaIndisponivel, ollama.ModeloInexistente, cerebros.CerebroFalhou) as e:
+            log.info('a PSIA não leu agora (%s): fica pra próxima', type(e).__name__)
         except Exception:
             log.exception('a leitura da PSIA falhou')
 

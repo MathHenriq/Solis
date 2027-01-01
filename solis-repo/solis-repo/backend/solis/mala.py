@@ -51,7 +51,7 @@ _SELADO = re.compile(r'cofre:v[12]:[A-Za-z0-9+/=]+')
 SO_DA_MAQUINA = ('descansando', 'servidor', 'servidor_usa_pc', 'servidor_ultima', 'casa', 'copia_ultima', 'pastas_autorizadas', 'tela_ligada', 'memoria_tela',
                  'camera_ligada', 'navegador', 'navegador:chave', 'modelo_local', 'vivo', 'quedas_do_solis')
 # E o que a nuvem já sabe e não veio de lá: os celulares ligados nos avisos e a placa do PC.
-SO_DA_NUVEM = ('push_vapid', 'push_inscricoes', 'acordar_pc')
+SO_DA_NUVEM = ('push_vapid', 'push_inscricoes', 'acordar_pc', 'batimento')
 # As sessões do Claude Code e o "voltar atrás" apontam pra arquivos do PC.
 TABELAS_DA_MAQUINA = ('sessoes_claude', 'pontos_volta', 'copias_volta')
 CONTAR = ('conversas', 'mensagens', 'memorias', 'tarefas', 'compromissos', 'lancamentos', 'documentos', 'agentes', 'automacoes',
@@ -253,6 +253,8 @@ def fazer(destino: Path, senha: str, de: str = 'nuvem') -> dict:
     if de == 'pc':
         from . import codigo
         codigo.anotar_remotos()
+    from . import servidores_mcp
+    dos_mcp = servidores_mcp.pra_mala()
     chave = secrets.token_bytes(32)
     with tempfile.TemporaryDirectory(prefix='mala-', dir=banco.pasta(), ignore_cleanup_errors=True) as tmp:
         copia = Path(tmp) / 'solis.db'
@@ -263,6 +265,9 @@ def fazer(destino: Path, senha: str, de: str = 'nuvem') -> dict:
             _, selar = _da_mala(chave)
             with c:
                 trocados, perdidos = _trocar_selos(c, cofre.abrir, selar)
+                # Os servidores MCP moram nos arquivos do Claude Code e do Codex: vão aqui, e quem chega põe de volta (servidores_mcp.chegar).
+                if dos_mcp:
+                    c.execute("INSERT OR REPLACE INTO ajustes (chave, valor) VALUES ('mcp_na_mala', ?)", (json.dumps(selar(dos_mcp)),))
             contou = contagem(c)
             versao = c.execute('PRAGMA user_version').fetchone()[0]
         fora: list[str] = []

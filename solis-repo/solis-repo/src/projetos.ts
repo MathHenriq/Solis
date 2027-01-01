@@ -153,3 +153,15 @@ export const github = {
 
 /** O endereço da prévia na tela: o mesmo servidor, com a assinatura dele. */
 export const enderecoDaPrevia = (caminho: string) => `${BASE}${caminho}`;
+
+/** Quem está de fora escutando se o servidor vive (backend/solis/batimento.py). `vale`: só no servidor. */
+export type Batimento = { vale: boolean; ligado: boolean; bateu: string | null; erro: string | null };
+export const batimento = {
+  ver: () => pedir<Batimento>('GET', '/batimento'),
+  ligar: (endereco: string) => pedir<Batimento>('PUT', '/batimento', { endereco }),
+  desligar: () => pedir<Batimento>('DELETE', '/batimento'),
+};
+
+/** Os servidores MCP que não vieram na mudança de máquina, e por quê. */
+export const mcpQueFicaram = () => pedir<{ ficaram: { nome: string; porque: string }[] }>('GET', '/mcp');
+export const esquecerMcpQueFicaram = () => pedir<{ ok: boolean }>('DELETE', '/mcp/ficaram');

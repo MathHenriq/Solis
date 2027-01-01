@@ -2,6 +2,7 @@
 As falas são inventadas."""
 import asyncio
 import datetime as dt
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -192,3 +193,33 @@ def test_rotas(modelo, monkeypatch):
         raise ollama.OllamaIndisponivel()
     monkeypatch.setattr(ollama, 'responder_json', sem)
     assert cli.post('/psia/notou').status_code == 503
+
+
+def test_no_servidor_ela_le_com_quem_ele_confia(modelo, monkeypatch):
+    """Sem o modelo do PC (no servidor é sempre assim): a Groq, se ele confia nela e ela está de pé; senão, a próxima em que confia."""
+    from solis import cerebros, memoria, mesa
+    monkeypatch.setattr(ollama, 'fora', lambda: True)
+    monkeypatch.setattr(cerebros, 'disponivel', lambda c: c in ('claude', 'groq', 'gemini'))
+    monkeypatch.setattr(memoria, 'na_nuvem', lambda: True)
+    psia.guardar_confianca(['claude', 'groq'])
+    assert padroes.quem_le() == 'groq'
+    monkeypatch.setattr(memoria, 'na_nuvem', lambda: False)  # a Groq está sem cota
+    assert padroes.quem_le() == 'claude'
+    psia.guardar_confianca([])
+    assert padroes.quem_le() is None  # o Gemini está de pé, mas ele não confia nele pra isto
+    psia.guardar_confianca(['claude'])
+    pedidos = []
+
+    async def perguntar(nome, sistema, prompt):
+        pedidos.append((nome, sistema, prompt))
+        return 'Aqui está:\n```json\n' + json.dumps({'observacoes': [BOA]}) + '\n```'
+    monkeypatch.setattr(mesa, 'perguntar', perguntar)
+    for f in FALAS:
+        dizer(*f)
+    assert ler()['novas'] == [BOA['texto']] and pedidos[0][0] == 'claude' and 'JSON' in pedidos[0][1]
+
+    async def caiu(*a):
+        raise cerebros.CerebroFalhou('sem cota')
+    monkeypatch.setattr(mesa, 'perguntar', caiu)
+    with pytest.raises(cerebros.CerebroFalhou):
+        ler()

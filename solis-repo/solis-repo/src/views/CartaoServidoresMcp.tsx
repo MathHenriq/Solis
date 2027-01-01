@@ -13,6 +13,7 @@ import {
   type ServidorMcp,
   type ServidorMcpInteiro,
 } from '../servidor';
+import { esquecerMcpQueFicaram, mcpQueFicaram, naoDeu } from '../projetos';
 
 /** Configurações → Servidores MCP: ferramentas de fora (um servidor do Notion,
  *  do GitHub, um do Matheus) pros cérebros do Solis, como os servidores MCP do
@@ -39,6 +40,22 @@ const PARA: [string, Para, string][] = [
 ];
 const chaveDe = (para: Para) => (para.length === 2 ? 'os-dois' : para[0]);
 const paraQuem = (para: Para) => PARA.find(([c]) => c === chaveDe(para))?.[2] ?? '';
+
+/** Depois de uma mudança de máquina (backend/solis/mala.py): os que não serviram na casa nova, e por quê. */
+function FicaramPraTras() {
+  const [ficaram, definir] = useState<{ nome: string; porque: string }[]>([]);
+  useEffect(() => void mcpQueFicaram().then((r) => !naoDeu(r) && definir(r.ficaram ?? [])), []);
+  if (!ficaram.length) return null;
+  return (
+    <div className="border-t border-divider text-text-secondary" style={{ marginTop: 'var(--cer-linha-pad)', paddingTop: 'var(--cer-linha-pad)', fontSize: 'var(--cfg-dica)' }}>
+      <p>Na mudança de máquina, estes não vieram:</p>
+      <ul className="list-disc" style={{ paddingLeft: '1.4em', marginBlock: 6 }}>
+        {ficaram.map((f) => <li key={f.nome}>{`${f.nome}: ${f.porque}`}</li>)}
+      </ul>
+      <Acao onClick={() => void esquecerMcpQueFicaram().then(() => definir([]))}>Entendi</Acao>
+    </div>
+  );
+}
 
 function Acao({ children, onClick, perigo }: { children: string; onClick: () => void; perigo?: boolean }) {
   return (
@@ -424,6 +441,7 @@ export function CartaoServidoresMcp() {
           {erro}
         </div>
       )}
+      <FicaramPraTras />
     </section>
   );
 }
