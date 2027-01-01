@@ -405,8 +405,9 @@ digitar `/nova` na Conversa começa outra (a anterior continua guardada).
 Depois da primeira resposta, o modelo local lê o começo da conversa e dá a ela um título de 2 a 6
 palavras ("Sistema de NF-e da loja"), que a lista de conversas mostra no lugar da primeira fala. É a
 primeira das etapas de depois da resposta (`titulo`), e roda uma vez só por conversa. Sem o
-Ollama a conversa fica sem título, com a primeira fala na lista, e a próxima mensagem tenta de
-novo.
+Ollama (no servidor, ou num PC sem modelo local), a Groq dá o título, com a regra do resumo pro
+privado (01/01/2027; antes, na nuvem nenhuma conversa tinha nome). Sem os dois, fica a primeira
+fala na lista, e a próxima mensagem tenta de novo.
 
 ## Raciocínio nas tarefas de fundo
 
@@ -1170,7 +1171,26 @@ nascença são do Solis).
 - O Gerente passou a leitura de dois projetos do GitHub pro Atlas, recebeu a recomendação e **discordou dela** com o que o Solis já sabia do
   pedido. Levou 195 s no plano grátis, mais da metade esperando o limite do minuto.
 
-Falta medir: o Gerente dividindo entre dois agentes ou mais, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
+**O que cada um aprende com ele** (01/01/2027, `licoes.py`). "Ed, sempre que for cardápio, põe o preço" fica com o agente e vai em todo trabalho seguinte.
+Regra dita com todas as letras é guardada em código; correção na conversa do agente, uma IA separa o que vale sempre. Só entra o que sai das palavras dele, até
+25 por agente, e cada uma sai com um clique.
+
+**Só olha** (`limites.py`). O agente marcado assim lê, pesquisa e conta, e não muda nada, nem com cartão. A lista é do que pode, e não do que não pode: ferramenta
+nova nasce proibida pra ele até alguém decidir.
+
+**Na conversa do agente, é ele quem responde**, também na segunda mensagem, com o nome dele na tela. Antes o Solis assumia, ou a resposta saía assinada pelo Ed
+ou pelo Assessor por causa do assunto.
+
+**O boletim** (`boletim.py`): quantas entregas de cada agente, e de cada IA, ele aceitou de primeira. Devolver conta contra; perder uma corrida, não. A porcentagem
+só aparece com 5. Está no agente, em Agentes → Provas e na conversa.
+
+**Medido com a Groq grátis em 01/01/2027:**
+- **O Gerente com dois agentes:** pediu as diferenças ao Atlas, passou pra Athena escrever e entregou a página. 42 s, sem erro. (A pesquisa saiu do que o modelo já
+  sabia, porque a rede daqui não abre os sites, e o texto avisou isso.)
+- **A equipe do Ed:** passou o cardápio pro agente dele (4,6 s) e respondeu sozinho a pergunta rápida sobre agachamento (1,2 s). Não chamou demais.
+- **A base do Ed:** num livro inventado, respondeu o número certo com o capítulo. Num desabafo, citou o capítulo 1 quando o certo era o 2.
+- O que a medida consertou: "Ed, cria um agente" nascia na equipe do Solis; quem responde não sabia quem era o agente citado na conversa; e cérebro desligado em
+  Configurações voltava pelo costume (o Nexus prefere o Claude de nascença).
 
 ### O Argos mede os modelos (01/01/2027)
 
@@ -1235,7 +1255,11 @@ Código. Sem correção, ninguém é chamado.
 **A segunda cópia** (`github.py`): uma vez por dia, o Solis inteiro vai trancado pra um repositório privado, como Release, e ficam as 7 últimas. No servidor, quem tranca
 é a senha dele; no PC, uma que ele escolhe.
 
-Testado com git de verdade, cérebro de mentira e um GitHub de mentira; a tela, do projeto novo ao aceite, num navegador. Falta com cérebro e GitHub de verdade.
+**"Testei" sem testar.** Se quem fez diz que conferiu e não rodou nem abriu nada, a revisão avisa. A Groq fez isso na primeira entrega medida.
+
+Testado com git de verdade e um GitHub de mentira; a tela, do projeto novo ao aceite, num navegador. **Medido com a Groq grátis em 01/01/2027:** uma página que converte
+quilo em libra, pronta pra rever em 4 s e certa quando aberta; devolvida com um comentário, refeita em 4 s; e a regra que ficou foi a certa. A segunda, mudando um arquivo que já
+existia, levou 2 min 38 s, quase tudo esperando o limite do minuto. Falta com o Claude, o Codex e o GitHub de verdade.
 
 ## Controle da tela
 
@@ -1695,7 +1719,17 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `rede.py` | o Conhecimento em rede e o bibliotecário | Conhecimento → Rede |
 | `lugar.py` | o que o Solis e cada agente fazem agora (`GET /lugar`), os lugares em 3D servidos em `/galpao/`, `/casa/`, `/vila/`, `/andar1/` e `/lago/`, quem pensa pelo mundo (`GET /mundo/cerebro` diz qual cérebro da ordem dele está no ar; `POST /mundo/pensa` leva o pedido da página, até 24 mil letras, e devolve só JSON, tentando o próximo cérebro se um falhar), e quanto ele sabe de cada assunto da sua vida, pra casa do lago (`GET /lugar/casa`; o privado só é contado), e a porta de entrada: `GET /predios` diz quais lugares estão neste computador (`LUGARES`), e Agentes → Lugares entra neles por cima do app ou abre a página particular | o galpão, a casa, a vila, o lago, o andar 1 e a tela Agentes |
 
-Testadas com cérebro de mentira. O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
+O que falta medir de verdade está em `docs/CONTINUAR.md`, "A bateria".
+
+**Medido com a Groq grátis em 01/01/2027**, com três arquivos pequenos de projeto:
+- **Arena:** três respostas em 1,1 s. **Conselho:** propostas, uma rodada de debate e a síntese em 15 s, com a divergência real entre eles (localStorage ou IndexedDB).
+  Os dois pediam duas IAs ligadas e não abriam só com a Groq. Agora, com uma IA online só, quem senta são os modelos dela, cada um com o seu limite, e a tela avisa
+  que assim as opiniões variam menos. Resposta que veio de outro modelo, porque o pedido estava no limite, não vale.
+- **Raio-X:** 1,7 s. Ele pedia o caminho da pasta, e agora acha o projeto pelo nome. E inventava o que cada arquivo fazia (disse "moedas" num conversor de peso): num projeto
+  de até 600 linhas, o começo dos arquivos vai junto; num maior, o texto diz pra ler antes de afirmar.
+- **Entrevista:** quatro ou cinco perguntas boas, com a recomendada. Depois das respostas, ela perguntava tudo de novo; agora a segunda rodada já traz a especificação pra
+  aprovar. Aprovada, a construção levou 90 s no limite grátis.
+- **No meio de uma tarefa**, um modelo que recusava pelo tamanho parava tudo, com outro livre em 3 s. Agora espera esse outro (`apis._livre_que_cabe`).
 
 ## A PSIA (29/12/2026)
 

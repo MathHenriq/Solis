@@ -48,6 +48,7 @@ O Atlas olha as versões novas de 12 deles toda semana (`pesquisador.HARNESSES`)
 | Um agente com a própria base de livros | ideia do Matheus | Conhecimento → De quem é |
 | Um agente que só olha | Paperclip, Cline | `limites.py` |
 | Prova repetível de modelo, com custo por tarefa | promptfoo | o Argos |
+| O boletim: quantas entregas de cada agente e de cada IA passaram de primeira | Paperclip, e a nota é dele | `boletim.py` |
 | "Ele disse que testou, mas não rodou nada" | nosso | a conferência |
 
 ## O que o Solis já tinha, e poucos deles têm
@@ -64,11 +65,13 @@ No mesmo dia, numa pasta de teste, sem o Claude e sem o Codex:
   erro. Corrigida em mais 4 segundos.
 - **A lição certa**: de "o resultado tem que aparecer bem grande. E nas minhas páginas o fundo é sempre escuro, nunca branco", ficou só "o fundo
   das páginas deve ser sempre escuro, nunca branco". O que era daquela vez não virou regra.
-- **O limite aparece na segunda**: mudar um arquivo que já existe pede mais leitura, e a cota por minuto faz esperar. Serve pra tarefa pequena;
+- **O limite aparece na segunda**: mudar um arquivo que já existe pede mais leitura, e a cota por minuto faz esperar (2 min 38 s). Serve pra tarefa pequena;
   projeto grande continua pedindo um cérebro forte.
 - **O que a medida achou e foi consertado:** o Nexus chamava o Claude mesmo desligado em Configurações; perguntar o que o Argos mediu começava
   uma medição; entrega terminada era contada como "em andamento"; a resposta de um agente saía assinada pelo Ed, pela Eva ou pelo Assessor; e a IA
   dizia ter "verificado manualmente" sem abrir nada.
+- O Gerente com dois agentes, a equipe do Ed, a Arena, o Conselho, o Raio-X e a entrevista também foram medidos no mesmo dia, e cada um tinha algo a consertar: os números
+  estão em `backend/README.md`, "Agentes" e "As funções de 28/12/2026".
 
 ## O que vale pegar depois
 
@@ -80,8 +83,7 @@ Na ordem em que eu faria. O filtro é o de sempre: resolve algo que o Matheus vi
 4. **Modelos de projeto.** Começar um site, um painel ou um robô de mensagem já com as entregas, o combinado e as regras prontas. (Paperclip)
 5. **Ordem permanente.** "Toda segunda, atualiza as dependências do projeto X, e só me chama se quebrar": alcance, hora, e quando me chamar. (OpenClaw)
 6. **Perguntar a uma entrega antiga** por que ela fez daquele jeito. (Gas Town)
-7. **O boletim de cada agente:** quantas entregas passaram de primeira, quanto gastou, o que você mais corrigiu. (Paperclip)
-8. **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands)
+7. **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands)
 
 **Depende do Matheus decidir:** orçamento por agente e por projeto com parada automática (Paperclip), deixar a IA rodar qualquer comando dentro da
 cópia, e o Codex escrevendo direto na pasta principal.

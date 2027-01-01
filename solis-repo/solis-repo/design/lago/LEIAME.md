@@ -73,7 +73,7 @@ Conferir: `PASTA=../vivo SERVIDOR=1 node ferramentas/usa.cjs` usa a página com 
   do limite. Dois cantos passam dele: no do prédio é o castelo, que o quadro não tinha; no das casas (−0,91, limite 0,90), as janelas de cima do prédio.
 - **A luz é de uma rodada só**, de 16 amostras. Na altura de quem anda não se vê grão; mais rodadas só valem se aparecer.
 
-**Falta:** porta de volta. Do prédio e da casa da PSIA só se volta ao lago pelo navegador, porque as páginas do galpão e da casa não têm saída.
+**A porta de volta** existe desde 01/01/2027: do galpão e da casa da PSIA se volta ao lago a pé, saindo pela porta, e ele aparece do lado de fora de onde saiu.
 
 ## O que custou achar
 

@@ -39,8 +39,19 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
   Só o modelo do PC lê o privado que tem senha.
 - **"O servidor está sempre desligado" (31/12):** no desenvolvimento ele pedia um segundo terminal, e a tela ficava presa em "desligado" mesmo depois de ele
   voltar. Os dois consertados: `backend/README.md`, "Todo dia". Longe do PC, só a nuvem resolve: item 0 abaixo.
-- **Falta medir com cérebro de verdade:** a Arena, o Gerente com dois agentes, a equipe do Ed, o Raio-X, a entrevista, o caderno, a voz com
-  microfone, e tudo isso com o Claude e o Codex (só no notebook).
+- **Falta medir:** a voz com microfone, e tudo com o Claude e o Codex (só no notebook). A Arena, o Conselho, o Gerente com dois, a equipe do Ed, o Raio-X e a entrevista
+  passaram em 01/01/2027.
+
+**01/01/2027, O SOLIS É O HARNESS DELE:** *"todos meus projetos, tudo vou usar o solis"*, pra abrir mão dos apps do Claude e do Codex. O mundo é do Solis, tem que dar pra
+entrar por ele, e não é o foco. Ele estava longe e pediu tudo que não depende dele. Está na branch `claude/eloquent-bardeen-u1p9v0`, **fora do `main` até ele dizer**:
+- **Projetos → entregas** (`backend/README.md`, "Projetos: onde o Solis constrói"): cada trabalho numa cópia separada, outra IA confere, ele revê na linha ou apontando na página, e
+  segue sozinha quando a cota volta. Com recado no meio, corrida entre duas IAs, desfazer, a aba Arquivos, mandar e trazer do GitHub.
+- **Agentes:** base de livros de cada um (`.epub` também), o que aprendem com as correções, "só olha", e a resposta assinada por quem respondeu.
+- **O Argos**, o agente de benchmark: provas repetíveis com acerto, tempo e custo, a explicação que sobe de nível, e o boletim do trabalho de verdade.
+- **Celular:** falar com o Solis pelo Telegram (texto, áudio, foto, aprovar). Um aviso de fora quando a nuvem cai. A PSIA nota no servidor, e os servidores MCP vão na mudança.
+- **Agentes → Lugares**, a entrada do escritório e do mundo, e a porta de volta ao lago a pé.
+- **A pesquisa dos outros harnesses:** `docs/HARNESS.md`, com o que entrou, o que vale pegar e o que não vale. O Atlas olha 12 deles toda semana.
+- **Medido com a Groq grátis**, e o que falhou foi consertado: os números estão no `backend/README.md`, em cada seção.
 
 ## O próximo passo
 
@@ -53,8 +64,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    - **No `main` desde 01/01/2027** (a pedido dele), com os cinco testes do GitHub verdes. O instalador baixa de lá: o que ficar só na branch não chega no servidor.
    - **Decidir com ele: onde fica a segunda cópia.** A de hoje mora no PC, e só anda com ele ligado. Opções: um repositório privado no GitHub (a sugestão), o robô do Telegram (até
      50 MB), o Cloudflare R2 (10 GB grátis) ou o Google Drive.
-   - **Falta:** um aviso de fora se o servidor cair (o Solis caído não avisa); o Claude na nuvem editar um projeto que está no PC; a PSIA notar padrões no servidor; a configuração dos
-     servidores MCP ir junto.
+   - **Espera ele:** o repositório privado da segunda cópia (Configurações tem o lugar do token) e a conta grátis no Healthchecks, que avisa quando o servidor cai.
 1. **PAUSADO por ele em 30/12/2026 ("vamos focar no escritório por enquanto"): o andar 1 no Roblox.** Não retomar sem ele pedir. O ponto exato:
    - É um jogo original, com nome (`Degrau`, PROVISÓRIO), de um projeto separado do Solis: o código não fica aqui, que é público. Está em
      https://claude.ai/artifact/Fr4rG9XDeKLV6zjyWyLrF9, em `roblox/andar1/` (as regras do jogo, que ficam) e `roblox/esquina/` (os scripts do visual).
@@ -81,7 +91,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    coisas e mais casas com o tempo, e o prédio vai ser grande (o espaço já está medido em "Crescer"). No mesmo dia ele pediu **o castelo voador** no céu (o código está no
    link particular do andar 1, em `fonte/castelo/`). **Dá pra andar do lado de fora desde 31/12, com o castelo no céu:** https://claude.ai/artifact/P3jcWL8qSVvYi9zNtdJB9e.
    **Abre também em PC sem placa de vídeo** (31/12), em fotos de 360 graus, no mesmo link. O galpão, a casa da PSIA, a vila e o andar 1 ainda não: neles, só o 3D. **Espera ele andar.** Depois, o prédio por dentro, um andar por vez, sempre com um quadro só pra ele aprovar antes; **qual andar primeiro, ele escolhe** (a sugestão é o 4,
-   do Atlas e da Athena). Falta também a porta de volta: do galpão e da casa da PSIA só se volta ao lago pelo navegador. A rua londrina fica no andar 1 e no link dela. O que já existe:
+   do Atlas e da Athena). A rua londrina fica no andar 1 e no link dela. O que já existe:
    **A cidade** (28/12/2026; ideia e porquês em `docs/ESCRITORIO.md`). O Matheus quer uma cidade pequena no lugar do prédio de andares, um
    prédio por vez. Os dois primeiros:
    - **O galpão** ganhou a área de tecnologia (os monitores de tubo saíram, ele achou "velho e fubanga pra um cara de IA") e perdeu o Atlas
@@ -110,7 +120,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    "Quando o próprio Solis cai". Nada saiu de verdade ainda.
    - **Espera ele**, em Configurações → Celular e servidor: criar o app na Meta e ligar o WhatsApp; no Telegram, um nome de usuário e `/start` pro robô. A Twilio, só se a grátis não servir.
    - **Decidir com ele depois de usar:** a hora do resumo (20h), se um compromisso também liga, e se de noite também.
-   - Falta: receber mensagem (um túnel no PC resolve enquanto ele está ligado), a conversa dos dois lados na ligação, e mais gente recebendo (até umas cinco pessoas, no futuro).
+   - Receber mensagem existe pelo Telegram (01/01/2027): falta ele criar o robô no BotFather e colar o token. Falta: receber pelo WhatsApp (pede a nuvem de pé), a conversa dos dois lados na ligação, e mais gente recebendo (até umas cinco pessoas, no futuro).
    - Pra frente: um chatbot com base separada, que nunca enxerga a memória dele, pra todas as redes sociais.
 5. **Peso e comida são dados privados?** Hoje ficam selados, e uma IA online só lê quando ele pergunta.
 6. **O Codex escrever no projeto**: hoje só lê. Sem isso, a passagem de bastão dele é só conselho.
@@ -125,18 +135,15 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 14. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
 15. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
-**Pra fazer no futuro, já decidido por ele** (não precisa perguntar de novo): cada agente com a própria base de conhecimento, em que
-ele joga um livro e o agente consulta (30/12/2026); e **um agente que compara os modelos** e o custo médio por tarefa, explicando
-conforme ele aprende (31/12/2026). O que já existe e o que falta de cada um: `docs/IDEIAS.md`, "Agentes".
+**Pra fazer sem perguntar:** a lista "O que vale pegar depois", em `docs/HARNESS.md`, na ordem (a primeira é o print da página antes e depois, em cada entrega).
 
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
 
 ## Pendências pequenas
 
-- **Decidir com ele:** a conversa íntima fica selada no disco, mas o título dela aparece na barra lateral com o começo da fala. Trocar por "Conversa com a PSIA"?
 - Não disputar a placa de vídeo durante um jogo: só no notebook.
-- Na rede do Conhecimento, no celular, o desenho fica baixo (o cabeçalho ocupa muito). O visual do celular é provisório.
+- O visual do celular é provisório.
 
 A lista inteira do que falta e o que espera decisão dele: `docs/progresso.html`.
 **01/01/2027:** ele notou que o resumo do que falta deixava ideias dele de fora. A lista do painel tinha parado em 02/12; as de 27/12 pra cá, que só
@@ -161,6 +168,12 @@ cd backend && python3 -m venv .venv
 - O que for escrito sem testar no Windows sai marcado aqui, em "Conferir no notebook".
 
 ## Conferir no notebook (a bateria)
+
+De 01/01/2027, na branch:
+- **uma entrega** com o Claude e outra com o Codex (o `workspace-write` dele nunca rodou aqui), num projeto de verdade: passa de primeira? A cota acaba e ela segue sozinha?
+- **o GitHub de verdade:** o token, mandar, trazer e a segunda cópia trancada; e o Atlas lendo as versões novas dos harnesses;
+- **apontar na página** e Agentes → Lugares dentro do app instalado (WebView2);
+- **o Telegram** com um robô de verdade; o aviso do Healthchecks; um livro de verdade na base do Ed; o Argos com o Claude, o Codex e a lista de preços.
 
 De 28/12, com o Claude, o Codex e o qwen3:8b (com a Groq, quase tudo já foi medido na nuvem em 31/12):
 - **agenda**: "treino toda terça e quinta às 19h", "cancela o treino desta quinta", "o que eu tenho semana que
@@ -210,7 +223,7 @@ Das funções novas de 28/12, também com cérebros de verdade:
   acertar com as memórias de verdade;
 - **o Codex**: os passos aparecem, a skill desligada some (pelo `codex.cmd`, no Windows) e a cota é lida;
 - **o consumo**: os números da Groq, do Gemini e da OpenRouter batem com os painéis deles;
-- **Conselho, Arena, Raio-X e entrevista**: as respostas prestam? As calorias do Ed ficam perto?
+- **Conselho, Arena, Raio-X e entrevista** com o Claude e o Codex (com a Groq, medidos em 01/01): as respostas prestam? As calorias do Ed ficam perto?
 - **a oficina**: pedir uma peça simples; ela roda no app instalado? E um protótipo de uma novidade do Atlas;
 - **no Windows**: a automação que vigia uma pasta, a resposta no aviso com "Responder falando" desligado, o aviso urgente
   falado e as frases novas gravadas;

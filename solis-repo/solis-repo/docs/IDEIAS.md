@@ -255,25 +255,25 @@ modelo: contexto, memória, ferramentas, permissões. É a regra "o Solis é o c
   isolado pros comandos, quando os agentes trabalharem mais tempo sozinhos.
 - **Fora:** o Obsidian como segunda memória, o "enxame de agentes" (a cota grátis não aguenta) e o que se conserta sozinho sem aprovação.
 
-**O agente que compara os modelos** (ideia do Matheus, 31/12/2026, pra fazer no futuro) — ele pesquisa e testa os melhores modelos,
+**O agente que compara os modelos** (ideia do Matheus, 31/12/2026; **feito em 01/01/2027**: é o Argos, `backend/README.md`, "O Argos mede os modelos") — ele pesquisa e testa os melhores modelos,
 mostra o custo médio de cada tipo de tarefa e explica do jeito que o Matheus já entende, aprofundando com o tempo.
 - **Já existe:** o consumo de cada pedido por cérebro, modelo e função (`consumo.py`); a Arena, em que ele vota sem saber de quem é a
   resposta; a lista de modelos com o preço (`catalogo.py`); a escolha do modelo em cada tarefa agendada, onde o conselho dele vira ação;
   o Atlas, que já lê as novidades de IA; e o modo didático.
-- **Falta:** um conjunto fixo de tarefas dele pra repetir em cada modelo (o teste próprio vale mais que ranking de internet), a conta
-  do custo por tipo de tarefa, e a nota do que ele já sabe, pra explicação subir de nível.
+- **Foi feito:** um conjunto fixo de tarefas pra repetir em cada modelo (o teste próprio vale mais que ranking de internet), a conta
+  do custo por tipo de tarefa, a nota do que ele já sabe, pra explicação subir de nível, e o boletim das entregas de verdade.
 - **Cuidado:** o teste gasta a cota do dia. Roda aos poucos e só com frases inventadas.
 
-**Cada agente com a própria base de conhecimento** (ideia do Matheus, 30/12/2026, pra fazer no futuro) — jogar um
+**Cada agente com a própria base de conhecimento** (ideia do Matheus, 30/12/2026; **feito em 01/01/2027**: `backend/README.md`, "A base de cada um") — jogar um
 livro num agente e ele passar a responder consultando aquilo. O exemplo dele: um livro do David Goggins pro treinador.
-- **Metade já existe.** A tela Conhecimento lê PDF, `.md`, `.txt` e página da web, corta em trechos e busca por sentido, com a
-  página de onde saiu (`backend/README.md`, "Conhecimento: os arquivos"). Hoje a base é uma só, de todos.
-- **O que falta:** o documento ter dono (um agente, uma personalidade ou todos), a busca de cada um olhar primeiro o que é dele, e a
-  resposta citar o livro e a página. Livro em `.epub` ainda não é lido.
+- **O que já existia:** a tela Conhecimento lê PDF, `.md`, `.txt` e página da web, corta em trechos e busca por sentido, com a
+  página de onde saiu (`backend/README.md`, "Conhecimento: os arquivos"). A base era uma só, de todos.
+- **O que entrou:** o documento tem dono (um agente, uma personalidade ou todos), a busca de cada um olha primeiro o que é dele, a
+  resposta cita o livro e a página, e o `.epub` é lido.
 - **O arquivo e os trechos ficam só no PC dele**, nunca neste repositório, que é público.
 - **Conhecer o livro não é virar a pessoa:** o treinador segue sendo um personagem original, que cita a fonte (`docs/ESCRITORIO.md`,
   "O treinador").
-- **Como medir:** dez perguntas com a resposta num trecho conhecido; conta quantas ele acha, com a página certa.
+- **Falta medir** com um livro de verdade: dez perguntas com a resposta num trecho conhecido; conta quantas ele acha, com a página certa.
 
 **Escritório visual** — um lugar para ver cada agente trabalhando: o que está fazendo, onde está
 pesquisando. Só mostra atividade real.

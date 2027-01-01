@@ -72,6 +72,9 @@ pedido dele em 18/11/2026.
     também serve pra ele, fica. A revisão está em `docs/VISAO.md`, "O rumo".
 - **O Solis é a central, e não existe Jarvis** (30/12/2026). Jarvis é a IA do Tony Stark; a do Matheus é o Solis.
   Tudo passa por ele, inclusive o lado técnico. Não usar "Jarvis" como nome de nada no Solis.
+- **O Solis é o harness dele** (01/01/2027). Todo projeto dele nasce, é construído e fica guardado no Solis, no lugar dos apps do Claude e do Codex; quem pensa por baixo
+  se troca. Além disso, ele tem ferramentas que os outros não têm, feitas pra ele. O mundo 3D é do Solis e se entra nele por aqui, mas não é o foco: serve pra ver e gerenciar
+  a equipe. Antes de propor algo nesta frente, ler `docs/HARNESS.md` (o que os outros harnesses fazem, o que já entrou e o que não vale).
 - **"Igual a X" é exemplo de um padrão** (30/12/2026). Quando ele diz "igual a tal coisa", faz-se aquela coisa **e** usa-se a mesma ideia em tudo. O caso que gerou a
   regra: cada andar do mundo leva várias referências das coisas de que ele gosta, sempre **que combinem com o lugar** (nada de caverna de herói numa praia), sem
   contar quantas. E "vivo" vale pra todos os andares: bicho e gente sabem o que você fez e reagem a isso, sem tabela de regra.
