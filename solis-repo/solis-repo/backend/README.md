@@ -1224,6 +1224,14 @@ uma IA, então abre fechada: sem a origem do Solis, ela não lê nada do servido
 
 **Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega`, `ver_entregas` e `recado_na_entrega`, com qualquer cérebro. Aceitar é só na tela.
 
+**O que fica das revisões.** Aceita uma entrega que ele corrigiu, uma IA separa o que vale pra sempre naquele projeto ("o botão é sempre verde"), e a regra passa a
+ir em toda conversa dele, com qualquer cérebro, e em quem confere. Só entra o que sai das palavras dele (metade delas, no mínimo), e ele tira o que não servir na aba
+Código. Sem correção, ninguém é chamado.
+
+**Desfazer** uma entrega que já entrou: sai numa versão nova (`git revert`), e o que ele fez depois fica. Se o que veio depois mexeu no mesmo lugar, nada muda e ele fica sabendo.
+
+**Arquivos:** a aba mostra a pasta do projeto, sem o que o `.gitignore` tira. Clicar numa linha de um arquivo pede uma mudança nela, que vira entrega.
+
 **A segunda cópia** (`github.py`): uma vez por dia, o Solis inteiro vai trancado pra um repositório privado, como Release, e ficam as 7 últimas. No servidor, quem tranca
 é a senha dele; no PC, uma que ele escolhe.
 

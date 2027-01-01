@@ -93,7 +93,7 @@ async def ver_codigo(projeto: int):
     p = banco.projeto(projeto)
     if not p:
         return _sem_projeto()
-    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto), 'previa': await asyncio.to_thread(previa.endereco, f'p{projeto}')}
+    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto), 'licoes': banco.licoes(projeto), 'previa': await asyncio.to_thread(previa.endereco, f'p{projeto}')}
 
 
 @rotas.put('/projetos/{projeto}/combinado')
@@ -101,6 +101,29 @@ async def guardar_combinado(projeto: int, corpo: Combinado):
     if not banco.projeto(projeto):
         return _sem_projeto()
     return banco.guardar_combinado(projeto, corpo.objetivo.strip()[:4000], ' '.join(corpo.preparar.split())[:400], ' '.join(corpo.conferir.split())[:400])
+
+
+@rotas.delete('/projetos/{projeto}/licoes/{licao}')
+async def tirar_licao(projeto: int, licao: int):
+    return {'ok': banco.tirar_licao(projeto, licao)}
+
+
+@rotas.get('/projetos/{projeto}/pasta')
+async def ver_pasta(projeto: int, pasta: str = '', busca: str = ''):
+    p = banco.projeto(projeto)
+    try:
+        return await asyncio.to_thread(codigo.arquivos, p, pasta, busca) if p else _sem_projeto()
+    except codigo.NaoDeu as e:
+        return _erro(e)
+
+
+@rotas.get('/projetos/{projeto}/pasta/arquivo')
+async def ver_arquivo(projeto: int, caminho: str):
+    p = banco.projeto(projeto)
+    try:
+        return await asyncio.to_thread(codigo.ler, p, caminho) if p else _sem_projeto()
+    except codigo.NaoDeu as e:
+        return _erro(e)
 
 
 async def _no_codigo(projeto: int, acao) -> dict | JSONResponse:
@@ -293,6 +316,11 @@ async def parar(id_: int):
 @rotas.post('/entregas/{id_}/devolver')
 async def devolver(id_: int, corpo: Devolver):
     return await _na_entrega(id_, lambda: entregas.devolver(id_, corpo.texto, [c.model_dump() for c in corpo.comentarios]))
+
+
+@rotas.post('/entregas/{id_}/desfazer')
+async def desfazer(id_: int):
+    return await _na_entrega(id_, lambda: entregas.desfazer(id_))
 
 
 @rotas.post('/entregas/{id_}/recado')

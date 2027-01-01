@@ -16,11 +16,12 @@ import {
   type EstadoEntrega,
   type Item,
   type NaoDeu,
+  type Pasta,
   type ProjetoResumo,
 } from '../projetos';
 import { COMO_LIGAR, listarAgentes, listarCerebros, type Agente, type Cerebro } from '../servidor';
 import { quando } from './CartaoAgendadas';
-import { CAMPO, CEREBROS, EntregaAberta, MIUDO, Previa, TEXTO } from './Entrega';
+import { CAMPO, CEREBROS, DiffDaEntrega, EntregaAberta, MIUDO, Previa, TEXTO } from './Entrega';
 
 /** Projetos — onde ele constrói tudo (01/01/2027, backend/solis/entregas.py).
  *
@@ -357,6 +358,20 @@ function CodigoDoProjeto({ id, nome, c, aoMudar, aoIrGitHub }: { id: number; nom
         </div>
       </LinhaColuna>
       <OCombinado id={id} c={c} aoMudar={aoMudar} />
+      {c.licoes.length > 0 && (
+        <section aria-label="O que você já corrigiu aqui">
+          <GrupoColuna>O que você já corrigiu aqui</GrupoColuna>
+          <p className="text-text-secondary" style={{ ...MIUDO, marginBottom: 8 }}>Sai das suas revisões, e toda IA que trabalha no projeto segue. Tire o que não servir.</p>
+          {c.licoes.map((l) => (
+            <LinhaColuna key={l.id} fixa>
+              <div className="flex items-start justify-between" style={{ gap: 12 }}>
+                <p className="text-text-primary min-w-0" style={{ ...MIUDO, textWrap: 'pretty' }}>{l.texto}</p>
+                <Botao onClick={() => void projetos.tirarLicao(id, l.id).then(aoMudar)}>Tirar</Botao>
+              </div>
+            </LinhaColuna>
+          ))}
+        </section>
+      )}
     </>
   );
 }
@@ -403,6 +418,104 @@ function OCombinado({ id, c, aoMudar }: { id: number; c: Codigo; aoMudar: () => 
   );
 }
 
+// — Os arquivos do projeto ——————————————————————————————————————————————————————————————————————————————————
+const tamanho = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
+
+function Arquivos({ id, aoPedir }: { id: number; aoPedir: () => void }) {
+  const [pasta, definirPasta] = useState('');
+  const [busca, definirBusca] = useState('');
+  const [tem, definirTem] = useState<Pasta | NaoDeu | null>(null);
+  const [aberto, definirAberto] = useState<{ caminho: string; texto: string | null; tamanho: number; cortado: boolean } | null>(null);
+  const [aviso, definirAviso] = useState('');
+  useEffect(() => {
+    let vale = true;
+    const t = setTimeout(() => void projetos.pasta(id, pasta, busca).then((r) => vale && definirTem(r)), busca ? 200 : 0);
+    return () => {
+      vale = false;
+      clearTimeout(t);
+    };
+  }, [id, pasta, busca]);
+  const abrir = async (caminho: string) => {
+    definirAviso('');
+    const r = await projetos.arquivo(id, caminho);
+    if (naoDeu(r)) definirAviso(r.motivo);
+    else definirAberto({ caminho, ...r });
+  };
+  const partes = pasta ? pasta.split('/') : [];
+  if (aberto) {
+    return (
+      <LinhaColuna fixa>
+        <div className="flex flex-wrap items-center justify-between" style={{ gap: 12, marginBottom: 10 }}>
+          <span className="font-mono text-text-primary min-w-0" style={{ fontSize: 'var(--cod-texto)', overflowWrap: 'anywhere' }}>{aberto.caminho}</span>
+          <Botao onClick={() => definirAberto(null)}>Voltar</Botao>
+        </div>
+        {aberto.texto === null
+          ? <p className="text-text-secondary" style={MIUDO}>{`Não é um arquivo de texto (${tamanho(aberto.tamanho)}).`}</p>
+          : (
+            <>
+              <p className="text-text-secondary" style={{ ...MIUDO, marginBottom: 8 }}>{aberto.cortado ? 'Ele é grande: aqui está só o começo. ' : ''}Clique numa linha pra pedir uma mudança nela.</p>
+              <DiffDaEntrega
+                texto={aberto.texto.replace(/\n$/, '').split('\n').map((l) => ` ${l}`).join('\n')} arquivo={aberto.caminho} rotulo={`O arquivo ${aberto.caminho}`} comentarios={[]} botao="Pedir a mudança" altura={640}
+                aoComentar={(linha, texto) => {
+                  const trecho = aberto.texto!.split('\n')[linha - 1].trim().slice(0, 200);
+                  void entregas.criar({ projeto: id, pedido: `No arquivo ${aberto.caminho}, linha ${linha}${trecho ? ` (\`${trecho}\`)` : ''}: ${texto}` }).then((r) => {
+                    definirAviso(naoDeu(r) ? r.motivo : 'Virou uma entrega. Ela aparece em Entregas.');
+                    aoPedir();
+                  });
+                }}
+              />
+            </>
+          )}
+        {aviso && <p role="status" className="text-text-secondary" style={{ ...MIUDO, marginTop: 8 }}>{aviso}</p>}
+      </LinhaColuna>
+    );
+  }
+  return (
+    <>
+      <LinhaColuna fixa>
+        <input value={busca} onChange={(e) => definirBusca(e.target.value)} placeholder="Achar um arquivo pelo nome" aria-label="Achar um arquivo pelo nome" className={`w-full ${CAMPO}`} style={TEXTO} />
+        {!busca && partes.length > 0 && (
+          <nav aria-label="Onde você está" className="flex flex-wrap items-center" style={{ gap: 2, marginTop: 8 }}>
+            {['Início', ...partes].map((p, i) => (
+              <span key={i} className="flex items-center" style={MIUDO}>
+                {i > 0 && <span aria-hidden className="text-text-secondary">/</span>}
+                <button
+                  type="button" disabled={i === partes.length} onClick={() => definirPasta(partes.slice(0, i).join('/'))}
+                  className="text-text-secondary enabled:hover:text-text-primary disabled:text-text-primary" style={{ padding: '6px 6px' }}
+                >
+                  {p}
+                </button>
+              </span>
+            ))}
+          </nav>
+        )}
+        {(aviso || naoDeu(tem)) && <p role="alert" className="text-[var(--erro)]" style={{ ...MIUDO, marginTop: 8 }}>{aviso || (naoDeu(tem) ? tem.motivo : '')}</p>}
+      </LinhaColuna>
+      {tem && !naoDeu(tem) && (
+        <>
+          {tem.pastas.map((p) => (
+            <LinhaColuna key={`p-${p.nome}`} aoClicar={() => definirPasta([...partes, p.nome].join('/'))} rotulo={`Abrir a pasta ${p.nome}`}>
+              <div className="flex items-baseline justify-between" style={{ gap: 12 }}>
+                <span className="text-text-primary truncate" style={{ fontSize: 'var(--mem-item-texto)' }}>{p.nome}/</span>
+                <span className="text-text-secondary shrink-0" style={MIUDO}>{p.quantos === 1 ? '1 arquivo' : `${p.quantos} arquivos`}</span>
+              </div>
+            </LinhaColuna>
+          ))}
+          {tem.arquivos.map((a) => (
+            <LinhaColuna key={a.caminho} aoClicar={() => void abrir(a.caminho)} rotulo={`Abrir ${a.caminho}`}>
+              <div className="flex items-baseline justify-between" style={{ gap: 12 }}>
+                <span className="text-text-primary truncate" style={{ fontSize: 'var(--mem-item-texto)' }}>{busca ? a.caminho : a.nome}</span>
+                <span className="text-text-secondary shrink-0" style={MIUDO}>{tamanho(a.tamanho)}</span>
+              </div>
+            </LinhaColuna>
+          ))}
+          {!tem.pastas.length && !tem.arquivos.length && <p className="text-text-secondary" style={{ ...MIUDO, paddingBlock: 12 }}>{busca ? 'Nenhum arquivo com esse nome.' : 'Não há nada aqui.'}</p>}
+        </>
+      )}
+    </>
+  );
+}
+
 // — As conversas do projeto ——————————————————————————————————————————————————————————————————————————————
 function Conversas({ id, aoAbrirConversa }: { id: number; aoAbrirConversa: (id: number) => void }) {
   const [lista, definirLista] = useState<{ id: number; titulo: string; atualizada: string }[]>([]);
@@ -428,7 +541,7 @@ function Conversas({ id, aoAbrirConversa }: { id: number; aoAbrirConversa: (id: 
 }
 
 // — A página de um projeto ———————————————————————————————————————————————————————————————————————————————
-const ABAS = [{ id: 'entregas', nome: 'Entregas' }, { id: 'codigo', nome: 'Código' }, { id: 'conversas', nome: 'Conversas' }] as const;
+const ABAS = [{ id: 'entregas', nome: 'Entregas' }, { id: 'arquivos', nome: 'Arquivos' }, { id: 'codigo', nome: 'Código' }, { id: 'conversas', nome: 'Conversas' }] as const;
 type Aba = (typeof ABAS)[number]['id'];
 
 function UmProjeto({ id, nome, aoVoltar, aoAbrirConversa, aoIrGitHub }: {
@@ -474,6 +587,7 @@ function UmProjeto({ id, nome, aoVoltar, aoAbrirConversa, aoIrGitHub }: {
           ) : null}
         />
       )}
+      {aba === 'arquivos' && <Arquivos id={id} aoPedir={ler} />}
       {aba === 'codigo' && codigo && <CodigoDoProjeto id={id} nome={nome} c={codigo} aoMudar={lerCodigo} aoIrGitHub={aoIrGitHub} />}
       {aba === 'conversas' && <Conversas id={id} aoAbrirConversa={aoAbrirConversa} />}
     </TelaColuna>

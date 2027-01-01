@@ -25,12 +25,15 @@ export const CEREBROS: Record<string, string> = { claude: 'Claude', codex: 'Code
 const cerebro = (c: string | null) => (c ? CEREBROS[c] ?? c : 'a IA');
 
 /** O diff de um arquivo, com o número da linha de hoje. Clicar numa linha comenta nela. */
-function DiffDaEntrega({ texto, arquivo, comentarios, aoComentar }: {
+export function DiffDaEntrega({ texto, arquivo, comentarios, aoComentar, botao = 'Comentar', rotulo, altura = 460 }: {
   texto: string;
   arquivo: string;
   comentarios: Comentario[];
   /** Sem ela, o diff é só de ler. */
   aoComentar?: (linha: number, texto: string) => void;
+  botao?: string;
+  rotulo?: string;
+  altura?: number;
 }) {
   const [aberta, definirAberta] = useState<number | null>(null);
   const [rascunho, definirRascunho] = useState('');
@@ -58,8 +61,8 @@ function DiffDaEntrega({ texto, arquivo, comentarios, aoComentar }: {
   };
   return (
     <div
-      aria-label={`O que muda em ${arquivo}`} className="font-mono overflow-auto"
-      style={{ fontSize: 'var(--cod-texto)', lineHeight: 1.55, maxHeight: 460, padding: '8px 0', borderRadius: 'var(--cod-raio)', background: 'var(--mem-hover-forte)' }}
+      aria-label={rotulo ?? `O que muda em ${arquivo}`} className="font-mono overflow-auto"
+      style={{ fontSize: 'var(--cod-texto)', lineHeight: 1.55, maxHeight: altura, padding: '8px 0', borderRadius: 'var(--cod-raio)', background: 'var(--mem-hover-forte)' }}
     >
       <div style={{ minWidth: 'max-content' }}>
         {linhas.map((x, i) => {
@@ -99,7 +102,7 @@ function DiffDaEntrega({ texto, arquivo, comentarios, aoComentar }: {
                     }}
                     placeholder="O que mudar nesta linha" className={`w-full resize-y bg-canvas ${CAMPO}`} style={TEXTO}
                   />
-                  <Botao tipo="destaque" onClick={guardar} disabled={!rascunho.trim()}>Comentar</Botao>
+                  <Botao tipo="destaque" onClick={guardar} disabled={!rascunho.trim()}>{botao}</Botao>
                   <Botao onClick={() => definirAberta(null)}>Cancelar</Botao>
                 </div>
               )}
@@ -286,6 +289,7 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
   const [vendo, definirVendo] = useState(false);
   const [avisado, definirAvisado] = useState(false);
   const [descartando, definirDescartando] = useState(false);
+  const [desfazendo, definirDesfazendo] = useState(false);
   const [editando, definirEditando] = useState<{ pedido: string; pronta_quando: string } | null>(null);
 
   const ler = useCallback(() => void entregas.ver(e.id).then((r) => !naoDeu(r) && definirInteira(r)), [e.id]);
@@ -301,6 +305,7 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
       definirComentarios([]);
       definirTexto('');
       definirDescartando(false);
+      definirDesfazendo(false);
       definirEditando(null);
     }
     aoMudar();
@@ -404,6 +409,13 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
         {['fila', 'fazendo', 'esperando'].includes(e.estado) && <Botao disabled={fazendo !== null} onClick={() => void agir('parar', () => entregas.fazer(e.id, 'parar'))}>Parar</Botao>}
         {['proposta', 'fila', 'parada'].includes(e.estado) && !editando && !temRecado && <Botao onClick={() => definirEditando({ pedido: e.pedido, pronta_quando: e.pronta_quando })}>Editar</Botao>}
         {e.conversa !== null && <Botao onClick={() => aoAbrirConversa(e.conversa!)}>Ver a conversa</Botao>}
+        {e.estado === 'pronta' && (desfazendo ? (
+          <>
+            <span className="text-text-secondary" style={MIUDO}>O que ela pôs sai do projeto, numa versão nova. O que você fez depois fica.</span>
+            <Botao tipo="perigo" disabled={fazendo !== null} onClick={() => void agir('desfazer', () => entregas.fazer(e.id, 'desfazer'))}>{fazendo === 'desfazer' ? 'Tirando…' : 'Tirar do projeto'}</Botao>
+            <Botao onClick={() => definirDesfazendo(false)}>Cancelar</Botao>
+          </>
+        ) : <Botao onClick={() => definirDesfazendo(true)}>Desfazer</Botao>)}
         {!['pronta', 'descartada'].includes(e.estado) && (descartando ? (
           <>
             <span className="text-text-secondary" style={MIUDO}>{mudou ? 'O que ela fez se perde.' : 'Ela sai da lista.'}</span>

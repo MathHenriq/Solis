@@ -670,6 +670,8 @@ def nota_projeto(conversa: int, le_arquivos: bool) -> str:
     partes = [f'\n\nEsta conversa é do projeto "{proj["nome"]}".']
     if proj['instrucoes'].strip():
         partes.append(f'Instruções do projeto (siga sempre):\n{proj["instrucoes"].strip()}')
+    if licoes := banco.licoes(p['id']):
+        partes.append('O que o usuário já corrigiu neste projeto, e vale sempre:\n' + '\n'.join(f'- {x["texto"]}' for x in licoes))
     if proj['arquivos']:
         if le_arquivos:
             partes.append('Arquivos do projeto (leia quando a pergunta precisar deles):\n' + '\n'.join(

@@ -79,6 +79,12 @@ def conserta(pasta):
     return 'Consertei a soma.'
 
 
+async def _aceitar(id_):
+    d = await entregas.aceitar(id_)
+    await asyncio.gather(*entregas._do_fundo)
+    return d
+
+
 async def _voltas(n=1, agora=None):
     for _ in range(n):
         entregas.andar(agora)
@@ -756,3 +762,81 @@ def test_a_rota_do_recado(projeto, mundo):
     e = uma(projeto)
     assert 'Com teste.' in c.post(f'/entregas/{e["id"]}/recado', json={'texto': 'Com teste.'}).json()['pedido']
     assert c.post(f'/entregas/{e["id"]}/recado', json={'texto': ''}).status_code == 409
+
+
+# — O que fica das revisões, e desfazer ————————————————————————————————————————————————————————————————————————
+def _revisada(projeto, mundo, pedido='Faz a página', revisao='O botão tem que ser verde, sempre a cor da marca.'):
+    e = uma(projeto, pedido)
+    mundo.faz = [lambda p: (p / 'index.html').write_text('<button>') and 'Fiz.', lambda p: (p / 'index.html').write_text('<button class=verde>') and 'Mudei.']
+    voltas()
+    entregas.devolver(e['id'], revisao)
+    voltas()
+    return e
+
+
+def test_o_que_ele_corrigiu_e_vale_sempre_fica_no_projeto(projeto, mundo):
+    e = _revisada(projeto, mundo)
+    mundo.confere = [{'regras': ['O botão é sempre verde, a cor da marca.', 'Use a fonte Inter em todos os títulos grandes do site.']}]
+    asyncio.run(_aceitar(e['id']))
+    # A segunda não saiu das palavras dele: a IA inventou, e não entra.
+    assert [x['texto'] for x in banco.licoes(projeto['id'])] == ['O botão é sempre verde, a cor da marca.']
+    assert 'O botão tem que ser verde' in mundo.vistos[-1][1]
+    # A próxima entrega já sabe, quem confere também, e a conversa do projeto com qualquer cérebro.
+    b = uma(projeto, 'Faz o rodapé')
+    mundo.faz = [conserta]
+    voltas()
+    assert 'vale sempre:\n- O botão é sempre verde' in mundo.vistos[-1][1]
+    assert 'vale sempre:\n- O botão é sempre verde' in roteador.nota_projeto(banco.entrega(b['id'])['conversa'], True)
+    c = TestClient(main.app)
+    (l,) = c.get(f'/projetos/{projeto["id"]}/codigo').json()['licoes']
+    assert c.delete(f'/projetos/{projeto["id"]}/licoes/{l["id"]}').json()['ok'] and not banco.licoes(projeto['id'])
+
+
+def test_sem_correcao_ninguem_e_chamado_e_a_repetida_nao_entra(projeto, mundo):
+    e = uma(projeto)
+    mundo.faz = [conserta]
+    voltas()
+    n = len(mundo.vistos)
+    asyncio.run(_aceitar(e['id']))
+    assert len(mundo.vistos) == n
+    banco.nova_licao(projeto['id'], 'O botão é sempre verde, a cor da marca.')
+    b = _revisada(projeto, mundo)
+    mundo.confere = [{'regras': ['O botão sempre é da cor da marca, verde.']}]
+    asyncio.run(_aceitar(b['id']))
+    assert len(banco.licoes(projeto['id'])) == 1
+
+
+def test_sem_ia_pra_aprender_a_entrega_entra_do_mesmo_jeito(projeto, mundo):
+    e = _revisada(projeto, mundo)
+    mundo.confere = [RuntimeError('sem cota')] * 9
+    assert asyncio.run(_aceitar(e['id']))['estado'] == 'pronta' and not banco.licoes(projeto['id'])
+
+
+def test_desfazer_uma_que_ja_entrou(projeto, mundo, tmp_path):
+    pasta = tmp_path / 'loja'
+    e = uma(projeto)
+    with pytest.raises(entregas.NaoDeu, match='não entrou'):
+        asyncio.run(entregas.desfazer(e['id']))
+    mundo.faz = [conserta]
+    voltas()
+    asyncio.run(_aceitar(e['id']))
+    (pasta / 'LEIAME.md').write_text('mexi depois\n')  # sem guardar, e noutro arquivo: fica
+    d = TestClient(main.app).post(f'/entregas/{e["id"]}/desfazer').json()
+    assert d['estado'] == 'descartada' and 'você desfez' in d['motivo']
+    assert 'a - b' in (pasta / 'soma.py').read_text() and (pasta / 'LEIAME.md').read_text() == 'mexi depois\n'
+    assert len(git(pasta, 'log', '--format=%h').split()) == 3  # a primeira, a entrega e a volta
+
+
+def test_desfazer_para_se_o_que_veio_depois_mexeu_no_mesmo_lugar(projeto, mundo, tmp_path):
+    pasta = tmp_path / 'loja'
+    e = uma(projeto)
+    mundo.faz = [conserta]
+    voltas()
+    asyncio.run(_aceitar(e['id']))
+    (pasta / 'soma.py').write_text('def soma(a, b, c):\n    return a + b + c\n')
+    with pytest.raises(entregas.NaoDeu, match='sem guardar'):
+        asyncio.run(entregas.desfazer(e['id']))
+    git(pasta, 'commit', '-qam', 'três números')
+    with pytest.raises(entregas.NaoDeu, match='mexeu nos mesmos lugares'):
+        asyncio.run(entregas.desfazer(e['id']))
+    assert 'a + b + c' in (pasta / 'soma.py').read_text() and not git(pasta, 'status', '--porcelain') and banco.entrega(e['id'])['estado'] == 'pronta'

@@ -65,6 +65,8 @@ export type Codigo = {
   ultimo?: { titulo: string; quando: string } | null;
   sugere?: { preparar: string; conferir: string };
   combinado: Combinado;
+  /** O que ele corrigiu nas revisões e vale sempre neste projeto. */
+  licoes: { id: number; texto: string; quando: string }[];
   previa: string | null;
 };
 export type Item = {
@@ -101,6 +103,8 @@ async function pedir<T>(metodo: string, caminho: string, corpo?: unknown): R<T> 
   }
 }
 
+export type Pasta = { pastas: { nome: string; quantos: number }[]; arquivos: { nome: string; caminho: string; tamanho: number }[] };
+
 export const projetos = {
   resumo: () => pedir<{ projetos: ProjetoResumo[] }>('GET', '/projetos/resumo'),
   doZero: (nome: string, objetivo: string) => pedir<{ id: number }>('POST', '/projetos/do-zero', { nome, objetivo }),
@@ -112,6 +116,9 @@ export const projetos = {
   trazer: (id: number) => pedir<{ codigo: Codigo; trouxe: number }>('POST', `/projetos/${id}/trazer`),
   porNoGitHub: (id: number, mesmo_assim: boolean) => pedir<{ codigo: Codigo; repo: string }>('POST', `/projetos/${id}/no-github`, { mesmo_assim }),
   planejar: (id: number, pedido: string) => pedir<{ entregas: Entrega[] }>('POST', `/projetos/${id}/planejar`, { pedido }),
+  tirarLicao: (id: number, licao: number) => pedir<{ ok: boolean }>('DELETE', `/projetos/${id}/licoes/${licao}`),
+  pasta: (id: number, pasta: string, busca: string) => pedir<Pasta>('GET', `/projetos/${id}/pasta?${new URLSearchParams({ pasta, busca })}`),
+  arquivo: (id: number, caminho: string) => pedir<{ texto: string | null; tamanho: number; cortado: boolean }>('GET', `/projetos/${id}/pasta/arquivo?${new URLSearchParams({ caminho })}`),
   conversas: (id: number) => pedir<{ conversas: { id: number; titulo: string; atualizada: string }[] }>('GET', `/projetos/${id}/conversas`),
   conversar: (id: number) => pedir<{ id: number }>('POST', `/projetos/${id}/conversas`),
 };
@@ -136,7 +143,7 @@ export const entregas = {
   diff: (id: number, arquivo: string) => pedir<{ diff: string }>('GET', `/entregas/${id}/diff?arquivo=${encodeURIComponent(arquivo)}`),
   criar: (e: NovaEntrega) => pedir<{ entregas: Entrega[] }>('POST', '/entregas', e),
   mudar: (id: number, campos: Partial<Pick<Entrega, 'titulo' | 'pedido' | 'pronta_quando' | 'cerebro' | 'so_ele'>>) => pedir<Entrega>('PUT', `/entregas/${id}`, campos),
-  fazer: (id: number, acao: 'comecar' | 'parar' | 'aceitar' | 'descartar') => pedir<Entrega>('POST', `/entregas/${id}/${acao}`),
+  fazer: (id: number, acao: 'comecar' | 'parar' | 'aceitar' | 'descartar' | 'desfazer') => pedir<Entrega>('POST', `/entregas/${id}/${acao}`),
   devolver: (id: number, texto: string, comentarios: Comentario[]) => pedir<Entrega>('POST', `/entregas/${id}/devolver`, { texto, comentarios }),
   recado: (id: number, texto: string) => pedir<Entrega>('POST', `/entregas/${id}/recado`, { texto }),
 };

@@ -844,6 +844,17 @@ MIGRACOES = [
      || 'português simples, um conceito novo por vez, na ordem que ver_provas indica, e confira se ficou claro antes do '
      || 'próximo.', NULL, 0);
     """,
+    # 47 — o que ele já corrigiu em cada projeto e vale sempre (entregas.py): sai das revisões dele, e ele tira o que não servir.
+    """
+    CREATE TABLE IF NOT EXISTS licoes (
+        id      INTEGER PRIMARY KEY,
+        projeto INTEGER NOT NULL REFERENCES projetos(id) ON DELETE CASCADE,
+        texto   TEXT NOT NULL,
+        entrega INTEGER,
+        quando  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS licoes_projeto ON licoes (projeto);
+    """,
 ]
 
 
@@ -2419,6 +2430,20 @@ def mudar_entrega(id_: int, **campos) -> dict | None:
 def apagar_entrega(id_: int) -> bool:
     with _con() as c:
         return c.execute('DELETE FROM entregas WHERE id = ?', (id_,)).rowcount > 0
+
+
+def licoes(projeto_: int) -> list[dict]:
+    return [dict(l) for l in _con().execute('SELECT id, texto, entrega, quando FROM licoes WHERE projeto = ? ORDER BY id', (projeto_,))]
+
+
+def nova_licao(projeto_: int, texto: str, entrega_: int | None = None) -> None:
+    with _con() as c:
+        c.execute('INSERT INTO licoes (projeto, texto, entrega, quando) VALUES (?, ?, ?, ?)', (projeto_, texto, entrega_, _agora()))
+
+
+def tirar_licao(projeto_: int, id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM licoes WHERE id = ? AND projeto = ?', (id_, projeto_)).rowcount > 0
 
 
 def combinado(projeto_: int) -> dict:

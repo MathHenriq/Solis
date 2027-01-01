@@ -11,9 +11,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import re
 import shutil
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 from . import banco, git, github
@@ -231,6 +233,71 @@ def estado(projeto: dict) -> dict:
                         upstream=e['upstream'], repo=remoto, origin=tem_origin, ultimo={'titulo': ultimo[0], 'quando': ultimo[1]} if ultimo else None)
     fora['sugere'] = entregas.sugerir(p)
     return fora
+
+
+# — Ver os arquivos sem abrir outro programa ——————————————————————————————————————————————————————————————
+TEXTO_MAX, LINHAS_MAX, ACHADOS_MAX = 300_000, 4000, 80
+_PESADAS = {'.git', 'node_modules', '.venv', '__pycache__', 'target', 'dist', 'build'}
+
+
+def _todos(p: str) -> list[str] | None:
+    """Os arquivos que são do projeto, com o que ele ainda não guardou e sem o que o .gitignore tira. None: a pasta não tem git."""
+    try:
+        return sorted({x for x in git._git(p, 'ls-files', '-co', '--exclude-standard', '-z').split('\0') if x and (Path(p) / x).is_file()})
+    except git.GitFalhou:
+        return None
+
+
+def _a_pasta(projeto: dict) -> Path:
+    if not projeto['pasta'] or not Path(projeto['pasta']).is_dir():
+        raise NaoDeu('a pasta do projeto não está nesta máquina')
+    return Path(projeto['pasta']).resolve()
+
+
+def _dentro(raiz: Path, caminho: str) -> Path:
+    p = (raiz / caminho).resolve()
+    if not p.is_relative_to(raiz) or '.git' in p.relative_to(raiz).parts:
+        raise NaoDeu('isso não é do projeto')
+    return p
+
+
+def arquivos(projeto: dict, pasta_: str = '', busca: str = '') -> dict:
+    """O que há numa pasta do projeto, ou os arquivos com `busca` no nome: {'pastas': [{'nome', 'quantos'}], 'arquivos': [{'nome', 'caminho', 'tamanho'}]}."""
+    raiz = _a_pasta(projeto)
+    aqui = _dentro(raiz, pasta_)
+    todos = _todos(str(raiz))
+    if todos is None:
+        todos = []
+        for onde, pastas, nomes in os.walk(raiz):
+            pastas[:] = [x for x in pastas if x not in _PESADAS]
+            todos += [(Path(onde) / n).relative_to(raiz).as_posix() for n in nomes]
+            if len(todos) > 20_000:
+                break
+        todos.sort()
+
+    def um(c: str) -> dict:
+        return {'nome': c.rsplit('/', 1)[-1], 'caminho': c, 'tamanho': (raiz / c).stat().st_size}
+    if q := busca.strip().lower():
+        return {'pastas': [], 'arquivos': [um(c) for c in [c for c in todos if q in c.lower()][:ACHADOS_MAX]]}
+    antes = '' if aqui == raiz else aqui.relative_to(raiz).as_posix() + '/'
+    nela = [c[len(antes):] for c in todos if c.startswith(antes)]
+    quantos = Counter(c.split('/', 1)[0] for c in nela if '/' in c)
+    return {'pastas': [{'nome': n, 'quantos': q} for n, q in sorted(quantos.items(), key=lambda x: x[0].lower())],
+            'arquivos': [um(antes + c) for c in sorted((c for c in nela if '/' not in c), key=str.lower)]}
+
+
+def ler(projeto: dict, caminho: str) -> dict:
+    """Um arquivo de texto: {'texto', 'tamanho', 'cortado'}; 'texto' é None se for binário."""
+    p = _dentro(_a_pasta(projeto), caminho)
+    if not p.is_file():
+        raise NaoDeu('esse arquivo não existe mais')
+    tamanho = p.stat().st_size
+    with p.open('rb') as f:
+        dados = f.read(TEXTO_MAX)
+    if b'\0' in dados[:8000]:
+        return {'texto': None, 'tamanho': tamanho, 'cortado': False}
+    linhas = dados.decode('utf-8', errors='replace').split('\n')
+    return {'texto': '\n'.join(linhas[:LINHAS_MAX]), 'tamanho': tamanho, 'cortado': tamanho > TEXTO_MAX or len(linhas) > LINHAS_MAX}
 
 
 def anotar_remotos() -> None:
