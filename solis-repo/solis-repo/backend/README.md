@@ -1016,6 +1016,21 @@ lugar (o aviso aparece até na tela bloqueada). Desligar: o ajuste `avisos` = `f
 `SOLIS_AVISOS=0`. Enquanto o Solis não é um app instalado, o aviso sai em nome do "Windows
 PowerShell", com "Solis" na linha de atribuição.
 
+### Falar com ele pelo Telegram (01/01/2027)
+
+`solis/telegram.py`. Até aqui o Solis só mandava mensagem; agora ele recebe. Um robô do BotFather (grátis, só dele), e o Solis pergunta ao Telegram o que chegou, com a linha
+aberta por até 50 s (`getUpdates`). Não precisa de endereço público: vale no servidor, com o PC desligado, e no PC. Ligar: Configurações → Celular e servidor → Telegram, a chave do robô e
+depois um link que só a tela mostra. Quem abrir esse link, com o código que vale 30 minutos, é o dono; os outros não recebem resposta nenhuma.
+- **O que ele manda:** texto; áudio, que vira texto pela transcrição de sempre, e a mensagem "Ouvi: …" mostra o que foi entendido; foto, álbum e arquivo até 20 MB. Uma foto sem legenda que
+  seja nota ou comprovante vira gasto. Responder a uma mensagem leva o texto dela junto. Mensagem encaminhada é de outra pessoa: vai cercada, como dado.
+- **Foto e arquivo valem com qualquer cérebro** (`roteador.ler_anexos`), no Telegram e na tela: quem não vê imagem recebe o que os olhos do Solis viram, e o PDF e o texto já lidos. Antes, só o Claude.
+- **O privado não passa** (`canal.py`). Conversa com robô não é cifrada de ponta a ponta. Num pedido que veio de lá, nem o modelo do PC vê o que é privado (`psia.pode_ler`), a agenda diz "um compromisso privado
+  às 15h", e a resposta a uma mensagem privada fica no Solis, com um aviso. Uma senha é guardada selada, sem ir pra IA de fora, e ele é avisado pra apagar a mensagem.
+- **Os cartões de aprovação** chegam com os botões Aprovar e Recusar; dá pra desligar isso.
+- **Os avisos e o resumo do dia** vão por ele quando o WhatsApp não está ligado ou não levou. "Me manda no Telegram" é ferramenta de qualquer cérebro.
+- `/nova` começa outra conversa (também depois de 6 h parado, PROVISÓRIO), `/parar` para a resposta. O que ainda não entrou numa conversa fica guardado, selado, e volta depois de uma queda.
+- **Testado** com um Telegram de mentira, pela tela e nos testes. Com o de verdade, ainda não.
+
 ### No WhatsApp dele (31/12/2026)
 
 `solis/whatsapp.py`, pela API oficial da Meta (a Cloud API). O mesmo `avisos.mostrar` que fala com o Windows e o celular manda também pro WhatsApp, e
@@ -1614,6 +1629,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | Módulo | O que faz | Onde aparece |
 |---|---|---|
 | `consumo.py` | os tokens que cada serviço contou, por cérebro, função e agente | Configurações → Cérebros |
+| `telegram.py` e `canal.py` (01/01) | falar com o Solis pelo celular, e o privado fora desse caminho | Configurações → Celular e servidor |
 | `whatsapp.py` (31/12) | os avisos e o que ele pedir, no WhatsApp dele | Configurações → Celular e servidor |
 | `diario.py`, `ligacao.py`, `quedas.py` (31/12) | o resumo do dia, a ligação e o aviso de que o Solis caiu | Configurações → Celular e servidor |
 | `notas.py`, `avisos.py` | os três níveis de interrupção; a resposta num aviso quando a voz está desligada | o sino |

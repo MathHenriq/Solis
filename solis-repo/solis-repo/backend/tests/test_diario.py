@@ -148,7 +148,7 @@ def test_a_ferramenta_conta_hoje_e_ontem():
 
 def test_as_rotas(ligado):  # noqa: F811
     c = TestClient(main.app)
-    assert c.get('/avisos/diario').json() == {'ligado': False, 'hora': '20:00', 'whatsapp': True}
+    assert c.get('/avisos/diario').json() == {'ligado': False, 'hora': '20:00', 'whatsapp': True, 'telegram': False}
     assert c.put('/avisos/diario', json={'ligado': True, 'hora': '7:30'}).status_code == 400
     assert c.put('/avisos/diario', json={'ligado': True, 'hora': '07:30'}).json()['hora'] == '07:30'
     assert c.post('/avisos/diario/agora').json()['mensagens'] == 1

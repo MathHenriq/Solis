@@ -12,7 +12,7 @@ import datetime as dt
 import re
 import unicodedata
 
-from . import banco, memoria, repeticao
+from . import banco, canal, memoria, repeticao
 
 SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 _SEM = ['segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo']
@@ -261,6 +261,8 @@ def ver(texto: str, agora: dt.datetime) -> dict | None:
     if resto and not re.fullmatch(r'(?:marcado|na agenda|na minha agenda|pra|para|agora)', resto):
         return None
     itens = [{**c, 'fora': False} for c in banco.compromissos(de.isoformat(), ate.isoformat(), 200)]
+    if canal.de_fora():  # pelo Telegram: ele sabe que tem algo naquela hora, e o que é fica no Solis
+        itens = [{**c, 'titulo': 'Um compromisso privado', 'onde': None, 'privado': False} if c.get('privado') else c for c in itens]
     try:
         from . import agendas_de_fora
         itens += [{'titulo': e['titulo'], 'dia': e['inicio'].date().isoformat(), 'hora': f'{e["inicio"]:%H:%M}', 'onde': e.get('onde'), 'privado': False, 'fora': True}

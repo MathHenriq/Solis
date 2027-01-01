@@ -217,10 +217,9 @@ def quem_le() -> str | None:
     from . import memoria
     if not ollama.fora():
         return 'local'
-    de_fora = [c for c in psia.ordem() if c != 'local']
-    if 'groq' in de_fora and memoria.na_nuvem():
+    if 'groq' in psia.confianca() and memoria.na_nuvem():
         return 'groq'
-    return next((c for c in de_fora if c != 'groq'), None)
+    return next((c for c in psia.ordem() if c not in ('groq', 'local')), None)
 
 
 def hora_de_ler() -> bool:

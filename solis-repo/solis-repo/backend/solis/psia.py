@@ -34,7 +34,7 @@ import unicodedata
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 
-from . import banco, ollama
+from . import banco, canal, ollama
 
 log = logging.getLogger('solis.psia')
 
@@ -287,6 +287,11 @@ def le_privado(cerebro: str | None) -> bool:
     return cerebro == 'local' or (cerebro or '').removesuffix('-live') in liberados()
 
 
+def ve_privado(cerebro: str | None) -> bool:
+    """O privado aparece pra ele neste pedido: ele está liberado, e a resposta não sai pelo Telegram (canal.py)."""
+    return le_privado(cerebro) and not canal.de_fora()
+
+
 def so_liberados(ordem: list[str], texto: str = '') -> list[str]:
     """A ordem de uma mensagem privada: quem ele liberou, na ordem que já valia, e o PC. Senha dita em segredo, só o PC."""
     if credencial(texto):
@@ -321,6 +326,11 @@ def ordem() -> list[str]:
 def pode_ler(item: dict, cerebro: str, intima: bool) -> bool:
     """A única porta. `item`: uma memória, uma mensagem, um trecho, uma tarefa ou um compromisso, com
     `privada` (ou `privado`) e `intima`. `intima`: a mensagem de agora é íntima. O PC lê tudo."""
+    if canal.de_fora():
+        # A resposta sai por uma empresa de mensagem: nem o modelo do PC vê, porque o que ele escrever vai junto.
+        texto = f'{item.get("texto") or ""} {item.get("titulo") or ""}'
+        return not (item.get('privada') or item.get('privado') or item.get('intima') or credencial(texto)
+                    or not item.get('arquivo') and intimo(item.get('texto') or ''))
     if cerebro == 'local':
         return True
     if item.get('privada') or item.get('privado'):
@@ -334,7 +344,7 @@ def pode_ler(item: dict, cerebro: str, intima: bool) -> bool:
 
 def le_conversa(conversa: int, cerebro: str, intima: bool, resumo: str | None = None) -> bool:
     """O cérebro pode ler tudo o que há na conversa: é o que vale pro resumo dela, que mistura tudo."""
-    if cerebro == 'local' or not banco.tem_privada(conversa):
+    if not banco.tem_privada(conversa) or cerebro == 'local' and not canal.de_fora():
         return True
-    return not (banco.tem_trancada(conversa) and not le_privado(cerebro)) and not (
+    return not canal.de_fora() and not (banco.tem_trancada(conversa) and not le_privado(cerebro)) and not (
         banco.tem_intima(conversa) and not (intima and cerebro in confianca())) and not credencial(resumo or '')

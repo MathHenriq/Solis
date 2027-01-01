@@ -1,5 +1,5 @@
 """O resumo do dia (31/12/2026): o que o Solis e cada agente fizeram, o que está em andamento, o que deu errado e o que
-espera por ele, uma vez por dia no WhatsApp. O pedido dele: cada agente manda a sua mensagem, do mesmo número.
+espera por ele, uma vez por dia no WhatsApp (ou, sem ele, no Telegram). O pedido dele: cada agente manda a sua mensagem, do mesmo número.
 
 Tudo sai do que está guardado, em código: nenhum cérebro lê nem escreve, então não custa, não inventa e não falha com a cota.
 Vai desde o resumo anterior, e não desde a meia-noite: o que rodou depois da hora de ontem não se perde. O dia parado também
@@ -14,7 +14,7 @@ import datetime as dt
 import logging
 import re
 
-from . import agentes, banco, linha, quedas, trabalhando, whatsapp
+from . import agentes, banco, linha, quedas, telegram, trabalhando, whatsapp
 
 log = logging.getLogger('solis.diario')
 
@@ -233,6 +233,27 @@ async def mandar(agora: dt.datetime | None = None, desde: dt.datetime | None = N
     agora = agora or dt.datetime.now()
     d = juntar(desde or agora - dt.timedelta(days=1), agora)
     quando = f'{agora:%d/%m}'
+    if not whatsapp.ligado():
+        return await _pelo_telegram(d, quando)
+    try:
+        return await _pelo_whatsapp(d, quando)
+    except whatsapp.NaoFoi:
+        if not telegram.ligado():
+            raise
+        return await _pelo_telegram(d, quando)
+
+
+async def _pelo_telegram(d: dict, quando: str) -> int:
+    try:
+        n = await telegram.mandar(f'**Resumo de {quando}**\n{NADA}' if parado(d) else em_texto({**d, 'agentes': []}, f'Resumo de {quando}'))
+        for a in d['agentes']:
+            n += await telegram.mandar(f'**{a["rotulo"]}**\n{do_agente(a)}')
+    except telegram.NaoFoi as e:
+        raise whatsapp.NaoFoi(str(e), para=e.para) from e
+    return n
+
+
+async def _pelo_whatsapp(d: dict, quando: str) -> int:
     if parado(d):
         return await whatsapp.mandar(NADA, f'resumo de {quando}')
     n = await whatsapp.mandar_resumo(quando, [' • '.join(d['solis'][s]) or 'nada' for s in SECOES], list(SECOES.values()))
@@ -244,7 +265,7 @@ async def mandar(agora: dt.datetime | None = None, desde: dt.datetime | None = N
 def vence(agora: dt.datetime) -> dt.datetime | None:
     """Desde quando conta o resumo que já devia ter ido; None se não é a hora."""
     a = ajuste()
-    if not a['ligado'] or not whatsapp.ligado():
+    if not a['ligado'] or not (whatsapp.ligado() or telegram.ligado()):
         return None
     marco = dt.datetime.combine(agora.date(), dt.time.fromisoformat(a['hora']))
     if agora < marco:

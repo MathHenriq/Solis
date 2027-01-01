@@ -113,7 +113,7 @@ def _parecidas(vetores: dict[str, np.ndarray]) -> list[tuple[str, str, float]]:
 def montar(privado: bool = True, cerebro: str = '') -> dict:
     """`{nos, ligacoes, total}`. Sem `privado`, só o que o `cerebro` que pediu pode ler (psia.pode_ler)."""
     from . import psia
-    le = privado or psia.le_privado(cerebro)
+    le = privado or psia.ve_privado(cerebro)
     todas = [m for m in banco.memorias_com_origem() if privado or psia.pode_ler(m, cerebro, False)]
     memorias = todas[:MAX_MEMORIAS]
     documentos = [d for d in banco.documentos() if le or not d['privado']]

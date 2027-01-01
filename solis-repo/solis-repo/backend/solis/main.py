@@ -33,7 +33,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -113,6 +113,10 @@ async def _vida(_app):
     # As entregas dos projetos (entregas.py): o que parou no meio volta sozinho. E a cópia de fora, no GitHub (github.py).
     from . import entregas, github
     das_entregas = asyncio.create_task(aqui(entregas.vigiar))
+    # O Telegram (telegram.py): o que ele manda do celular. Só onde o Solis mora: dois perguntando ao mesmo robô, o Telegram recusa.
+    telegram.conversar, telegram.guardar_arquivo, telegram.parar = _pelo_telegram, _guardar_anexo, _parar_daqui
+    telegram.transcrever = transcricao.apertar_pra_falar
+    do_telegram = asyncio.create_task(aqui(telegram.vigiar))
     de_fora = asyncio.create_task(aqui(github.vigiar))
     # A nuvem caiu: no servidor, a batida pra fora; no PC, a olhada nela (batimento.py). E os servidores MCP que vieram na mudança.
     from . import batimento, servidores_mcp
@@ -151,6 +155,7 @@ async def _vida(_app):
     relogio.cancel()
     das_automacoes.cancel()
     das_entregas.cancel()
+    do_telegram.cancel()
     de_fora.cancel()
     pulso.cancel()
     dos_mcp.cancel()
@@ -530,6 +535,57 @@ async def whatsapp_testar(outra: bool = False):
     return await _whatsapp(whatsapp.testar(outra))
 
 
+# — O Telegram dele (telegram.py) ————————————————————————————————————————————————
+class LigarTelegram(BaseModel):
+    chave: str = ''
+
+
+class MudarTelegram(BaseModel):
+    escolhidos: list[str] | None = None
+    aprova: bool | None = None
+
+
+async def _pelo_telegram(conversa: int, pedido: str, anexos: list[str]):
+    from . import psia as dela
+    r = await enviar(conversa, Envio(texto=pedido, anexos=anexos, canal='telegram', privada=dela.credencial(pedido)))
+    return r.body_iterator if isinstance(r, StreamingResponse) else None
+
+
+def _parar_daqui(conversa: int) -> bool:
+    if p := _paradas.get(conversa):
+        p.set()
+    return p is not None
+
+
+async def _telegram(faz):
+    try:
+        return await faz
+    except telegram.NaoFoi as e:
+        return JSONResponse({'erro': 'telegram', 'motivo': str(e), 'estado': telegram.estado()}, status_code=400)
+
+
+@app.get('/avisos/telegram')
+async def telegram_estado():
+    return telegram.estado()
+
+
+@app.post('/avisos/telegram')
+async def telegram_ligar(corpo: LigarTelegram):
+    return await _telegram(telegram.ligar(corpo.chave))
+
+
+@app.put('/avisos/telegram')
+async def telegram_mudar(corpo: MudarTelegram):
+    telegram.escolher(corpo.escolhidos, corpo.aprova)
+    return telegram.estado()
+
+
+@app.delete('/avisos/telegram')
+async def telegram_desligar():
+    telegram.desligar()
+    return telegram.estado()
+
+
 # — O resumo do dia (diario.py) ——————————————————————————————————————————————————
 class MudarDiario(BaseModel):
     ligado: bool | None = None
@@ -538,7 +594,7 @@ class MudarDiario(BaseModel):
 
 def _estado_do_diario() -> dict:
     a = diario.ajuste()
-    return {'ligado': a['ligado'], 'hora': a['hora'], 'whatsapp': whatsapp.ligado()}
+    return {'ligado': a['ligado'], 'hora': a['hora'], 'whatsapp': whatsapp.ligado(), 'telegram': telegram.ligado()}
 
 
 @app.get('/avisos/diario')
@@ -918,6 +974,8 @@ class Envio(BaseModel):
     # Interno (entregas.py): um trabalho de projeto, e se só o cérebro escolhido pode fazer (ele espera a cota voltar).
     entrega: bool = False
     so_ele: bool = False
+    # Interno (telegram.py): a resposta sai por uma empresa de mensagem, então o privado não entra nela (canal.py).
+    canal: str = ''
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
     # celular): esta mensagem é privada — guardada selada, respondida só por quem
     # ele liberou (psia.liberados), e o que ela ensinar vira memória privada. Sem ele, o privado
@@ -1033,7 +1091,8 @@ async def enviar(conversa: int, envio: Envio):
     funcao = 'agente' if agente_ else 'voz' if envio.voz else 'automacao' if envio.automacao else 'agendada' if envio.agendada else 'conversa'
     trabalhando.comecou(conversa, etapas=etapas, parar=parar, laco=asyncio.get_running_loop(), pedido=texto,
                         privada=banco.tem_privada(conversa), agente=agentes.rotulo(agente_) if agente_ else None)
-    with consumo.como(funcao, conversa, agente_['id'] if agente_ else None):
+    # Mensagem privada ou íntima: a resposta fica no Solis, então nela o privado continua valendo.
+    with consumo.como(funcao, conversa, agente_['id'] if agente_ else None), canal.por('' if trancada or intima else envio.canal or canal.qual()):
         tarefa = asyncio.create_task(
             _responder(etapas, envio.modelo, conversa, texto, ordem, forcado, mensagem_id, envio.voz, anexos,
                        envio.pesquisa, envio.agendada, agente_, so_agora)
@@ -1085,6 +1144,10 @@ async def anexar(request: Request, nome: str):
         return JSONResponse({'erro': 'vazio'}, status_code=400)
     if len(dados) > ANEXO_MAX:
         return JSONResponse({'erro': 'grande_demais', 'max': ANEXO_MAX}, status_code=413)
+    return await _guardar_anexo(dados, nome)
+
+
+async def _guardar_anexo(dados: bytes, nome: str) -> dict:
     seguro = re.sub(r'[^\w.\- ]', '_', Path(nome).name).strip()[:120] or 'arquivo'
     pasta = _pasta_anexos() / date.today().isoformat()
     pasta.mkdir(parents=True, exist_ok=True)
@@ -2717,7 +2780,7 @@ def avisa_no_fim(pedido: str, segundos: float) -> tuple[bool, bool]:
     """(manda mensagem, liga): ele pediu "me manda no zap quando terminar" ou "me liga quando acabar", ou a resposta demorou."""
     pediu = bool(_NO_FIM.search(pedido))
     liga = pediu and bool(ligacao.QUANDO.search(pedido))
-    return segundos >= LONGA or liga or pediu and bool(whatsapp.QUANDO.search(pedido)), liga
+    return segundos >= LONGA or liga or pediu and bool(whatsapp.QUANDO.search(pedido) or telegram.QUANDO.search(pedido)), liga
 
 
 def _nao_foi(pedido: str, resposta: str, feitas: set[str]) -> str:
@@ -2725,10 +2788,10 @@ def _nao_foi(pedido: str, resposta: str, feitas: set[str]) -> str:
     manda, liga = avisa_no_fim(pedido, 0)
     if manda:  # no fim quem manda é o Solis, e não o cérebro: só falha se o caminho estiver desligado
         falta = 'A ligação ainda não está ativada. Ative' if liga and not ligacao.ligado() else \
-            'O WhatsApp ainda não está ligado. Ligue' if not liga and not whatsapp.ligado() else ''
+            'Nem o WhatsApp nem o Telegram estão ligados. Ligue um deles' if not liga and not whatsapp.ligado() and not telegram.ligado() else ''
         return f'\n\n{falta} em Configurações → Celular e servidor.' if falta and 'Configurações' not in resposta else ''
     if assuntos.fingiu_mandar(pedido, resposta, feitas):
-        return '\n\nConferi aqui, e nada foi pro seu WhatsApp. Peça de novo, que eu mando.'
+        return '\n\nConferi aqui, e nada foi mandado. Peça de novo, que eu mando.'
     if assuntos.fingiu_ligar(pedido, resposta, feitas):
         return '\n\nConferi aqui, e a ligação não saiu. Peça de novo, que eu ligo.'
     return ''
@@ -2777,6 +2840,7 @@ async def _responder(
         trabalhando.acabou(conversa, etapas)
         if not (agente_ or agendada or voz or dados.get('parada')):
             manda, liga = avisa_no_fim(texto, time.monotonic() - comecou)
+            manda = manda and not canal.qual()  # ele recebe a resposta inteira no lugar de onde pediu
             if (manda or liga) and avisos.ligados():
                 # As ferramentas que ele já usou nesta resposta não se repetem no fim.
                 usadas = assuntos.feitas(etapas.lista)
@@ -2858,8 +2922,8 @@ async def _responder(
             aberto, parada = await _ate_parar(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
-                                   + roteador.nota_agendada(agendada),
-                                   etapas, voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id),
+                                   + roteador.nota_agendada(agendada) + canal.nota(),
+                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id),
                                    agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {}),
                                    **({'modelos': so_agora} if so_agora else {})),
                 parar,

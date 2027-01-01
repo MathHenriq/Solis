@@ -2751,7 +2751,7 @@ export type EstadoWhatsapp = {
 };
 
 /** O resumo do dia (backend/solis/diario.py). `whatsapp`: há por onde mandar. */
-export type EstadoDiario = { ligado: boolean; hora: string; whatsapp: boolean; mensagens?: number };
+export type EstadoDiario = { ligado: boolean; hora: string; whatsapp: boolean; telegram: boolean; mensagens?: number };
 
 /** Uma operadora da ligação: grátis (telegram) ou paga (twilio). `pra`: pra quem ela liga, sem o número inteiro. */
 export type OperadoraDeLigacao = { ligado: boolean; pra?: string; de?: string; teste?: boolean };
@@ -2769,10 +2769,24 @@ export type EstadoLigacao = {
   ficou?: string;
 };
 
+/** O robô dele no Telegram (backend/solis/telegram.py). Com robô e sem dono, `link` é o que ele abre pra virar o dono. */
+export type EstadoTelegram = {
+  ligado: boolean;
+  robo: string;
+  link?: string;
+  nome?: string;
+  quais: Record<string, string>;
+  escolhidos?: string[];
+  /** Os cartões de aprovação podem ser respondidos por lá. */
+  aprova?: boolean;
+  erro?: string;
+};
+
 type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type VoltaDoAviso<T> = { estado: T | null; motivo?: string };
 
 export const whatsapp = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoWhatsapp>(`whatsapp${caminho}`, metodo, corpo);
+export const telegram = (metodo: Metodo, corpo?: unknown) => avisosPor<EstadoTelegram>('telegram', metodo, corpo);
 export const diario = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoDiario>(`diario${caminho}`, metodo, corpo);
 export const ligacao = (metodo: Metodo, caminho = '', corpo?: unknown) => avisosPor<EstadoLigacao>(`ligacao${caminho}`, metodo, corpo);
 

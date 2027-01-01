@@ -24,6 +24,7 @@ import { CartaoAvisosCelular } from './CartaoAvisosCelular';
 import { CartaoBatimento } from './CartaoBatimento';
 import { CartaoGitHub } from './CartaoGitHub';
 import { CartaoLigacao } from './CartaoLigacao';
+import { CartaoTelegram } from './CartaoTelegram';
 import { CartaoWhatsapp } from './CartaoWhatsapp';
 import { CartaoServidor } from './CartaoServidor';
 import { CartaoUso } from './CartaoUso';
@@ -318,6 +319,7 @@ export function Configuracoes({
         {aba === 'agendadas' && <CartaoAutomacoes aoAbrirConversa={aoAbrirConversa} />}
         {aba === 'celular' && (
           <>
+            <CartaoTelegram />
             <CartaoWhatsapp />
             <CartaoLigacao />
             <CartaoAvisosCelular />

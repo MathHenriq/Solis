@@ -27,7 +27,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, apis, assuntos, automacoes, banco, caderno, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
+from . import agentes, apis, assuntos, automacoes, banco, caderno, canal, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.roteador')
@@ -737,14 +737,44 @@ def nota_agendada(nome: str) -> str:
             'precisar da aprovação dele (escrever, rodar comando) vai esperar até ele ver.]')
 
 
+LEIA_OS_ANEXOS = ' — leia antes de responder:'
+
+
 def nota_anexos(anexos: list[dict] | None) -> str:
     """Os arquivos que o Matheus anexou, onde o modelo pode lê-los (o Claude,
     com a ferramenta de ler: texto, PDF e imagem)."""
     if not anexos:
         return ''
-    return '\n\n[Arquivos anexados pelo usuário — leia antes de responder:\n' + '\n'.join(
+    return f'\n\n[Arquivos anexados pelo usuário{LEIA_OS_ANEXOS}\n' + '\n'.join(
         f'- {a["caminho"]}' for a in anexos
     ) + ']'
+
+
+async def ler_anexos(anexos: list[dict], pedido: str, privada: bool) -> str:
+    """O que tem nos anexos, pra quem não abre arquivo nem vê imagem: o Claude lê sozinho, e os outros recebem daqui (01/01/2027).
+    Antes, uma foto de nota fiscal só servia com o Claude. `privada`: a imagem só vai pra quem ele liberou."""
+    from . import pc, visao
+    partes = []
+    so_aqui = privada and not (psia.le_privado('gemini') and psia.le_privado('groq'))
+    for a in anexos[:ANEXOS_MAX]:
+        p = Path(a['caminho'])
+        try:
+            if str(a.get('tipo') or '').startswith('image/'):
+                texto, _ = await visao.olhar([await asyncio.to_thread(p.read_bytes)], f'O pedido dele: "{pedido[:600]}". Diga o que é e copie os textos, datas e valores que '
+                                             'importam pra isso.', 'uma imagem que ele mandou', so_aqui)
+            else:
+                texto = await asyncio.to_thread(pc._texto_de, p)
+        except visao.NaoViu:
+            texto = '(nenhuma IA que vê imagem respondeu agora: diga isso a ele)'
+        except Exception as e:  # noqa: BLE001 — um zip, um arquivo torto: os outros seguem
+            log.info('o anexo %s não abriu (%s)', p.suffix, type(e).__name__)
+            texto = '(este tipo de arquivo eu não consigo ler: diga isso a ele)'
+        sobra = ANEXO_LETRAS // min(len(anexos), ANEXOS_MAX)
+        partes.append(corpo.cercar(f'{a["nome"]}:\n{texto[:sobra]}' + ('\n[cortado]' if len(texto) > sobra else ''), 'do anexo', []))
+    return '\n\n' + '\n\n'.join(partes) if partes else ''
+
+
+ANEXOS_MAX, ANEXO_LETRAS = 4, 9000  # o que cabe no minuto da Groq grátis, com as ferramentas do assunto
 
 
 def _quem_disse(m: dict) -> str:
@@ -814,6 +844,7 @@ async def responder(
     agente: set[str] | bool = False,
     intima: bool = False,
     modelos: dict[str, str] | None = None,
+    anexos: list[dict] | None = None,
 ) -> tuple[AsyncIterator[str], str]:
     """(texto em pedaços, quem está respondendo). Tenta na ordem até alguém
     começar a responder.
@@ -913,6 +944,9 @@ async def responder(
         lida, qual = await asyncio.to_thread(reuniao.para_o_pedido, mensagem, conversa)
         etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + 'ata_da_reuniao', alvo=qual, ok=bool(qual),
                       id='reuniao-antes')
+    if canal.de_fora():  # pelo Telegram: o que é privado não entra, nem no modelo do PC
+        memorias, trechos = ([i for i in itens if psia.pode_ler(i, 'local', intima)] for itens in (memorias, trechos))
+    lidos = None
     de_novo = None
     esperou: dict[str, int] = {}
     desde = time.time()
@@ -929,6 +963,9 @@ async def responder(
             await asyncio.sleep(quanto)
             cerebros.retomar(nome)
         do_caderno = caderno.nota(conversa, nome) + entrevista.nota(conversa)
+        if anexos and nome != 'claude' and lidos is None:
+            lidos = await ler_anexos(anexos, historico[-1]['texto'] if historico else mensagem, bool(historico and historico[-1].get('privada')))
+            lida += lidos
         # As regras vão junto do pedido, no fim. No meio das instruções, com memórias, tarefas e agenda entre elas e o pedido, a
         # Groq as recebeu e não seguiu (medido, 31/12/2026). As do Claude e as do modelo do PC seguem nas instruções.
         do_projeto, no_pedido = nota_projeto(conversa, le_arquivos=nome == 'claude'), regras.nota(as_regras, nome, pasta, mensagem, voz)
@@ -1019,7 +1056,7 @@ async def responder(
                         [m for m in historico if psia.pode_ler(m, nome, intima) or m is historico[-1]],
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
-                        com_notas.replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
+                        com_notas.replace(LEIA_OS_ANEXOS, ' — o que tem neles vem no fim desta mensagem:').replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
                         + no_pedido + do_caderno + lida + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
                         if nome != 'claude' else com_notas + do_caderno,
                         voz=voz,

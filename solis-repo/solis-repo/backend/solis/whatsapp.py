@@ -416,6 +416,9 @@ async def ferramenta(args: dict, ctx=None) -> str:
     try:
         n = await mandar(texto, str(args.get('titulo') or 'mensagem'))
     except NaoFoi as e:
+        from . import telegram
+        if telegram.ligado() and not (r := await telegram.ferramenta(args, ctx)).startswith('Não'):
+            return f'Mandei no Telegram dele, e não no WhatsApp: {e} Diga isso a ele.'
         return f'Não mandei. {e}'
     if conversa is not None:
         _da_conversa.add(conversa)

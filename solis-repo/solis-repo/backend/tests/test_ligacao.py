@@ -242,7 +242,7 @@ def test_quando_o_fim_da_resposta_avisa(pedido, segundos, esperado):
 
 def test_a_promessa_que_nao_vai_sair_e_corrigida(fora):
     assert 'ainda não está ativada' in main._nao_foi('me liga quando terminar', 'Pode deixar, te ligo no fim.', set())
-    assert 'ainda não está ligado' in main._nao_foi('me manda no zap quando terminar', 'Certo.', set())
+    assert 'Nem o WhatsApp nem o Telegram' in main._nao_foi('me manda no zap quando terminar', 'Certo.', set())
     assert 'não saiu' in main._nao_foi('me liga agora', 'Estou te ligando!', set())
     assert main._nao_foi('me liga agora', 'Estou te ligando!', {'me_ligar'}) == '' == main._nao_foi('oi', 'Oi!', set())
 

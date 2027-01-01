@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Botao, Interruptor } from '../components/Controles';
 import { FormularioDeLigar, type Campo } from '../components/FormularioDeLigar';
+import { LinhaDoResumo } from '../components/LinhaDoResumo';
 import { diario, whatsapp, type EstadoDiario, type EstadoWhatsapp } from '../servidor';
 
 /** Configurações → Celular e servidor → WhatsApp (backend/solis/whatsapp.py, 31/12/2026): o Solis manda
@@ -98,7 +99,7 @@ export function CartaoWhatsapp() {
       <h2 className="text-text-primary" style={{ fontSize: 'var(--cfg-secao)' }}>WhatsApp</h2>
       <p className="text-text-secondary" style={dica}>
         O Solis manda mensagem no seu WhatsApp: os avisos, o resultado das tarefas e o que você pedir com “me manda isso no WhatsApp”. Vai
-        pela Meta, então o que é privado não vai. Responder por lá ainda não dá.
+        pela Meta, então o que é privado não vai. Pra conversar com ele do celular, use o Telegram.
       </p>
 
       {estado === null && <p className="text-text-secondary" style={{ ...dica, ...linha }}>O servidor do Solis não respondeu.</p>}
@@ -150,30 +151,7 @@ export function CartaoWhatsapp() {
                 <Interruptor ligado={!!estado.escolhidos?.includes(id)} rotulo={nome} aoTrocar={ocupado ? undefined : (v) => trocar(id, v)} />
               </div>
             ))}
-            {doDia && (
-              <div className="flex items-center justify-between flex-wrap" style={{ gap: 'var(--cer-controles-gap)' }}>
-                <span className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>
-                  Resumo do dia
-                  <span className="block text-text-secondary" style={{ fontSize: 'var(--cfg-dica)', marginTop: 'var(--cfg-dica-top)' }}>
-                    Uma mensagem do Solis e uma de cada agente que trabalhou
-                  </span>
-                </span>
-                <span className="flex items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
-                  {doDia.ligado && (
-                    <input
-                      type="time"
-                      defaultValue={doDia.hora}
-                      key={doDia.hora}
-                      onBlur={(e) => e.target.value && e.target.value !== doDia.hora && void mudarDoDia('PUT', '', { hora: e.target.value })}
-                      aria-label="A hora do resumo"
-                      className="solis-data text-text-secondary bg-transparent outline-none border border-[var(--vn-caixa-borda)] focus:border-[color-mix(in_srgb,var(--accent)_55%,transparent)]"
-                      style={{ borderRadius: 'var(--mac-campo-raio)', padding: 'var(--mac-campo-py) var(--mac-campo-px)', width: 'var(--tf-hora-l)' }}
-                    />
-                  )}
-                  <Interruptor ligado={doDia.ligado} rotulo="Resumo do dia" aoTrocar={ocupado ? undefined : (v) => void mudarDoDia('PUT', '', { ligado: v })} />
-                </span>
-              </div>
-            )}
+            {doDia && <LinhaDoResumo doDia={doDia} ocupado={ocupado} aoMudar={(c) => void mudarDoDia('PUT', '', c)} />}
           </div>
           <div className="flex flex-wrap" style={botoes}>
             <Botao disabled={ocupado} onClick={() => void testar()}>Mandar um teste</Botao>
