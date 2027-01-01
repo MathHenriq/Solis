@@ -1065,6 +1065,9 @@ def ultima_conversa() -> int | None:
     # lista de conversas dá pra voltar a uma antiga e continuar nela.
     linha = _con().execute(
         "SELECT c.id FROM conversas c WHERE c.origem = 'solis' "
+        # Nem a parte que um agente fez pra outra conversa, nem a de uma entrega: são as mesmas que não entram nos Recentes.
+        'AND NOT EXISTS (SELECT 1 FROM vezes v WHERE v.conversa = c.id AND v.de IS NOT NULL) '
+        'AND NOT EXISTS (SELECT 1 FROM entregas e WHERE e.conversa = c.id) '
         'ORDER BY COALESCE((SELECT MAX(m.id) FROM mensagens m WHERE m.conversa = c.id), 0) DESC, c.id DESC '
         'LIMIT 1'
     ).fetchone()

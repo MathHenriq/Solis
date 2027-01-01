@@ -583,3 +583,85 @@ def test_o_codex_escreve_na_copia_e_so_le_nas_outras(monkeypatch, tmp_path):
         return [p async for p in await cerebros.abrir('codex', 's', 'p', **k)]
     assert asyncio.run(vai()) == ['ok'] and asyncio.run(vai(copia=str(tmp_path))) == ['ok']
     assert vistos == [('read-only', None), ('workspace-write', str(tmp_path))]
+
+
+# — Pela conversa (construir.py) ———————————————————————————————————————————————————————————————————————
+class Ctx:
+    def __init__(self, conversa=None):
+        self.conversa, self.privado, self.cerebro = conversa, False, 'groq'
+
+
+def _diga(nome, ctx=None, **args):
+    from solis import construir
+    f = next(x[3] for x in construir.FERRAMENTAS if x[0] == nome)
+    return asyncio.run(f(args, ctx or Ctx()))
+
+
+def test_pedir_pela_conversa_abre_a_entrega_no_projeto_certo(projeto, mundo, tmp_path):
+    assert 'Loja' in _diga('pedir_entrega', pedido='Conserta a soma') and banco.entregas(projeto['id'])[0]['pedido'] == 'Conserta a soma'
+    outro = banco.criar_projeto('Site do Estúdio', '', str(tmp_path / 'nao-ha'))
+    # Dois projetos, e ele não disse qual: a IA recebe os nomes pra perguntar.
+    assert '"Loja"' in (r := _diga('pedir_entrega', pedido='Muda a cor')) and r.startswith('Não pedi')
+    assert len(banco.entregas()) == 1
+    assert 'não está nesta máquina' in _diga('pedir_entrega', pedido='Muda a cor', projeto='site do estudio')
+    conversa = banco.nova_conversa()
+    banco.guardar_projeto(conversa, None, 'pedir', projeto['id'])
+    assert 'Loja' in _diga('pedir_entrega', Ctx(conversa), pedido='Põe um rodapé') and 'não sei qual projeto' in _diga('pedir_entrega', pedido='x', projeto='foguete')
+    assert outro and len(banco.entregas(projeto['id'])) == 2
+
+
+def test_ver_e_dividir_pela_conversa(projeto, mundo):
+    assert 'Nenhuma entrega aberta' in _diga('ver_entregas')
+    mundo.confere = [{'entregas': [{'titulo': 'Menu', 'pedido': 'Faz o menu'}, {'titulo': 'Rodapé', 'pedido': 'Faz o rodapé', 'depende': [1]}]}]
+    assert '2 entregas' in _diga('pedir_entrega', pedido='Faz o site', dividir=True)
+    assert {e['estado'] for e in banco.entregas()} == {'proposta'} and '- Menu: proposta' in _diga('ver_entregas')
+    mundo.faz = [conserta]
+    uma(projeto)
+    voltas()
+    assert 'pronta pra ele rever. Mudou o que foi pedido.' in _diga('ver_entregas', projeto='loja')
+
+
+def test_quem_faz_uma_entrega_nao_abre_outra_e_a_ultima_conversa_e_a_dele(projeto, mundo):
+    from solis import corpo
+    dele = banco.nova_conversa()
+    banco.adicionar(dele, 'pessoa', 'oi')
+    mundo.faz = [conserta]
+    e = uma(projeto)
+    voltas()
+    e = banco.entrega(e['id'])
+    assert banco.ultima_conversa() == dele
+    f = corpo._POR_NOME['mcp__solis__pedir_entrega']
+    assert f.se(dele) and not f.se(e['conversa'])
+
+
+def test_a_entrega_pronta_ainda_mostra_o_que_mudou(projeto, mundo):
+    mundo.faz = [conserta]
+    e = uma(projeto)
+    voltas()
+    antes = entregas.mudancas(banco.entrega(e['id']))
+    asyncio.run(entregas.aceitar(e['id']))
+    pasta = Path(projeto['pasta'])
+    (pasta / 'outra.py').write_text('x = 1\n')
+    git(pasta, 'add', '-A')
+    git(pasta, 'commit', '-qm', 'outra coisa')
+    e = banco.entrega(e['id'])
+    assert entregas.mudancas(e) == antes and '+    return a + b' in entregas.diff(e, 'soma.py') and 'outra.py' not in entregas.diff(e)
+
+
+def test_o_resumo_do_dia_diz_o_que_espera_ele(projeto, mundo):
+    import datetime as dt
+    from solis import diario
+    mundo.faz = [conserta]
+    uma(projeto)
+    voltas()
+    d = diario.juntar(dt.datetime.now() - dt.timedelta(hours=1), dt.datetime.now() + dt.timedelta(minutes=1))
+    assert '1 entrega pra você rever: "A soma está subtraindo"' in str(d['solis']['espera'])
+
+
+@pytest.mark.parametrize('frase, vai', [
+    ('Cria um projeto novo pra loja de bolos', True), ('como estão as entregas?', True), ('no projeto do site, conserta o menu', True), ('divide isso em entregas', True),
+    ('o que falta no projeto da loja?', True), ('quando chega a entrega do mercado livre?', False), ('me lembra de entregar o trabalho amanhã', False),
+    ('tenho reunião do projeto amanhã às 15h', False), ('monta um plano de carreira', False)])
+def test_quando_ele_fala_de_construir(frase, vai):
+    from solis import assuntos
+    assert ('construir' in assuntos.do_pedido(frase)) is vai

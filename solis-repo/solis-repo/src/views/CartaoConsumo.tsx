@@ -23,6 +23,7 @@ const FUNCOES: Record<string, string> = {
   conselho: 'Conselho',
   arena: 'Arena',
   raiox: 'Raio-X de projeto',
+  entrega: 'Entregas dos projetos',
   treino: 'Estimar refeições',
   fundo: 'Outras coisas no fundo',
 };

@@ -293,6 +293,9 @@ function FichaAnexo({
   );
 }
 
+/** As regras que o Solis manda junto com uma entrega (entregas._regras) são pra IA, e não pra ele ler. */
+const semAsRegras = (texto: string) => texto.replace(/\n\n\[Você está numa cópia separada do projeto:[\s\S]*\]$/, '');
+
 function FalaPessoa({
   t,
   aoEditar,
@@ -389,7 +392,7 @@ function FalaPessoa({
           </span>
         </span>
         <div className="text-text-primary whitespace-pre-wrap" style={{ ...caixa, overflowWrap: 'anywhere' }}>
-          {t.texto}
+          {semAsRegras(t.texto)}
         </div>
       </div>
       {painel && t.mensagem !== undefined && (

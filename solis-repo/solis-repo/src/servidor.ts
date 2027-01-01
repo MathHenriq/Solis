@@ -18,7 +18,7 @@ const doServidor =
   window.location.protocol.startsWith('http') &&
   window.location.port !== '1420' &&
   window.location.hostname !== 'tauri.localhost';
-const BASE = import.meta.env.VITE_SOLIS_SERVIDOR ?? (doServidor ? window.location.origin : NO_PC);
+export const BASE = import.meta.env.VITE_SOLIS_SERVIDOR ?? (doServidor ? window.location.origin : NO_PC);
 /** A tela veio do servidor (o celular), e não do app do PC. */
 export const abertoPeloServidor = doServidor;
 

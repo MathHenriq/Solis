@@ -334,3 +334,34 @@ def test_o_cartao_aberto_aparece_em_precisa_de_voce_e_some_com_a_resposta(client
         return r, cliente.get('/precisa-de-voce').json()['itens']
     antes, depois = asyncio.run(vai())
     assert antes[0]['tipo'] == 'cartao' and antes[0]['conversa'] == c and depois == []
+
+
+# — A prévia ———————————————————————————————————————————————————————————————————————————————————————
+def test_a_previa_abre_fechada_e_so_o_que_e_da_pagina(cliente, monkeypatch):
+    p = codigo.do_zero('Loja')
+    pasta = Path(p['pasta'])
+    assert cliente.get(f'/projetos/{p["id"]}/codigo').json()['previa'] is None
+    (pasta / 'dist' / 'assets').mkdir(parents=True)
+    (pasta / 'dist' / 'index.html').write_text('<link href="/assets/a.css"><script src=\'/assets/a.js\'></script><a href="//fora.com">')
+    (pasta / 'dist' / 'assets' / 'a.css').write_text('b{background:url(/assets/f.png)}')
+    (pasta / 'dist' / '.env').write_text('CHAVE=1')
+    (pasta / 'segredo.txt').write_text('x')
+    onde = cliente.get(f'/projetos/{p["id"]}/codigo').json()['previa']
+    monkeypatch.setenv('SOLIS_SERVIDOR', '1')
+    monkeypatch.setenv('SOLIS_TOKEN', 't' * 40)
+    r = cliente.get(onde)  # sem o cookie: a assinatura basta
+    assert r.status_code == 200 and r.headers['content-security-policy'].startswith('sandbox allow-scripts') and 'allow-same-origin' not in r.headers['content-security-policy']
+    assert r.text == '<link href="./assets/a.css"><script src=\'./assets/a.js\'></script><a href="//fora.com">'
+    assert cliente.get(onde + 'assets/a.css').text == 'b{background:url(../assets/f.png)}' and cliente.get(onde + 'sobre').text == r.text
+    for ruim in ('.env', '../segredo.txt', '%2e%2e/segredo.txt', '..%2fsegredo.txt', 'assets/nao.js'):
+        assert cliente.get(onde + ruim).status_code in (401, 404) and 'x' != cliente.get(onde + ruim).text
+    assert cliente.get(f'/previa/p{p["id"]}/{"0" * 32}/').status_code == 404
+    assert cliente.get(onde.replace(f'/p{p["id"]}/', '/p99/')).status_code == 404
+
+
+def test_a_conversa_nasce_no_projeto(cliente):
+    p = codigo.do_zero('Loja')
+    id_ = cliente.post(f'/projetos/{p["id"]}/conversas').json()['id']
+    assert banco.projeto_da_conversa(id_)['pasta'] == p['pasta'] and cliente.get(f'/projetos/{p["id"]}/conversas').json()['conversas'] == []
+    banco.adicionar(id_, 'pessoa', 'oi')
+    assert [c['id'] for c in cliente.get(f'/projetos/{p["id"]}/conversas').json()['conversas']] == [id_]

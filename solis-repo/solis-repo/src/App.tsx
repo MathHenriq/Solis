@@ -38,6 +38,7 @@ import { aplicarNav } from './theme/theme';
 import { useTheme } from './theme/useTheme';
 import { Agenda } from './views/Agenda';
 import { Agentes } from './views/Agentes';
+import { Projetos } from './views/Projetos';
 import { Financas } from './views/Financas';
 import { Treino } from './views/Treino';
 import { Conhecimento } from './views/Conhecimento';
@@ -297,6 +298,15 @@ export default function App() {
     agenda: () => <Agenda />,
     financas: () => <Financas />,
     treino: () => <Treino />,
+    projetos: () => (
+      <Projetos
+        aoAbrirConversa={lista.aoAbrir}
+        aoIr={(onde) => {
+          if (onde === 'github') abrirAbaConfiguracoes('celular');
+          definirTela(onde === 'github' ? 'configuracoes' : onde);
+        }}
+      />
+    ),
     agentes: () => <Agentes aoAbrirConversa={lista.aoAbrir} />,
     conhecimento: () => <Conhecimento aoAbrirConversa={lista.aoAbrir} />,
     configuracoes: () => (

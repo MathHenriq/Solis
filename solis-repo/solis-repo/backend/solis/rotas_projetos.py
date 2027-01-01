@@ -5,10 +5,10 @@ import asyncio
 import time
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github
+from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, previa
 
 rotas = APIRouter()
 
@@ -91,7 +91,9 @@ async def projeto_do_github(corpo: Repo):
 @rotas.get('/projetos/{projeto}/codigo')
 async def ver_codigo(projeto: int):
     p = banco.projeto(projeto)
-    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto)} if p else _sem_projeto()
+    if not p:
+        return _sem_projeto()
+    return {**await asyncio.to_thread(codigo.estado, p), 'combinado': banco.combinado(projeto), 'previa': await asyncio.to_thread(previa.endereco, f'p{projeto}')}
 
 
 @rotas.put('/projetos/{projeto}/combinado')
@@ -132,6 +134,29 @@ async def trazer(projeto: int):
 @rotas.post('/projetos/{projeto}/no-github')
 async def por_no_github(projeto: int, corpo: Mandar):
     return await _no_codigo(projeto, lambda p: codigo.por_no_github(p, corpo.nome, corpo.mesmo_assim))
+
+
+@rotas.get('/projetos/{projeto}/conversas')
+async def conversas_do_projeto(projeto: int):
+    dele = set(banco.conversas_do_projeto(projeto))
+    return {'conversas': [c for c in banco.conversas(limite=2000) if c['id'] in dele][:30]}
+
+
+@rotas.post('/projetos/{projeto}/conversas')
+async def conversa_no_projeto(projeto: int):
+    """Uma conversa nova que já nasce no projeto."""
+    if not banco.projeto(projeto):
+        return _sem_projeto()
+    id_ = banco.nova_conversa()
+    banco.guardar_projeto(id_, None, 'pedir', projeto)
+    return {'id': id_}
+
+
+@rotas.get('/previa/{alvo}/{assinatura}/{caminho:path}', include_in_schema=False)
+async def ver_previa(alvo: str, assinatura: str, caminho: str = ''):
+    if not previa.confere(alvo, assinatura) or not (r := await asyncio.to_thread(previa.arquivo, alvo, caminho)):
+        return Response('Não achei.', status_code=404, media_type='text/plain', headers=previa.CABECALHOS)
+    return Response(r[0], media_type=r[1], headers=previa.CABECALHOS)
 
 
 # — As entregas —————————————————————————————————————————————————————————————————————————————————————
@@ -203,7 +228,7 @@ async def ver_entrega(id_: int):
         arquivos = await asyncio.to_thread(entregas.mudancas, e)
     except Exception:  # noqa: BLE001 — a cópia pode estar sendo criada ou apagada agora
         arquivos = []
-    return {**pra_tela(e), 'arquivos': arquivos}
+    return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}')}
 
 
 @rotas.get('/entregas/{id_}/diff')

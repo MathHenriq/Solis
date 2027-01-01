@@ -177,6 +177,11 @@ def _esperando(d: dict, agora: dt.datetime) -> None:
             if e['etapa'] == 'aprovacao' and e.get('id') not in respondidas:
                 quem = t.get('agente') or 'O Solis'
                 d['espera'].append(f'{quem}: ' + ('um pedido privado' if t.get('privada') else _curto(str(e.get('resumo') or 'o seu ok'), 60)))
+    rever, paradas = [[e['titulo'] for e in banco.entregas(estados=(s,)) if e['motivo'] != 'você parou'] for s in ('revisao', 'parada')]
+    if rever:
+        d['espera'].append(_quantos(len(rever), 'entrega pra você rever', 'entregas pra você rever') + f': {_lista(rever)}')
+    if paradas:
+        d['espera'].append(_quantos(len(paradas), 'entrega parada', 'entregas paradas') + f': {_lista(paradas)}')
     velhas = [t for t in banco.tarefas_abertas(500) if t['prazo'] and t['prazo'] < agora.date().isoformat()]
     if velhas:
         abertas = [t['texto'] for t in velhas if not t['privada']]

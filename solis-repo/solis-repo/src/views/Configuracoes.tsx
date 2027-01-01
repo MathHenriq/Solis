@@ -21,6 +21,7 @@ import { CartaoTela } from './CartaoTela';
 import { CartaoOlhos } from './CartaoOlhos';
 import { CartaoProibido } from './CartaoProibido';
 import { CartaoAvisosCelular } from './CartaoAvisosCelular';
+import { CartaoGitHub } from './CartaoGitHub';
 import { CartaoLigacao } from './CartaoLigacao';
 import { CartaoWhatsapp } from './CartaoWhatsapp';
 import { CartaoServidor } from './CartaoServidor';
@@ -320,6 +321,7 @@ export function Configuracoes({
             <CartaoLigacao />
             <CartaoAvisosCelular />
             <CartaoServidor />
+            <CartaoGitHub />
           </>
         )}
       </div>

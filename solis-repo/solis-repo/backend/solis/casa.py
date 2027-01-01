@@ -128,7 +128,7 @@ class Ponte:
         if not na_nuvem():
             return await self.app(scope, receive, send)
         origem = next((v.decode('latin-1') for k, v in scope['headers'] if k == b'origin'), None)
-        if origem and origem not in TELAS:
+        if origem and origem not in TELAS and not (origem == 'null' and scope['path'].startswith('/previa/')):
             return await _responder(scope, receive, send, JSONResponse({'erro': 'origem'}, status_code=403))
         if scope['type'] == 'websocket':
             return await _passar_ws(scope, receive, send)

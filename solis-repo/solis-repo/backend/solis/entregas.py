@@ -153,22 +153,35 @@ def _guardar(copia: Path, mensagem: str) -> bool:
 
 def mudancas(e: dict) -> list[dict]:
     """O que a entrega muda no projeto: [{caminho, status, mais, menos}]."""
-    copia = banco.pasta_da_copia(e['id'])
-    if not e['base'] or not copia.is_dir():
+    if not (onde := _entre(e)):
         return []
-    de = _de_onde(e, copia)
+    copia, de, ate = onde
     status = {}
-    itens = _git(copia, 'diff', '--name-status', '--no-renames', '-z', de, 'HEAD').split('\0')
+    itens = _git(copia, 'diff', '--name-status', '--no-renames', '-z', de, ate).split('\0')
     for s, caminho in zip(itens[::2], itens[1::2]):
         status[caminho] = s[:1]
     saida = []
-    for linha in _git(copia, 'diff', '--numstat', '--no-renames', '-z', de, 'HEAD').split('\0'):
+    for linha in _git(copia, 'diff', '--numstat', '--no-renames', '-z', de, ate).split('\0'):
         if linha.count('\t') < 2:
             continue
         mais, menos, caminho = linha.split('\t', 2)
         saida.append({'caminho': caminho, 'status': status.get(caminho, 'M'), 'mais': int(mais) if mais.isdigit() else 0,
                       'menos': int(menos) if menos.isdigit() else 0, 'binario': mais == '-'})
     return saida
+
+
+def _entre(e: dict) -> tuple[Path, str, str] | None:
+    """(onde, de que ponto, até que ponto). Depois do aceite a cópia sai, e o que ela mudou é o commit dela no projeto."""
+    copia = banco.pasta_da_copia(e['id'])
+    if e['estado'] == 'pronta' and e['commit_final']:
+        pasta = Path((banco.projeto(e['projeto']) or {}).get('pasta') or '/nao-existe')
+        with contextlib.suppress(git.GitFalhou):
+            if pasta.is_dir():
+                raiz = Path(git._git(str(pasta), 'rev-parse', '--show-toplevel').strip())
+                git._git(str(raiz), 'rev-parse', '--verify', '-q', f'{e["commit_final"]}^')
+                return raiz, f'{e["commit_final"]}^', e['commit_final']
+        return None
+    return (copia, _de_onde(e, copia), 'HEAD') if e['base'] and copia.is_dir() else None
 
 
 def _de_onde(e: dict, copia: Path) -> str:
@@ -181,10 +194,10 @@ def _de_onde(e: dict, copia: Path) -> str:
 
 
 def diff(e: dict, caminho: str | None = None, limite: int = 0) -> str:
-    copia = banco.pasta_da_copia(e['id'])
-    if not e['base'] or not copia.is_dir():
+    if not (onde := _entre(e)):
         return ''
-    texto = _git(copia, 'diff', '--no-ext-diff', '--no-color', '--no-renames', _de_onde(e, copia), 'HEAD', *(('--', caminho) if caminho else ()))
+    copia, de, ate = onde
+    texto = _git(copia, 'diff', '--no-ext-diff', '--no-color', '--no-renames', de, ate, *(('--', caminho) if caminho else ()))
     if limite and len(texto) > limite:
         return texto[:limite] + f'\n… (cortado: mais {len(texto) - limite} letras)'
     return texto

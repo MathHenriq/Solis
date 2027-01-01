@@ -52,7 +52,7 @@ _FIXOS: dict[str, tuple[str | None, tuple[str, ...], str]] = {
 }
 # Os que já têm a própria regra, no módulo deles (a ferramenta com `quando`): (as palavras do mais_ferramentas).
 _DO_MODULO = {
-    'treino': 'peso, treino e alimentação', 'planos': 'planos com passos e prazo', 'automacoes': 'automações (quando acontecer X, fazer Y)',
+    'construir': 'construir nos projetos do usuário (entregas)', 'treino': 'peso, treino e alimentação', 'planos': 'planos com passos e prazo', 'automacoes': 'automações (quando acontecer X, fazer Y)',
     'personalidades': 'o tom do Ed, da Eva e do Assessor', 'skills': 'as skills do usuário', 'trabalhando': 'o que o Claude, o Codex e os agentes estão fazendo',
     'whatsapp': 'mandar no WhatsApp do usuário', 'ligacao': 'ligar pro telefone do usuário', 'diario': 'o que o Solis e os agentes fizeram hoje ou ontem', 'mesa': 'o Conselho', 'oficina': 'peças e protótipos (a oficina)', 'rede': 'o que se liga a um assunto',
 }
@@ -71,8 +71,8 @@ _AGIR = re.compile(f'{_AGIR_NA_AGENDA}|{_CONTAR}')
 
 
 def _pedem() -> dict:
-    from . import automacoes, diario, ligacao, mesa, oficina, personalidades, planos, rede, skills, trabalhando, treino, whatsapp
-    return {'treino': treino.pede, 'planos': planos.pede, 'automacoes': automacoes.QUANDO.search, 'personalidades': personalidades.pede_tom,
+    from . import automacoes, construir, diario, ligacao, mesa, oficina, personalidades, planos, rede, skills, trabalhando, treino, whatsapp
+    return {'construir': construir.pede, 'treino': treino.pede, 'planos': planos.pede, 'automacoes': automacoes.QUANDO.search, 'personalidades': personalidades.pede_tom,
             'skills': skills.QUANDO.search, 'trabalhando': trabalhando.pede, 'mesa': mesa.QUANDO.search, 'oficina': oficina.pede,
             'rede': rede.QUANDO.search, 'whatsapp': whatsapp.QUANDO.search,
             'ligacao': ligacao.QUANDO.search, 'diario': diario.QUANDO.search}

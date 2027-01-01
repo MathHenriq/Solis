@@ -12,6 +12,9 @@
  *
  *  Agentes entrou em 28/12/2026 (docs/AGENTES.md), antes do Conhecimento.
  *
+ *  Projetos entrou em 01/01/2027 (onde ele constrói tudo: backend/solis/entregas.py),
+ *  logo depois da Memória, por ser o que ele mais vai abrir.
+ *
  *  ATENÇÃO: as 3 telas da Fase 2 mostram só 7 itens, sem "Modelos locais".
  *  Confirmado com o Matheus como omissão do gerador de imagem, não decisão de
  *  produto — a lista oficial são os 8 abaixo.
@@ -34,6 +37,7 @@ export type ItemNav = {
 export const ITENS_NAV: readonly ItemNav[] = [
   { id: 'conversa',      rotulo: 'Conversa',      rota: '/', icone: 'conversa' },
   { id: 'memoria',       rotulo: 'Memória',       rota: '/memoria', icone: 'memoria' },
+  { id: 'projetos',      rotulo: 'Projetos',      rota: '/projetos', icone: 'projetos' },
   { id: 'modelos',       rotulo: 'Modelos locais', rota: '/modelos', icone: 'modelos' },
   { id: 'ferramentas',   rotulo: 'Ferramentas',   rota: '/ferramentas', icone: 'ferramentas' },
   { id: 'tarefas',       rotulo: 'Tarefas',       rota: '/tarefas', icone: 'tarefas' },

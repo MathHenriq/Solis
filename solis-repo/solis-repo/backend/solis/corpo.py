@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, diario, editar, entrevista, escritorio, guardiao, injecao, ligacao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, whatsapp
+from . import acordar, aprovacoes, assuntos, automacoes, banco, caderno, construir, diario, editar, entrevista, escritorio, guardiao, injecao, ligacao, mesa, raiox, rede, regras, navegador, oficina, olhos, organizar, pc, personalidades, planos, repeticao, reuniao, skills, tela, trabalhando, treino, whatsapp
 from .etapas import MUDA
 
 log = logging.getLogger('solis.corpo')
@@ -677,6 +677,9 @@ DO_SOLIS: list[Ferramenta] = [
     *[Ferramenta(n, d, p, f, quando=automacoes.QUANDO, em_poucas='automações (quando acontecer algo, fazer sozinho)')
       for n, d, p, f in automacoes.FERRAMENTAS],
     Ferramenta(*personalidades.FERRAMENTA_TOM, quando=personalidades.QUANDO_TOM, em_poucas='o tom das personalidades'),
+    # Projetos e entregas (construir.py).
+    *[Ferramenta(n, d, p, f, contexto=True, quando=construir.QUANDO, se=construir.fora_de_entrega, em_poucas='construir nos projetos do usuário')
+      for n, d, p, f in construir.FERRAMENTAS],
     # Os planos (planos.py), o que está sendo feito agora (trabalhando.py) e a skill escrita conversando.
     *[Ferramenta(n, d, p, f, contexto=True, quando=planos.QUANDO, em_poucas='planos com passos e prazo') for n, d, p, f in planos.FERRAMENTAS],
     Ferramenta(*trabalhando.FERRAMENTA, contexto=True, quando=trabalhando.QUANDO, em_poucas='ver o que o Claude, o Codex e os agentes estão fazendo'),
@@ -1662,7 +1665,7 @@ class Corpo:
         self.etapas.marcar('ferramenta', ferramenta=nome, alvo=alvo, ok=ok, id=id_, **extra)
 
 
-_MODULOS = {'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
+_MODULOS = {'construir': construir.FERRAMENTAS, 'treino': treino.FERRAMENTAS, 'planos': planos.FERRAMENTAS, 'automacoes': automacoes.FERRAMENTAS, 'oficina': oficina.FERRAMENTAS,
             'personalidades': [personalidades.FERRAMENTA_TOM], 'skills': [skills.FERRAMENTA], 'trabalhando': [trabalhando.FERRAMENTA],
             'rede': [rede.FERRAMENTA], 'mesa': [('reunir_conselho',)], 'whatsapp': [('mandar_no_whatsapp',)],
             'ligacao': [('me_ligar',)], 'diario': [diario.FERRAMENTA]}

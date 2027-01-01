@@ -1142,6 +1142,37 @@ nascença são do Solis).
 
 Falta medir: o Gerente dividindo entre dois agentes ou mais, e se o Ed, com uma equipe, chama na hora certa ou chama demais.
 
+## Projetos: onde o Solis constrói (01/01/2027)
+
+A tela Projetos, e o que troca os apps do Claude e do Codex no dia a dia. De onde veio cada ideia: `docs/HARNESS.md`.
+
+**Uma entrega** (`entregas.py`) é um trabalho com dono e histórico, e não uma conversa. Ele escreve o que quer, e:
+1. nasce uma cópia separada do projeto (um `git worktree`, em `entregas/<id>` na pasta do Solis), com o ramo dela. Duas entregas andam ao mesmo tempo sem se
+   misturar, e a pasta dele não muda. Um comando de preparo, se ele escreveu um, roda ali uma vez;
+2. o agente trabalha na cópia, com a ordem de cérebros dele. Recebe o objetivo do projeto, o pedido e o "está pronta quando";
+3. o comando que confere roda. Falhou, o erro volta pra quem fez. Passou, **outra IA** lê o diff e diz o que falta (até 3 idas e vindas);
+4. vira "pra você rever". Aceitar põe tudo no projeto num commit só; devolver manda os comentários, com o arquivo e a linha.
+- **Segue sozinha.** A cota acabou ou o Solis reiniciou: ela espera a hora certa e continua de onde parou, com outro cérebro se houver.
+- **O projeto andou no meio:** no aceite, o Solis junta os dois na cópia e confere de novo. Se os dois mexeram no mesmo lugar, a entrega volta pra IA juntar.
+- **Corrida:** o mesmo pedido pra duas IAs, e ele fica com a melhor. **Dividir em entregas:** uma IA propõe as partes, e nada começa sem ele.
+- **Só um comando roda sem cartão ali:** o que ele escreveu no combinado do projeto, exato. Ele executa código que uma IA escreveu, com o usuário do Solis e sem as
+  chaves no ambiente, mas com acesso ao disco. Num projeto em que isso preocupe, deixe o comando vazio.
+
+**O código** (`codigo.py`, `github.py`): projeto do zero nasce com a pasta e o git prontos; do GitHub, é trazido. Mandar e trazer são botões, e mandar passa pelo
+Guardião antes. Com o Solis na nuvem, o projeto que ficou no PC é trazido pelo GitHub, e o que nasceu no Solis muda de casa junto com o resto.
+
+**A prévia** (`previa.py`): se a entrega ou o projeto tem uma página pronta (`index.html`, `dist/`, `build/`, `out/`), ela abre ali mesmo. O que está nela foi escrito por
+uma IA, então abre fechada: sem a origem do Solis, ela não lê nada do servidor (conferido num Chromium, com uma página que tenta).
+
+**Precisa de você** (`GET /precisa-de-voce`): tudo que está parado esperando ele, num lugar só: cartão aberto, entrega pra rever ou parada, proposta e Arena sem voto.
+
+**Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega` e `ver_entregas`, com qualquer cérebro. Aceitar é só na tela.
+
+**A segunda cópia** (`github.py`): uma vez por dia, o Solis inteiro vai trancado pra um repositório privado, como Release, e ficam as 7 últimas. No servidor, quem tranca
+é a senha dele; no PC, uma que ele escolhe.
+
+Testado com git de verdade, cérebro de mentira e um GitHub de mentira; a tela, do projeto novo ao aceite, num navegador. Falta com cérebro e GitHub de verdade.
+
 ## Controle da tela
 
 `solis/tela.py`: o Claude vê a tela e clica, digita e aperta teclas em qualquer programa, como o
@@ -1586,6 +1617,7 @@ qualquer cérebro. As de assunto certo (`quando`) só entram no pedido que fala 
 | `personalidades.py` | o tom de cada personalidade | Configurações → Cérebros |
 | `guardiao.py` | confere a segurança do projeto antes de publicar | o cartão do comando, o Push |
 | `mesa.py` | o Conselho e a Arena | Agentes |
+| `entregas.py`, `codigo.py`, `github.py`, `previa.py`, `construir.py` (01/01/2027) | construir nos projetos, do pedido ao aceite | Projetos |
 | `caderno.py` | o caderno do projeto e a passagem de bastão | a barra do projeto |
 | `regras.py` (31/12) | o `CLAUDE.md` e o `AGENTS.md` da pasta, pra todo cérebro | o Caderno, na barra do projeto |
 | `raiox.py`, `entrevista.py` | explicar uma pasta; perguntar antes de construir | a barra do projeto |

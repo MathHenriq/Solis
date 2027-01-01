@@ -148,6 +148,8 @@ def autorizado(scope) -> bool:
     dado = _do_pedido(scope)
     if confere(dado):
         return True
+    if scope.get('method') == 'GET' and (scope.get('path') or '').startswith('/previa/'):
+        return True  # a própria rota confere a assinatura do endereço (previa.py)
     return (scope.get('path') == DO_DESPERTADOR and bool(dado)
             and hmac.compare_digest(dado.encode(), token_do_despertador().encode()))
 
