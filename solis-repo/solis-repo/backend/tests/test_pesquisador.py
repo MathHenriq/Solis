@@ -31,6 +31,16 @@ def _fontes(pedido: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text='# Voz rápida\n![badge](x.svg)\nTranscreve português em 0,2 s na CPU. MIT.')
     if 'huggingface.co/lab/modelo-x/raw' in url:
         return httpx.Response(200, text='---\nlicense: research-only\n---\nA 7B model for research only.')
+    if url.startswith('https://api.github.com/repos/openai/codex/releases'):
+        nota = ('## New Features\n* Added worktrees to run tasks side by side by @ana in https://github.com/openai/codex/pull/12\n- Fixed a crash on start (#13)\n'
+                '- Support for [plugins](https://x.example) abcdef1234\n* ok')
+        return httpx.Response(200, json=[
+            {'tag_name': 'v3', 'html_url': 'https://github.com/openai/codex/releases/tag/v3', 'published_at': '2026-11-24T10:00:00Z', 'body': nota},
+            {'tag_name': 'v3-beta', 'prerelease': True, 'html_url': 'https://x', 'published_at': '2026-11-23T10:00:00Z', 'body': '- Added a secret beta thing here'},
+            {'tag_name': 'v2', 'html_url': 'https://github.com/openai/codex/releases/tag/v2', 'published_at': '2026-11-20T10:00:00Z', 'body': '- Added a way to reply from the phone'},
+            {'tag_name': 'v1', 'html_url': 'https://x', 'published_at': '2026-10-01T10:00:00Z', 'body': '- Added the very old feature of October'}])
+    if url.startswith('https://api.github.com/repos/cline/cline/releases'):
+        return httpx.Response(200, json=[{'tag_name': 'v9', 'html_url': 'https://x', 'published_at': '2026-11-24T10:00:00Z', 'body': '- Fix typo'}])
     return httpx.Response(404)
 
 
@@ -52,8 +62,8 @@ def _cerebro(monkeypatch, primeira, segunda):
 
 def test_so_as_de_ia_e_cada_fonte_contada(fontes):
     candidatas, contagem = asyncio.run(p.coletar(AGORA))
-    assert contagem == {'hacker_news': 1, 'github': 1, 'hugging_face': 1}
-    assert {x['titulo'] for x in candidatas} == {'Show HN: A tiny TTS model that runs on a laptop', 'ana/voz-rapida',
+    assert contagem == {'hacker_news': 1, 'github': 1, 'hugging_face': 1, 'harnesses': 1}
+    assert {x['titulo'] for x in candidatas if x['fonte'] != 'Harness'} == {'Show HN: A tiny TTS model that runs on a laptop', 'ana/voz-rapida',
                                                   'lab/modelo-x'}
 
 
@@ -135,3 +145,22 @@ def test_online_primeiro_o_local_e_a_reserva(monkeypatch):
                                                           for n in ('claude', 'local', 'groq', 'gemini')])
     monkeypatch.setattr(apis, 'tem_chave', lambda n: n in ('groq', 'gemini'))
     assert p._cerebros() == ['groq', 'gemini', 'local']
+
+
+def test_o_que_os_outros_harnesses_lancaram_na_semana(fontes, monkeypatch):
+    """Só função nova, das versões da semana, sem link nem autor; um repositório que falha não derruba os outros."""
+    candidatas, _ = asyncio.run(p.coletar(AGORA))
+    (x,) = [x for x in candidatas if x['fonte'] == 'Harness']
+    assert x['titulo'] == 'Codex v3' and x['medida'] == '2 versões na semana' and x['url'].endswith('/releases/tag/v3')
+    assert x['pagina'] == 'Added worktrees to run tasks side by side; Support for plugins; Added a way to reply from the phone'
+    n = candidatas.index(x) + 1
+    pedidos = _cerebro(monkeypatch, {'itens': [{'numero': n, 'por_que': '', 'o_que_fazer': ''}]},
+                       {'itens': [{'numero': n, 'por_que': 'Roda tarefas lado a lado.', 'o_que_fazer': 'Uma cópia por entrega.'}]})
+    escolhidas, _ = asyncio.run(p.escolher(candidatas))
+    assert [e['titulo'] for e in escolhidas] == ['Codex v3'] and 'run tasks side by side' in pedidos[1][1] and 'fonte Harness' in pedidos[0][0]
+
+
+def test_sem_nenhum_harness_a_fonte_conta_como_falha(monkeypatch):
+    monkeypatch.setattr(p, '_transporte', httpx.MockTransport(lambda r: httpx.Response(403) if '/releases' in str(r.url) else _fontes(r)))
+    _, contagem = asyncio.run(p.coletar(AGORA))
+    assert contagem['harnesses'].startswith('falhou') and contagem['github'] == 1

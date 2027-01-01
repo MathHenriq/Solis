@@ -65,7 +65,7 @@ nasceram assim em 25/11/2026:
   seguidas) e quando volta. Também a palavra que tem que aparecer na página e o certificado.
   Pelas ferramentas `vigiar_site`, `sites_vigiados` e `parar_de_vigiar`.
 - **Atlas · Pesquisador** (`backend/solis/pesquisador.py`): toda segunda, as novidades de IA da
-  semana (Hacker News, GitHub, Hugging Face). O cérebro escolhe pelo número da lista e escreve o
+  semana (Hacker News, GitHub, Hugging Face e as versões novas dos outros harnesses). O cérebro escolhe pelo número da lista e escreve o
   porquê lendo a página de cada uma; o link vem sempre da fonte. Pela ferramenta
   `novidades_da_semana`.
 

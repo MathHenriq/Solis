@@ -6,7 +6,9 @@ O "pronto quando" do painel: o Pesquisador traz uma novidade útil por semana.
 
 A regra-mãe do IDEIAS.md ("nada de lorota") decide o desenho:
 - o código busca as novidades da semana em fontes de verdade, grátis e sem
-  login (Hacker News, GitHub, Hugging Face), e separa as de IA;
+  login (Hacker News, GitHub, Hugging Face), e separa as de IA. Desde 01/01/2027
+  ele também lê o que os outros harnesses lançaram na semana (HARNESSES), que é
+  de onde saem as funções que faltam no Solis;
 - o cérebro (qualquer um, na ordem dele em Configurações → Cérebros) só ESCOLHE,
   pelo número da lista, e diz por que serve e o que fazer; o título, a fonte e
   o link vêm sempre da fonte, nunca do cérebro. Inventar uma novidade ou um link
@@ -46,7 +48,7 @@ _transporte: httpx.AsyncBaseTransport | None = None  # só os testes trocam
 # O que interessa (vai pro cérebro: nada privado).
 PERFIL = (
     'O usuário trabalha com IA e extração de dados, e constrói o Solis: um assistente pessoal de IA pro desktop '
-    '(Tauri, React, Python/FastAPI, SQLite), com voz em português do Brasil (palavra de ativação, transcrição pela '
+    '(Tauri, React, Python/FastAPI, SQLite), onde quer construir todos os projetos dele no lugar dos apps do Claude e do Codex, com voz em português do Brasil (palavra de ativação, transcrição pela '
     'Groq e Whisper local, fala pelo Gemini TTS e Fish Audio, o Gemini Live em tempo real), qualquer cérebro '
     '(Claude, GPT, Groq, Gemini, OpenRouter, modelos locais no Ollama, numa placa de 8 GB), ferramentas e '
     'agentes, MCP, controle do PC e do navegador. Prefere o grátis ou barato, online primeiro. O '
@@ -61,7 +63,8 @@ SISTEMA = (
     'bem num PC com 8 GB de vídeo, ou ajude os agentes e o controle do PC. Ignore hype, notícia de empresa sem nada '
     'pra usar, polêmica e o que não serve ao perfil. Escolha pelo número da lista. Para cada uma: por que é útil '
     '(uma ou duas frases concretas: o que ele faria com isso no Solis ou no trabalho) e o que fazer (testar, ler, '
-    'guardar pra depois). Se nada for útil, devolva a lista vazia: melhor nenhuma que uma inútil. Em português do '
+    'guardar pra depois). As da fonte Harness são versões novas de programas parecidos com o Solis: delas, só serve uma '
+    'função que valha a pena copiar, e o que fazer diz como ela ficaria no Solis. Se nada for útil, devolva a lista vazia: melhor nenhuma que uma inútil. Em português do '
     'Brasil.'
 )
 ESQUEMA = {
@@ -135,7 +138,46 @@ async def _hugging_face(c: httpx.AsyncClient, desde: dt.datetime) -> list[dict]:
     return saida
 
 
-FONTES = [_hacker_news, _github, _hugging_face]
+# Os harnesses que valem a espiada: (como chamar, o repositório). Só as notas públicas de cada versão.
+HARNESSES = [
+    ('Claude Code', 'anthropics/claude-code'), ('Codex', 'openai/codex'), ('OpenCode', 'sst/opencode'), ('Cline', 'cline/cline'), ('Goose', 'block/goose'),
+    ('OpenHands', 'OpenHands/OpenHands'), ('Paperclip', 'paperclipai/paperclip'), ('Multica', 'multica-ai/multica'), ('Hermes', 'NousResearch/hermes-agent'),
+    ('OpenClaw', 'openclaw/openclaw'), ('Letta Code', 'letta-ai/letta-code'), ('Vibe Kanban', 'BloopAI/vibe-kanban'),
+]
+
+
+_NOVA = re.compile(r'(?i)\b(?:add(?:s|ed)?|new|feat(?:ure)?s?|introduc\w+|supports?|now|launch\w*)\b')
+_CONSERTO = re.compile(r'(?i)^(?:fix|chore|docs?|test|ci|bump|refactor|revert|improv)')
+
+
+def _das_notas(corpo: str) -> str:
+    """O que há de novo nas notas de uma versão, sem link, autor nem número de commit. Os consertos ficam de fora."""
+    t = re.sub(r'<[^>]+>|!\[[^\]]*\]\([^)]*\)', ' ', corpo or '')
+    t = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', t)
+    t = re.sub(r'(?i)\bby @[\w-]+(?: in)?|https?://\S+|\(?#\d+\)?|\b[0-9a-f]{7,40}\b', ' ', t)
+    linhas = [' '.join(x.strip(' #*-•').split()) for x in t.splitlines()]
+    return '; '.join(x for x in linhas if len(x) > 14 and _NOVA.search(x) and not _CONSERTO.match(x))
+
+
+async def _harnesses(c: httpx.AsyncClient, desde: dt.datetime) -> list[dict]:
+    async def um(nome: str, repo: str) -> dict | None:
+        r = await c.get(f'https://api.github.com/repos/{repo}/releases', headers={'Accept': 'application/vnd.github+json'}, params={'per_page': 20})
+        r.raise_for_status()
+        novas = [x for x in r.json() if not x.get('draft') and not x.get('prerelease') and (x.get('published_at') or '')[:10] >= f'{desde:%Y-%m-%d}']
+        notas = '; '.join(t for x in novas if (t := _das_notas(x.get('body') or '')))
+        if not notas:
+            return None
+        n = len(novas)
+        return {'fonte': 'Harness', 'titulo': f'{nome} {novas[0].get("tag_name") or ""}'.strip(), 'descricao': notas[:300], 'url': novas[0]['html_url'], 'peso': n,
+                'medida': '1 versão na semana' if n == 1 else f'{n} versões na semana', 'pagina': notas}
+    achados = await asyncio.gather(*(um(*h) for h in HARNESSES), return_exceptions=True)
+    falhas = [x for x in achados if isinstance(x, Exception)]
+    if len(falhas) == len(HARNESSES):
+        raise falhas[0]
+    return [x for x in achados if isinstance(x, dict)]
+
+
+FONTES = [_hacker_news, _github, _hugging_face, _harnesses]
 
 
 async def coletar(agora: dt.datetime | None = None) -> tuple[list[dict], dict]:
@@ -209,6 +251,8 @@ SISTEMA_CONFIRMA = (
 
 async def _ler_pagina(c: httpx.AsyncClient, x: dict) -> str:
     """O começo da página de uma novidade, em texto ('' se não deu pra ler)."""
+    if x.get('pagina'):
+        return x['pagina'][:2 * PAGINA_MAX]
     try:
         if x['fonte'] == 'GitHub':
             r = await c.get(f'https://api.github.com/repos/{x["titulo"]}/readme',

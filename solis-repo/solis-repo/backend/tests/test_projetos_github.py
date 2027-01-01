@@ -9,7 +9,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import aprovacoes, banco, codigo, entregas, git, github, main, mala, nuvem
+from solis import aprovacoes, banco, codigo, entregas, git, github, main, mala, nuvem, previa
 
 TOKEN = 'github_pat_' + 'a' * 40
 
@@ -351,7 +351,7 @@ def test_a_previa_abre_fechada_e_so_o_que_e_da_pagina(cliente, monkeypatch):
     monkeypatch.setenv('SOLIS_TOKEN', 't' * 40)
     r = cliente.get(onde)  # sem o cookie: a assinatura basta
     assert r.status_code == 200 and r.headers['content-security-policy'].startswith('sandbox allow-scripts') and 'allow-same-origin' not in r.headers['content-security-policy']
-    assert r.text == '<link href="./assets/a.css"><script src=\'./assets/a.js\'></script><a href="//fora.com">'
+    assert r.text.removesuffix(previa.APONTAR.decode()) == '<link href="./assets/a.css"><script src=\'./assets/a.js\'></script><a href="//fora.com">'
     assert cliente.get(onde + 'assets/a.css').text == 'b{background:url(../assets/f.png)}' and cliente.get(onde + 'sobre').text == r.text
     for ruim in ('.env', '../segredo.txt', '%2e%2e/segredo.txt', '..%2fsegredo.txt', 'assets/nao.js'):
         assert cliente.get(onde + ruim).status_code in (401, 404) and 'x' != cliente.get(onde + ruim).text
