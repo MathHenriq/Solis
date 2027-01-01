@@ -3111,6 +3111,10 @@ async def _depois(etapas: Etapas, modelo: str, conversa: int, texto: str, histor
             modelo, conversa, texto, historico[-3:-1], mensagem_id, tarefas=criadas, compromissos=marcados, area=area,
             **({'so_memorias': True} if feitas & assuntos.DA_AGENDA else {}),
         )
+    if titulo and titulo != banco.CONVERSA_INTIMA and banco.tem_intima(conversa):
+        # Foi o aprendizado que percebeu que era íntimo: o título de agora há pouco resumia o que foi dito.
+        banco.guardar_titulo(conversa, banco.CONVERSA_INTIMA)
+        etapas.marcar('titulo', titulo=banco.CONVERSA_INTIMA)
     # A trava contra a confirmação falsa: a resposta disse que anotou (ou cancelou), nenhuma ferramenta fez, e o
     # aprendizado também não achou o que guardar. O Solis conta, em código, e a correção fica na conversa.
     fingiu = _nao_foi(texto, resposta, feitas)

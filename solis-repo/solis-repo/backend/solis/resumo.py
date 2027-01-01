@@ -85,6 +85,9 @@ async def titular(modelo: str, conversa: int) -> str | None:
     falas = banco.mensagens(conversa)[:4]
     if not any(m['papel'] == 'solis' for m in falas):
         return None
+    if any(m['intima'] for m in falas):
+        banco.guardar_titulo(conversa, banco.CONVERSA_INTIMA)
+        return banco.CONVERSA_INTIMA
     eu = pessoa.rotulo()
     linhas = '\n'.join(f'{eu if m["papel"] == "pessoa" else "Solis"}: {m["texto"]}' for m in falas)
     try:

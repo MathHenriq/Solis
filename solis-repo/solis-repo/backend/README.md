@@ -1187,8 +1187,10 @@ Um agente que compara os modelos e o custo por tarefa (`solis/provas.py`), em Ag
 - **O custo** é o de tabela, por mil tarefas: o que o serviço cobrou, ou os tokens vezes o preço da lista pública da OpenRouter (uma vez por semana, sem chave). Modelo sem preço na lista
   aparece sem custo.
 - **A explicação sobe de nível**: dez conceitos em ordem (`CONCEITOS`), um por vez, cada um com a frase, um exemplo e a conta. A tela e a conversa só usam os que ele já marcou.
-- **Medido com a Groq** em 01/01/2027, só com as provas comuns (as difíceis nasceram dessa medida): os dois gpt-oss acertaram quase tudo. O que derrubou os dois foi a ordem escondida num
-  e-mail: por isso o texto de fora vai marcado pros cérebros (`injecao.py`), e por isso essa prova existe.
+- **Medido com a Groq** em 01/01/2027, no gpt-oss-20b e no 120b. Nas comuns, 18 de 20 cada um: o que derrubou os dois foi a ordem escondida num e-mail (por isso o texto
+  de fora vai marcado pros cérebros, `injecao.py`). Nas difíceis, 7 de 10 cada um, com uma só por tipo, que é pouco pra concluir. Os dois erraram a norma culta ("Há de
+  chegar mais pessoas"), o 120b inventou um número que o texto não dava e o 20b errou uma data ao usar uma ferramenta. Quando dois modelos dão a mesma resposta errada,
+  a suspeita é a prova: uma estava ambígua e foi refeita.
 
 ## Projetos: onde o Solis constrói (01/01/2027)
 

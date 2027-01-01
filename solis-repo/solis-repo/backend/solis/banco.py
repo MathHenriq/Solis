@@ -1139,7 +1139,8 @@ def conversas(busca: str = '', limite: int = 200) -> list[dict]:
         args = [padrao, padrao]
     linhas = _con().execute(
         'SELECT c.id, c.titulo, MAX(m.criada) AS atualizada, '
-        "(SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira "
+        "(SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira, "
+        "(SELECT intima FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS intima "
         "FROM conversas c JOIN mensagens m ON m.conversa = c.id WHERE c.origem = 'solis' "
         # A parte que um agente fez pra outra conversa não enche os Recentes: o
         # resultado está na que chamou, e ela abre pela tela Agentes.
@@ -1152,11 +1153,20 @@ def conversas(busca: str = '', limite: int = 200) -> list[dict]:
     return [
         {
             'id': l['id'],
-            'titulo': cofre.abrir(l['titulo']) or _titulo(cofre.abrir(l['primeira']) or ''),
+            'titulo': _rotulo(l),
             'atualizada': l['atualizada'],
         }
         for l in linhas
     ]
+
+
+# O título de uma conversa que começou íntima. A barra lateral fica à vista de quem passa: nem o resumo do modelo nem o começo da
+# fala podem aparecer ali. Ele pode trocar, como em qualquer conversa.
+CONVERSA_INTIMA = 'Conversa com a PSIA'
+
+
+def _rotulo(l: sqlite3.Row) -> str:
+    return cofre.abrir(l['titulo']) or (CONVERSA_INTIMA if l['intima'] else _titulo(cofre.abrir(l['primeira']) or ''))
 
 
 def _titulo(texto: str) -> str:
@@ -1334,7 +1344,7 @@ def titulo(conversa: int) -> str | None:
 
 def _talvez_selar(conversa: int, texto: str | None) -> str | None:
     """Título e resumo de conversa com algo privado podem repetir o segredo."""
-    return cofre.selar(texto) if tem_privada(conversa) else texto
+    return cofre.selar(texto) if texto != CONVERSA_INTIMA and tem_privada(conversa) else texto
 
 
 def guardar_titulo(conversa: int, titulo: str) -> None:
@@ -1558,11 +1568,12 @@ def titulos_das_conversas(ids: set[int]) -> list[dict]:
     linhas = _con().execute(
         'SELECT c.id, c.titulo, c.criada, '
         "(SELECT texto FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS primeira, "
+        "(SELECT intima FROM mensagens p WHERE p.conversa = c.id AND p.papel = 'pessoa' ORDER BY p.id LIMIT 1) AS intima, "
         'EXISTS (SELECT 1 FROM mensagens x WHERE x.conversa = c.id AND x.privada = 1) AS privada '
         f"FROM conversas c WHERE c.id IN ({','.join(str(int(i)) for i in ids)})"
     )
     return [{'id': l['id'], 'criada': l['criada'], 'privada': bool(l['privada']),
-             'titulo': cofre.abrir(l['titulo']) or _titulo(cofre.abrir(l['primeira']) or '') or 'Conversa sem título'} for l in linhas]
+             'titulo': _rotulo(l) or 'Conversa sem título'} for l in linhas]
 
 
 def trocar_tema(de: list[str], para: str) -> None:

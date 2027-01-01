@@ -14,9 +14,8 @@ Solis, como nos agentes do IDEIAS.md.
 O Matheus manda vigiar pelas ferramentas do Solis (corpo.py: vigiar_site,
 sites_vigiados, parar_de_vigiar), com qualquer cérebro.
 
-Limite, dito antes: roda dentro do servidor do Solis, então só vigia com o PC
-ligado e o Solis aberto. Com o cérebro na nuvem (a frente de depois), passa a
-vigiar sempre.
+Roda dentro do servidor do Solis: com ele na nuvem, vigia sempre; no PC, só com o PC
+ligado e o Solis aberto.
 """
 from __future__ import annotations
 

@@ -168,3 +168,55 @@ def test_resumo_e_titulo_sem_raciocinio(monkeypatch):
     asyncio.run(resumo.resumir('m', cid))
     asyncio.run(resumo.titular('m', cid))
     assert pedidos == [False, False]
+
+
+# — A conversa íntima não conta na barra lateral o que foi dito ————————————————
+
+def test_conversa_intima_nao_mostra_a_fala_nem_pede_titulo(monkeypatch):
+    pedidos = resume_com(monkeypatch, 'Briga com o chefe')
+    cid = banco.nova_conversa()
+    banco.adicionar(cid, 'pessoa', 'hoje foi um dia pesado demais', intima=True)
+    assert banco.conversas()[0]['titulo'] == 'Conversa com a PSIA'
+    assert banco.titulos_das_conversas({cid})[0]['titulo'] == 'Conversa com a PSIA'
+    banco.adicionar(cid, 'solis', 'Quer me contar?', intima=True)
+    assert asyncio.run(resumo.titular('m', cid)) == 'Conversa com a PSIA' and pedidos == []
+    # Ela não é segredo, então a busca acha; e ele continua podendo trocar.
+    assert [c['id'] for c in banco.conversas(busca='psia')] == [cid]
+    banco.guardar_titulo(cid, 'Aquele dia')
+    assert banco.conversas()[0]['titulo'] == 'Aquele dia'
+    assert banco._con().execute('SELECT titulo FROM conversas WHERE id = ?', (cid,)).fetchone()[0] != 'Aquele dia'  # selado
+
+
+def test_a_conversa_que_so_tem_algo_intimo_no_meio_guarda_o_titulo(monkeypatch):
+    cid = banco.nova_conversa()
+    banco.adicionar(cid, 'pessoa', 'Me ajuda com a planilha de gastos')
+    banco.adicionar(cid, 'solis', 'Claro.')
+    banco.adicionar(cid, 'pessoa', 'hoje foi um dia pesado demais', intima=True)
+    assert banco.conversas()[0]['titulo'] == 'Me ajuda com a planilha de gastos'
+
+
+def test_o_aprendizado_percebe_depois_e_o_titulo_muda(monkeypatch):
+    """O modelo deu o título antes de o aprendizado dizer que aquilo era íntimo."""
+    from solis import main, memoria
+    cid = banco.nova_conversa()
+    mid = banco.adicionar(cid, 'pessoa', 'ando meio sem chão')
+    banco.adicionar(cid, 'solis', 'Conta mais.')
+
+    async def titular(modelo, conversa):
+        banco.guardar_titulo(conversa, 'Alguém sem chão')
+        return 'Alguém sem chão'
+
+    async def aprende(*a, **k):
+        banco.marcar_privada(mid, intima=True)
+        return []
+
+    async def nada(*a, **k):
+        return 0
+    monkeypatch.setattr(main.resumo, 'titular', titular)
+    monkeypatch.setattr(main.resumo, 'resumir', nada)
+    monkeypatch.setattr(memoria, 'aprender', aprende)
+    monkeypatch.setattr(main.busca, 'indexar_pendentes', nada)
+    etapas = main.Etapas(asyncio.Queue())
+    asyncio.run(main._depois(etapas, 'm', cid, 'ando meio sem chão', [], mid, 'Conta mais.'))
+    assert banco.conversas()[0]['titulo'] == 'Conversa com a PSIA'
+    assert [e['titulo'] for e in etapas.lista if e['etapa'] == 'titulo'][-1] == 'Conversa com a PSIA'
