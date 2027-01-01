@@ -760,6 +760,47 @@ MIGRACOES = [
     ALTER TABLE agendadas ADD COLUMN cerebro TEXT;
     ALTER TABLE agendadas ADD COLUMN modelo TEXT;
     """,
+    # 44 — as entregas (entregas.py, 01/01/2027): um trabalho de um projeto, feito numa cópia separada dele, que sobrevive à
+    # cota que acaba e ao servidor que cai. `recado`: o que mandar na próxima vez (a correção, o comentário dele).
+    # `conferida`: o que a conferência achou (JSON). `corrida`: as que fazem a mesma coisa, e só uma entra.
+    """
+    CREATE TABLE IF NOT EXISTS projeto_entrega (
+        projeto  INTEGER PRIMARY KEY REFERENCES projetos(id) ON DELETE CASCADE,
+        objetivo TEXT NOT NULL DEFAULT '',
+        preparar TEXT NOT NULL DEFAULT '',
+        conferir TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS entregas (
+        id            INTEGER PRIMARY KEY,
+        projeto       INTEGER NOT NULL REFERENCES projetos(id) ON DELETE CASCADE,
+        titulo        TEXT NOT NULL,
+        pedido        TEXT NOT NULL,
+        pronta_quando TEXT NOT NULL DEFAULT '',
+        agente        INTEGER REFERENCES agentes(id) ON DELETE SET NULL,
+        cerebro       TEXT,
+        modelo        TEXT,
+        so_ele        INTEGER NOT NULL DEFAULT 0,
+        depende       TEXT NOT NULL DEFAULT '[]',
+        corrida       TEXT,
+        estado        TEXT NOT NULL,
+        motivo        TEXT NOT NULL DEFAULT '',
+        volta         REAL,
+        quedas        INTEGER NOT NULL DEFAULT 0,
+        tentativas    INTEGER NOT NULL DEFAULT 0,
+        recado        TEXT NOT NULL DEFAULT '',
+        conversa      INTEGER REFERENCES conversas(id) ON DELETE SET NULL,
+        base          TEXT,
+        sub           TEXT NOT NULL DEFAULT '',
+        preparada     INTEGER NOT NULL DEFAULT 0,
+        feita_por     TEXT,
+        conferida     TEXT,
+        commit_final  TEXT,
+        criada        TEXT NOT NULL,
+        atualizada    TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS entregas_projeto ON entregas (projeto, estado);
+    CREATE INDEX IF NOT EXISTS entregas_conversa ON entregas (conversa);
+    """,
 ]
 
 
@@ -1057,6 +1098,8 @@ def conversas(busca: str = '', limite: int = 200) -> list[dict]:
         # A parte que um agente fez pra outra conversa não enche os Recentes: o
         # resultado está na que chamou, e ela abre pela tela Agentes.
         'AND NOT EXISTS (SELECT 1 FROM vezes v WHERE v.conversa = c.id AND v.de IS NOT NULL) '
+        # A de uma entrega abre pela tela Projetos.
+        'AND NOT EXISTS (SELECT 1 FROM entregas e WHERE e.conversa = c.id) '
         f'{filtro} GROUP BY c.id ORDER BY MAX(m.id) DESC LIMIT ?',
         [*args, limite],
     )
@@ -2176,12 +2219,15 @@ def projeto_da_conversa(conversa: int) -> dict:
     está num; senão a dela) ou None, 'modo': pedir | aceitar | planejar,
     'projeto': {'id', 'nome'} ou None}."""
     l = _con().execute(
-        'SELECT pc.pasta, pc.modo, pc.projeto, p.nome, p.pasta FROM projetos_conversa pc '
-        'LEFT JOIN projetos p ON p.id = pc.projeto WHERE pc.conversa = ?', (conversa,)
+        'SELECT pc.pasta, pc.modo, pc.projeto, p.nome, p.pasta, e.id, e.estado, e.sub FROM projetos_conversa pc '
+        'LEFT JOIN projetos p ON p.id = pc.projeto LEFT JOIN entregas e ON e.conversa = pc.conversa WHERE pc.conversa = ?', (conversa,)
     ).fetchone()
     if not l:
         return {'pasta': None, 'modo': 'pedir', 'projeto': None}
     if l[2] is not None and l[3] is not None:
+        # A conversa de uma entrega trabalha na cópia dela, e não na pasta do projeto (entregas.py).
+        if l[5] is not None and l[6] not in ('pronta', 'descartada') and (copia := pasta_da_copia(l[5]) / l[7]).is_dir():
+            return {'pasta': str(copia), 'modo': l[1], 'projeto': {'id': l[2], 'nome': l[3]}, 'entrega': l[5]}
         return {'pasta': l[4], 'modo': l[1], 'projeto': {'id': l[2], 'nome': l[3]}}
     return {'pasta': l[0], 'modo': l[1], 'projeto': None}
 
@@ -2212,6 +2258,87 @@ def guardar_modo(conversa: int, modo: str) -> dict:
     with _con() as c:
         l = c.execute('SELECT pasta FROM projetos_conversa WHERE conversa = ?', (conversa,)).fetchone()
     return guardar_projeto(conversa, l[0] if l else None, modo)
+
+
+# — Entregas (entregas.py) ———————————————————————————————————————————————————————————
+def pasta_da_copia(id_: int) -> Path:
+    """A cópia separada do projeto em que a entrega trabalha. Sai do número dela: nada a corrigir quando o banco muda de máquina.
+    É do repositório inteiro; `sub` é onde o projeto fica dentro dele."""
+    return caminho_padrao().parent / 'copias' / str(id_)
+
+
+def _entrega(l) -> dict:
+    return {**dict(l), 'so_ele': bool(l['so_ele']), 'preparada': bool(l['preparada']), 'depende': json.loads(l['depende']),
+            'conferida': json.loads(l['conferida']) if l['conferida'] else None}
+
+
+def entregas(projeto_: int | None = None, estados: tuple[str, ...] = ()) -> list[dict]:
+    onde, args = [], []
+    if projeto_ is not None:
+        onde.append('projeto = ?')
+        args.append(projeto_)
+    if estados:
+        onde.append(f'estado IN ({",".join("?" * len(estados))})')
+        args += estados
+    return [_entrega(l) for l in _con().execute(
+        'SELECT * FROM entregas' + (' WHERE ' + ' AND '.join(onde) if onde else '') + ' ORDER BY id', args)]
+
+
+def entrega(id_: int) -> dict | None:
+    l = _con().execute('SELECT * FROM entregas WHERE id = ?', (id_,)).fetchone()
+    return _entrega(l) if l else None
+
+
+def entrega_da_conversa(conversa: int) -> dict | None:
+    l = _con().execute('SELECT * FROM entregas WHERE conversa = ?', (conversa,)).fetchone()
+    return _entrega(l) if l else None
+
+
+def criar_entrega(projeto_: int, titulo: str, pedido: str, pronta_quando: str = '', *, estado: str = 'fila', agente_: int | None = None,
+                  cerebro: str | None = None, modelo: str | None = None, so_ele: bool = False, depende: list[int] | None = None,
+                  corrida: str | None = None) -> dict:
+    agora = _agora()
+    with _con() as c:
+        id_ = c.execute(
+            'INSERT INTO entregas (projeto, titulo, pedido, pronta_quando, estado, agente, cerebro, modelo, so_ele, depende, corrida, criada, atualizada) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (projeto_, titulo, pedido, pronta_quando, estado, agente_, cerebro, modelo if cerebro else None, int(so_ele), json.dumps(depende or []),
+             corrida, agora, agora)).lastrowid
+        c.execute('UPDATE projetos SET atualizado = ? WHERE id = ?', (agora, projeto_))
+    return entrega(id_)
+
+
+_DA_ENTREGA = {'titulo', 'pedido', 'pronta_quando', 'agente', 'cerebro', 'modelo', 'so_ele', 'depende', 'corrida', 'estado', 'motivo', 'volta', 'quedas',
+               'tentativas', 'recado', 'conversa', 'base', 'sub', 'preparada', 'feita_por', 'conferida', 'commit_final'}
+
+
+def mudar_entrega(id_: int, **campos) -> dict | None:
+    if ruins := set(campos) - _DA_ENTREGA:
+        raise ValueError(f'campos da entrega: {ruins}')
+    if not campos:
+        return entrega(id_)
+    valores = {k: json.dumps(v, ensure_ascii=False) if k in ('depende', 'conferida') and v is not None else v for k, v in campos.items()}
+    with _con() as c:
+        c.execute(f'UPDATE entregas SET {", ".join(f"{k} = ?" for k in valores)}, atualizada = ? WHERE id = ?', (*valores.values(), _agora(), id_))
+    return entrega(id_)
+
+
+def apagar_entrega(id_: int) -> bool:
+    with _con() as c:
+        return c.execute('DELETE FROM entregas WHERE id = ?', (id_,)).rowcount > 0
+
+
+def combinado(projeto_: int) -> dict:
+    """O que o projeto pede de toda entrega: pra que ele existe, o comando que prepara a cópia e o que a confere."""
+    l = _con().execute('SELECT objetivo, preparar, conferir FROM projeto_entrega WHERE projeto = ?', (projeto_,)).fetchone()
+    return dict(l) if l else {'objetivo': '', 'preparar': '', 'conferir': ''}
+
+
+def guardar_combinado(projeto_: int, objetivo: str, preparar: str, conferir: str) -> dict:
+    with _con() as c:
+        c.execute('INSERT INTO projeto_entrega (projeto, objetivo, preparar, conferir) VALUES (?, ?, ?, ?) ON CONFLICT(projeto) DO UPDATE SET '
+                  'objetivo = excluded.objetivo, preparar = excluded.preparar, conferir = excluded.conferir', (projeto_, objetivo, preparar, conferir))
+    return combinado(projeto_)
 
 
 # — Projetos ————————————————————————————————————————————————————————————————————
@@ -2558,7 +2685,11 @@ def apagar_agente(id_: int) -> bool:
 
 
 def abrir_vez(agente_: int, conversa: int, de: int | None) -> int:
+    """A vez dele nesta conversa. A entrega volta à mesma conversa a cada tentativa: a vez reabre."""
     with _con() as c:
+        if l := c.execute('SELECT id FROM vezes WHERE conversa = ?', (conversa,)).fetchone():
+            c.execute('UPDATE vezes SET agente = ?, fim = NULL, estado = NULL WHERE id = ?', (agente_, l[0]))
+            return l[0]
         return c.execute('INSERT INTO vezes (agente, conversa, de, inicio) VALUES (?, ?, ?, ?)',
                          (agente_, conversa, de, _agora())).lastrowid
 

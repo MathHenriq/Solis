@@ -292,6 +292,12 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
     if not pedir and (nome in LIVRES or (nome.startswith('mcp__solis__') and nome not in SOLIS_PEDEM
                                          and nome not in ARQUIVOS and nome not in ESCRITORIO)):
         return Decisao(True)
+    # Na cópia de uma entrega, o comando que confere o projeto é dele (foi ele que escreveu): roda sem cartão, e só ele.
+    if nome in TERMINAL and not pedir and conversa is not None:
+        from . import entregas
+        if await asyncio.to_thread(entregas.comando_livre, conversa, str(entrada.get('command') or '')):
+            banco.registrar_acao(conversa, nome, entrada, 'a conferência do projeto: ' + resumo(nome, entrada), True)
+            return Decisao(True)
     # Converter e recalcular (escritorio.py): livres nas pastas liberadas e no
     # lugar de trabalho; fora, o cartão.
     if nome in ESCRITORIO and not pedir:

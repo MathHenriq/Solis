@@ -229,15 +229,21 @@ def vez_de_agora(agente: int) -> dict | None:
 
 async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: bool = False, titulo: str = '',
                     marcar: Callable[..., None] | None = None, ao_abrir: Callable[[int], None] | None = None,
-                    cerebro: str | None = None, modelo: str | None = None, onde: tuple[str, str] | None = None, no_fim: Callable[[str], None] | None = None) -> dict:
+                    cerebro: str | None = None, modelo: str | None = None, onde: tuple[str, str] | None = None, no_fim: Callable[[str], None] | None = None,
+                    conversa: int | None = None, entrega: bool = False, so_ele: bool = False) -> dict:
     """Uma vez do agente, do começo ao fim: {'conversa', 'estado', 'texto'}.
     `de`: a conversa que chamou; os cartões dele aparecem também nela (`marcar`).
-    `onde`: (a pasta, o modo) dele, em vez da de quem chamou. `no_fim`: recebe a resposta pronta, antes de quem chamou."""
-    conversa = banco.nova_conversa()
-    banco.guardar_titulo(conversa, titulo or a['nome'])
+    `onde`: (a pasta, o modo) dele, em vez da de quem chamou. `no_fim`: recebe a resposta pronta, antes de quem chamou.
+    `conversa`, `entrega`, `so_ele`: a entrega de um projeto (entregas.py), que volta à mesma conversa a cada tentativa."""
+    nova = conversa is None
+    if nova:
+        conversa = banco.nova_conversa()
+        banco.guardar_titulo(conversa, titulo or a['nome'])
     vez = banco.abrir_vez(a['id'], conversa, de)
     # Quem chamou trabalha numa pasta de projeto: o agente trabalha na mesma, no mesmo modo.
-    if onde:
+    if not nova:
+        pass
+    elif onde:
         banco.guardar_projeto(conversa, *onde)
     elif de is not None and (la := banco.projeto_da_conversa(de))['pasta']:
         banco.guardar_projeto(conversa, la['pasta'], la['modo'], (la['projeto'] or {}).get('id'))
@@ -246,7 +252,8 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
         ao_abrir(conversa)
     como, abertos, motivo = 'falhou', set(), ''
     try:
-        async for e in await enviar(conversa, pedido[:PEDIDO_MAX], {**a, 'cerebro': cerebro or a['cerebro'], 'modelo': modelo}, privada):
+        quem = {**a, 'cerebro': cerebro or a['cerebro'], 'modelo': modelo, 'entrega': entrega, 'so_ele': so_ele}
+        async for e in await enviar(conversa, pedido if entrega else pedido[:PEDIDO_MAX], quem, privada):
             etapa = e.get('etapa')
             if e.get('erro'):
                 motivo = f'{e["cerebro"]}: {e["motivo"]}' if e.get('motivo') else 'nenhum cérebro respondeu'

@@ -65,6 +65,8 @@ USAR_AGENTE = __import__('os').environ.get('SOLIS_CLAUDE_AGENTE', '1') != '0'
 #   (8,5 s pra 500 palavras) — por isso o limite dele é maior.
 PRIMEIRA_LINHA_S = 20
 SILENCIO_S = {'claude': 20, 'codex': 60}
+# Construindo numa cópia (entregas.py) ele pensa muito entre um passo e outro, e roda os testes: calado não é travado.
+SILENCIO_NA_COPIA_S = 15 * 60
 
 # Cérebro que falhou (cota, login, fora do ar) fica de lado por um tempo, pra o
 # Solis não pagar a espera do erro em toda mensagem. O Claude diz quando a cota
@@ -201,7 +203,7 @@ def _comando(executavel: str, *args: str) -> list[str]:
 
 
 async def _linhas(comando: list[str], entrada: str, etapas=MUDA, cerebro: str = '',
-                  env: dict[str, str] | None = None) -> AsyncIterator[str]:
+                  env: dict[str, str] | None = None, pasta: str | None = None) -> AsyncIterator[str]:
     """As linhas da saída do processo, conforme saem.
 
     Marca duas etapas, porque é entre elas que o CLI gasta o tempo de subir:
@@ -222,7 +224,7 @@ async def _linhas(comando: list[str], entrada: str, etapas=MUDA, cerebro: str = 
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        cwd=_pasta(),
+        cwd=pasta or _pasta(),
         text=True,
         encoding='utf-8',
         errors='replace',
@@ -261,7 +263,7 @@ async def _linhas(comando: list[str], entrada: str, etapas=MUDA, cerebro: str = 
     try:
         primeira = True
         while True:
-            limite = PRIMEIRA_LINHA_S if primeira else SILENCIO_S.get(cerebro, max(SILENCIO_S.values()))
+            limite = PRIMEIRA_LINHA_S if primeira else SILENCIO_NA_COPIA_S if pasta else SILENCIO_S.get(cerebro, max(SILENCIO_S.values()))
             try:
                 linha = await asyncio.wait_for(fila.get(), limite)
             except asyncio.TimeoutError:
@@ -420,21 +422,23 @@ def _passo_do_codex(evento: dict, etapas) -> None:
             etapas.marcar('ferramenta', ferramenta='Write' if m.get('kind') == 'add' else 'Edit', alvo=str(m.get('path') or ''), ok=ok, id=f'{id_}-{n}')
 
 
-async def codex(sistema: str, prompt: str, etapas=MUDA, modelo: str | None = None) -> AsyncIterator[str]:
+async def codex(sistema: str, prompt: str, etapas=MUDA, modelo: str | None = None, copia: str | None = None) -> AsyncIterator[str]:
     # O exec não documenta prompt de sistema: as instruções vão no começo do
     # próprio prompt. O texto chega de uma vez, sem pedaços — o Codex não manda
     # deltas; vale a última agent_message do turno.
     # As ferramentas MCP que só leem rodam sem aprovação (não há quem aprove
     # no exec); as que mudam algo falham, e ele diz (servidores_mcp.py).
+    # `copia`: a cópia separada de uma entrega (entregas.py). Ali ele escreve, e só ali: o sandbox do próprio Codex
+    # fecha o resto do disco e a rede. Nas outras conversas ele só lê.
     from . import servidores_mcp, skills
-    comando = _comando('codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'read-only',
+    comando = _comando('codex', 'exec', '--json', '--skip-git-repo-check', '--sandbox', 'workspace-write' if copia else 'read-only',
                        *(('-m', modelo) if modelo else ()),
                        *servidores_mcp.liberadas_no_codex(), *skills.fora_do_codex(), '-')
     ultima = None
     # A chave dos servidores por endereço (bearer_token_env_var): do cofre, só nesta
     # chamada. Numa thread: o token de um login vencido é renovado pela rede.
     ambiente = await asyncio.to_thread(servidores_mcp.ambiente_do_codex)
-    async for linha in _linhas(comando, f'{sistema}\n\n{prompt}', etapas, 'codex', ambiente):
+    async for linha in _linhas(comando, f'{sistema}\n\n{prompt}', etapas, 'codex', ambiente, copia):
         try:
             evento = json.loads(linha)
         except json.JSONDecodeError:
@@ -460,9 +464,10 @@ EXECUTORES = {'claude': claude, 'codex': codex}
 
 async def abrir(
     nome: str, sistema: str, prompt: str, etapas=MUDA, sessao: dict | None = None, rapido: bool = False,
-    corpo=None, modelo: str | None = None,
+    corpo=None, modelo: str | None = None, copia: str | None = None,
 ) -> AsyncIterator[str]:
     """Começa a resposta e só devolve depois da primeira palavra. `modelo`: só desta vez, no lugar do de sempre.
+    `copia`: a cópia da entrega em que o Codex pode escrever.
 
     É aqui que a falha aparece — CLI sem login, cota acabada, erro — enquanto
     ainda dá pra tentar o próximo cérebro. Depois que o texto começa a ir pra
@@ -472,6 +477,8 @@ async def abrir(
         extra = {'sessao': sessao} if sessao and nome == 'claude' else {}
         if modelo:
             extra['modelo'] = modelo
+        if copia and nome == 'codex':
+            extra['copia'] = copia
         fluxo = EXECUTORES[nome](sistema, prompt, etapas, **extra)
     else:
         from . import apis

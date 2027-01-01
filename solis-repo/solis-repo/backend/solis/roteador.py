@@ -214,6 +214,13 @@ SISTEMA_CLAUDE = SISTEMA_NUVEM.replace(
 )
 
 
+# O Codex na cópia separada de uma entrega (entregas.py): ali ele escreve e roda comandos, no sandbox dele.
+SISTEMA_CODEX_NA_COPIA = SISTEMA_NUVEM.replace(
+    'Você não roda comandos nem acessa a internet nesta resposta. ',
+    'Você está numa pasta que é uma cópia separada do projeto: leia, crie e edite os arquivos dela, e rode comandos nela, '
+    'direto, sem perguntar. Fora dela você não escreve, e não há internet. ')
+
+
 # Os cérebros de API (Groq, Gemini...) com o corpo do Solis (corpo.py): as
 # ferramentas do Solis e o navegador, as mesmas do Claude, com os mesmos
 # cartões. SOLIS_CORPO=0 volta ao "só texto". Decisão do Matheus (18/11/2026):
@@ -884,7 +891,8 @@ async def responder(
         com_o_corpo |= {c for c in fila if com_corpo(c)}
     # Numa pasta de projeto vão as ferramentas de projeto, e as outras ele abre (mais_ferramentas). Medido com a Groq em
     # 31/12/2026: "cria o soma.py" levava o corpo inteiro, 7.100 a 7.500 tokens de um limite de 8.000, e às vezes nem cabia.
-    pasta = banco.projeto_da_conversa(conversa)['pasta']
+    onde_trabalha = banco.projeto_da_conversa(conversa)
+    pasta, da_entrega = onde_trabalha['pasta'], onde_trabalha.get('entrega')
     if pasta and not (agente or voz or _precisa_do_resto(mensagem) or agentes.chamado(mensagem)):
         grupos |= (DE_PROJETO | assuntos.do_pedido(mensagem) | ({'internet'} if NA_REDE.search(mensagem) else set())
                    | ({'arquivos'} if _MEXE_EM_ARQUIVO.search(mensagem) else set()))
@@ -979,6 +987,7 @@ async def responder(
                 arquivos = bool(proprio and proprio.arquivos)
                 na_tela = bool(proprio and proprio.tela)
                 edita = bool(proprio and proprio.editar)
+                na_copia = bool(da_entrega) and nome == 'codex'
                 com_skills = proprio.lista_skills() if proprio is not None else []
                 if proprio is not None and grupos:
                     proprio.grupos = set(grupos)
@@ -989,9 +998,9 @@ async def responder(
                                           'internet': navegador.instrucoes() if navegar else NOTA_HOJE_NA_WEB}
                 resto = (do_projeto
                          + (_do_assunto(grupos) + ''.join(proprio.instrucoes.get(g, '') for g in sorted(grupos)) if proprio is not None and grupos else
-                            notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
+                            '' if na_copia else notas_do_cerebro(nome, fila, navegar, proprio is not None, terminal, arquivos, na_tela,
                                              edita, bool(proprio and proprio.web))))
-                sistema = sistema_para(nome, navegar, proprio is not None, terminal, arquivos, na_tela, edita,
+                sistema = SISTEMA_CODEX_NA_COPIA + resto if na_copia else sistema_para(nome, navegar, proprio is not None, terminal, arquivos, na_tela, edita,
                                        com_skills, por_assunto=bool(grupos)) + resto
                 if proprio is not None:
                     proprio.sistema = sistema + no_pedido  # o ajudante (Agent) começa com as instruções inteiras
@@ -1023,8 +1032,9 @@ async def responder(
                     **({'rapido': True} if voz else {}),
                     **({'corpo': proprio} if proprio is not None else {}),
                     **({'modelo': qual} if (qual := (modelos or {}).get(nome)) else {}),
+                    **({'copia': pasta} if na_copia else {}),
                 )
-                if nome not in COM_FERRAMENTAS:
+                if nome not in COM_FERRAMENTAS and not na_copia:
                     fluxo = await _sem_a_marca(fluxo)
                 if proprio is not None:
                     fluxo = _com_o_aviso(fluxo, proprio)

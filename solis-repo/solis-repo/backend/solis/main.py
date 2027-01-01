@@ -903,6 +903,9 @@ class Envio(BaseModel):
     # Interno: o cérebro escolhido pra esta vez (a tarefa agendada, ou o agente: senão, o preferido dele), e o modelo dele.
     cerebro: str | None = None
     modelo_dele: str | None = None
+    # Interno (entregas.py): um trabalho de projeto, e se só o cérebro escolhido pode fazer (ele espera a cota voltar).
+    entrega: bool = False
+    so_ele: bool = False
     # O cadeado da caixa de escrever (26/11/2026, decisão do Matheus pra voz do
     # celular): esta mensagem é privada — guardada selada, respondida só por quem
     # ele liberou (psia.liberados), e o que ela ensinar vira memória privada. Sem ele, o privado
@@ -939,9 +942,10 @@ async def enviar(conversa: int, envio: Envio):
         anexos.append(anexo)
 
     # "/claude ..." escolhe quem responde; o comando não faz parte do que foi dito.
-    texto, ordem, forcado = roteador.escolher(envio.texto, voz=envio.voz)
+    # Num projeto, "método privado" e "repositório privado" são código, e não um segredo dele.
+    texto, ordem, forcado = (roteador._escolher if envio.entrega else roteador.escolher)(envio.texto, voz=envio.voz)
     comando = forcado
-    trancada = envio.privada or memoria.eh_privado(texto)
+    trancada = envio.privada or not envio.entrega and memoria.eh_privado(texto)
     # O íntimo (psia.py): antes de qualquer cérebro ver a mensagem.
     intima = not trancada and envio.agente is None and await psia.eh_intimo(texto, conversa)
     if envio.privada:
@@ -969,7 +973,7 @@ async def enviar(conversa: int, envio: Envio):
         agente_ = {**agente_, 'cerebro': envio.cerebro or agente_['cerebro']}
     if agente_ and agente_['cerebro']:
         # O cérebro preferido do agente na frente; sem ele, a ordem de sempre.
-        ordem = roteador.com_a_escolha(ordem, agente_['cerebro'])
+        ordem = [agente_['cerebro']] if envio.so_ele else roteador.com_a_escolha(ordem, agente_['cerebro'])
     if anexos and not forcado:
         # Com anexo, o Claude primeiro: ele lê texto, PDF e imagem; o modelo
         # local não enxerga imagem nem tem a pasta de trabalho.
@@ -1489,7 +1493,7 @@ async def apagar_automacao(id_: int):
 # — Agentes (agentes.py) ——————————————————————————————————————————————————————————
 async def _enviar_do_agente(conversa: int, pedido: str, agente: dict, privada: bool):
     r = await enviar(conversa, Envio(texto=pedido, agente=agente['id'], privada=privada, cerebro=agente['cerebro'],
-                                      modelo_dele=agente.get('modelo')))
+                                      modelo_dele=agente.get('modelo'), entrega=bool(agente.get('entrega')), so_ele=bool(agente.get('so_ele'))))
     if not isinstance(r, StreamingResponse):
         raise RuntimeError('a conversa do agente não abriu')
     return agentes.eventos(r.body_iterator)
