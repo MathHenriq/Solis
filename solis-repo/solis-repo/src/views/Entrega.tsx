@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
-import { enderecoDaPrevia, entregas, naoDeu, type ArquivoEntrega, type Comentario, type Entrega, type EntregaInteira } from '../projetos';
+import { enderecoDaPrevia, entregas, fotoDaEntrega, naoDeu, type ArquivoEntrega, type Comentario, type Entrega, type EntregaInteira } from '../projetos';
 
 /** Uma entrega aberta: o pedido, como foi conferida, os arquivos com o diff e a revisão dele.
  *
@@ -337,6 +337,21 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
       <Conferencia e={e} />
       {e.conferida?.resumo && e.conferida.por && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.conferida.resumo}</p>}
 
+      {!vendo && inteira && inteira.fotos.length > 0 && (
+        <div className="flex flex-wrap" style={{ gap: 12 }}>
+          {inteira.fotos.map((f) => (
+            <figure key={f} style={{ flex: '1 1 240px', minWidth: 0, maxWidth: 420 }}>
+              <button type="button" onClick={() => definirVendo(true)} aria-label={`Abrir a página (a foto de ${f})`} className="block w-full cursor-pointer">
+                <img
+                  src={fotoDaEntrega(e.id, f, e.atualizada)} alt={f === 'antes' ? 'A página antes desta entrega' : 'A página depois desta entrega'}
+                  className="w-full" style={{ border: '1px solid var(--vn-caixa-borda)', borderRadius: 12, display: 'block', aspectRatio: '1280 / 900', objectFit: 'cover', objectPosition: 'top' }}
+                />
+              </button>
+              <figcaption className="text-text-secondary" style={{ ...MIUDO, marginTop: 4 }}>{f === 'antes' ? 'Antes' : 'Depois'}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       {inteira?.previa && (vendo
         ? (
           <Previa

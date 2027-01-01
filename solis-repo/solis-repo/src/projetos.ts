@@ -45,7 +45,8 @@ export type Entrega = {
   espera_por: { id: number; titulo: string; estado: EstadoEntrega }[];
 };
 export type ArquivoEntrega = { caminho: string; status: string; mais: number; menos: number; binario: boolean };
-export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null };
+/** `fotos`: o print da página antes e depois dela (retrato.py), quando há página. */
+export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null; fotos: ('antes' | 'depois')[] };
 export type Combinado = { objetivo: string; preparar: string; conferir: string };
 export type Codigo = {
   pasta: string | null;
@@ -164,6 +165,7 @@ export const github = {
 };
 
 /** O endereço da prévia na tela: o mesmo servidor, com a assinatura dele. */
+export const fotoDaEntrega = (id: number, qual: string, versao: string) => `${BASE}/entregas/${id}/foto/${qual}?v=${encodeURIComponent(versao)}`;
 export const enderecoDaPrevia = (caminho: string) => `${BASE}${caminho}`;
 
 /** Quem está de fora escutando se o servidor vive (backend/solis/batimento.py). `vale`: só no servidor. */

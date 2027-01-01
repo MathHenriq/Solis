@@ -23,6 +23,7 @@ def banco_temporario(tmp_path, monkeypatch):
     cofre dos MCP no banco de verdade do Matheus e deixava o solis.log dele com
     as escutas dos testes."""
     monkeypatch.setenv('SOLIS_BANCO', str(tmp_path / 'solis.db'))
+    monkeypatch.setenv('SOLIS_NAVEGADOR', 'nenhum')  # nenhum teste abre o navegador da máquina sem pedir (retrato.py)
     banco.usar(tmp_path / 'solis.db')
 
 

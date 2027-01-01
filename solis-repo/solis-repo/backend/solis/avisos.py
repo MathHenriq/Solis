@@ -106,14 +106,14 @@ def pendentes(agora: dt.datetime) -> list[dict]:
 
 
 async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', inteiro: str = '', conversa: int | None = None,
-                  liga: tuple[str, str] | None = None, so_longe: bool = False) -> bool:
+                  liga: tuple[str, str] | None = None, so_longe: bool = False, foto: Path | None = None) -> bool:
     """O aviso: a notificação do Windows (no PC), o push nos aparelhos ligados
     (push.py — o celular) e o WhatsApp dele (whatsapp.py) ou, sem ele, o Telegram (telegram.py).
     False se não chegou a lugar nenhum — aí o aviso não é marcado e a próxima
     volta tenta. `tipo`: agenda, ok, trabalho ou falha (ele escolhe quais vão pro
     WhatsApp). `inteiro`: o texto sem corte, que no WhatsApp cabe. `liga`: o que
     também merece uma ligação (ligacao.py), como (o tipo, do quê). `so_longe`: ele
-    pode estar com o Solis aberto, então não aparece no Windows. Quem chama já
+    pode estar com o Solis aberto, então não aparece no Windows. `foto`: uma imagem que vai junto no Telegram (retrato.py). Quem chama já
     tirou o que é privado: o texto aparece na tela bloqueada e passa pela Meta."""
     if liga:
         try:
@@ -125,7 +125,7 @@ async def mostrar(titulo: str, texto: str, tag: str, tipo: str = 'trabalho', int
     except Exception:
         log.exception('o push do aviso falhou')
         no_celular = 0
-    if await whatsapp.avisar(titulo, inteiro or texto, tipo, conversa) or await telegram.avisar(titulo, inteiro or texto, tipo, conversa):
+    if await whatsapp.avisar(titulo, inteiro or texto, tipo, conversa) or await telegram.avisar(titulo, inteiro or texto, tipo, conversa, foto):
         no_celular += 1
     if not so_longe and nuvem.ligado():
         no_celular += await corpo_remoto.avisar_no_pc(titulo, texto, tag)

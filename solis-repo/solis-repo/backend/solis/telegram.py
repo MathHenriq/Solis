@@ -16,6 +16,7 @@ Solis pra ele, sem modelo pra Meta aprovar: serve quando o WhatsApp não está l
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime as dt
 import html
 import json
@@ -24,6 +25,7 @@ import mimetypes
 import re
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 
 import httpx
 
@@ -36,6 +38,7 @@ AJUSTE = 'telegram'
 API = 'https://api.telegram.org'
 NA_LINHA = 50                            # s que o Telegram segura a pergunta
 PRAZO = httpx.Timeout(20.0, connect=10.0)
+PRAZO_FOTO = httpx.Timeout(60.0, connect=10.0)
 BAIXAR_MAX = 20 * 1024 * 1024            # o máximo que um robô baixa
 LETRAS = 3500                            # de 4.096: a marcação também conta
 CODIGO_VALE = dt.timedelta(minutes=30)
@@ -123,13 +126,13 @@ def desligar() -> None:
 
 
 # — O Telegram —————————————————————————————————————————————————————————————————————————————————————————————————————
-async def _chamar(metodo: str, chave: str = '', prazo=PRAZO, **dados):
+async def _chamar(metodo: str, chave: str = '', prazo=PRAZO, arquivos: dict | None = None, **dados):
     chave = chave or _aberto(_ler(), 'chave')
     if not chave:
         raise NaoFoi('O Telegram não está ligado. Liga em Configurações → Celular e servidor.', para=True)
     try:
         async with httpx.AsyncClient(timeout=prazo, transport=_transporte) as c:
-            r = await c.post(f'{API}/bot{chave}/{metodo}', json=dados)
+            r = await c.post(f'{API}/bot{chave}/{metodo}', **({'data': dados, 'files': arquivos} if arquivos else {'json': dados}))
         volta = r.json()
     except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:  # sem o texto do erro: o endereço tem a chave
         raise NaoFoi(f'O Telegram não respondeu ({type(e).__name__})') from None
@@ -233,7 +236,13 @@ async def _dizer(texto: str, **mais) -> None:
         log.warning('telegram: não consegui responder: %s', e)
 
 
-async def avisar(titulo: str, texto: str, tipo: str = 'trabalho', conversa: int | None = None) -> bool:
+async def mandar_foto(foto: Path, legenda: str = '') -> None:
+    """Uma imagem pro dono, com até 1.024 letras embaixo. Levanta NaoFoi."""
+    await _chamar('sendPhoto', arquivos={'photo': (foto.name, foto.read_bytes(), 'image/png')}, prazo=PRAZO_FOTO,
+                  chat_id=_aberto(_ler(), 'dono'), caption=guardiao.sem_chaves(legenda)[:1000])
+
+
+async def avisar(titulo: str, texto: str, tipo: str = 'trabalho', conversa: int | None = None, foto: Path | None = None) -> bool:
     """O aviso que o Solis manda sozinho (avisos.mostrar), quando o WhatsApp não levou. Nunca levanta."""
     d = _ler()
     if not ligado() or d.get('parado') or tipo not in d.get('escolhidos', QUAIS):
@@ -248,6 +257,9 @@ async def avisar(titulo: str, texto: str, tipo: str = 'trabalho', conversa: int 
         return False
     try:
         await mandar(f'**{titulo}**\n{texto}', botoes=_botoes_da(conversa) if tipo == 'ok' else None)
+        if foto:
+            with contextlib.suppress(NaoFoi, OSError):  # o texto já chegou: sem a foto, ele abre o Solis
+                await mandar_foto(foto)
     except NaoFoi as e:
         log.warning('telegram: o aviso não foi: %s', e)
         if e.para:

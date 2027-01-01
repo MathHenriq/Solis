@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import time
+from typing import Literal
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, previa
+from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, previa, retrato
 
 rotas = APIRouter()
 
@@ -253,7 +254,15 @@ async def ver_entrega(id_: int):
         arquivos = await asyncio.to_thread(entregas.mudancas, e)
     except Exception:  # noqa: BLE001 — a cópia pode estar sendo criada ou apagada agora
         arquivos = []
-    return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}')}
+    return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}'), 'fotos': retrato.quais(id_)}
+
+
+@rotas.get('/entregas/{id_}/foto/{qual}')
+async def foto_da_entrega(id_: int, qual: Literal['antes', 'depois']):
+    """O print da página antes ou depois dela (retrato.py)."""
+    if not (p := retrato.caminho(id_, qual)).is_file():
+        return JSONResponse({'erro': 'sem_foto'}, status_code=404)
+    return Response(await asyncio.to_thread(p.read_bytes), media_type='image/png', headers={'Cache-Control': 'no-store'})
 
 
 @rotas.get('/entregas/{id_}/diff')

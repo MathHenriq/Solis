@@ -2,6 +2,7 @@
 queda, e que só entra no projeto com o aceite dele. O git é o de verdade; os cérebros são de mentira."""
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import time
@@ -897,3 +898,47 @@ def test_o_boletim_conta_o_que_ele_aceitou_de_primeira(projeto, mundo):
     r = boletim.do_agente(nexus)
     assert (r['total'], r['de_primeira'], r['entregues'], r['recusadas'], r['taxa']) == (3, 1, 2, 1, None)
     assert [x['quem'] for x in boletim.das_ias()] == ['claude'] and '1 de 3 aceitas de primeira, 1 recusada (poucas pra concluir)' in boletim.em_texto()
+
+
+def _navegador_de_mentira(tmp_path, monkeypatch):
+    """Um "navegador" que busca a página e escreve na foto o que ela respondeu."""
+    p = tmp_path / 'navegador'
+    p.write_text(f"#!{sys.executable}\nimport sys, urllib.request\nfoto = next(a for a in sys.argv if a.startswith('--screenshot='))[13:]\n"
+                 "r = urllib.request.urlopen(sys.argv[-1])\nopen(foto, 'wb').write(r.headers['Content-Security-Policy'][:60].encode() + b'|' + r.read()[:30])\n")
+    p.chmod(0o755)
+    monkeypatch.setenv('SOLIS_NAVEGADOR', str(p))
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='o navegador de mentira é um script de Linux')
+def test_a_entrega_de_uma_pagina_chega_com_a_foto_antes_e_depois(projeto, mundo, monkeypatch, tmp_path):
+    from solis import retrato
+    _navegador_de_mentira(tmp_path, monkeypatch)
+    fotos = []
+
+    async def mostrar(*a, **k):
+        fotos.append(k.get('foto'))
+        return True
+    monkeypatch.setattr(entregas.avisos, 'mostrar', mostrar)
+    mundo.faz = [lambda p: (p / 'index.html').write_text('<h1>Nova</h1>') and 'Fiz a página.', lambda p: (p / 'index.html').write_text('<h1>Outra</h1>') and 'Mudei.']
+    e = uma(projeto, 'Cria uma página')
+    voltas()
+    assert retrato.quais(e['id']) == ['depois'] and fotos[-1] == retrato.caminho(e['id'], 'depois')  # o projeto ainda não tinha página
+    tirada = retrato.caminho(e['id'], 'depois').read_bytes()
+    assert b'<h1>Nova</h1>' in tirada and tirada.startswith(b'sandbox allow-same-origin allow-scripts')
+    asyncio.run(entregas.aceitar(e['id']))
+    assert retrato.quais(e['id']) == []
+    b = uma(projeto, 'Muda a página')
+    voltas()
+    with TestClient(main.app) as cliente:
+        assert cliente.get(f'/entregas/{b["id"]}').json()['fotos'] == ['antes', 'depois']
+        assert b'<h1>Nova</h1>' in cliente.get(f'/entregas/{b["id"]}/foto/antes').content and b'<h1>Outra</h1>' in cliente.get(f'/entregas/{b["id"]}/foto/depois').content
+    asyncio.run(entregas.descartar(b['id']))
+    assert retrato.quais(b['id']) == []
+
+
+def test_sem_pagina_ou_sem_navegador_nao_ha_foto_e_a_entrega_segue(projeto, mundo, tmp_path, monkeypatch):
+    from solis import retrato
+    mundo.faz = [lambda p: (p / 'index.html').write_text('<h1>x</h1>') and 'Fiz.']
+    e = uma(projeto, 'Cria uma página')
+    voltas()
+    assert banco.entrega(e['id'])['estado'] == 'revisao' and retrato.quais(e['id']) == []

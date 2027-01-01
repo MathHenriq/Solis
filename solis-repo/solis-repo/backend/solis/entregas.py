@@ -34,7 +34,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from . import agentes, avisos, banco, cerebros, consumo, git, guardiao, licoes, navegador
+from . import agentes, avisos, banco, cerebros, consumo, git, guardiao, licoes, navegador, retrato
 
 log = logging.getLogger('solis.entregas')
 
@@ -405,10 +405,10 @@ def _hora(quando: float) -> str:
     return d.strftime('%H:%M') if d.date() == datetime.now().date() else d.strftime('%d/%m às %H:%M')
 
 
-async def _contar(e: dict, titulo: str, texto: str, falha: bool = False) -> None:
+async def _contar(e: dict, titulo: str, texto: str, falha: bool = False, foto: Path | None = None) -> None:
     try:
         await avisos.mostrar(titulo, texto[:160], f'entrega-{e["id"]}-{e["estado"]}', inteiro=texto, conversa=e['conversa'],
-                             **({'tipo': 'falha', 'liga': ('falhou', f'entrega-{e["id"]}')} if falha else {}))
+                             **({'tipo': 'falha', 'liga': ('falhou', f'entrega-{e["id"]}')} if falha else {}), **({'foto': foto} if foto else {}))
     except Exception:
         log.exception('o aviso da entrega %s falhou', e['id'])
 
@@ -602,11 +602,14 @@ async def _adiar(e: dict, motivo: str) -> None:
 
 async def _pra_ele(e: dict) -> None:
     c = e['conferida']
+    _fase[e['id']] = 'tirando a foto da página'
+    fotos = await asyncio.to_thread(retrato.da_entrega, e) if c['mudou'] else []
     e = banco.mudar_entrega(e['id'], estado='revisao', motivo='')
     como = ('Nenhum arquivo mudou: veja a resposta.' if not c['mudou'] else
             'Conferida: está pronta.' if c['pronta'] else
             f'Ainda falta: {"; ".join(c["falta"])}' if c['falta'] else 'Ninguém conseguiu conferir: olhe com calma.')
-    await _contar(e, f'Pra você rever: {e["titulo"]}', ' '.join(x for x in (c['resumo'], como) if x))
+    await _contar(e, f'Pra você rever: {e["titulo"]}', ' '.join(x for x in (c['resumo'], como) if x),
+                  foto=retrato.caminho(e['id'], 'depois') if 'depois' in fotos and not banco.tem_privada(e['conversa']) else None)
 
 
 # — O relógio ——————————————————————————————————————————————————————————————————————————————————————
@@ -888,6 +891,7 @@ def _fechar(e: dict, estado: str, **campos) -> dict:
     if e['conversa'] and banco.existe(e['conversa']):
         banco.guardar_projeto(e['conversa'], None, 'pedir', e['projeto'])
         banco.esquecer_sessao_claude(e['conversa'])
+    retrato.apagar(e['id'])
     return banco.mudar_entrega(e['id'], estado=estado, volta=None, recado='', **{'motivo': '', **campos})
 
 

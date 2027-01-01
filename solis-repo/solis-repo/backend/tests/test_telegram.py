@@ -25,7 +25,9 @@ class Robo:
         if r.url.path.startswith(f'/file/bot{CHAVE}/'):
             return httpx.Response(200, content=self.arquivos[r.url.path.rsplit('/', 1)[-1]])
         assert r.url.path.startswith(f'/bot{CHAVE}/')
-        metodo, dados = r.url.path.rsplit('/', 1)[-1], json.loads(r.content or b'{}')
+        metodo, dados = r.url.path.rsplit('/', 1)[-1], {} if r.headers.get('content-type', '').startswith('multipart') else json.loads(r.content or b'{}')
+        if metodo == 'sendPhoto':
+            dados = {'corpo': r.content}
         if f := self.falha.get(metodo):
             return httpx.Response(f[0], json={'ok': False, 'error_code': f[0], 'description': f[1]})
         if metodo == 'getUpdates':
@@ -350,3 +352,13 @@ def test_o_resumo_do_dia_e_a_ferramenta(dele):
     assert dele.ditos()[-1] == 'pão, leite'
     banco.adicionar(c, 'pessoa', 'um segredo', privada=True)
     assert asyncio.run(telegram.ferramenta({'texto': 'x'}, ctx)).startswith('Não mandei: tem algo privado')
+
+
+def test_o_aviso_da_entrega_leva_a_foto_e_sem_ela_o_texto_chega_igual(dele, tmp_path):
+    foto = tmp_path / 'f.png'
+    foto.write_bytes(b'\x89PNG-de-mentira')
+    assert asyncio.run(telegram.avisar('Pra você rever: o site', 'Conferida.', 'trabalho', foto=foto))
+    metodos = [m for m, _ in dele.feitos]
+    assert metodos[-2:] == ['sendMessage', 'sendPhoto'] and b'PNG-de-mentira' in dele.feitos[-1][1]['corpo'] and str(DONO).encode() in dele.feitos[-1][1]['corpo']
+    dele.falha['sendPhoto'] = (400, 'Bad Request: PHOTO_INVALID_DIMENSIONS')
+    assert asyncio.run(telegram.avisar('Outra', 'Conferida.', 'trabalho', foto=foto)) and 'Outra' in dele.ditos()[-1]

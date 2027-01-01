@@ -1237,6 +1237,11 @@ na aba Código, vira uma entrega nova. A página continua fechada: ela só conta
 **O código** (`codigo.py`, `github.py`): projeto do zero nasce com a pasta e o git prontos; do GitHub, é trazido. Mandar e trazer são botões, e mandar passa pelo
 Guardião antes. Com o Solis na nuvem, o projeto que ficou no PC é trazido pelo GitHub, e o que nasceu no Solis muda de casa junto com o resto.
 
+**A prova em foto** (`retrato.py`): a entrega de uma página chega com o print dela antes e depois, lado a lado, e o aviso do Telegram leva o de
+depois. Quem tira é o navegador que já está na máquina (o Edge, no Windows), sem janela e num perfil vazio. Numa entrega de verdade com a Groq,
+a foto levou 2,3 s. Sem navegador na máquina, como no contêiner pequeno da nuvem, não há foto e o resto segue igual. As fotos somem quando ele
+aceita ou descarta. No Windows, falta conferir.
+
 **A prévia** (`previa.py`): se a entrega ou o projeto tem uma página pronta (`index.html`, `dist/`, `build/`, `out/`), ela abre ali mesmo. O que está nela foi escrito por
 uma IA, então abre fechada: sem a origem do Solis, ela não lê nada do servidor (conferido num Chromium, com uma página que tenta).
 
