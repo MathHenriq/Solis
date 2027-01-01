@@ -21,7 +21,7 @@ import {
   type EstadoAgente,
   type Vez,
 } from '../servidor';
-import { tokens } from './CartaoConsumo';
+import { boletim, tokens } from './CartaoConsumo';
 import { quando } from './CartaoAgendadas';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { Lugares } from './Lugares';
@@ -228,6 +228,7 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
       {erro && <p role="alert" className="text-[var(--erro)]" style={MIUDO}>{erro}</p>}
       <p className="text-text-secondary whitespace-pre-wrap" style={{ ...MIUDO, textWrap: 'pretty' }}>{a.instrucoes}</p>
       {a.so_olha && <p className="text-text-secondary" style={MIUDO}>Só olha: lê e pesquisa, sem mudar nada no computador nem no Solis.</p>}
+      {a.boletim && <p className="text-text-secondary" style={MIUDO}>{boletim(a.boletim)}</p>}
       {a.licoes.length > 0 && (
         <ul aria-label={`O que ${a.nome} aprendeu com você`}>
           <li className="text-text-secondary" style={MIUDO}>Aprendeu com você</li>

@@ -1759,8 +1759,8 @@ class Entendeu(BaseModel):
 
 @app.get('/provas')
 async def ler_provas():
-    from . import provas
-    return provas.relatorio()
+    from . import boletim, provas
+    return {**provas.relatorio(), 'trabalho': boletim.das_ias()}
 
 
 @app.get('/provas/modelos')
@@ -1811,13 +1811,13 @@ class PedidoAoAgente(BaseModel):
 
 
 def _agente_na_tela(a: dict) -> dict:
-    from . import agendadas
+    from . import agendadas, boletim
     ultima = agentes.vez_de_agora(a['id'])
     horarios = [x for x in banco.agendadas() if (banco.agente_da_agendada(x['id']) or {}).get('id') == a['id']]
     de = banco.bases()
     return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima, 'previsao': consumo.previsao(a['id']),
             'base': [{'id': d['id'], 'nome': d['nome']} for d in banco.documentos_curtos() if f'a{a["id"]}' in de.get(d['id'], ())],
-            'licoes': banco.licoes('agente', a['id']),
+            'licoes': banco.licoes('agente', a['id']), 'boletim': boletim.do_agente(a['id']),
             'horarios': [{'id': x['id'], 'nome': x['nome'], 'quando': agendadas.descrever(x), 'ativa': x['ativa']}
                          for x in horarios]}
 

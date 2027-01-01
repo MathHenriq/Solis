@@ -13,7 +13,7 @@ import {
   type ProvasTudo,
   type Veredito,
 } from '../servidor';
-import { tokens } from './CartaoConsumo';
+import { boletim, tokens } from './CartaoConsumo';
 
 /** As provas do Argos (backend/solis/provas.py), na aba da tela Agentes: o acerto, o tempo
  *  e o custo de cada modelo, por tipo de tarefa, e um conceito novo por vez.
@@ -212,6 +212,18 @@ export function Provas() {
             {t.precos ? 'O preço é o de tabela, pagando por uso: na cota grátis e na assinatura você não paga por tarefa.' : 'A tabela de preços ainda não chegou: o custo aparece quando ela vier.'}
             {(t.feitas?.falharam ?? 0) > 0 && ` Na última medida, ${t.feitas!.falharam} não saíram por falha do serviço e não contam.`}
           </p>
+        </section>
+      )}
+      {t.trabalho.length > 0 && (
+        <section aria-label="No trabalho de verdade" style={{ paddingBottom: 'var(--mem-item-pad-y)' }}>
+          <h3 className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)', fontWeight: 500 }}>No trabalho de verdade</h3>
+          {t.trabalho.map((l) => (
+            <div key={l.quem} className="flex flex-wrap items-baseline justify-between border-t border-divider" style={{ gap: '2px 12px', padding: '8px 0' }}>
+              <span className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)' }}>{l.nome}</span>
+              <span className="text-text-secondary" style={MIUDO}>{boletim(l)}</span>
+            </div>
+          ))}
+          <p className="text-text-secondary" style={{ ...MIUDO, marginTop: 4 }}>Sai das entregas que você aceitou, devolveu ou recusou em Projetos.</p>
         </section>
       )}
       {t.tipos.map((x) => (

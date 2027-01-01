@@ -872,3 +872,28 @@ def test_testar_de_verdade_e_rodar_ou_abrir(monkeypatch, usou, mentiu):
     passos = [{'etapa': 'ferramenta', 'ferramenta': f, 'ok': True} for f in usou]
     monkeypatch.setattr(banco, 'mensagens', lambda c: [{'papel': 'pessoa'}, {'papel': 'solis', 'etapas': passos}])
     assert entregas._so_disse({'conversa': 1}, 'Pronto. Testei a soma e os testes passaram.') is mentiu
+
+
+def test_o_boletim_conta_o_que_ele_aceitou_de_primeira(projeto, mundo):
+    """01/01/2027: a nota de quem faz é o que o usuário aceitou, e não uma prova."""
+    from solis import boletim, provas
+    nexus = agentes.achar('Nexus')['id']
+    assert boletim.do_agente(nexus) is None and boletim.em_texto() == ''
+    mundo.faz = [conserta, lambda p: (p / 'nota.txt').write_text('uma') and 'Fiz.', lambda p: (p / 'nota.txt').write_text('outra') and 'Refiz.',
+                 lambda p: (p / 'x.txt').write_text('x') and 'Fiz.']
+    a = uma(projeto)
+    voltas()
+    asyncio.run(entregas.aceitar(a['id']))
+    b = uma(projeto, 'Escreve uma nota')
+    voltas()
+    entregas.devolver(b['id'], 'Outra.')
+    voltas()
+    asyncio.run(entregas.aceitar(b['id']))
+    c = uma(projeto, 'Cria um x')
+    voltas()
+    asyncio.run(entregas.descartar(c['id']))
+    d = uma(projeto, 'Nunca começou')
+    asyncio.run(entregas.descartar(d['id']))  # ninguém fez: não conta contra ninguém
+    r = boletim.do_agente(nexus)
+    assert (r['total'], r['de_primeira'], r['entregues'], r['recusadas'], r['taxa']) == (3, 1, 2, 1, None)
+    assert [x['quem'] for x in boletim.das_ias()] == ['claude'] and '1 de 3 aceitas de primeira, 1 recusada (poucas pra concluir)' in boletim.em_texto()

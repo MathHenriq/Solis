@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NOMES_CEREBRO, lerConsumo, type Consumo, type Gasto, type LimiteCerebro } from '../servidor';
+import { NOMES_CEREBRO, lerConsumo, type Boletim, type Consumo, type Gasto, type LimiteCerebro } from '../servidor';
 import { quando } from './CartaoAgendadas';
 
 /** Configurações → Consumo: o que cada cérebro, função e agente gastou, e o que
@@ -36,6 +36,14 @@ export function tokens(n: number): string {
   if (n < 1000) return `${n} tokens`;
   if (n < 1_000_000) return `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: n < 10_000 ? 1 : 0 })} mil tokens`;
   return `${(n / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi tokens`;
+}
+
+/** "3 de 4 entregas aceitas de primeira (75%) · 1 recusada", ou que ainda é cedo. */
+export function boletim(b: Boletim): string {
+  return [
+    `${b.de_primeira} de ${b.total} ${b.total === 1 ? 'entrega aceita' : 'entregas aceitas'} de primeira${b.taxa === null ? ', poucas pra concluir' : ` (${b.taxa}%)`}`,
+    b.recusadas > 0 && `${b.recusadas} ${b.recusadas === 1 ? 'recusada' : 'recusadas'}`,
+  ].filter(Boolean).join(' · ');
 }
 
 const total = (g: Gasto) => g.entrada + g.saida;

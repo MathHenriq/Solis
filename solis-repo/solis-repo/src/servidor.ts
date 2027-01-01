@@ -2713,6 +2713,8 @@ export type Agente = CamposAgente & {
   horarios: { id: number; nome: string; quando: string; ativa: boolean }[];
   /** O que o usuário já corrigiu nele, e vale sempre. */
   licoes: { id: number; texto: string }[];
+  /** Como foi nas entregas que o usuário julgou; null sem nenhuma. */
+  boletim: Boletim | null;
   /** As fontes da base dele (Conhecimento). */
   base: { id: number; nome: string }[];
   /** O que ele costuma gastar (a mediana); null com menos de 3 vezes. */
@@ -3171,7 +3173,11 @@ export type ProvasTudo = {
   sabe: string[];
   licao: (Conceito & { quantos: number; em: number }) | null;
   ja_visto: Conceito[];
+  /** As entregas que ele julgou, por IA (boletim.py). */
+  trabalho: (Boletim & { quem: string; nome: string })[];
 };
+/** `taxa`: a porcentagem aceita de primeira; null com poucas pra concluir. */
+export type Boletim = { entregues: number; de_primeira: number; recusadas: number; total: number; taxa: number | null; voltas: number };
 export type OQueMedir = {
   cerebros: { cerebro: string; nome: string; modelos: { id: string; rotulo: string }[] }[];
   sugeridos: { cerebro: string; modelo: string }[];

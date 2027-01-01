@@ -779,6 +779,7 @@ def devolver(id_: int, texto: str = '', comentarios: list[dict] | None = None) -
         raise NaoDeu('escreva o que mudar')
     pediu = '\n'.join(x for x in (texto.strip(), *itens) if x)
     _acrescentar(e, pediu)
+    banco.entrega_voltou(id_)
     recado = f'O usuário reviu e pediu:\n{pediu}'
     e = banco.mudar_entrega(id_, estado='fila', tentativas=0, quedas=0, motivo='', recado=f'{recado}\n\n{_regras(banco.combinado(e["projeto"]))}')
     _acorda.set()

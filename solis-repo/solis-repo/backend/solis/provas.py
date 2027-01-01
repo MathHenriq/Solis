@@ -507,7 +507,8 @@ async def _ver(args: dict, ctx) -> str:
         if alvo:
             entendeu(alvo)
     tipos = _tipos_ditos(args.get('tipo')) if args.get('tipo') else None
-    return em_texto(tipo=tipos[0] if tipos else None)
+    from . import boletim
+    return '\n\n'.join(x for x in (boletim.em_texto(), em_texto(tipo=tipos[0] if tipos else None)) if x)
 
 
 QUANDO = re.compile(

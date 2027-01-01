@@ -858,6 +858,15 @@ MIGRACOES = [
         agente INTEGER PRIMARY KEY REFERENCES agentes(id) ON DELETE CASCADE
     );
     """,
+    # 48 — cada vez que ele pediu mudança numa entrega (boletim.py): sem nenhuma, ela passou de primeira.
+    """
+    CREATE TABLE IF NOT EXISTS entregas_voltas (
+        id      INTEGER PRIMARY KEY,
+        entrega INTEGER NOT NULL REFERENCES entregas(id) ON DELETE CASCADE,
+        quando  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS entregas_voltas_entrega ON entregas_voltas (entrega);
+    """,
 ]
 
 
@@ -2389,6 +2398,18 @@ def entregas(projeto_: int | None = None, estados: tuple[str, ...] = ()) -> list
         args += estados
     return [_entrega(l) for l in _con().execute(
         'SELECT * FROM entregas' + (' WHERE ' + ' AND '.join(onde) if onde else '') + ' ORDER BY id', args)]
+
+
+def entrega_voltou(id_: int) -> None:
+    with _con() as c:
+        c.execute('INSERT INTO entregas_voltas (entrega, quando) VALUES (?, ?)', (id_, _agora()))
+
+
+def entregas_julgadas() -> list[dict]:
+    """As que alguém fez e ele aceitou ou recusou, com quantas vezes cada uma voltou."""
+    return [dict(l) for l in _con().execute(
+        'SELECT e.id, e.estado, COALESCE((SELECT agente FROM vezes WHERE conversa = e.conversa), e.agente) AS agente, e.feita_por, e.corrida, (SELECT COUNT(*) FROM entregas_voltas v WHERE v.entrega = e.id) AS voltou '
+        "FROM entregas e WHERE e.feita_por IS NOT NULL AND e.estado IN ('pronta', 'descartada') ORDER BY e.id")]
 
 
 def entrega(id_: int) -> dict | None:
