@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 31/12/2026, numa sessão na nuvem.
+Última atualização: 01/01/2027, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -50,7 +50,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
    processador e 2 GB); a AWS Lightsail em São Paulo é a reserva. O passo a passo dele: `docs/ORACLE.md`. As opções e os preços: `docs/IDEIAS.md`, "A escolha refeita em 31/12/2026".
    - **Pronto** (`backend/README.md`, "Morar na nuvem"): levar tudo pelo botão, o app do PC como porta, a cópia trancada por dia, a volta e a restauração noutra máquina, o Claude e o
      Codex do servidor com a cota da assinatura dele, e a instalação sem terminal.
-   - **O instalador baixa o `main`:** o que está na branch só vale pra ele depois de juntar.
+   - **No `main` desde 01/01/2027** (a pedido dele), com os cinco testes do GitHub verdes. O instalador baixa de lá: o que ficar só na branch não chega no servidor.
    - **Decidir com ele: onde fica a segunda cópia.** A de hoje mora no PC, e só anda com ele ligado. Opções: um repositório privado no GitHub (a sugestão), o robô do Telegram (até
      50 MB), o Cloudflare R2 (10 GB grátis) ou o Google Drive.
    - **Falta:** um aviso de fora se o servidor cair (o Solis caído não avisa); o Claude na nuvem editar um projeto que está no PC; a PSIA notar padrões no servidor; a configuração dos
