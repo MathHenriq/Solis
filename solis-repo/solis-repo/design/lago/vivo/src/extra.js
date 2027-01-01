@@ -1,4 +1,5 @@
 // O que só o lago tem de vivo: o castelo no céu, as nuvens que passam por ele, os dois sóis (o do topo e o da empena do prédio) e quem está trabalhando.
+import {aqui} from '../../../cidade/vivo/src/volta.js';
 import * as THREE from 'three/webgpu';
 import {Fn,uv,vec2,vec3,vec4,float,texture,uniform,positionGeometry,positionWorld,cameraPosition,mix,clamp,smoothstep,exp,length} from 'three/tsl';
 import {U,CHAVE} from './luz.js'; import {RUIDO} from './materiais.js'; import {solzinho} from './solzinho.js';
@@ -14,7 +15,7 @@ function fumaca([a,b,k,min_]){ const N=28,P=[],F=[],T=[],w=uniform(1); for(const
 function piso(cena){ let foto=null; cena.traverse(o=>{ if(!foto&&o.name.startsWith('tabuao')) o.material?.colorNode?.traverse(n=>{ if(!foto&&n.isTextureNode&&n.value?.colorSpace===THREE.SRGBColorSpace) foto=n.value }) }); if(!foto) return null;
   const g=new THREE.PlaneGeometry(8.1,6.75); g.rotateX(-Math.PI/2); g.translate(0,.462,-3.5); const m=new THREE.MeshBasicNodeMaterial(),p=positionWorld,t=texture(foto,vec2(p.x.div(1.6),p.z.div(1.6))).rgb,k=uniform(1); m.colorNode=t.mul(vec3(.62,.28,.105)).mul(k).mul(U.casa).add(t.mul(vec3(.11,.10,.10)).mul(U.dia.add(U.chuva.mul(.5)))); const o=new THREE.Mesh(g,m); o.name='piso_psia'; o.userData={}; o.passo=()=>{ k.value=Math.max(.45,CHAVE.n[12]) }; return o }
 export async function extra({cena,A,Q,baixa}){
-  const C=A.castelo,q2=x=>x.mul(x),casa=/^(localhost|127\.|\[::1\]|tauri)/.test(location.hostname),pulso=uniform(1),grupo=[]; let est='parado',V=null,som=1,fase=0;
+  const C=A.castelo,q2=x=>x.mul(x),casa=aqui,pulso=uniform(1),grupo=[]; let est='parado',V=null,som=1,fase=0;
   // as fotos do castelo, uma por hora, tiradas do meio do lago (o castelo está em fonte/castelo/, no link do andar 1). A cor vem em raiz quadrada; o contorno é o mesmo nas três
   const fotos=await Promise.all(['sol','chuva','noite'].map(async n=>{ const b=await createImageBitmap(new Blob([await baixa(`castelo_${n}.webp`,2)],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none',imageOrientation:'none'}),t=new THREE.Texture(b); t.colorSpace=THREE.NoColorSpace; t.flipY=false; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.anisotropy=4; t.needsUpdate=true; return t }));
   // a placa é maior que a foto, pra sobrar nuvem em volta. Ela anda com quem olha, na proporção da distância: de perto ou no reflexo, fica no lugar certo

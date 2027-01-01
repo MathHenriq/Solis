@@ -1,6 +1,7 @@
 // Quem pensa pelo mundo: no Solis de verdade, qualquer cérebro dele, pelo servidor; na página do link, o Claude de quem está jogando
 // (pede licença uma vez); sem nenhum, null, e o mundo improvisa.
-export async function cerebro(){ const casa=/^(localhost|127\.|\[::1\]|tauri)/.test(location.hostname);
+import {aqui} from '../../../cidade/vivo/src/volta.js';
+export async function cerebro(){ const casa=aqui;
   if(casa) try{ const r=await fetch('/mundo/cerebro'),j=r.ok?await r.json():null; if(j?.nome) return {nome:j.nome,liga:true,json:async t=>{ const q=await fetch('/mundo/pensa',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pedido:t})}); if(!q.ok) throw new Error((await q.json().catch(()=>({}))).detail||'servidor '+q.status); return (await q.json()).resposta },acorda:async()=>true} }catch{}
   if(window.claude?.use){ const s=await window.claude.use('sample').catch(()=>null); if(s){ const c={nome:'Claude',liga:false,json:async(t,rapido)=>{ try{ return await s.json(t,{modelTier:rapido?'default':'complex'}) }catch(e){ if(e?.code==='not_granted') c.liga=false; if(e?.text){ const k=/\{[\s\S]*\}/.exec(e.text); if(k) try{ return JSON.parse(k[0]) }catch{} } throw e } },acorda:async()=>{ const r=await s.json('Responda só com este JSON: {"ok":1}',{modelTier:'quick'}); return c.liga=!!r } }; return c } }
   return null }

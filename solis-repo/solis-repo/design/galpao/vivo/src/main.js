@@ -11,7 +11,7 @@ import {telas,ligaTelas,TELAS,anota,desenhaPlanta} from './telas.js';
 import {som} from './som.js';
 import {cima,corta,tampa,ALT} from './cima.js';
 import FONTE from './luz.js?texto';
-import {andar} from './andar.js';
+import {andar} from './andar.js'; import {volta} from '../../../cidade/vivo/src/volta.js';
 const Q=new URLSearchParams(location.search),el=i=>document.getElementById(i),D='dados/'; let feito=0,total=1; const passo=n=>{feito+=n; const k=Math.min(1,feito/total); document.body.style.setProperty('--k',k)};
 const baixa=async(u,peso=0)=>{ const r=await fetch(D+u); if(!r.ok) throw new Error(u+' '+r.status); const b=await r.arrayBuffer(); passo(peso); return b };
 // grãos de poeira de verdade: só aparecem onde o sol passa
@@ -66,6 +66,8 @@ async function liga(){
   let esc=+(Q.get('e')||1),w=0,h=0; const ajusta=()=>{ w=innerWidth;h=innerHeight; const pr=Math.min(devicePixelRatio||1,2)*esc; R.setPixelRatio(pr); R.setSize(w,h,false); cam.aspect=w/h; cam.userData.fov=w/h>1.2?58:72; cam.fov=cam.userData.fov; cam.updateProjectionMatrix() }; addEventListener('resize',ajusta); ajusta();
   const corpo=andar(cam,A,canvas); const alto=cima(cam,canvas,corpo); alto.aoTrocar=on=>{ corpo.fora=on; if(!on) corpo.entra(); anota(on?'visao> de cima':'visao> dos olhos') }; addEventListener('keydown',e=>{ if(e.code==='KeyV'&&V.pronto&&aberta) alto.troca(); if(e.code==='KeyM'&&S0){ mudo=!mudo; S0.calar(mudo) } if(e.code==='KeyF') document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{}) }); let mudo=false; desenhaPlanta(A); TELAS.DADOS.fonte=FONTE.split('\n').filter(l=>l.trim()); anota('galpao> ligado'); anota('  motor ...... '+(gl?'WebGL 2':'WebGPU')); anota('  pecas ...... '+J.m.length); anota('  triangulos . '+J.m.reduce((a,m)=>a+m.t,0).toLocaleString('pt-BR')); anota('  texturas ... '+nomes.length); anota('');
   // a grade do elevador: fechada na subida, abre quando você entra
+  // o elevador também desce: perto da grade, Enter volta pra comunidade do lago
+  volta(corpo,()=>V.pronto&&!corpo.trava&&!corpo.fora,'Enter desce pro lago','galpao');
   const gr=grupo.grade,FE=1.63,AB=.16; let aberta=0,S0=null; if(gr) gr.scale.x=FE; corpo.trava=true; el('porta').addEventListener('click',()=>{ if(V.pronto) corpo.entra() }); corpo.aoEntrar=()=>{ if(!S0){ try{ S0=som(); corpo.som=(t,v)=>S0.passo(t,v) }catch(e){} if(!aberta){ aberta=.0001; S0?.grade(); anota('porta> aberta') } } S0?.X.resume?.() }; const giros={anel100:[[.39,.92,0],.06],anel93:[[.8,.2,.5],-.09],anel86:[[.1,.5,.85],.12],anel62:[[.7,.7,.1],-.2],gaiola:[[0,1,0],.15]}; Object.values(giros).forEach(g=>g[0]=new THREE.Vector3(...g[0]).normalize());
   // ---- quem mora aqui: o Solis na esfera, o Atlas pela sala. O estado vem do servidor; sem servidor, descansam
   const solis=esfera(grupo,giros),visita=()=>!V.pronto||corpo.fora||V.semVisita?null:{x:corpo.x,y:corpo.y,z:corpo.z,g:corpo.g},vida=atlas&&new Vida(atlas,RT,visita),ant=new THREE.Vector3(),pl=el('placa'),pt=new THREE.Vector3(); let demo=null,fonte='sem'; const LISTA=COM?DEMO:SOLO;
