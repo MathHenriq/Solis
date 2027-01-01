@@ -1,4 +1,5 @@
 <title>Progresso do Solis</title>
+<meta name="claude:search" content="Painel de progresso do Solis, o assistente e lugar de trabalho com IA: as frentes e o estado de cada uma, o que já passou com um cérebro de verdade, a voz medida, tudo o que falta construir, o que foi feito nos últimos dias e o que espera o dono. Página longa em português, com quadros e listas. Serve como roadmap e lista de pendências.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,6 +155,8 @@ code { font-family: var(--mono); font-size: 13px; }
     <p class="lead"><strong>O foco agora é o Solis 100% funcional, uma frente por vez.</strong> Em 31/12 as funções começaram a ser
       medidas com um cérebro de verdade, a Groq grátis: a medida confere no banco se a função fez o que disse, e não se a resposta soou bem.
       Muita coisa que passava com o cérebro de mentira falhava com o de verdade; o que falhou está sendo consertado. O quadro abaixo diz o que já passou.</p>
+    <p class="lead"><strong>Em 01/01 o Solis virou o lugar de construir os seus projetos</strong>, pra você abrir mão dos apps do Claude e do Codex. A tela Projetos
+      faz o trabalho em cópias separadas, outra IA confere, e só entra o que você aceita. O mundo 3D se abre pelo Solis, e não é o foco.</p>
   </header>
 
   <section aria-labelledby="t-mapa">
@@ -162,6 +165,10 @@ code { font-family: var(--mono); font-size: 13px; }
       <div class="frente foco">
         <div class="nome">Voz</div><div><span class="pill mid">Mediano</span></div>
         <div class="det">Chama, ouve, responde e fala, mas falha em casa com barulho e as respostas são medianas. Leva ~1,9 s pra começar a falar (2,7 a 2,9 s quando busca um dado, como o jogo ou o clima). Detalhe abaixo.</div>
+      </div>
+      <div class="frente">
+        <div class="nome">Projetos: o harness</div><div><span class="pill mid">Falta provar</span></div>
+        <div class="det">Pronto pra usar (01/01), medido com a Groq grátis: ela faz uma página pequena em segundos, e não dá conta de um programa com testes. Falta a prova que decide a troca: a mesma tarefa de verdade aqui e no app do Claude.</div>
       </div>
       <div class="frente">
         <div class="nome">Base (paridade com o Claude Code)</div><div><span class="pill ok">Pronto</span></div>
@@ -224,7 +231,7 @@ code { font-family: var(--mono); font-size: 13px; }
 
   <section aria-labelledby="t-prova">
     <h2 id="t-prova">O que já passou com um cérebro de verdade</h2>
-    <p class="sub">Groq grátis, 31/12/2026, com frases inventadas. O limite real, medido: 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos.</p>
+    <p class="sub">Groq grátis, 31/12/2026 e 01/01/2027, com frases inventadas. O limite real, medido: 100 pedidos e 200.000 tokens por dia, e 8.000 tokens por minuto, em cada um dos 3 modelos.</p>
     <div class="mapa">
       <div class="frente"><div class="nome">Agenda e tarefas</div><div><span class="pill ok">Passou</span></div>
         <div class="det">Marcar, repetir, remarcar, cancelar uma data só, riscar tarefa e perguntar o que tem no dia. O dia da semana e a data são calculados em código: o modelo errava a conta. A frase inteira entendida é resolvida na hora, sem gastar pedido.</div></div>
@@ -237,11 +244,17 @@ code { font-family: var(--mono); font-size: 13px; }
       <div class="frente"><div class="nome">Automações, skills e jeito de falar</div><div><span class="pill ok">Passou</span></div>
         <div class="det">Criar uma automação, uma tarefa agendada e uma skill, e mudar o tom de uma personalidade pela conversa.</div></div>
       <div class="frente"><div class="nome">Agentes</div><div><span class="pill ok">Passou</span></div>
-        <div class="det">O Atlas lê dois projetos do GitHub e compara em 61 s (antes caía). O Gerente passou a missão pro Atlas, leu a resposta e discordou dela com motivo, em 195 s, mais da metade esperando o limite grátis. Falta ver ele dividir entre dois ou mais.</div></div>
+        <div class="det">O Atlas lê dois projetos do GitHub e compara em 61 s (antes caía). O Gerente passou a missão pro Atlas, leu a resposta e discordou dela com motivo, em 195 s, mais da metade esperando o limite grátis. Em 01/01 ele dividiu entre o Atlas e a Athena, e a página saiu em 42 s. O Ed criou um agente da equipe dele em 1 s e passou um trabalho em 5 s.</div></div>
       <div class="frente"><div class="nome">Peças da oficina</div><div><span class="pill mid">Em parte</span></div>
         <div class="det">Uma peça nova foi escrita, testada e instalada em 97 s; das outras tentativas, nenhuma chegou ao fim: ou o código veio com erro, e a conferência recusou, ou o limite do minuto acabou. Agora o erro volta pro Nexus corrigir, e a resposta comprida sai em partes. Falta medir de novo com a cota cheia. No seu PC quem escreve é o Claude.</div></div>
       <div class="frente"><div class="nome">Conselho</div><div><span class="pill ok">Passou</span></div>
-        <div class="det">Propostas, críticas cruzadas, votos e a síntese no fim, em 247 s, quase tudo esperando o limite grátis. As duas cadeiras eram o mesmo modelo, o único que dava pra usar aqui: a discordância entre cérebros diferentes só aparece no seu PC. A Arena ainda não foi medida.</div></div>
+        <div class="det">Propostas, críticas cruzadas, votos e a síntese no fim, em 247 s, quase tudo esperando o limite grátis. As duas cadeiras eram o mesmo modelo, o único que dava pra usar aqui: a discordância entre cérebros diferentes só aparece no seu PC. Em 01/01, com três modelos da Groq: o Conselho em 15 s e a Arena em 1 s.</div></div>
+      <div class="frente"><div class="nome">Entregas de um projeto</div><div><span class="pill mid">Em parte</span></div>
+        <div class="det">Uma página de conversão feita em 4 s, devolvida com uma correção e refeita em 4 s, e uma mudança num arquivo que já existia em 2 min 38 s, quase tudo esperando o limite grátis. Já a limpeza de dados em Python, com testes, parou no limite depois de 119 linhas. Falta com o Claude e com o Codex.</div></div>
+      <div class="frente"><div class="nome">Raio-X e entrevista antes de construir</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">O Raio-X explicou um projeto pequeno em 2 s, sem inventar. A entrevista virou uma especificação na segunda resposta, e dela saiu a página em 90 s.</div></div>
+      <div class="frente"><div class="nome">O Argos, que mede os modelos</div><div><span class="pill ok">Passou</span></div>
+        <div class="det">Nas provas normais, os dois modelos maiores da Groq empataram com 18 de 20; nas difíceis, 7 de 10 cada. Falta medir o Claude e o Codex, e o preço dos pagos.</div></div>
       <div class="frente"><div class="nome">Num PC sem modelo local</div><div><span class="pill ok">Passou</span></div>
         <div class="det">Sem o Ollama, os documentos do Conhecimento e as conversas antigas sumiam sem aviso. Agora a busca vai pelas palavras: 21 de 24 perguntas acharam o trecho certo, e 5 de 20 perguntas sem relação trouxeram algo à toa. Não liga sinônimos ("carro" e "automóvel"). A conversa longa não esquece mais o começo, e mensagem grande demais diz quanto cabe em vez de tirar a Groq do ar por meia hora. O privado continua só com o modelo do PC. E o app parado na tela, sem placa de vídeo, caiu de 61% pra 7% de um núcleo do processador.</div></div>
     </div>
@@ -385,7 +398,8 @@ code { font-family: var(--mono); font-size: 13px; }
           <li>Criar a máquina na Oracle — o passo a passo está em <code>docs/ORACLE.md</code>, sem abrir terminal. A AWS é a reserva.</li>
           <li><s>Levar tudo pra nuvem</s> — feito (31/12): um botão em Configurações → Celular e servidor. Testado com dois Solis de verdade, incluindo derrubar a nuvem e voltar pro PC. Falta sair de um Windows de verdade.</li>
           <li><s>O Claude e o Codex na nuvem, com a cota da assinatura</s> — feito (31/12), em Configurações → Cérebros. Falta testar com a sua conta.</li>
-          <li>Onde guardar a segunda cópia de segurança, fora do PC — sua escolha.</li>
+          <li><s>A segunda cópia de segurança, fora do PC</s> — feito (01/01): vai trancada pra um repositório privado seu no GitHub, todo dia. Falta você criar o repositório.</li>
+          <li><s>Um aviso de fora quando a nuvem cai</s> — feito (01/01): o Healthchecks percebe o silêncio e te avisa. Falta a sua conta, grátis.</li>
           <li><s>O privado na nuvem</s> — decidido e feito (31/12): quem o lê é uma lista sua, em Configurações → Cérebros. Começa com Claude, Codex e Groq.</li>
         </ul>
       </div></div>
@@ -405,15 +419,35 @@ code { font-family: var(--mono); font-size: 13px; }
     <div class="grupos">
 
       <div class="grupo">
+        <div class="cab"><h3>Projetos: construir tudo no Solis</h3><span class="nova">frente nova</span><span class="qtd">13</span></div>
+        <p>O seu pedido de 01/01, com o que a pesquisa em 20 harnesses trouxe de melhor. À direita, de quem é a ideia.</p>
+        <ul class="itens">
+          <li class="feito"><span>Cada trabalho numa cópia separada: uma IA faz, o teste roda, outra IA confere, e você aceita, devolve ou desfaz.</span><span class="de">Superset · Symphony</span></li>
+          <li class="feito"><span>Comentar na linha do código, ou apontar o pedaço da página e escrever o que mudar.</span><span class="de">Cursor · Vibe Kanban</span></li>
+          <li class="feito"><span>A foto da página antes e depois, na tela e no Telegram.</span><span class="de">Cursor · Symphony</span></li>
+          <li class="feito"><span>Mandar um recado com a IA trabalhando, e ela seguir sem recomeçar.</span><span class="de">Multica</span></li>
+          <li class="feito"><span>A mesma tarefa pra duas IAs, e você fica com a melhor.</span><span class="de">Superset</span></li>
+          <li class="feito"><span>A correção que vale sempre fica no projeto, ou no agente.</span><span class="de">Hermes · Letta</span></li>
+          <li class="feito"><span>Começar por um modelo (site, painel, robô ou script), já dividido em entregas.</span><span class="de">Paperclip</span></li>
+          <li class="feito"><span>Mandar e trazer do GitHub, com o Guardião conferindo antes.</span><span class="de">nosso</span></li>
+          <li><span>Um modelo barato que lê o que já foi feito e avisa "isso vocês já tentaram".</span><span class="de">oh-my-opencode</span></li>
+          <li><span>Fez a mesma coisa três vezes: o Solis propõe virar skill, com um cartão.</span><span class="de">Hermes</span></li>
+          <li><span>Ordem permanente: "toda segunda, atualiza o projeto X, e só me chama se quebrar".</span><span class="de">OpenClaw</span></li>
+          <li><span>Perguntar a uma entrega antiga por que ela fez daquele jeito.</span><span class="de">Gas Town</span></li>
+          <li><span>Uma caixa isolada na nuvem pra rodar o que a IA escreveu.</span><span class="de">OpenHands</span></li>
+        </ul>
+      </div>
+
+      <div class="grupo">
         <div class="cab"><h3>O Solis trabalhar sozinho</h3><span class="qtd">6</span></div>
         <p>Você pediu que ele trabalhe por conta própria. Nada disto estava no painel.</p>
         <ul class="itens">
-          <li><span>O trabalho que parou, pela cota ou por uma queda, seguir sozinho de onde estava. Hoje a missão aparece como interrompida e recomeça.</span><span class="de">você, 30/12</span></li>
-          <li class="parte"><span>Cada agente com metas, permissões, skills e memória próprias. Hoje: nome, cargo, instruções, cérebro e equipe.</span><span class="de">vídeo do harness, 31/12 · AGENTES</span></li>
-          <li><span>Uma mensagem ou um e-mail acordar o agente certo.</span><span class="de">vídeo do harness, 31/12</span></li>
+          <li class="parte"><span>O trabalho que parou, pela cota ou por uma queda, seguir sozinho de onde estava. Nas entregas dos projetos já segue (01/01), e para de tentar quando não avança. A missão do Gerente ainda recomeça.</span><span class="de">você, 30/12</span></li>
+          <li class="parte"><span>Cada agente com metas, permissões, skills e memória próprias. Já tem base de livros, o que aprende com as suas correções e o modo "só olha" (01/01). Faltam as metas e as skills de cada um.</span><span class="de">vídeo do harness, 31/12 · AGENTES</span></li>
+          <li class="parte"><span>Uma mensagem ou um e-mail acordar o agente certo. Pelo Telegram já dá, chamando pelo nome (01/01); falta o e-mail.</span><span class="de">vídeo do harness, 31/12</span></li>
           <li><span>Os comandos dos agentes num ambiente isolado, pra eles trabalharem mais tempo sem você.</span><span class="de">vídeo do harness, 31/12 · AGENTES</span></li>
           <li class="parte"><span>O Atlas procurar novidades também no YouTube, no TikTok e no Instagram. Hoje: Hacker News, GitHub e Hugging Face.</span><span class="de">AGENTES</span></li>
-          <li><span>O agente que compara os modelos e o custo por tarefa, explicando conforme você aprende.</span><span class="de">você, 31/12</span></li>
+          <li class="feito"><span>O agente que compara os modelos e o custo por tarefa, explicando conforme você aprende: o Argos, com o boletim do trabalho de verdade (01/01).</span><span class="de">você, 31/12</span></li>
         </ul>
       </div>
 
@@ -423,7 +457,7 @@ code { font-family: var(--mono); font-size: 13px; }
         <ul class="itens">
           <li><span>O laboratório do Solis embaixo da casa do lago: desce a escada, tecnologia limpa, projeções que você mexe com a mão.</span><span class="de">você, 30/12</span></li>
           <li class="parte"><span>Chegar na mesa de um agente, ou na casa da PSIA, e conversar ali. Hoje só o Solis responde, pelo app aberto no mesmo PC.</span><span class="de">você, 28/12</span></li>
-          <li><span>As telas de verdade do Solis nos monitores do galpão, e a entrada do escritório dentro do app.</span><span class="de">você, 28/12</span></li>
+          <li class="parte"><span>As telas de verdade do Solis nos monitores do galpão. A entrada do escritório e do mundo já está no app, em Agentes → Lugares (01/01).</span><span class="de">você, 28/12</span></li>
           <li class="parte"><span>A visão de cima no site e no celular, com os agentes de verdade. Hoje ela existe no galpão.</span><span class="de">você, 28/12</span></li>
           <li><span>O prédio grande, com mais alas, e mais casas em volta do lago. O espaço já está medido.</span><span class="de">você, 31/12</span></li>
           <li><span>O treinador que cobra constância: quem ele é e onde fica. Parado junto com os personagens.</span><span class="de">você, 28/12</span></li>
@@ -481,8 +515,8 @@ code { font-family: var(--mono); font-size: 13px; }
         <div class="cab"><h3>Assessor</h3><span class="qtd">4</span></div>
         <p>Além do WhatsApp, que já está na ordem.</p>
         <ul class="itens">
-          <li><span>Pelo WhatsApp: "vê no meu PC", "busca tal informação", "o que eu tenho amanhã?".</span><span class="de">você, 11/11</span></li>
-          <li><span>Caixa de ideias: um áudio no WhatsApp vira tarefa, e o Solis já começa.</span><span class="de">IDEIAS</span></li>
+          <li class="parte"><span>Pelo celular: "vê no meu PC", "busca tal informação", "o que eu tenho amanhã?". Pelo Telegram já dá (01/01); receber pelo WhatsApp pede a nuvem de pé.</span><span class="de">você, 11/11</span></li>
+          <li class="parte"><span>Caixa de ideias: um áudio vira tarefa, e o Solis já começa. Pelo Telegram o áudio já vira pedido (01/01).</span><span class="de">IDEIAS</span></li>
           <li><span>Cobranças, links de pagamento, notas fiscais e a foto do comprovante.</span><span class="de">PLANO</span></li>
           <li class="feito"><span>Compromisso que se repete ("toda terça às 19h").</span><span class="de">ESCOPO</span></li>
         </ul>
@@ -523,7 +557,7 @@ code { font-family: var(--mono); font-size: 13px; }
           <li class="parte"><span>A comunidade do lago, no lugar da rua cheia: o lago no meio, a casa da PSIA numa margem, o prédio da equipe na outra e cinco casas soltas. Aprovada em quadros (31/12), com espaço medido pra mais 12 casas e pro prédio crescer dos dois lados. Já dá pra andar do lado de fora, com o clima mudando sozinho. Falta você andar nela, e o prédio por dentro.</span><span class="de">você, 30/12 · ESCRITORIO</span></li>
           <li class="feito"><span>O castelo voador no céu do lago, visto de fora: dez andares grandes, e só acende janela de andar que já existe. Está na versão de andar, nos três climas, e aparece refletido na água (31/12).</span><span class="de">você, 31/12 · ESCRITORIO</span></li>
           <li class="parte"><span>A PSIA conversa, aprende e guarda: pensa com o PC e o Claude juntos, e o que ela sabe fica selado no PC (29/12). Ela já nota o que se repete, com a prova, e você confirma, corrige ou arranca a página na tela Memória ou no caderno da casa do lago (31/12). Na casa, de longe só se vê quantas páginas são. Falta ver com um modelo de verdade se o que ela nota presta.</span><span class="de">você, 28/12 · ESCRITORIO</span></li>
-          <li><span>Cada agente com a própria base de conhecimento: jogar um livro nele e ele responder consultando. A leitura de PDF já existe; falta o livro ter dono.</span><span class="de">você, 30/12 · IDEIAS</span></li>
+          <li class="feito"><span>Cada agente com a própria base de conhecimento: você joga um livro nele, em PDF ou .epub, e ele responde citando a página (01/01). Falta medir com um livro de verdade.</span><span class="de">você, 30/12 · IDEIAS</span></li>
           <li><span>Os agentes com corpo no galpão. Parado: nenhuma ideia de personagem agradou ainda.</span><span class="de">você, 11/11 · AGENTES</span></li>
           <li class="feito"><span>Um "mini n8n" dentro do Solis: "quando cair um PDF em Downloads, move pra Contas", montado pelo pedido (28/12).</span><span class="de">você, 11/11</span></li>
           <li class="feito"><span>Autoexpansão: faltou uma peça, o Solis pede ao Claude Code pra criar, testa, pede o seu sim e adiciona.</span><span class="de">IDEIAS</span></li>
@@ -615,6 +649,15 @@ code { font-family: var(--mono); font-size: 13px; }
     <section aria-labelledby="t-feito">
       <h2 id="t-feito">Feito nos últimos dias</h2>
       <ul class="lista">
+        <li><span class="d">01/01</span><span>A tela Projetos: você pede, uma IA faz numa cópia separada, outra confere, e só entra o que você aceita. Dá pra comentar na linha, apontar na página, mandar recado no meio, pôr duas IAs pra competir e desfazer.</span></li>
+        <li><span class="d">01/01</span><span>A foto da página antes e depois em cada entrega, e quatro modelos pra começar um projeto já dividido.</span></li>
+        <li><span class="d">01/01</span><span>O Argos mede os modelos com provas que se repetem: acerto, tempo e custo. E o boletim mostra quantas entregas de cada agente e de cada IA você aceitou de primeira.</span></li>
+        <li><span class="d">01/01</span><span>Falar com o Solis pelo Telegram, com texto, áudio e foto, e aprovar por lá. Falta criar o robô.</span></li>
+        <li><span class="d">01/01</span><span>Cada agente com a própria base de livros (.epub também), aprendendo com as suas correções. Um agente pode ficar no "só olha".</span></li>
+        <li><span class="d">01/01</span><span>O escritório e o mundo se abrem pelo Solis, em Agentes → Lugares, e do galpão e da casa da PSIA dá pra voltar ao lago a pé.</span></li>
+        <li><span class="d">01/01</span><span>A segunda cópia trancada num repositório privado, o aviso de fora quando a nuvem cai, e a PSIA notando padrões também no servidor.</span></li>
+        <li><span class="d">01/01</span><span>O que a medida com a Groq achou foi consertado: entrega que ia vazia pra revisão quando o limite acabava, entrega que voltava sem fim, "testei" de quem não testou, e cérebro desligado que voltava por costume.</span></li>
+        <li><span class="d">01/01</span><span>O Atlas lê toda semana o que 12 harnesses lançaram. A pesquisa está em docs/HARNESS.md.</span></li>
         <li><span class="d">31/12</span><span>O Solis inteiro muda pra nuvem com um botão, e o PC vira uma porta, como o celular. Se a nuvem cair, a tela diz; a cópia trancada de cada dia fica no PC e remonta tudo em outra máquina.</span></li>
         <li><span class="d">31/12</span><span>O Claude e o Codex podem responder do servidor com a cota da sua assinatura, sem cobrança à parte. E o servidor se instala com um texto colado na criação da máquina.</span></li>
         <li><span class="d">31/12</span><span>O que é privado pode ir pra nuvem, e uma lista só diz quem lê. Continua cifrado, fora dos avisos e do WhatsApp, e o que tem senha não vai pra nenhum cérebro de fora.</span></li>
@@ -721,8 +764,11 @@ code { font-family: var(--mono); font-size: 13px; }
       <ul class="lista voce">
         <li><div><strong>O primeiro da fila: escolher o servidor na nuvem</strong><br><span>É o que faz o Solis existir sem o seu PC. Primeiro a grátis: Oracle, no Brasil, numa máquina ARM de 2 GB (o Solis já foi testado num ARM). O risco é faltar máquina na hora de criar ou a conta ser encerrada sem aviso, por isso a cópia diária fora dela vem antes. A reserva: AWS Lightsail, em São Paulo, US$ 5/mês (~R$ 30), sem contrato. As outras: Fly.io por ~R$ 23/mês (São Paulo) e Hostinger por R$ 29,99/mês (contrato de 24 meses). O Railway ficou de fora: em outubro, invasores leram segredos de clientes dele. A conta e o cartão são seus; o resto eu monto.</span></div></li>
         <li><div><strong>Ligar o WhatsApp</strong><br><span>Uma vez só, em Configurações → Celular e servidor → WhatsApp. O cartão tem os quatro passos: criar o app na Meta (grátis), confirmar o seu número, copiar dois códigos e criar a chave que não vence. Depois, "Mandar um teste". O número de teste é grátis e vale uns 90 dias; o cartão mostra a data.</span></div></li>
+        <li><div><strong>Criar o robô do Telegram</strong><br><span>No Telegram, abra o BotFather, mande /newbot e cole a chave em Configurações → Celular e servidor. Dali em diante você fala com o Solis de qualquer lugar, com áudio e foto, e recebe a foto de cada entrega.</span></div></li>
+        <li><div><strong>Testar um projeto de verdade com o Claude</strong><br><span>Em Projetos → Novo projeto, escolha um modelo e comece a primeira entrega com o Claude. É a prova que diz se já dá pra largar os outros apps.</span></div></li>
+        <li><div><strong>A conta grátis no Healthchecks</strong><br><span>Só faz falta com a nuvem de pé: é quem avisa quando ela cai. Cinco minutos, uma vez.</span></div></li>
         <li><div><strong>Ativar a ligação grátis</strong><br><span>No mesmo lugar, no cartão Ligação. No Telegram: crie um nome de usuário, mande /start pro robô (o cartão tem o link) e peça "Me ligar agora". Me diga se tocou e se deu pra entender a voz.</span></div></li>
-        <li><div><strong>Um repositório privado pros andares</strong><br><span>Cada lugar pesa de 130 a 170 MB, e a máquina onde eu trabalho começa vazia a cada vez. Sem um lugar pra guardar, não consigo construir sozinho. Diga sim, e eu crio no seu GitHub, privado e grátis.</span></div></li>
+        <li><div><strong>Um repositório privado no seu GitHub</strong><br><span>Serve pra duas coisas: a segunda cópia trancada do Solis, todo dia, e os arquivos pesados dos lugares (130 a 170 MB cada). É grátis, e a criação é um formulário que eu abro pra você. Depois, o token entra em Configurações → Celular e servidor.</span></div></li>
         <li><div><strong>Jogar no andar 1</strong><br><span>Abra <a href="https://claude.ai/artifact/8fGmxmTtGwiR5Zyb8cuKLa">o andar 1</a> no computador, com mouse. Brigue, minta pra alguém, limpe o pouso, e aperte Tab pra ver o que cada um pensa de você. Me diga onde pareceu vivo, onde pareceu máquina, e o que incomodou na luta.</span></div></li>
         <li><div><strong>O prédio e as casas do lago</strong><br><span>Falta dizer quem fica em cada andar do prédio, de quem são as cinco casas, e qual andar ganha a parte de dentro primeiro.</span></div></li>
         <li><div><strong>Conversar com a PSIA</strong><br><span>Diga "PSIA, posso te contar uma coisa?" ou só conte como você está. Me diga se ela apareceu quando não devia, ou se faltou quando devia.</span></div></li>
