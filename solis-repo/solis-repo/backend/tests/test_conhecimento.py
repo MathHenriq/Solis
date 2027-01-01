@@ -84,7 +84,7 @@ def test_pdf_sem_texto_e_recusado_dizendo_por_que():
 def test_le_texto_em_utf8_e_em_windows_1252():
     assert conhecimento.ler('a.md', '# Receita\n\nAçúcar'.encode('utf-8'))[2] == [(None, '# Receita Açúcar')]
     assert conhecimento.ler('b.txt', 'Feijão'.encode('cp1252'))[2] == [(None, 'Feijão')]
-    with pytest.raises(conhecimento.NaoLeu, match='PDF, .md e .txt'):
+    with pytest.raises(conhecimento.NaoLeu, match='livro .epub, .md e .txt'):
         conhecimento.ler('planilha.xlsx', b'x')
     with pytest.raises(conhecimento.NaoLeu, match='vazio'):
         conhecimento.ler('vazio.txt', b'  \n ')

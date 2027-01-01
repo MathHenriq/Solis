@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
 import { EstadoVazio } from '../components/Tela';
@@ -6,6 +6,7 @@ import { Abas, BotaoBorda, GrupoColuna, LinhaColuna, TelaColuna } from '../compo
 import {
   COMO_LIGAR,
   EQUIPES,
+  adicionarDocumento,
   apagarAgente,
   listarAgentes,
   listarCerebros,
@@ -165,6 +166,8 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
   const [vezes, definirVezes] = useState<Vez[] | null>(null);
   const [apagando, definirApagando] = useState(false);
   const [erro, definirErro] = useState<string | null>(null);
+  const [lendo, definirLendo] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
   const agora = `${a.ultima?.id}-${a.estado}`;
   useEffect(() => {
     let vivo = true;
@@ -179,6 +182,19 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
     if (conversa === null) return definirErro('Não deu pra mandar o pedido. O servidor do Solis está ligado?');
     definirErro(null);
     definirPedido('');
+    aoMudar();
+  };
+  const darLivro = async (arquivos: FileList | null) => {
+    if (!arquivos?.length) return;
+    definirLendo(true);
+    const falhas: string[] = [];
+    for (const f of [...arquivos]) {
+      const r = await adicionarDocumento(f, false, `a${a.id}`);
+      if (r.estado === 'nao-leu') falhas.push(`${f.name}: ${r.motivo}.`);
+      else if (r.estado !== 'ok') falhas.push(`Não consegui guardar ${f.name}.`);
+    }
+    definirLendo(false);
+    definirErro(falhas.join(' ') || null);
     aoMudar();
   };
   const apagar = async () => {
@@ -202,6 +218,16 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
       </div>
       {erro && <p role="alert" className="text-[var(--erro)]" style={MIUDO}>{erro}</p>}
       <p className="text-text-secondary whitespace-pre-wrap" style={{ ...MIUDO, textWrap: 'pretty' }}>{a.instrucoes}</p>
+      {a.base.length > 0 && (
+        <p className="text-text-secondary" style={{ ...MIUDO, textWrap: 'pretty' }}>{`Consulta: ${a.base.map((d) => d.nome).join(' · ')}`}</p>
+      )}
+      <input
+        ref={arquivo} type="file" accept=".pdf,.epub,.md,.markdown,.txt" multiple hidden
+        onChange={(e) => {
+          void darLivro(e.target.files);
+          e.target.value = '';
+        }}
+      />
       {a.horarios.map((h) => (
         <p key={h.id} className="text-text-secondary" style={MIUDO}>
           {`${h.quando}: ${h.nome}${h.ativa ? '' : ' (desligada)'}`}
@@ -219,6 +245,7 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
         ) : (
           <>
             <Acao onClick={aoEditar}>Editar</Acao>
+            <Acao onClick={() => arquivo.current?.click()}>{lendo ? 'Lendo…' : 'Dar um livro ou PDF'}</Acao>
             <Acao onClick={() => definirApagando(true)}>Apagar</Acao>
           </>
         )}

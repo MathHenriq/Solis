@@ -27,7 +27,7 @@ import unicodedata
 from pathlib import Path
 from collections.abc import AsyncIterator
 
-from . import agentes, apis, assuntos, automacoes, banco, caderno, canal, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
+from . import agentes, apis, assuntos, automacoes, banco, bases, caderno, canal, cerebros, entrevista, corpo, injecao, marcacao, memoria, mesa, navegador, oficina, ollama, pc, personalidades, planos, psia, raiox, rede, regras, skills, trabalhando, treino
 from .etapas import MUDA
 
 log = logging.getLogger('solis.roteador')
@@ -1128,6 +1128,8 @@ def _assuntos(mensagem: str, conversa: int, historico: list[dict]) -> set[str]:
             break
     if agentes.tem_equipe(conversa):
         achados |= {'agentes'}
+    if bases.tem(bases.de_quem_responde(conversa)):  # o livro dele, à mão em toda resposta
+        achados |= {'fontes'}
     return achados
 
 

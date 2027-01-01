@@ -1139,6 +1139,10 @@ export type Documento = {
   criado: string;
   trechos: number;
   indexados: number;
+  /** É um livro .epub: as `paginas` são os capítulos. */
+  livro: boolean;
+  /** De quem é a fonte ('ed', ou 'a12', o agente 12). Vazio: de todos. */
+  donos: string[];
   /** Páginas escaneadas (imagem) do PDF, e quantas o OCR já leu. */
   escaneadas: number;
   lidas: number;
@@ -1164,10 +1168,10 @@ export type ResultadoArquivo =
   | { estado: 'sem-servidor' };
 
 /** O arquivo vai cru no corpo, como está no disco; o servidor lê e corta. */
-export async function adicionarDocumento(arquivo: File, privado = false): Promise<ResultadoArquivo> {
+export async function adicionarDocumento(arquivo: File, privado = false, dono?: string): Promise<ResultadoArquivo> {
   try {
     const r = await fetch(
-      `${BASE}/conhecimento?nome=${encodeURIComponent(arquivo.name)}&privado=${privado}`,
+      `${BASE}/conhecimento?nome=${encodeURIComponent(arquivo.name)}&privado=${privado}${dono ? `&dono=${dono}` : ''}`,
       { method: 'POST', body: arquivo },
     );
     if (r.ok) return { estado: 'ok', documento: ((await r.json()) as { documento: Documento }).documento };
@@ -1204,6 +1208,31 @@ export async function marcarDocumentoPrivado(id: number, privado: boolean): Prom
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ privado }),
+    });
+    return r.ok ? ((await r.json()) as { documento: Documento }).documento : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Quem pode ter a própria base: as personalidades e os agentes (backend/solis/bases.py). */
+export type Dono = { id: string; nome: string };
+
+export async function listarDonos(): Promise<Dono[]> {
+  try {
+    const r = await fetch(`${BASE}/conhecimento/donos`);
+    return r.ok ? ((await r.json()) as { donos: Dono[] }).donos : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function mudarDonos(id: number, donos: string[]): Promise<Documento | null> {
+  try {
+    const r = await fetch(`${BASE}/conhecimento/${id}/donos`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ donos }),
     });
     return r.ok ? ((await r.json()) as { documento: Documento }).documento : null;
   } catch {
@@ -2665,6 +2694,8 @@ export type Agente = CamposAgente & {
   ultima: Omit<Vez, 'estado'> | null;
   /** As tarefas agendadas que ele faz. */
   horarios: { id: number; nome: string; quando: string; ativa: boolean }[];
+  /** As fontes da base dele (Conhecimento). */
+  base: { id: number; nome: string }[];
   /** O que ele costuma gastar (a mediana); null com menos de 3 vezes. */
   previsao: { tokens: number; de: number; ate: number; vezes: number } | null;
 };

@@ -751,6 +751,17 @@ O Matheus entrega PDFs, `.md`, `.txt` e páginas da web pela tela Conhecimento
   várias threads embaralhava as transações quando vários arquivos chegavam juntos.
 - O MCP (`buscar_na_memoria`) devolve os trechos de arquivo à parte, com o nome e a página.
 
+### A base de cada um (01/01/2027)
+
+`solis/bases.py` e `solis/epub.py`. Um livro, um PDF ou uma página pode ser de alguém: do Ed, da Eva, do Assessor, da PSIA ou de um agente. Pôr: Conhecimento → ⋯ → De quem é; em Agentes,
+"Dar um livro ou PDF"; ou pela conversa ("guarda esse PDF na base do Ed", também com o arquivo mandado pelo Telegram).
+- **Sem dono, todos leem. Com dono, só ele e o Solis**, que é a central. O agente da equipe do Ed lê também a base do Ed. Apagar o agente devolve os livros pra todos.
+- **Na resposta** vão até 4 trechos da base de quem responde, com um piso mais baixo (80% do de sempre, PROVISÓRIO: medir com os livros dele), e 2 das fontes de todos.
+- **Quando isso não basta**, qualquer cérebro procura de novo ou lê as páginas em volta com `consultar_fontes`, que já vai à mão de quem tem base. O texto volta cercado, como dado.
+- **Toda citação leva a fonte e a página.** O `.epub` não tem página: cita-se o capítulo. Livro comprado com DRM vem cifrado, e o Solis diz isso em vez de guardar lixo.
+- **Endereço da web** só entra pela conversa se ele mesmo o mandou: um texto lido na internet não escolhe o que vai pra base.
+- **Testado** com livros e PDFs feitos nos testes, e pela tela. Com um livro de verdade e com cérebros de verdade, falta medir.
+
 ## Tarefas
 
 Criadas pela tela ou tiradas da conversa (`solis/memoria.py`): a mesma pergunta de fundo que tira as

@@ -164,7 +164,7 @@ _DA_EQUIPE = {'ed': {'treino'}, 'eva': {'planos', 'agenda'}, 'assessor': {'dinhe
 
 def assuntos_de(a: dict, pedido: str, conversa: int | None = None) -> set[str]:
     """Os assuntos com que o agente começa: os do ofício dele e os do pedido."""
-    from . import assuntos, oficina
+    from . import assuntos, bases, oficina
     pasta = banco.projeto_da_conversa(conversa)['pasta'] if conversa is not None else None
     if oficina.na_bancada(pasta):
         return {'nenhum'}
@@ -172,6 +172,8 @@ def assuntos_de(a: dict, pedido: str, conversa: int | None = None) -> set[str]:
     junto |= {nome for nome, r in _FAZ.items() if r.search(oficio)} | _DA_EQUIPE.get(a['equipe'], set())
     if a['chefe']:
         junto |= {'agentes'}
+    if bases.tem(bases.de_quem_responde(None, a)):
+        junto |= {'fontes'}
     if pasta:
         junto |= {'projeto', 'arquivos'}
     return junto or {'memoria'}

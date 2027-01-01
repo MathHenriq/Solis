@@ -52,7 +52,7 @@ _FIXOS: dict[str, tuple[str | None, tuple[str, ...], str]] = {
 }
 # Os que já têm a própria regra, no módulo deles (a ferramenta com `quando`): (as palavras do mais_ferramentas).
 _DO_MODULO = {
-    'construir': 'construir nos projetos do usuário (entregas)', 'treino': 'peso, treino e alimentação', 'planos': 'planos com passos e prazo', 'automacoes': 'automações (quando acontecer X, fazer Y)',
+    'construir': 'construir nos projetos do usuário (entregas)', 'fontes': 'os livros, PDFs e páginas do Conhecimento', 'treino': 'peso, treino e alimentação', 'planos': 'planos com passos e prazo', 'automacoes': 'automações (quando acontecer X, fazer Y)',
     'personalidades': 'o tom do Ed, da Eva e do Assessor', 'skills': 'as skills do usuário', 'trabalhando': 'o que o Claude, o Codex e os agentes estão fazendo',
     'whatsapp': 'mandar no WhatsApp do usuário', 'telegram': 'mandar no Telegram do usuário', 'ligacao': 'ligar pro telefone do usuário', 'diario': 'o que o Solis e os agentes fizeram hoje ou ontem', 'mesa': 'o Conselho', 'oficina': 'peças e protótipos (a oficina)', 'rede': 'o que se liga a um assunto',
 }
@@ -71,8 +71,8 @@ _AGIR = re.compile(f'{_AGIR_NA_AGENDA}|{_CONTAR}')
 
 
 def _pedem() -> dict:
-    from . import automacoes, construir, diario, ligacao, mesa, oficina, personalidades, planos, rede, skills, telegram, trabalhando, treino, whatsapp
-    return {'construir': construir.pede, 'treino': treino.pede, 'planos': planos.pede, 'automacoes': automacoes.QUANDO.search, 'personalidades': personalidades.pede_tom,
+    from . import automacoes, bases, construir, diario, ligacao, mesa, oficina, personalidades, planos, rede, skills, telegram, trabalhando, treino, whatsapp
+    return {'construir': construir.pede, 'fontes': bases.QUANDO.search, 'treino': treino.pede, 'planos': planos.pede, 'automacoes': automacoes.QUANDO.search, 'personalidades': personalidades.pede_tom,
             'skills': skills.QUANDO.search, 'trabalhando': trabalhando.pede, 'mesa': mesa.QUANDO.search, 'oficina': oficina.pede,
             'rede': rede.QUANDO.search, 'whatsapp': whatsapp.QUANDO.search, 'telegram': telegram.QUANDO.search,
             'ligacao': ligacao.QUANDO.search, 'diario': diario.QUANDO.search}
@@ -175,7 +175,7 @@ _TIRAR = re.compile(r'\b(?:cancel|desmar[cq]|tir[ae]\b)')
 # As ferramentas que guardam algo: uma delas deu certo, a confirmação é verdadeira.
 GUARDAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao', 'mudar_automacao', 'lancar',
            'apagar_lancamento', 'montar_plano', 'mudar_plano', 'anotar_peso', 'anotar_treino', 'anotar_comida', 'guardar_ficha', 'metas_do_treino',
-           'apagar_do_treino', 'criar_agente', 'vigiar_site', 'parar_de_vigiar'}
+           'apagar_do_treino', 'criar_agente', 'vigiar_site', 'parar_de_vigiar', 'guardar_fonte'}
 DA_AGENDA = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao'}
 # O texto delas já é a confirmação pronta pra ler (as outras devolvem instrução pro cérebro ou uma lista).
 CONFIRMAM = {'criar_lembrete', 'marcar_compromisso', 'desmarcar_compromisso', 'remarcar_compromisso', 'mudar_tarefa', 'agendar_tarefa', 'criar_automacao', 'lancar', 'apagar_lancamento',
@@ -184,7 +184,7 @@ _RECUSOU = re.compile(r'(?i)^\s*(?:n[ãa]o\b|falt(?:a|ou)\b|j[áa] existe|(?:ess
                       r'|a ficha precisa|um (?:plano|dos passos)|s[ãa]o passos demais|era uma vez|o nexus parou antes|a pe[çc]a mudou)')
 
 
-_FICOU = {'mandar_no_whatsapp': 'Está no seu WhatsApp.', 'mandar_no_telegram': 'Está no seu Telegram.', 'me_ligar': 'Estou te ligando.', 'montar_plano': 'O plano ficou guardado.', 'mudar_plano': 'O plano ficou mudado.', 'mudar_automacao': 'A automação ficou mudada.',
+_FICOU = {'mandar_no_whatsapp': 'Está no seu WhatsApp.', 'mandar_no_telegram': 'Está no seu Telegram.', 'me_ligar': 'Estou te ligando.', 'guardar_fonte': 'Está no Conhecimento.', 'montar_plano': 'O plano ficou guardado.', 'mudar_plano': 'O plano ficou mudado.', 'mudar_automacao': 'A automação ficou mudada.',
           'apagar_do_treino': 'Saiu do treino.', 'criar_agente': 'O agente ficou criado.', 'vigiar_site': 'O site está sendo vigiado.',
           'parar_de_vigiar': 'Parei de vigiar o site.', 'criar_peca': 'A peça ficou escrita. Pra instalar, peça "instala a peça".'}
 

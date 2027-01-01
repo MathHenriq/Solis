@@ -10,8 +10,11 @@ import {
   adicionarPagina,
   apagarDocumento,
   listarDocumentos,
+  listarDonos,
   marcarDocumentoPrivado,
+  mudarDonos,
   type Documento,
+  type Dono,
   type Resultado,
 } from '../servidor';
 import { RedeDoConhecimento } from './Rede';
@@ -46,18 +49,20 @@ const ACOMPANHAR_MS = 1500;
  *  sempre). Dizer isso é melhor que um "Indexando… 12%" pra sempre. */
 const VOLTAS_PARADO = 4;
 
-const ACEITA = '.pdf,.md,.markdown,.txt';
+const ACEITA = '.pdf,.epub,.md,.markdown,.txt';
 
 const numero = new Intl.NumberFormat('pt-BR');
 
 function detalhe(d: Documento) {
   // Página web como a referência escreve: "Página web · há 1 semana".
   if (d.tipo === 'web') return `Página web · ${quando(d.criado)}`;
-  const rotulo = d.tipo === 'nota' ? 'Nota' : d.escaneadas && d.escaneadas === d.paginas ? 'PDF escaneado' : 'PDF';
+  const rotulo = d.livro ? 'Livro' : d.tipo === 'nota' ? 'Nota' : d.escaneadas && d.escaneadas === d.paginas ? 'PDF escaneado' : 'PDF';
   // O OCR leu tudo e não achou texto: dizer, em vez de um cartão que parece normal.
   if (!d.trechos) return `${rotulo} · nenhum texto encontrado`;
   const tamanho =
-    d.tipo === 'pdf'
+    d.livro
+      ? `${numero.format(d.paginas ?? 0)} ${d.paginas === 1 ? 'capítulo' : 'capítulos'}`
+      : d.tipo === 'pdf'
       ? `${numero.format(d.paginas ?? 0)} ${d.paginas === 1 ? 'página' : 'páginas'}`
       : `${numero.format(d.trechos)} ${d.trechos === 1 ? 'trecho' : 'trechos'}`;
   return `${rotulo} · ${tamanho} · ${quando(d.criado)}`;
@@ -127,15 +132,49 @@ function ItemMenu({ icone, onClick, children }: { icone: NomeIcone; onClick: () 
 
 function Menu({
   d,
+  donos,
   aoFechar,
   aoPrivado,
   aoRemover,
+  aoDonos,
 }: {
   d: Documento;
+  donos: Dono[];
   aoFechar: () => void;
   aoPrivado: () => void;
   aoRemover: () => void;
+  aoDonos: (ids: string[]) => void;
 }) {
+  const [escolhendo, definirEscolhendo] = useState(false);
+  if (escolhendo) {
+    return (
+      <Caixa aoFechar={aoFechar}>
+        <p className="text-text-secondary" style={{ fontSize: 'var(--mem-origem)', padding: 'var(--kn-menu-item-px)', textWrap: 'pretty' }}>
+          {d.donos.length ? 'Só estes e o Solis leem:' : 'Hoje todos leem. Marque pra ser só de alguns (o Solis lê sempre):'}
+        </p>
+        <div style={{ maxHeight: 260, overflowY: 'auto' }}>
+          {donos.map((x) => {
+            const tem = d.donos.includes(x.id);
+            return (
+              <label
+                key={x.id}
+                className="flex items-center w-full text-text-primary hover:bg-[var(--mem-hover)] cursor-pointer"
+                style={{ height: 'var(--kn-menu-item-h)', padding: '0 var(--kn-menu-item-px)', gap: 'var(--kn-menu-icone-gap)', fontSize: 'var(--mac-botao-texto)' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={tem}
+                  onChange={() => aoDonos(tem ? d.donos.filter((i) => i !== x.id) : [...d.donos, x.id])}
+                  style={{ accentColor: 'var(--accent)' }}
+                />
+                {x.nome}
+              </label>
+            );
+          })}
+        </div>
+      </Caixa>
+    );
+  }
   return (
     <Caixa aoFechar={aoFechar}>
       {d.url && (
@@ -149,6 +188,9 @@ function Menu({
           Abrir a página
         </ItemMenu>
       )}
+      <ItemMenu icone="agentes" onClick={() => definirEscolhendo(true)}>
+        De quem é
+      </ItemMenu>
       <ItemMenu icone="cadeado" onClick={aoPrivado}>
         {d.privado ? 'Deixar de ser privado' : 'Marcar como privado'}
       </ItemMenu>
@@ -216,18 +258,22 @@ function MenuAdicionar({
 
 function Cartao({
   d,
+  donos = [],
   parado,
   menuAberto,
   aoMenu,
   aoPrivado,
   aoRemover,
+  aoDonos,
 }: {
   d: Documento | { id: string; nome: string; lendo: true; web?: boolean };
+  donos?: Dono[];
   parado?: boolean;
   menuAberto?: boolean;
   aoMenu?: (aberto: boolean) => void;
   aoPrivado?: () => void;
   aoRemover?: () => void;
+  aoDonos?: (ids: string[]) => void;
 }) {
   const lendo = 'lendo' in d;
   const doc = lendo ? null : d;
@@ -285,7 +331,7 @@ function Cartao({
               <Icone nome="mais" tamanho={18} />
             </button>
             {menuAberto && (
-              <Menu d={doc} aoFechar={() => aoMenu?.(false)} aoPrivado={aoPrivado!} aoRemover={aoRemover!} />
+              <Menu d={doc} donos={donos} aoFechar={() => aoMenu?.(false)} aoPrivado={aoPrivado!} aoRemover={aoRemover!} aoDonos={aoDonos!} />
             )}
           </div>
         )}
@@ -312,7 +358,10 @@ function Cartao({
           style={{ fontSize: 'var(--mem-origem)', marginTop: 'var(--mem-origem-top)', gap: 6 }}
         >
           {doc!.privado && <Icone nome="cadeado" tamanho="var(--mac-cadeado)" aria-label="Privado" />}
-          <span className="truncate">{detalhe(doc!)}</span>
+          <span className="truncate">
+            {detalhe(doc!)}
+            {doc!.donos.length > 0 && ` · base de ${doc!.donos.map((i) => donos.find((x) => x.id === i)?.nome ?? 'agente').join(' e ')}`}
+          </span>
         </div>
       )}
     </article>
@@ -369,6 +418,7 @@ function Fontes({ abas }: { abas: ReactNode }) {
   const [aviso, definirAviso] = useState<Aviso | null>(null);
   const [removido, definirRemovido] = useState<number | null>(null);
   const [parado, definirParado] = useState(false);
+  const [donos, definirDonos] = useState<Dono[]>([]);
   const arquivo = useRef<HTMLInputElement>(null);
   const prazo = useRef<number | undefined>(undefined);
 
@@ -376,6 +426,7 @@ function Fontes({ abas }: { abas: ReactNode }) {
 
   useEffect(() => {
     recarregar();
+    void listarDonos().then(definirDonos);
   }, []);
 
   // Busca no servidor (nome e texto), com uma pausa curta pra não perguntar a
@@ -493,6 +544,11 @@ function Fontes({ abas }: { abas: ReactNode }) {
     }
   }
 
+  async function deQuem(d: Documento, ids: string[]) {
+    if (await mudarDonos(d.id, ids)) recarregar();
+    else avisar({ texto: 'Não consegui mudar de quem é. O servidor do Solis está ligado?' });
+  }
+
   const botao = (
     <div className="relative shrink-0">
       <BotaoBorda onClick={() => definirAdicionando((a) => !a)}>
@@ -602,7 +658,7 @@ function Fontes({ abas }: { abas: ReactNode }) {
           <EstadoVazio
             icone="conhecimento"
             titulo="Nenhuma fonte ainda"
-            corpo={'Adicione PDFs, notas, textos e páginas da web. O Solis lê, guarda\no texto e usa nas respostas, dizendo de onde tirou.'}
+            corpo={'Adicione livros, PDFs, notas, textos e páginas da web. O Solis lê, guarda\no texto e usa nas respostas, dizendo de onde tirou.'}
           />
         ) : undefined
       }
@@ -632,11 +688,13 @@ function Fontes({ abas }: { abas: ReactNode }) {
           <Cartao
             key={d.id}
             d={d}
+            donos={donos}
             parado={parado}
             menuAberto={menu === d.id}
             aoMenu={(aberto) => definirMenu(aberto ? d.id : null)}
             aoPrivado={() => privado(d)}
             aoRemover={() => remover(d)}
+            aoDonos={(ids) => void deQuem(d, ids)}
           />
         ))}
       </div>

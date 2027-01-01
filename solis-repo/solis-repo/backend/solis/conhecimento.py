@@ -5,7 +5,7 @@ vetor (busca.indexar_pendentes) — o mesmo caminho das memórias. Na hora de
 responder, os trechos mais ligados à mensagem entram no pedido com o nome do
 arquivo e a página.
 
-Formatos: PDF (pela pypdf, Python puro), texto (.md, .txt) e página web (pela
+Formatos: PDF (pela pypdf, Python puro), livro .epub (epub.py: cita o capítulo), texto (.md, .txt) e página web (pela
 trafilatura, que tira só o conteúdo principal — sem menu, rodapé e anúncio; o
 parser HTML da biblioteca padrão traria tudo junto). Página escaneada não tem
 texto — é imagem: entra na fila do OCR (ocr.py), que a lê em segundo plano.
@@ -22,10 +22,11 @@ from urllib.parse import unquote, urlsplit
 
 import httpx
 
-from . import banco
+from . import banco, epub
 
 TEXTO = {'.md', '.markdown', '.txt'}
 PDF = {'.pdf'}
+LIVRO = {'.epub'}
 TAMANHO_MAX = 50 * 1024 * 1024
 PAGINA_MAX = 15 * 1024 * 1024
 TIMEOUT_PAGINA = httpx.Timeout(20.0, connect=8.0)
@@ -45,7 +46,8 @@ class NaoLeu(Exception):
 
 def tipo_de(nome: str) -> str | None:
     ext = PurePath(nome).suffix.lower()
-    return 'pdf' if ext in PDF else 'nota' if ext in TEXTO else None
+    # O livro é guardado como nota com capítulos: a coluna `tipo` só aceita os três de sempre.
+    return 'pdf' if ext in PDF else 'nota' if ext in TEXTO | LIVRO else None
 
 
 def _limpo(texto: str) -> str:
@@ -98,6 +100,18 @@ def _texto(dados: bytes) -> str:
     raise NaoLeu('o texto não está em UTF-8 nem em Windows-1252')
 
 
+def citar(t: dict) -> str:
+    """De onde veio um trecho, pra ele conferir no original: o nome com a página, o capítulo ou o endereço."""
+    if t.get('url'):
+        return f'{t["nome"]}, {t["url"]}'
+    if not (n := t.get('pagina')):
+        return t['nome']
+    if caps := t.get('capitulos'):
+        titulo = caps[n - 1] if 0 < n <= len(caps) else ''
+        return f'{t["nome"]}, {f"“{titulo}”" if titulo else f"parte {n}"}'
+    return f'{t["nome"]}, pág. {n}'
+
+
 def cortar(texto: str) -> list[str]:
     palavras = texto.split()
     if len(palavras) <= PALAVRAS:
@@ -111,7 +125,7 @@ def ler(nome: str, dados: bytes) -> tuple[str, int | None, list[tuple[int | None
     esperam o OCR). NaoLeu se não deu."""
     tipo = tipo_de(nome)
     if tipo is None:
-        raise NaoLeu('o Solis lê PDF, .md e .txt')
+        raise NaoLeu('o Solis lê PDF, livro .epub, .md e .txt')
     if len(dados) > TAMANHO_MAX:
         raise NaoLeu('o arquivo passa de 50 MB')
     if tipo == 'pdf':
@@ -123,10 +137,20 @@ def ler(nome: str, dados: bytes) -> tuple[str, int | None, list[tuple[int | None
         if not trechos and not escaneadas:
             raise NaoLeu('o PDF não tem texto nem imagem pra ler')
         return tipo, len(paginas), trechos, escaneadas
+    if PurePath(nome).suffix.lower() in LIVRO:
+        return tipo, *_livro(dados)[1:], []
     trechos = [(None, t) for t in cortar(_limpo(_texto(dados)))]
     if not trechos:
         raise NaoLeu('o arquivo está vazio')
     return tipo, None, trechos, []
+
+
+def _livro(dados: bytes) -> tuple[dict, int, list[tuple[int | None, str]]]:
+    try:
+        lido = epub.ler(dados)
+    except epub.NaoAbre as e:
+        raise NaoLeu(str(e)) from e
+    return lido, len(lido['capitulos']), [(n, t) for n, (_, texto) in enumerate(lido['capitulos'], 1) for t in cortar(_limpo(texto))]
 
 
 def preparar(nome: str, dados: bytes) -> dict:
@@ -136,6 +160,11 @@ def preparar(nome: str, dados: bytes) -> dict:
     várias threads ao mesmo tempo embaralha as transações (visto ao mandar
     seis arquivos juntos: "cannot commit - no transaction is active", e
     documento guardado sem os trechos)."""
+    if PurePath(nome).suffix.lower() in LIVRO and len(dados) <= TAMANHO_MAX:
+        livro, paginas, trechos = _livro(dados)
+        return {'tipo': 'nota', 'paginas': paginas, 'trechos': trechos, 'escaneadas': [], 'tamanho': len(dados),
+                'hash': hashlib.sha256(dados).hexdigest(), 'original': None, 'nome': livro['nome'] or None,
+                'capitulos': [titulo for titulo, _ in livro['capitulos']]}
     tipo, paginas, trechos, escaneadas = ler(nome, dados)
     return {'tipo': tipo, 'paginas': paginas, 'trechos': trechos, 'escaneadas': escaneadas,
             'tamanho': len(dados), 'hash': hashlib.sha256(dados).hexdigest(),
@@ -146,8 +175,8 @@ def preparar(nome: str, dados: bytes) -> dict:
 def guardar(nome: str, lido: dict, privado: bool = False) -> int:
     """A parte do banco — na mesma thread de todo o resto do servidor."""
     return banco.adicionar_documento(
-        nome, lido['tipo'], lido['paginas'], lido['tamanho'], lido['hash'], lido['trechos'], privado,
-        url=lido.get('url'), escaneadas=lido.get('escaneadas'), original=lido.get('original'),
+        lido.get('nome') or nome, lido['tipo'], lido['paginas'], lido['tamanho'], lido['hash'], lido['trechos'], privado,
+        url=lido.get('url'), escaneadas=lido.get('escaneadas'), original=lido.get('original'), capitulos=lido.get('capitulos'),
     )
 
 

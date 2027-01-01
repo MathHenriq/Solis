@@ -175,6 +175,10 @@ export function textoFerramenta(f: Pick<Etapa, 'ferramenta' | 'alvo' | 'fundo'>)
       return 'Olhei os seus planos';
     case 'mcp__solis__ver_ligacoes':
       return alvo ? `Vi o que se liga a ${alvo}` : 'Olhei a rede do que eu sei';
+    case 'mcp__solis__consultar_fontes':
+      return alvo ? `Procurei "${alvo}" nas fontes` : 'Olhei as fontes';
+    case 'mcp__solis__guardar_fonte':
+      return 'Guardei a fonte';
     case 'mcp__solis__ver_trabalhos':
       return 'Olhei o que está rodando';
     case 'mcp__solis__escrever_skill':

@@ -33,7 +33,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, bases, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -1745,7 +1745,9 @@ def _agente_na_tela(a: dict) -> dict:
     from . import agendadas
     ultima = agentes.vez_de_agora(a['id'])
     horarios = [x for x in banco.agendadas() if (banco.agente_da_agendada(x['id']) or {}).get('id') == a['id']]
+    de = banco.bases()
     return {**a, 'estado': agentes.estado(ultima), 'ultima': ultima, 'previsao': consumo.previsao(a['id']),
+            'base': [{'id': d['id'], 'nome': d['nome']} for d in banco.documentos_curtos() if f'a{a["id"]}' in de.get(d['id'], ())],
             'horarios': [{'id': x['id'], 'nome': x['nome'], 'quando': agendadas.descrever(x), 'ativa': x['ativa']}
                          for x in horarios]}
 
@@ -2895,7 +2897,8 @@ async def _responder(
         # Só o fim da conversa vai inteiro; o começo vai como resumo. O que ficou
         # de fora não se perde: está no banco, e a busca traz de volta o trecho.
         resumido, historico, desde = resumo.para_o_modelo(conversa)
-        memorias, trechos = await busca.contexto(texto, conversa, desde, area=quem.id)
+        quais_bases = bases.de_quem_responde(conversa, agente_)
+        memorias, trechos = await busca.contexto(texto, conversa, desde, area=quem.id, quem=quais_bases)
         if intima:
             from . import padroes
             memorias = memorias + padroes.na_conversa()
@@ -2923,7 +2926,7 @@ async def _responder(
                 roteador.responder(ordem, modelo, conversa, historico, memorias, trechos, resumido,
                                    texto + roteador.nota_anexos(anexos) + (roteador.NOTA_PESQUISA if pesquisa else '')
                                    + roteador.nota_agendada(agendada) + canal.nota(),
-                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id),
+                                   etapas, **({'anexos': anexos} if anexos else {}), voz=voz, notas=(agentes.nota(agente_) if agente_ else estilos.nota() + jeito.nota() + personalidades.nota(quem, entrou, texto) + agentes.nota_da_equipe(quem.id)) + bases.nota(quais_bases),
                                    agente=agentes.assuntos_de(agente_, texto, conversa) if agente_ else False, **({'intima': True} if intima else {}),
                                    **({'modelos': so_agora} if so_agora else {})),
                 parar,
@@ -5072,11 +5075,34 @@ async def listar_conhecimento(fundo: BackgroundTasks, q: str = ''):
     return {'documentos': lista}
 
 
+def no_fundo(tarefa) -> None:
+    """Uma corrotina que roda sozinha (a lista segura a referência: sem ela o Python pode jogar a tarefa fora no meio)."""
+    t = asyncio.ensure_future(tarefa)
+    _soltas.add(t)
+    t.add_done_callback(_soltas.discard)
+
+
+_soltas: set = set()
+
+
+@app.get('/conhecimento/donos')
+async def donos_das_bases():
+    """Quem pode ter a própria base (bases.py)."""
+    return {'donos': bases.donos()}
+
+
+def _dono(id_: str | None) -> bool:
+    return id_ is None or any(d['id'] == id_ for d in bases.donos())
+
+
 @app.post('/conhecimento')
-async def adicionar_conhecimento(request: Request, nome: str, fundo: BackgroundTasks, privado: bool = False):
+async def adicionar_conhecimento(request: Request, nome: str, fundo: BackgroundTasks, privado: bool = False, dono: str | None = None):
     """O arquivo vem cru no corpo (não multipart): o front manda o File como
     está, e o nome vai na query. Lê, corta em trechos e guarda; os vetores
-    saem em segundo plano — a tela acompanha pelo `indexados`."""
+    saem em segundo plano — a tela acompanha pelo `indexados`. `dono`: entra na
+    base dele (bases.py); se a fonte já existia, só passa a ser dele também."""
+    if not _dono(dono):
+        return JSONResponse({'erro': 'dono_desconhecido'}, status_code=400)
     dados = await request.body()
     try:
         # Ler um PDF grande leva segundos: fora do laço de eventos. Guardar,
@@ -5086,7 +5112,11 @@ async def adicionar_conhecimento(request: Request, nome: str, fundo: BackgroundT
     except conhecimento.NaoLeu as e:
         return JSONResponse({'erro': 'nao_leu', 'motivo': str(e)}, status_code=400)
     except banco.Duplicado as e:
-        return JSONResponse({'erro': 'ja_existe', 'documento': e.documento}, status_code=409)
+        if not dono:
+            return JSONResponse({'erro': 'ja_existe', 'documento': e.documento}, status_code=409)
+        documento = e.documento
+    if dono:
+        banco.guardar_bases(documento, banco.bases().get(documento, set()) | {dono})
     fundo.add_task(busca.indexar_se_livre)
     if lido['escaneadas']:
         fundo.add_task(ocr.ler_se_livre)
@@ -5124,6 +5154,21 @@ class Privacidade(BaseModel):
 async def mudar_conhecimento(id_: int, corpo: Privacidade):
     if not banco.marcar_documento_privado(id_, corpo.privado):
         return JSONResponse({'erro': 'documento_inexistente'}, status_code=404)
+    return {'documento': next(d for d in banco.documentos() if d['id'] == id_)}
+
+
+class Donos(BaseModel):
+    donos: list[str]
+
+
+@app.put('/conhecimento/{id_}/donos')
+async def mudar_donos(id_: int, corpo: Donos):
+    """De quem é a fonte. Lista vazia: de todos."""
+    if not all(_dono(d) for d in corpo.donos):
+        return JSONResponse({'erro': 'dono_desconhecido'}, status_code=400)
+    if not any(d['id'] == id_ for d in banco.documentos_curtos()):
+        return JSONResponse({'erro': 'documento_inexistente'}, status_code=404)
+    banco.guardar_bases(id_, set(corpo.donos))
     return {'documento': next(d for d in banco.documentos() if d['id'] == id_)}
 
 

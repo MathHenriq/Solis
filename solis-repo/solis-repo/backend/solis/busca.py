@@ -203,12 +203,16 @@ _contas: dict[str, dict] = {'mensagem': {}, 'arquivo': {}, 'memoria': {}}
 PISO_MEMORIA = 0.3  # a memória é uma frase: cobrir um terço da pergunta já é muito
 
 
-def _por_palavras(tipo: str, pergunta: str, textos: dict[int, str], quantos: int, piso: float = palavras.PISO) -> list[int]:
+def _pontos(tipo: str, pergunta: str, textos: dict[int, str], quantos: int, piso: float = palavras.PISO) -> list[tuple[int, float]]:
     chaves = {(i, hash(t)): t for i, t in textos.items()}
     contas = _contas[tipo]
     for velha in contas.keys() - chaves.keys():
         del contas[velha]
-    return [i for (i, _), _ in palavras.procurar(pergunta, chaves, quantos, piso, contas)]
+    return [(i, p) for (i, _), p in palavras.procurar(pergunta, chaves, quantos, piso, contas)]
+
+
+def _por_palavras(*args, **extra) -> list[int]:
+    return [i for i, _ in _pontos(*args, **extra)]
 
 
 def _memorias_por_palavras(pergunta: str, todas: list[dict]) -> list[dict]:
@@ -217,11 +221,33 @@ def _memorias_por_palavras(pergunta: str, todas: list[dict]) -> list[dict]:
                                              MEMORIAS_PARECIDAS, PISO_MEMORIA)]
 
 
-def _trechos_por_palavras(pergunta: str, conversa: int, desde: int) -> list[dict]:
+def _de_quem(pontos: list[tuple[int, float]], quem: set[str] | None) -> list[int]:
+    from . import bases
+    return bases.escolher(pontos, quem, ARQUIVOS, PISO_ARQUIVO)
+
+
+# Dos trechos de arquivo, olha mais longe na lista: os primeiros podem ser da base de outro (bases.py).
+OLHAR = 60
+
+
+def _arquivos_por_palavras(pergunta: str) -> list[tuple[int, float]]:
+    """(o trecho, quanto ele responde), na régua do sentido: o piso das palavras vale o PISO_ARQUIVO."""
+    return [(i, p * PISO_ARQUIVO / palavras.PISO) for i, p in _pontos('arquivo', pergunta, banco.trechos_pra_buscar(), OLHAR, palavras.PISO / 2)]
+
+
+async def trechos_de_arquivo(pergunta: str) -> list[tuple[int, float]]:
+    """Os trechos do Conhecimento mais ligados à pergunta, com a nota, do melhor pro pior (bases.consultar)."""
+    q = await _consulta(pergunta)
+    if q is None:
+        return await asyncio.to_thread(_arquivos_por_palavras, pergunta)
+    return _pontos_dos_arquivos(q, 500)
+
+
+def _trechos_por_palavras(pergunta: str, conversa: int, desde: int, quem: set[str] | None = None) -> list[dict]:
     achadas = _por_palavras('mensagem', pergunta, banco.mensagens_pra_buscar(conversa, desde), TRECHOS)
     por_id = {x['id']: x for x in banco.mensagens_por_id(achadas)}
     return ([{**por_id[i], 'texto': por_id[i]['texto'][:TRECHO_MAX]} for i in achadas if i in por_id]
-            + _dos_arquivos(_por_palavras('arquivo', pergunta, banco.trechos_pra_buscar(), ARQUIVOS)))
+            + _dos_arquivos(_de_quem(_arquivos_por_palavras(pergunta), quem)))
 
 
 async def memorias_parecidas(texto: str, quantas: int) -> list[dict]:
@@ -240,7 +266,7 @@ async def memorias_parecidas(texto: str, quantas: int) -> list[dict]:
 
 
 async def contexto(mensagem: str, conversa: int, desde: int = 0,
-                   area: str | None = None) -> tuple[list[dict], list[dict]]:
+                   area: str | None = None, quem: set[str] | None = None) -> tuple[list[dict], list[dict]]:
     """(memórias, trechos) que vão no pedido desta mensagem. Os trechos são de
     conversas antigas e, marcados com `arquivo`, dos arquivos do Conhecimento —
     numa lista só porque o caminho deles é o mesmo, inclusive o filtro do que é
@@ -248,7 +274,9 @@ async def contexto(mensagem: str, conversa: int, desde: int = 0,
 
     Da conversa aberta, só ficam de fora as mensagens depois de `desde` — essas
     já vão inteiras no histórico. As de antes viraram resumo, e um trecho exato
-    delas ainda pode ser o que a pergunta precisa."""
+    delas ainda pode ser o que a pergunta precisa.
+
+    `quem`: as bases de quem responde (bases.de_quem_responde); None é o Solis, que lê todas."""
     todas = banco.memorias()
     # A área de quem responde (personalidades.py): o Ed vê primeiro o que ele
     # mesmo aprendeu (o peso, o treino), além das parecidas e das recentes.
@@ -258,7 +286,7 @@ async def contexto(mensagem: str, conversa: int, desde: int = 0,
         primeiras = {x['id'] for x in todas[: TODAS_ATE + MEMORIAS_RECENTES]} | {x['id'] for x in da_area[:MEMORIAS_DA_AREA]}
         primeiras |= {x['id'] for x in _memorias_por_palavras(mensagem, todas)}
         # Fora da linha principal: a primeira vez conta tudo que está guardado.
-        return [x for x in todas if x['id'] in primeiras], await asyncio.to_thread(_trechos_por_palavras, mensagem, conversa, desde)
+        return [x for x in todas if x['id'] in primeiras], await asyncio.to_thread(_trechos_por_palavras, mensagem, conversa, desde, quem)
 
     if len(todas) <= TODAS_ATE:
         memorias = todas
@@ -281,15 +309,15 @@ async def contexto(mensagem: str, conversa: int, desde: int = 0,
                 trechos.append({**msg, 'texto': msg['texto'][:TRECHO_MAX]})
             if len(trechos) == TRECHOS:
                 break
-    return memorias, trechos + _arquivos(q)
+    return memorias, trechos + _dos_arquivos(_de_quem(_pontos_dos_arquivos(q, 500), quem))
 
 
-def _arquivos(q: np.ndarray) -> list[dict]:
+def _pontos_dos_arquivos(q: np.ndarray, quantos: int) -> list[tuple[int, float]]:
     ids, m = _matriz(banco.vetores_trechos())
     if not ids:
         return []
     sims = m @ q
-    return _dos_arquivos([ids[i] for i in np.argsort(sims)[::-1][:ARQUIVOS] if sims[i] >= PISO_ARQUIVO])
+    return [(ids[i], float(sims[i])) for i in np.argsort(sims)[::-1][:quantos]]
 
 
 def _dos_arquivos(melhores: list[int]) -> list[dict]:
@@ -302,6 +330,7 @@ def _dos_arquivos(melhores: list[int]) -> list[dict]:
             'nome': t['nome'],
             'pagina': t['pagina'],
             'url': t['url'],
+            'capitulos': t['capitulos'],
             'texto': t['texto'],
             'privada': t['privado'],
         }

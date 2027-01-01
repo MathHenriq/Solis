@@ -801,6 +801,20 @@ MIGRACOES = [
     CREATE INDEX IF NOT EXISTS entregas_projeto ON entregas (projeto, estado);
     CREATE INDEX IF NOT EXISTS entregas_conversa ON entregas (conversa);
     """,
+    # 45 — a base de cada um (bases.py): de quem é a fonte ('ed', ou 'a12', o agente 12). Sem dono, é de todos. E os capítulos do
+    # livro .epub (JSON com os títulos, selado se privado): nele, a `pagina` do trecho é o número do capítulo.
+    """
+    CREATE TABLE IF NOT EXISTS capitulos (
+        documento INTEGER PRIMARY KEY REFERENCES documentos(id) ON DELETE CASCADE,
+        titulos   TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS bases (
+        dono      TEXT NOT NULL,
+        documento INTEGER NOT NULL REFERENCES documentos(id) ON DELETE CASCADE,
+        PRIMARY KEY (dono, documento)
+    );
+    CREATE INDEX IF NOT EXISTS bases_documento ON bases (documento);
+    """,
 ]
 
 
@@ -1641,7 +1655,7 @@ class Duplicado(Exception):
 def adicionar_documento(
     nome: str, tipo: str, paginas: int | None, tamanho: int, hash_: str,
     trechos: list[tuple[int | None, str]], privado: bool = False, url: str | None = None,
-    escaneadas: list[int] | None = None, original: bytes | None = None,
+    escaneadas: list[int] | None = None, original: bytes | None = None, capitulos: list[str] | None = None,
 ) -> int:
     """Guarda o documento e os trechos (página, texto), ainda sem vetor. As
     `escaneadas` (páginas que são imagem) ficam na fila do OCR, com o
@@ -1663,6 +1677,8 @@ def adicionar_documento(
                 selar(base64.b64encode(original).decode()) if fila else None,
             ),
         ).lastrowid
+        if capitulos:
+            c.execute('INSERT INTO capitulos (documento, titulos) VALUES (?, ?)', (doc, selar(json.dumps(capitulos, ensure_ascii=False))))
         c.executemany(
             'INSERT INTO trechos (documento, ordem, pagina, texto) VALUES (?, ?, ?, ?)',
             [(doc, i, pagina, selar(texto)) for i, (pagina, texto) in enumerate(trechos)],
@@ -1675,17 +1691,46 @@ def documentos() -> list[dict]:
     viraram vetor — a diferença é o "Indexando…" da tela."""
     linhas = _con().execute(
         'SELECT d.id, d.nome, d.tipo, d.paginas, d.bytes, d.privado, d.criado, d.url, d.escaneadas, d.faltam, '
+        'EXISTS (SELECT 1 FROM capitulos c WHERE c.documento = d.id) AS livro, '
         'COUNT(t.id) AS trechos, COUNT(t.vetor) AS indexados '
         'FROM documentos d LEFT JOIN trechos t ON t.documento = d.id '
         'GROUP BY d.id ORDER BY d.criado DESC, d.id DESC'
     )
-    docs = []
+    docs, de = [], bases()
     for l in linhas:
-        d = {**dict(l), 'nome': cofre.abrir(l['nome']), 'url': cofre.abrir(l['url']), 'privado': bool(l['privado'])}
+        d = {**dict(l), 'nome': cofre.abrir(l['nome']), 'url': cofre.abrir(l['url']), 'privado': bool(l['privado']), 'livro': bool(l['livro']),
+             'donos': sorted(de.get(l['id'], ()))}
         # `lidas` de `escaneadas`: o "Lendo as páginas escaneadas…" da tela.
         d['lidas'] = d['escaneadas'] - len(json.loads(d.pop('faltam') or '[]'))
         docs.append(d)
     return docs
+
+
+def documentos_curtos() -> list[dict]:
+    """Os documentos sem contar os trechos: pra quem só quer saber quais são (bases.py)."""
+    return [{'id': l['id'], 'nome': cofre.abrir(l['nome']), 'paginas': l['paginas'], 'privado': bool(l['privado']), 'capitulos': _capitulos(l)}
+            for l in _con().execute('SELECT id, nome, paginas, privado, titulos FROM documentos LEFT JOIN capitulos ON documento = id ORDER BY id DESC')]
+
+
+def _capitulos(l) -> list[str]:
+    try:
+        return json.loads(cofre.abrir(l['titulos']) or '[]') if l['titulos'] else []
+    except ValueError:
+        return []
+
+
+def bases() -> dict[int, set[str]]:
+    """De cada documento com dono, os donos. O que não está aqui é de todos."""
+    de: dict[int, set[str]] = {}
+    for l in _con().execute('SELECT dono, documento FROM bases'):
+        de.setdefault(l['documento'], set()).add(l['dono'])
+    return de
+
+
+def guardar_bases(documento: int, donos: set[str]) -> None:
+    with _con() as c:
+        c.execute('DELETE FROM bases WHERE documento = ?', (documento,))
+        c.executemany('INSERT INTO bases (dono, documento) VALUES (?, ?)', [(d, documento) for d in sorted(donos)])
 
 
 def buscar_documentos(busca: str) -> list[dict]:
@@ -1735,12 +1780,15 @@ def marcar_documento_privado(documento: int, privado: bool) -> bool:
     if bool(l['privado']) == privado:
         return True
     trechos = _con().execute('SELECT id, texto FROM trechos WHERE documento = ?', (documento,)).fetchall()
+    k = _con().execute('SELECT titulos FROM capitulos WHERE documento = ?', (documento,)).fetchone()
     with _con() as c:
         if privado:
             c.execute(
                 'UPDATE documentos SET privado = 1, nome = ?, url = ?, original = ? WHERE id = ?',
                 (cofre.selar(l['nome']), cofre.selar(l['url']), cofre.selar(l['original']), documento),
             )
+            if k:
+                c.execute('UPDATE capitulos SET titulos = ? WHERE documento = ?', (cofre.selar(k['titulos']), documento))
             c.executemany('UPDATE trechos SET texto = ? WHERE id = ?', [(cofre.selar(t['texto']), t['id']) for t in trechos])
             c.executemany('DELETE FROM trechos_fts WHERE rowid = ?', [(t['id'],) for t in trechos])
         else:
@@ -1748,6 +1796,8 @@ def marcar_documento_privado(documento: int, privado: bool) -> bool:
                 'UPDATE documentos SET privado = 0, nome = ?, url = ?, original = ? WHERE id = ?',
                 (cofre.abrir(l['nome']), cofre.abrir(l['url']), cofre.abrir(l['original']), documento),
             )
+            if k:
+                c.execute('UPDATE capitulos SET titulos = ? WHERE documento = ?', (cofre.abrir(k['titulos']), documento))
             abertos = [(t['id'], cofre.abrir(t['texto'])) for t in trechos]
             c.executemany('UPDATE trechos SET texto = ? WHERE id = ?', [(texto, i) for i, texto in abertos])
             c.executemany('INSERT INTO trechos_fts(rowid, texto) VALUES (?, ?)', abertos)
@@ -2684,6 +2734,8 @@ def apagar_agente(id_: int) -> bool:
     with _con() as c:
         c.execute('UPDATE agendadas SET ativa = 0 WHERE id IN (SELECT agendada FROM agendada_agente WHERE agente = ?)',
                   (id_,))
+        # A base dele volta a ser de todos: o livro não some com o agente.
+        c.execute('DELETE FROM bases WHERE dono = ?', (f'a{id_}',))
         return c.execute('DELETE FROM agentes WHERE id = ?', (id_,)).rowcount > 0
 
 
@@ -2863,15 +2915,30 @@ def trechos_por_id(ids: list[int]) -> list[dict]:
         return []
     marcas = ','.join('?' * len(ids))
     linhas = _con().execute(
-        f'SELECT t.id, t.documento, t.pagina, t.texto, d.nome, d.tipo, d.privado, d.url '
-        f'FROM trechos t JOIN documentos d ON d.id = t.documento WHERE t.id IN ({marcas})',
+        f'SELECT t.id, t.documento, t.pagina, t.texto, d.nome, d.tipo, d.privado, d.url, k.titulos '
+        f'FROM trechos t JOIN documentos d ON d.id = t.documento LEFT JOIN capitulos k ON k.documento = d.id WHERE t.id IN ({marcas})',
         ids,
     )
     return [
         {**dict(l), 'texto': cofre.abrir(l['texto']), 'nome': cofre.abrir(l['nome']), 'url': cofre.abrir(l['url']),
-         'privado': bool(l['privado'])}
+         'privado': bool(l['privado']), 'capitulos': _capitulos(l)}
         for l in linhas
     ]
+
+
+def documento_do_trecho(ids: list[int] | None) -> dict[int, int]:
+    """De cada trecho, o documento. Sem `ids`, de todos."""
+    if ids is None:
+        return {l['id']: l['documento'] for l in _con().execute('SELECT id, documento FROM trechos')}
+    return {l['id']: l['documento'] for l in _con().execute(
+        f'SELECT id, documento FROM trechos WHERE id IN ({",".join("?" * len(ids))})', ids)} if ids else {}
+
+
+def trechos_da_fonte(documento: int, da_pagina: int | None = None) -> list[dict]:
+    """O texto de um documento, na ordem. `da_pagina`: desta em diante."""
+    linhas = _con().execute('SELECT pagina, texto FROM trechos WHERE documento = ? AND (? IS NULL OR pagina >= ?) '
+                            'ORDER BY pagina, ordem LIMIT 60', (documento, da_pagina, da_pagina))
+    return [{'pagina': l['pagina'], 'texto': cofre.abrir(l['texto'])} for l in linhas]
 
 
 def tem_vetores() -> bool:

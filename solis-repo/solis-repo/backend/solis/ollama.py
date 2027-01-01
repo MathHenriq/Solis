@@ -305,9 +305,8 @@ def _quando(tarefa: dict) -> str:
 
 
 def _fonte(arquivo: dict) -> str:
-    if arquivo.get('url'):
-        return f'{arquivo["nome"]}, {arquivo["url"]}'
-    return f'{arquivo["nome"]}, pág. {arquivo["pagina"]}' if arquivo.get('pagina') else arquivo['nome']
+    from . import conhecimento
+    return conhecimento.citar(arquivo)
 
 
 # Com a ferramenta Arquivos ligada (pc.py), a frase do que ele NÃO pode muda:
