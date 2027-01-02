@@ -4,7 +4,7 @@ O bastão entre sessões: o que foi feito por último, o próximo passo e o que 
 notebook. **Quem abrir uma sessão nova começa por aqui**, e quem terminar uma etapa atualiza este
 arquivo no mesmo commit. O repositório é público: nada pessoal, nem chave, nem token aqui.
 
-Última atualização: 01/01/2027, numa sessão na nuvem.
+Última atualização: 02/01/2027, numa sessão na nuvem.
 
 ## Onde paramos
 
@@ -50,6 +50,9 @@ entrar por ele, e não é o foco. Ele estava longe e pediu tudo que não depende
 - **O Argos**, o agente de benchmark: provas repetíveis com acerto, tempo e custo, a explicação que sobe de nível, e o boletim do trabalho de verdade.
 - **Celular:** falar com o Solis pelo Telegram (texto, áudio, foto, aprovar). Um aviso de fora quando a nuvem cai. A PSIA nota no servidor, e os servidores MCP vão na mudança.
 - **Agentes → Lugares**, a entrada do escritório e do mundo, e a porta de volta ao lago a pé.
+- **02/01/2027, a fila que não dependia dele, feita inteira:** o pedido lembra o que já foi tentado no projeto, dá pra perguntar a uma entrega antiga por que fez assim, **Rotinas** (a tarefa
+  agendada de um projeto vira entrega), a skill que nasce do que ele explicou três vezes, a skill que entra sozinha em qualquer cérebro, a missão do Gerente que volta de onde
+  parou, e quanto cada entrega gastou. Tudo no `backend/README.md`, em "Projetos", "Agentes" e "Skills".
 - **A pesquisa dos outros harnesses:** `docs/HARNESS.md`, com o que entrou, o que vale pegar e o que não vale. O Atlas olha 12 deles toda semana.
 - **Medido com a Groq grátis**, e o que falhou foi consertado: os números estão no `backend/README.md`, em cada seção.
 
@@ -135,7 +138,7 @@ Decidir com ele, **uma por vez**, na ordem abaixo. Escolha de ferramenta vai com
 14. **Voz em inglês** e **interromper o Solis enquanto ele fala**.
 15. **Comprovantes e cobranças**; **um modelo ajustado só dele**; **baixar o modelo local na instalação**.
 
-**Pra fazer sem perguntar:** a lista "O que vale pegar depois", em `docs/HARNESS.md`, na ordem (a primeira é o modelo pequeno que avisa "isso vocês já tentaram").
+**Pra fazer sem perguntar:** a lista acabou em 02/01/2027. O que sobra espera ele, a nuvem de pé (a caixa isolada) ou o notebook (a bateria).
 
 Achado pra encaixar: **"Trabalha na Syngenta."** é o exemplo na instrução da extração de memórias, e
 modelo pequeno às vezes copia o exemplo. Trocar só medindo: cada frase mudada ali muda os acertos.
@@ -168,6 +171,12 @@ cd backend && python3 -m venv .venv
 - O que for escrito sem testar no Windows sai marcado aqui, em "Conferir no notebook".
 
 ## Conferir no notebook (a bateria)
+
+De 02/01/2027, na branch:
+- **uma rotina** de um projeto com "Pode entrar sozinha" ligado, o Claude fazendo e o Codex conferindo: só foi provada com cérebros de mentira, porque a Groq sozinha não confere a si mesma pra isso;
+- **a skill proposta:** o sino aparece pra algo que ele repete de verdade? Aparece à toa? Os cortes de `repetidos.py` e `skills.que_combina` foram acertados com frases inventadas;
+- **a missão que volta** quando é a cota do Claude que acaba, e não a da Groq;
+- perguntar a uma entrega antiga feita pelo Claude ou pelo Codex.
 
 De 01/01/2027, na branch:
 - **uma entrega** com o Claude e outra com o Codex (o `workspace-write` dele nunca rodou aqui), num projeto de verdade: passa de primeira? A cota acaba e ela segue sozinha?

@@ -277,7 +277,7 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
       {vezes && vezes.length > 0 && (
         <ul aria-label={`O que ${a.nome} já fez`} style={{ marginTop: 'var(--mem-origem-top)' }}>
           {vezes.map((v) => (
-            <li key={v.id} className="flex items-baseline border-t border-divider" style={{ gap: 12, padding: '10px 0' }}>
+            <li key={v.id} className="flex flex-wrap items-baseline border-t border-divider" style={{ columnGap: 12, rowGap: 4, padding: '10px 0' }}>
               <button
                 type="button" onClick={() => aoAbrirConversa(v.conversa)}
                 className="flex-1 min-w-0 truncate text-left text-text-primary hover:underline"
@@ -286,12 +286,15 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
                 {v.pedido || 'Sem o pedido'}
               </button>
               {VIVO.includes(v.estado) && <Acao onClick={() => void pararResposta(v.conversa)}>Parar</Acao>}
-              {v.estado === 'volta' && <Acao onClick={() => void naoVoltar(v.conversa).then(aoMudar)}>Não precisa mais</Acao>}
               <span className={`shrink-0 ${v.estado === 'falhou' ? 'text-[var(--erro)]' : 'text-text-secondary'}`} style={MIUDO}>
-                {v.estado === 'volta' && v.volta
-                  ? `${v.motivo ? `${v.motivo}. ` : ''}Volta ${quando(new Date(v.volta * 1000).toISOString())}`
-                  : v.estado !== 'feito' ? ESTADO[v.estado] : quando(v.inicio)}
+                {v.estado === 'volta' && v.volta ? `Volta ${quando(new Date(v.volta * 1000).toISOString())}` : v.estado !== 'feito' ? ESTADO[v.estado] : quando(v.inicio)}
               </span>
+              {v.estado === 'volta' && (
+                <div className="w-full flex flex-wrap items-baseline justify-between text-text-secondary" style={{ ...MIUDO, columnGap: 12 }}>
+                  <span>{`Parou no meio${v.motivo ? ` (${v.motivo})` : ''}, e continua sozinho.`}</span>
+                  <Acao onClick={() => void naoVoltar(v.conversa).then(aoMudar)}>Não precisa mais</Acao>
+                </div>
+              )}
             </li>
           ))}
         </ul>
