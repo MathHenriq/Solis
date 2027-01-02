@@ -14,7 +14,7 @@ import datetime as dt
 import logging
 import re
 
-from . import agentes, banco, linha, quedas, telegram, trabalhando, whatsapp
+from . import agentes, banco, linha, ordens, quedas, telegram, trabalhando, whatsapp
 
 log = logging.getLogger('solis.diario')
 
@@ -127,13 +127,18 @@ def _do_solis(desde: dt.datetime, ate: dt.datetime, mudou: dict, menos: int | No
                           + (f': {_lista(abertas)}' if abertas else '') + (f' ({_quantos(privadas, "privada", "privadas")})' if privadas else ''))
     rodaram, falharam = [], []
     for a in banco.agendadas():
-        if a['ultima'] and desde < _local(a['ultima']) <= ate and not banco.agente_da_agendada(a['id']):
+        if a['ultima'] and desde < _local(a['ultima']) <= ate and not banco.agente_da_agendada(a['id']) and not banco.ordem(a['id']):
             fim = banco.mensagens(a['ultima_conversa'])[-1:] if a['ultima_conversa'] else []
             (rodaram if fim and fim[0]['papel'] == 'solis' else falharam).append(a['nome'])
     if rodaram:
         d['feito'].append(f'Rodei {"a tarefa agendada" if len(rodaram) == 1 else "as tarefas agendadas"} {_lista(rodaram)}')
     if falharam:
         d['falhou'].append(f'{"A tarefa agendada" if len(falharam) == 1 else "As tarefas agendadas"} {_lista(falharam)} sem resposta de nenhum cérebro')
+    sozinhas, nada = ordens.no_resumo(_utc(desde), _utc(ate))
+    if sozinhas:
+        d['feito'].append(f'{"Entrou" if len(sozinhas) == 1 else "Entraram"} no projeto sem precisar de você: {_lista(sozinhas)}')
+    if nada:
+        d['feito'].append(f'Olhei e não havia nada pra mudar: {_lista(nada)}')
     for v in banco.automacoes_entre(_utc(desde), _utc(ate)):
         if v['certas']:
             d['feito'].append(f'A automação "{_curto(v["nome"], 40)}" rodou {_quantos(v["certas"], "vez", "vezes")}')

@@ -356,6 +356,7 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
           </ul>
         </div>
       )}
+      {e.estado === 'revisao' && e.ordem && e.motivo && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{`${e.motivo[0].toUpperCase()}${e.motivo.slice(1)}.`}</p>}
       <Conferencia e={e} />
       {e.conferida?.resumo && e.conferida.por && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.conferida.resumo}</p>}
 

@@ -867,6 +867,22 @@ MIGRACOES = [
     );
     CREATE INDEX IF NOT EXISTS entregas_voltas_entrega ON entregas_voltas (entrega);
     """,
+    # 49 — as ordens permanentes (ordens.py): a tarefa agendada que vira entrega de um projeto, e o fim que cada uma teve ('sozinha', 'nada').
+    """
+    CREATE TABLE IF NOT EXISTS ordens (
+        agendada      INTEGER PRIMARY KEY REFERENCES agendadas(id) ON DELETE CASCADE,
+        projeto       INTEGER NOT NULL REFERENCES projetos(id) ON DELETE CASCADE,
+        pronta_quando TEXT NOT NULL DEFAULT '',
+        so_em         TEXT NOT NULL DEFAULT '',
+        sozinha       INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS entregas_ordem (
+        entrega  INTEGER PRIMARY KEY REFERENCES entregas(id) ON DELETE CASCADE,
+        agendada INTEGER REFERENCES ordens(agendada) ON DELETE SET NULL,
+        fim      TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS entregas_ordem_agendada ON entregas_ordem (agendada);
+    """,
 ]
 
 
@@ -2409,7 +2425,9 @@ def entregas_julgadas() -> list[dict]:
     """As que alguém fez e ele aceitou ou recusou, com quantas vezes cada uma voltou."""
     return [dict(l) for l in _con().execute(
         'SELECT e.id, e.estado, COALESCE((SELECT agente FROM vezes WHERE conversa = e.conversa), e.agente) AS agente, e.feita_por, e.corrida, (SELECT COUNT(*) FROM entregas_voltas v WHERE v.entrega = e.id) AS voltou '
-        "FROM entregas e WHERE e.feita_por IS NOT NULL AND e.estado IN ('pronta', 'descartada') ORDER BY e.id")]
+        "FROM entregas e WHERE e.feita_por IS NOT NULL AND e.estado IN ('pronta', 'descartada') "
+        # As de uma ordem que ele nem viu: a que entrou sozinha (a não ser que ele a desfaça) e a que não tinha o que fazer.
+        "AND NOT EXISTS (SELECT 1 FROM entregas_ordem o WHERE o.entrega = e.id AND (o.fim = 'nada' OR o.fim = 'sozinha' AND e.estado = 'pronta')) ORDER BY e.id")]
 
 
 def entrega(id_: int) -> dict | None:
@@ -2547,6 +2565,8 @@ def apagar_projeto(id_: int) -> list[str]:
     caminhos = [a['caminho'] for a in (projeto(id_) or {}).get('arquivos', [])]
     with _con() as c:
         c.execute('UPDATE projetos_conversa SET projeto = NULL WHERE projeto = ?', (id_,))
+        # As ordens dele saem junto: sem o projeto, elas rodariam como uma conversa qualquer.
+        c.execute('DELETE FROM agendadas WHERE id IN (SELECT agendada FROM ordens WHERE projeto = ?)', (id_,))
         c.execute('DELETE FROM projetos WHERE id = ?', (id_,))
     return caminhos
 
@@ -2789,6 +2809,50 @@ def quem_respondeu(conversa: int) -> str | None:
     """O cérebro da primeira resposta: na conversa de uma tarefa agendada, quem fez a tarefa."""
     l = _con().execute("SELECT cerebro FROM mensagens WHERE conversa = ? AND papel = 'solis' ORDER BY id LIMIT 1", (conversa,)).fetchone()
     return l[0] if l else None
+
+
+# — As ordens permanentes (ordens.py) ——————————————————————————————————————————————————————————————
+_ORDEM = 'SELECT o.agendada, o.projeto, o.pronta_quando, o.so_em, o.sozinha, (SELECT MAX(entrega) FROM entregas_ordem WHERE agendada = o.agendada) AS ultima FROM ordens o '
+
+
+def ordem(agendada_: int) -> dict | None:
+    l = _con().execute(_ORDEM + 'WHERE o.agendada = ?', (agendada_,)).fetchone()
+    return {**dict(l), 'sozinha': bool(l['sozinha'])} if l else None
+
+
+def por_ordem(agendada_: int, projeto_: int | None, pronta_quando: str, so_em: str, sozinha: bool) -> None:
+    """A tarefa passa a ser do projeto; sem projeto, volta a ser uma tarefa comum."""
+    with _con() as c:
+        if projeto_ is None:
+            c.execute('DELETE FROM ordens WHERE agendada = ?', (agendada_,))
+        else:
+            c.execute('INSERT INTO ordens (agendada, projeto, pronta_quando, so_em, sozinha) VALUES (?, ?, ?, ?, ?) ON CONFLICT (agendada) DO UPDATE SET '
+                      'projeto = excluded.projeto, pronta_quando = excluded.pronta_quando, so_em = excluded.so_em, sozinha = excluded.sozinha',
+                      (agendada_, projeto_, pronta_quando, so_em, int(sozinha)))
+
+
+def ligar_a_ordem(entrega_: int, agendada_: int) -> None:
+    with _con() as c:
+        c.execute('INSERT OR REPLACE INTO entregas_ordem (entrega, agendada) VALUES (?, ?)', (entrega_, agendada_))
+
+
+def ordem_da_entrega(entrega_: int) -> dict | None:
+    """A ordem de que ela nasceu, com o fim que teve e o nome. Apagada a ordem, ela vira uma entrega como as outras."""
+    l = _con().execute('SELECT o.*, x.fim, a.nome FROM entregas_ordem x JOIN ordens o ON o.agendada = x.agendada JOIN agendadas a ON a.id = o.agendada WHERE x.entrega = ?',
+                       (entrega_,)).fetchone()
+    return {**dict(l), 'sozinha': bool(l['sozinha'])} if l else None
+
+
+def fim_da_ordem(entrega_: int, fim: str) -> None:
+    with _con() as c:
+        c.execute('UPDATE entregas_ordem SET fim = ? WHERE entrega = ?', (fim, entrega_))
+
+
+def ordens_entre(desde: str, ate: str) -> list[dict]:
+    """As que fecharam sozinhas entre dois horários (UTC)."""
+    return [dict(l) for l in _con().execute(
+        "SELECT e.titulo, p.nome AS projeto, x.fim FROM entregas_ordem x JOIN entregas e ON e.id = x.entrega JOIN projetos p ON p.id = e.projeto "
+        "WHERE x.fim != '' AND e.atualizada > ? AND e.atualizada <= ? ORDER BY e.id", (desde, ate))]
 
 
 def apagar_agendada(id_: int) -> bool:

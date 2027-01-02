@@ -487,7 +487,7 @@ async def _novidades_da_semana(args: dict) -> str:
         return f'Não consegui pesquisar agora: {e}.'
 
 
-async def _agendar_tarefa(args: dict) -> str:
+async def _agendar_tarefa(args: dict, ctx: 'olhos.Contexto | None' = None) -> str:
     from . import agendadas
     try:
         dia, data = args.get('dia_semana'), (args.get('data') or None)
@@ -504,12 +504,27 @@ async def _agendar_tarefa(args: dict) -> str:
     cerebro, modelo, nao_da = await agendadas.escolha_dita(str(args.get('cerebro') or ''), str(args.get('modelo') or ''))
     if nao_da:
         return f'Não deu pra agendar: {nao_da}'
+    projeto = None
+    if str(args.get('projeto') or '').strip():
+        from . import construir, ordens
+        try:
+            projeto = construir.achar(str(args['projeto']), None)
+            dele = next((m['texto'] for m in reversed(banco.mensagens(ctx.conversa)) if m['papel'] == 'pessoa'), '') if ctx and ctx.conversa else ''
+            so = str(args.get('so_em') or '').strip() or ordens.lugares_ditos(dele)
+            ordens.validar(projeto['id'], so, False)
+        except (construir.Qual, ordens.NaoDeu) as e:
+            return f'Não deu pra agendar: {e}.'
     a = banco.criar_agendada(args['nome'].strip()[:120], args['pedido'].strip()[:4000], args['frequencia'],
                              args['hora'], dia, data, prox.isoformat(timespec='minutes'))
     if quem:
         banco.dar_agendada(a['id'], quem['id'])
     if cerebro:
         banco.quem_faz_a_agendada(a['id'], cerebro, modelo)
+    if projeto:  # entrar sozinha no projeto é ele quem liga, na tela
+        ordens.guardar(a['id'], projeto['id'], str(args.get('pronta_quando') or ''), so)
+        onde = f'Ela só mexe em {so}.' if so else 'Nenhum limite de lugar foi guardado: ela pode mexer no projeto inteiro.'
+        return (f'Agendada: {a["nome"]}, {agendadas.descrever(a).lower()}. Próxima vez: {prox.strftime("%d/%m às %H:%M")}. Cada vez vira uma entrega no projeto '
+                f'"{projeto["nome"]}", e ele revê antes de entrar. {onde} Fica na tela Projetos, em Rotinas.')
     com = ' e '.join(x for x in (agentes.rotulo(quem) if quem else '', agendadas.escolha_em_texto(cerebro, modelo)) if x)
     return (f'Agendada: {a["nome"]}{", com " + com if com else ""}, {agendadas.descrever(a).lower()}. Próxima vez: '
             f'{prox.strftime("%d/%m às %H:%M")}. Fica em Configurações → Tarefas agendadas.')
@@ -626,14 +641,17 @@ DO_SOLIS: list[Ferramenta] = [
                'frequencia: uma_vez (com data AAAA-MM-DD), diaria, dias_uteis, semanal (com dia_semana 0 = segunda '
                '... 6 = domingo) ou hora_em_hora (só os minutos da hora contam). hora em HH:MM. pedido: o que fazer, '
                'escrito pra quem vai fazer sem ninguém olhando. agente: o nome do agente que faz, se for um deles. '
-               'cerebro e modelo: só se ele disser qual IA faz (claude, codex pro GPT, groq, openrouter...). Chame '
+               'cerebro e modelo: só se ele disser qual IA faz (claude, codex pro GPT, groq, openrouter...). projeto: o nome do '
+               'projeto, só quando a tarefa muda arquivos de um projeto dele (atualizar dependências, corrigir textos): cada vez vira uma '
+               'entrega nele. Chame '
                'direto, sem pedir confirmação no texto: o Solis mostra o cartão pro usuário aprovar.',
                _objeto({'nome': _TEXTO, 'pedido': _TEXTO,
                         'frequencia': {'type': 'string',
                                        'enum': ['uma_vez', 'diaria', 'dias_uteis', 'semanal', 'hora_em_hora']},
                         'hora': _TEXTO, 'dia_semana': {'type': 'integer'}, 'data': _TEXTO, 'agente': _TEXTO,
-                        'cerebro': _TEXTO, 'modelo': _TEXTO},
-                       ['nome', 'pedido', 'frequencia', 'hora']), _agendar_tarefa),
+                        'cerebro': _TEXTO, 'modelo': _TEXTO, 'projeto': _TEXTO,
+                        'so_em': {'type': 'string', 'description': 'Quando ele limitar onde mexer: "docs/, *.md", "precos.json".'}, 'pronta_quando': _TEXTO},
+                       ['nome', 'pedido', 'frequencia', 'hora']), _agendar_tarefa, contexto=True),
     # Os agentes (agentes.py).
     Ferramenta('chamar_agente', 'Passa um trabalho pra um agente do usuário e devolve o resultado dele. Use quando o '
                'usuário pedir por um agente pelo nome ou pelo cargo. Pra uma missão com várias partes, chame o Gerente. '

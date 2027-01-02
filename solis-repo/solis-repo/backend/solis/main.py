@@ -1361,20 +1361,28 @@ class Agendada(BaseModel):
     # O cérebro e o modelo desta tarefa; null: o Solis escolhe. Sem o campo, fica o que era.
     cerebro: str | None = None
     modelo: str | None = None
+    # De um projeto, ela vira uma entrega dele (ordens.py); null: uma conversa. Sem o campo, fica o que era.
+    projeto: int | None = None
+    pronta_quando: str = ''
+    so_em: str = ''
+    sozinha: bool = False
 
 
 def _com_descricao(a: dict) -> dict:
-    from . import agendadas
+    from . import agendadas, ordens
     quem = banco.agente_da_agendada(a['id'])
     fez = banco.quem_respondeu(a['ultima_conversa']) if a['ultima_conversa'] else None
-    return {**a, 'descricao': agendadas.descrever(a), 'escolha': agendadas.escolha_em_texto(a['cerebro'], a['modelo']) or None,
+    ordem = ordens.pra_tela(a['id'])
+    if ordem and ordem['ultima']:
+        fez = banco.entrega(ordem['ultima']['id'])['feita_por']
+    return {**a, 'ordem': ordem, 'descricao': agendadas.descrever(a), 'escolha': agendadas.escolha_em_texto(a['cerebro'], a['modelo']) or None,
             # Quem fez da última vez: nem sempre é quem ele escolheu (a cota, a internet).
             'fez': cerebros.NOMES.get(fez),
             'agente': {'id': quem['id'], 'nome': quem['nome']} if quem else None}
 
 
 def _validar_agendada(corpo: Agendada) -> JSONResponse | None:
-    from . import agendadas
+    from . import agendadas, ordens
     if not corpo.nome.strip() or not corpo.pedido.strip():
         return JSONResponse({'erro': 'sem_nome_ou_pedido'}, status_code=400)
     try:
@@ -1387,6 +1395,10 @@ def _validar_agendada(corpo: Agendada) -> JSONResponse | None:
         return JSONResponse({'erro': 'cerebro_inexistente'}, status_code=404)
     if corpo.modelo and not catalogo.nome_valido(corpo.modelo):
         return JSONResponse({'erro': 'agenda_invalida', 'motivo': 'nome do modelo'}, status_code=400)
+    try:
+        ordens.validar(corpo.projeto, corpo.so_em, corpo.sozinha)
+    except ordens.NaoDeu as e:
+        return JSONResponse({'erro': 'ordem', 'motivo': str(e)}, status_code=400)
     return None
 
 
@@ -1399,7 +1411,7 @@ async def listar_agendadas():
 
 @app.post('/agendadas')
 async def criar_agendada(corpo: Agendada):
-    from . import agendadas
+    from . import agendadas, ordens
     if erro := _validar_agendada(corpo):
         return erro
     prox = agendadas.proxima(corpo.frequencia, corpo.hora, datetime.now(), corpo.dia_semana, corpo.data)
@@ -1409,6 +1421,7 @@ async def criar_agendada(corpo: Agendada):
                              corpo.dia_semana, corpo.data, prox.isoformat(timespec='minutes'))
     banco.dar_agendada(a['id'], corpo.agente)
     banco.quem_faz_a_agendada(a['id'], corpo.cerebro, corpo.modelo)
+    ordens.guardar(a['id'], corpo.projeto, corpo.pronta_quando, corpo.so_em, corpo.sozinha)
     a = banco.agendada(a['id'])
     banco.registrar_acao(None, 'agendar_tarefa', {'nome': a['nome']}, agendadas.descrever(a), True)
     return _com_descricao(a)
@@ -1416,7 +1429,7 @@ async def criar_agendada(corpo: Agendada):
 
 @app.put('/agendadas/{id_}')
 async def editar_agendada(id_: int, corpo: Agendada):
-    from . import agendadas
+    from . import agendadas, ordens
     if not banco.agendada(id_):
         return JSONResponse({'erro': 'agendada_inexistente'}, status_code=404)
     if erro := _validar_agendada(corpo):
@@ -1429,6 +1442,8 @@ async def editar_agendada(id_: int, corpo: Agendada):
         banco.dar_agendada(id_, corpo.agente)
     if 'cerebro' in corpo.model_fields_set:
         banco.quem_faz_a_agendada(id_, corpo.cerebro, corpo.modelo)
+    if 'projeto' in corpo.model_fields_set:
+        ordens.guardar(id_, corpo.projeto, corpo.pronta_quando, corpo.so_em, corpo.sozinha)
     return _com_descricao(banco.agendada(id_))
 
 
@@ -1446,6 +1461,9 @@ async def rodar_agendada_agora(id_: int):
     a = banco.agendada(id_)
     if not a:
         return JSONResponse({'erro': 'agendada_inexistente'}, status_code=404)
+    if ordem := banco.ordem(id_):
+        e = _agendada_do_projeto(a, ordem)
+        return {'conversa': None, 'entrega': e['id']} if e else JSONResponse({'erro': 'ja_aberta', 'entrega': ordem['ultima']}, status_code=409)
     if quem := banco.agente_da_agendada(id_):
         return {'conversa': await _agendada_do_agente(a, quem)}
     conversa = _conversa_da_agendada(a)
@@ -1461,6 +1479,15 @@ async def _agendada_do_agente(a: dict, quem: dict) -> int:
     banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'),
                           ultima_conversa=conversa)
     return conversa
+
+
+def _agendada_do_projeto(a: dict, ordem: dict) -> dict | None:
+    """A ordem permanente: vira uma entrega, e o relógio das entregas a faz. None: a da vez passada ainda está aberta."""
+    from . import ordens
+    e = ordens.disparar(a, ordem)
+    if e:
+        banco.marcar_agendada(a['id'], **_proxima_de(a), ultima=datetime.now().isoformat(timespec='minutes'), ultima_conversa=None)
+    return e
 
 
 def _conversa_da_agendada(a: dict) -> int:
@@ -1523,6 +1550,9 @@ async def _vigiar_agendadas() -> None:
                 # Marca a próxima vez antes de rodar: a conferida seguinte não
                 # pode rodar a mesma de novo enquanto o Claude responde.
                 agendadas.avancar(a, datetime.now())
+                if ordem := banco.ordem(a['id']):
+                    _agendada_do_projeto(a, ordem)
+                    continue
                 if quem := banco.agente_da_agendada(a['id']):
                     await _agendada_do_agente(a, quem)
                     continue

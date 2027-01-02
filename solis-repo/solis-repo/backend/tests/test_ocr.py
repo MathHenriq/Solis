@@ -230,6 +230,8 @@ def test_migracao_10_mantem_os_documentos(tmp_path):
     c.execute('DROP TABLE anexos')
     c.execute('DROP TABLE projetos_conversa')
     c.execute('DROP TABLE pontos_volta')
+    for tabela in ('entregas_ordem', 'ordens'):  # apontam pros projetos e as agendadas
+        c.execute(f'DROP TABLE {tabela}')
     c.execute('DROP TABLE projeto_arquivos')
     c.execute('DROP TABLE projetos')
     c.execute('DROP TABLE agendadas')

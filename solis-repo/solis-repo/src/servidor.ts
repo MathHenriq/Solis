@@ -1917,6 +1917,16 @@ export type Agendada = {
   escolha: string | null;
   /** Quem fez da última vez ("Claude"): nem sempre é o escolhido. */
   fez: string | null;
+  /** De um projeto: cada vez vira uma entrega dele (backend/solis/ordens.py). null: uma conversa. */
+  ordem: {
+    projeto: { id: number; nome: string };
+    pronta_quando: string;
+    /** "docs/, *.md"; vazio: o projeto inteiro. */
+    so_em: string;
+    /** Entra no projeto sem ele rever, se passar em tudo. */
+    sozinha: boolean;
+    ultima: { id: number; estado: string; motivo: string; fim: '' | 'sozinha' | 'nada' } | null;
+  } | null;
 };
 
 export type NovaAgendada = Pick<Agendada, 'nome' | 'pedido' | 'frequencia' | 'hora' | 'dia_semana' | 'data'> & {
@@ -1925,6 +1935,11 @@ export type NovaAgendada = Pick<Agendada, 'nome' | 'pedido' | 'frequencia' | 'ho
   /** O cérebro e o modelo dele; null: o Solis escolhe; sem o campo, fica o que era. */
   cerebro?: string | null;
   modelo?: string | null;
+  /** O projeto de que ela vira entrega; null: uma conversa; sem o campo, fica o que era. */
+  projeto?: number | null;
+  pronta_quando?: string;
+  so_em?: string;
+  sozinha?: boolean;
   ativa?: boolean;
 };
 
@@ -2646,6 +2661,7 @@ export async function salvarAgendada(dados: NovaAgendada, id?: number): Promise<
     const corpo = await r.json();
     if (r.ok) return corpo as Agendada;
     if (corpo.erro === 'sem_nome_ou_pedido') return { erro: 'Dê um nome e diga o que o Solis deve fazer.' };
+    if (corpo.erro === 'ordem') return { erro: `${corpo.motivo[0].toUpperCase()}${corpo.motivo.slice(1)}.` };
     if (corpo.motivo === 'essa data já passou') return { erro: 'Essa data e hora já passaram.' };
     return { erro: corpo.motivo ? `Confira ${corpo.motivo === 'hora' ? 'a hora' : corpo.motivo === 'data' ? 'a data' : `o ${corpo.motivo}`}.` : 'Não deu pra salvar.' };
   } catch {
@@ -2662,10 +2678,10 @@ export async function apagarAgendada(id: number): Promise<boolean> {
 }
 
 /** Roda agora (não muda a próxima vez). Devolve a conversa onde o Claude vai responder. */
-export async function rodarAgendada(id: number): Promise<number | null> {
+export async function rodarAgendada(id: number): Promise<{ conversa: number | null } | 'ja_aberta' | null> {
   try {
     const r = await fetch(`${BASE}/agendadas/${id}/rodar`, { method: 'POST' });
-    return r.ok ? ((await r.json()) as { conversa: number }).conversa : null;
+    return r.ok ? ((await r.json()) as { conversa: number | null }) : r.status === 409 ? 'ja_aberta' : null;
   } catch {
     return null;
   }

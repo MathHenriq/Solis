@@ -191,6 +191,17 @@ def _entre(e: dict) -> tuple[Path, str, str] | None:
     return (copia, _de_onde(e, copia), 'HEAD') if e['base'] and copia.is_dir() else None
 
 
+def antes_e_depois(e: dict, caminho: str) -> tuple[str, str]:
+    """O texto de um arquivo no projeto e na entrega; vazio onde ele não existe."""
+    saida = []
+    for ponto in (onde := _entre(e)) and onde[1:] or ():
+        texto = ''
+        with contextlib.suppress(git.GitFalhou):
+            texto = _git(onde[0], 'show', f'{ponto}:{caminho}')
+        saida.append(texto)
+    return (saida[0], saida[1]) if saida else ('', '')
+
+
 def _de_onde(e: dict, copia: Path) -> str:
     """O ponto do projeto que a cópia já tem: se ela juntou o que mudou depois, só o dela aparece."""
     raiz = (banco.projeto(e['projeto']) or {}).get('pasta')
@@ -382,19 +393,33 @@ _CONFERE = (
     'simples, o que esta entrega muda pra quem usa o projeto"}}')
 
 
+async def _quem_confere(feita_por: str | None):
+    """As outras IAs, na ordem dele; só depois a que fez. A que está no limite do minuto é esperada: antes, ela dizia "volte em 3 segundos"
+    e a entrega chegava nele sem ninguém ter conferido (visto com a Groq, 02/01/2027)."""
+    from . import mesa
+    todas = [c for c in mesa._ordem() if c != 'local']
+    for grupo in ([c for c in todas if c != feita_por], [c for c in todas if c == feita_por]):
+        ha = [l['nome'] for l in mesa.lugares()]
+        for nome in grupo:
+            if nome in ha:
+                yield nome
+        for _ in range(mesa.ESPERAS):
+            if not (volta := await mesa._esperar_a_vez(grupo)):
+                break
+            yield volta
+
+
 async def _conferir(e: dict, contou: str, testes: str) -> dict | None:
     """Outra IA lê o que mudou: {'pronta', 'falta', 'resumo', 'por', 'mesma'}. None se ninguém respondeu."""
-    from . import mesa
-    online = [l['nome'] for l in mesa.lugares() if l['nome'] != 'local']
     regras = licoes.em_texto('projeto', e['projeto'])
-    fila = [c for c in online if c != e['feita_por']] + [c for c in online if c == e['feita_por']]
-    for nome in fila:
+    async for nome in _quem_confere(e['feita_por']):
         # O grátis da Groq aceita 8.000 tokens num pedido: o que não cabe é cortado, e quem confere sabe.
         cabe = 60_000 if nome in cerebros.CLIS else 14_000
         o_que = await asyncio.to_thread(diff, e, None, cabe)
         pedido = _CONFERE.format(titulo=e['titulo'], pedido=_as_pontas(e['pedido'], cabe // 4), pronta=e['pronta_quando'].strip() or '(não foi dito: julgue pelo pedido)',
                                  licoes=f'\n\nO que o usuário já corrigiu neste projeto, e vale sempre:\n{regras}' if regras else '', contou=contou[:2000] or '(nada)', testes=testes[-cabe // 8:], diff=guardiao.sem_chaves(o_que))
         try:
+            from . import mesa
             with consumo.como('entrega', e['conversa'], e['agente']):
                 d = mesa.so_o_json(await mesa.perguntar(nome, SISTEMA_CONFERE, pedido))
         except Exception as erro:  # noqa: BLE001 — a próxima confere
@@ -565,6 +590,10 @@ async def _prova(e: dict, combinado: dict, copia: Path, contou: str, ja_falhava:
     if marcados := await asyncio.to_thread(_com_marcas, copia, mudou):
         c['falta'] = [f'ainda há marcas de conflito (<<<<<<<) em {x}' for x in marcados]
         return c
+    from . import ordens
+    if fora := ordens.fora(e, mudou):
+        c['falta'] = [f'você mexeu em {x}, e este pedido só deixa mexer em {banco.ordem_da_entrega(e["id"])["so_em"]}: deixe esse arquivo como estava' for x in fora[:12]]
+        return c
     if c['comando']:
         _fase[e['id']] = f'conferindo ({c["comando"]})'
         c['passou'], c['saida'] = await asyncio.to_thread(_rodar, c['comando'], copia / e['sub'], parar)
@@ -584,16 +613,21 @@ async def _prova(e: dict, combinado: dict, copia: Path, contou: str, ja_falhava:
 # "Tudo foi verificado manualmente", de quem só escreveu o arquivo (visto com a Groq, 01/01/2027).
 _DISSE_QUE_TESTOU = re.compile(r'(?i)\b(?:testei|verifiquei|conferi|validei|foi (?:testad|verificad|conferid|validad)[oa]|(?:testes|testad[oa]|verificad[oa]) (?:manualmente|no navegador|com sucesso)|'
                                r'testes? pass(?:ou|aram)|funcionou (?:como|no|na|corretamente))\b')
+# "Verifiquei o arquivo", de quem leu o arquivo, é verdade (visto com a Groq, 02/01/2027). "Verificado no navegador" não é ler.
+_SO_LEU = re.compile(r'(?i)^(?:(?:verifiquei|conferi)|foi (?:verificad|conferid)[oa])$')
 _NEGOU = re.compile(r'(?i)\bn(?:ão|ao|em)\b[^.!?;,\n]{0,40}$')
 
 
 def _so_disse(e: dict, contou: str) -> bool:
     """Ele afirma que testou e não rodou nada: nem um comando, nem a página no navegador."""
-    if not any(not _NEGOU.search(contou[:m.start()]) for m in _DISSE_QUE_TESTOU.finditer(contou)):
+    disse = [m[0] for m in _DISSE_QUE_TESTOU.finditer(contou) if not _NEGOU.search(contou[:m.start()])]
+    if not disse:
         return False
     falas = banco.mensagens(e['conversa']) if e['conversa'] else []
     desde = max((i for i, m in enumerate(falas) if m['papel'] == 'pessoa'), default=0)
     usou = [x.get('ferramenta') or '' for m in falas[desde:] for x in m.get('etapas') or [] if x.get('etapa') == 'ferramenta' and x.get('ok')]
+    if 'Read' in usou and all(_SO_LEU.match(x) and not re.search(r'(?i)navegador|celular|testes?\b', contou) for x in disse):
+        return False
     return not any(f in ('Bash', 'PowerShell') or navegador.acao(f) for f in usou)
 
 
@@ -629,14 +663,18 @@ async def _adiar(e: dict, motivo: str, patinou: bool = False) -> None:
 
 
 async def _pra_ele(e: dict) -> None:
+    from . import ordens
     c = e['conferida']
+    fechou, nao_entrou = await ordens.no_fim(e)
+    if fechou:
+        return
     _fase[e['id']] = 'tirando a foto da página'
     fotos = await asyncio.to_thread(retrato.da_entrega, e) if c['mudou'] else []
-    e = banco.mudar_entrega(e['id'], estado='revisao', motivo='')
+    e = banco.mudar_entrega(e['id'], estado='revisao', motivo=f'não entrou sozinha: {nao_entrou}' if nao_entrou else '')
     como = ('Nenhum arquivo mudou: veja a resposta.' if not c['mudou'] else
             'Conferida: está pronta.' if c['pronta'] else
             f'Ainda falta: {"; ".join(c["falta"])}' if c['falta'] else 'Ninguém conseguiu conferir: olhe com calma.')
-    await _contar(e, f'Pra você rever: {e["titulo"]}', ' '.join(x for x in (c['resumo'], como) if x),
+    await _contar(e, f'Pra você rever: {e["titulo"]}', ' '.join(x for x in (c['resumo'], como, f'Não entrou sozinha: {nao_entrou}.' if nao_entrou else '') if x),
                   foto=retrato.caminho(e['id'], 'depois') if 'depois' in fotos and not banco.tem_privada(e['conversa']) else None)
 
 
@@ -921,6 +959,14 @@ def _fechar(e: dict, estado: str, **campos) -> dict:
         banco.esquecer_sessao_claude(e['conversa'])
     retrato.apagar(e['id'])
     return banco.mudar_entrega(e['id'], estado=estado, volta=None, recado='', **{'motivo': '', **campos})
+
+
+def fechar_sem_nada(e: dict) -> None:
+    """Não havia o que mudar, e quem fez disse isso (ordens.no_fim). Ela ainda está na mão de quem a fez, e por isso não passa por descartar."""
+    raiz = None
+    with contextlib.suppress(NaoDeu, git.GitFalhou):
+        raiz = _pasta_do_projeto(banco.projeto(e['projeto']))
+    _fechar_copia(_fechar(e, 'descartada', motivo='não havia nada pra mudar'), raiz)
 
 
 async def descartar(id_: int, motivo: str = '') -> dict:

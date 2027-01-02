@@ -181,6 +181,8 @@ def test_migracao_11_num_banco_antigo(tmp_path):
     banco._con().execute('DROP TABLE anexos')
     banco._con().execute('DROP TABLE projetos_conversa')
     banco._con().execute('DROP TABLE pontos_volta')
+    for tabela in ('entregas_ordem', 'ordens'):  # apontam pros projetos e as agendadas
+        banco._con().execute(f'DROP TABLE {tabela}')
     banco._con().execute('DROP TABLE projeto_arquivos')
     banco._con().execute('DROP TABLE projetos')
     banco._con().execute('DROP TABLE agendadas')

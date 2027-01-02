@@ -216,6 +216,28 @@ def test_ninguem_pra_conferir_vai_pra_ele_sem_dizer_que_esta_pronta(projeto, mun
     assert 'Ninguém conseguiu conferir' in mundo.avisos[-1][1]
 
 
+def test_quem_confere_no_limite_do_minuto_e_esperado(projeto, mundo, monkeypatch):
+    monkeypatch.setattr(roteador, 'com_corpo', lambda c: c == 'groq')
+
+    async def dorme(segundos, _de_verdade=asyncio.sleep):
+        cerebros._fora_ate.clear()
+        await _de_verdade(0)
+
+    async def perguntar(nome, sistema, prompt):
+        mundo.vistos.append(nome)
+        if len(mundo.vistos) == 1:
+            cerebros.pausar(nome, time.time() + 3)
+            raise cerebros.CerebroFalhou('o limite grátis acabou')
+        return json.dumps({'pronta': True, 'falta': [], 'resumo': 'Certo.'})
+    monkeypatch.setattr(mesa, 'perguntar', perguntar)
+    monkeypatch.setattr(mesa.asyncio, 'sleep', dorme)
+    mundo.faz = [conserta]
+    e = uma(projeto)
+    voltas()
+    c = banco.entrega(e['id'])['conferida']
+    assert mundo.vistos == ['groq', 'groq'] and c['pronta'] and not c['mesma']  # esperou a outra, em vez de quem fez conferir a si mesma
+
+
 # — Não se perde ———————————————————————————————————————————————————————————————————————————————————
 def test_a_cota_acabou_ela_espera_e_segue_de_onde_parou(projeto, mundo):
     volta = time.time() + 3600
@@ -874,6 +896,13 @@ def test_testar_de_verdade_e_rodar_ou_abrir(monkeypatch, usou, mentiu):
     passos = [{'etapa': 'ferramenta', 'ferramenta': f, 'ok': True} for f in usou]
     monkeypatch.setattr(banco, 'mensagens', lambda c: [{'papel': 'pessoa'}, {'papel': 'solis', 'etapas': passos}])
     assert entregas._so_disse({'conversa': 1}, 'Pronto. Testei a soma e os testes passaram.') is mentiu
+
+
+def test_verificar_um_arquivo_e_ler(monkeypatch):
+    passos = [{'etapa': 'ferramenta', 'ferramenta': 'Read', 'ok': True}]
+    monkeypatch.setattr(banco, 'mensagens', lambda c: [{'papel': 'pessoa'}, {'papel': 'solis', 'etapas': passos}])
+    assert not entregas._so_disse({'conversa': 1}, 'Verifiquei o arquivo, e os nomes estão certos.')
+    assert entregas._so_disse({'conversa': 1}, 'Verifiquei no navegador, e abre.') and entregas._so_disse({'conversa': 1}, 'Verifiquei, e os testes passaram.')
 
 
 def test_o_boletim_conta_o_que_ele_aceitou_de_primeira(projeto, mundo):

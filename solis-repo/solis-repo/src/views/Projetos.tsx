@@ -20,7 +20,7 @@ import {
   type ProjetoResumo,
 } from '../projetos';
 import { COMO_LIGAR, listarAgentes, listarCerebros, type Agente, type Cerebro } from '../servidor';
-import { quando } from './CartaoAgendadas';
+import { CartaoAgendadas, quando } from './CartaoAgendadas';
 import { CAMPO, CEREBROS, DiffDaEntrega, EntregaAberta, MIUDO, Previa, TEXTO } from './Entrega';
 
 /** Projetos — onde ele constrói tudo (01/01/2027, backend/solis/entregas.py).
@@ -59,8 +59,8 @@ function agoraDe(e: Entrega): string {
     case 'esperando': return `${quem}${e.motivo || 'Em espera'}${e.volta ? `. Volta sozinha ${hora(e.volta)}` : ''}`;
     case 'revisao': return quem + (e.conferida?.mudou === 0 ? 'Não mudou nenhum arquivo: veja a resposta' : e.conferida?.pronta ? 'Conferida, esperando você' : 'Esperando você, com ressalvas');
     case 'parada': return `${quem}Parada: ${e.motivo || 'não terminou'}`;
-    case 'pronta': return `${quem}Entrou no projeto ${quando(e.atualizada)}`;
-    default: return `${quem}Descartada${e.motivo ? `: ${e.motivo}` : ''}`;
+    case 'pronta': return `${quem}Entrou no projeto ${e.ordem?.fim === 'sozinha' ? 'sozinha, ' : ''}${quando(e.atualizada)}`;
+    default: return e.ordem?.fim === 'nada' ? `Não havia nada pra mudar, ${quando(e.atualizada)}` : `${quem}Descartada${e.motivo ? `: ${e.motivo}` : ''}`;
   }
 }
 
@@ -557,7 +557,7 @@ function Conversas({ id, aoAbrirConversa }: { id: number; aoAbrirConversa: (id: 
 }
 
 // — A página de um projeto ———————————————————————————————————————————————————————————————————————————————
-const ABAS = [{ id: 'entregas', nome: 'Entregas' }, { id: 'arquivos', nome: 'Arquivos' }, { id: 'codigo', nome: 'Código' }, { id: 'conversas', nome: 'Conversas' }] as const;
+const ABAS = [{ id: 'entregas', nome: 'Entregas' }, { id: 'rotinas', nome: 'Rotinas' }, { id: 'arquivos', nome: 'Arquivos' }, { id: 'codigo', nome: 'Código' }, { id: 'conversas', nome: 'Conversas' }] as const;
 type Aba = (typeof ABAS)[number]['id'];
 
 function UmProjeto({ id, nome, aoVoltar, aoAbrirConversa, aoIrGitHub }: {
@@ -603,6 +603,7 @@ function UmProjeto({ id, nome, aoVoltar, aoAbrirConversa, aoIrGitHub }: {
           ) : null}
         />
       )}
+      {aba === 'rotinas' && <div className="cfg-painel"><CartaoAgendadas projeto={{ id, nome, confere: Boolean(codigo?.combinado.conferir.trim()) }} /></div>}
       {aba === 'arquivos' && <Arquivos id={id} aoPedir={ler} />}
       {aba === 'codigo' && codigo && <CodigoDoProjeto id={id} nome={nome} c={codigo} aoMudar={lerCodigo} aoIrGitHub={aoIrGitHub} />}
       {aba === 'conversas' && <Conversas id={id} aoAbrirConversa={aoAbrirConversa} />}

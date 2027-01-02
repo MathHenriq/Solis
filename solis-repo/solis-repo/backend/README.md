@@ -1128,6 +1128,7 @@ gpt-oss-20b da Groq"). Colunas `cerebro` e `modelo`, migração 43.
   mais novos com o preço. Um pago só se escolhe na tela: pela conversa o Solis recusa e diz o preço onde está. A do Codex vem de
   `codex debug models`, lida com defesa porque a forma não é documentada: sem ela, dá pra escrever o nome.
 - **O privado** ("isso é privado: ...") só vai pra quem ele liberou, seja quem for o escolhido.
+- **Num projeto**, ela vira uma entrega em vez de uma conversa: "Projetos", Rotinas.
 
 O Solis agenda pela ferramenta
 `mcp__solis__agendar_tarefa`, a única do Solis que pede cartão (`agente.SOLIS_PEDEM`; fica fora do
@@ -1268,6 +1269,18 @@ lembrança à toa. Nos 16 que ela nunca tinha visto, 15. Falta ver com os projet
 
 **Perguntar a uma entrega**, de agora ou de meses atrás: "por que você fez assim?". A resposta sai do que ficou registrado (o pedido, o que quem fez contou, o que abriu e
 rodou, o que mudou), e diz quando o porquê não ficou. Na tela, ou pela conversa com `por_que_da_entrega`.
+
+**Rotinas** (`ordens.py`, 02/01/2027): "toda segunda, atualiza as dependências da loja". É uma tarefa agendada que, na hora, vira uma entrega do projeto. Na aba
+Rotinas dele, em Configurações → Agendadas, ou pela conversa.
+- **Não havia nada pra mudar:** ela fecha sem chamar ele, e aparece no resumo do dia. Só vale se quem fez disse isso **e** nenhum arquivo mudou.
+- **Só pode mexer em:** `docs/, *.md`. O que sair disso volta pra IA. Dito na conversa, o Solis lê o limite da fala dele: a Groq respondia que ia respeitar e não passava adiante.
+- **Uma de cada vez:** enquanto a da vez passada estiver aberta, não nasce outra.
+- **Entrar no projeto sozinha:** só ele liga, na tela, e só num projeto com comando que confere. Entra se o comando passar e outra IA aprovar. Não entra, e diz por quê, se ela
+  apagar um arquivo, mexer nos testes ou no que decide se passa (inclusive os `scripts` do `package.json`), deixar uma chave no código, mudar um arquivo que não é
+  de texto ou passar do tamanho que quem confere lê inteiro. Não entra também se ele tem mudança sem guardar no mesmo arquivo. Depois, dá pra desfazer.
+- **Medido com a Groq grátis:** a primeira consertou um nome em 8 s; rodada de novo, viu que não havia nada pra mudar e fechou em 12 s. Com uma IA só ligada, nada
+  entra sozinho: falta a outra pra conferir.
+- **O que a medida achou e foi consertado:** quem confere, no limite do minuto, desistia na hora em vez de esperar 3 segundos. Valia pra toda entrega.
 
 **Desfazer** uma entrega que já entrou: sai numa versão nova (`git revert`), e o que ele fez depois fica. Se o que veio depois mexeu no mesmo lugar, nada muda e ele fica sabendo.
 

@@ -387,7 +387,7 @@ async def decidir(nome: str, entrada: dict, por, ids: set | None = None, projeto
         # Agendar: na linha, o nome e quando ("Revisão · Toda sexta às 17:00");
         # o pedido inteiro embaixo, legível — é o que vai rodar sem ninguém olhando.
         pedido['alvo'] = resumo(nome, entrada).removeprefix('Agendar ').replace('": ', '" · ', 1)
-        com = ''.join(f'{r}: {entrada[k]}\n' for r, k in (('Quem faz', 'agente'), ('Cérebro', 'cerebro'), ('Modelo', 'modelo')) if entrada.get(k))
+        com = ''.join(f'{r}: {entrada[k]}\n' for r, k in (('Projeto', 'projeto'), ('Só mexe em', 'so_em'), ('Quem faz', 'agente'), ('Cérebro', 'cerebro'), ('Modelo', 'modelo')) if entrada.get(k))
         com += '\n' if com else ''
         pedido['entrada'] = (com + str(entrada.get('pedido') or ''))[:3000]
     if nome == CRIAR_AGENTE:

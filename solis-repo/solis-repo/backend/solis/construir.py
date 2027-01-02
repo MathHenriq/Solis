@@ -15,7 +15,10 @@ QUANDO = re.compile(r'(?i)\bentregas?\b|\b(?:cri|come[cç]|mont|abr|inici)\w*\b.
 _PEDE = re.compile(r'(?i)\b(?:cri|come[cç]|mont|inici|abr)\w*\b.{0,25}\b(?:um|novo|outro) (?:novo )?projeto\b|\b(?:cri|ped|faz|fa[cç]|mont|abr|mand|ver|mostr|divid|avis|fal|diz|diga)\w*\b.{0,60}\bentregas?\b'
                    r'|\b(?:como|quais|quantas|que|cad[eê]|minhas|as) (?:est[aã]o |v[aã]o |andam |s[aã]o )?(?:as )?entregas?\b(?! d[oa] (?:correio|mercado|ifood))'
                    r'|\b(?:como|o que) (?:est[áa]|t[áa]|anda|vai|falta|tem)\b.{0,30}\b(?:no|do|o) projeto\b|\bno projeto\b.{0,80}\b(?:faz|fa[cç]a|cri[ae]|conserta|corrig|adiciona|coloca|p[õo]e|muda)\w*\b'
-                   r'|\b(?:faz|fa[cç]a|cri[ae]|conserta|corrig\w+|adiciona|coloca|p[õo]e|muda)\b.{0,80}\bno projeto\b')
+                   r'|\b(?:faz|fa[cç]a|cri[ae]|conserta|corrig\w+|adiciona|coloca|p[õo]e|muda)\b.{0,80}\bno projeto\b'
+                   # Por que a entrega tal fez assim; o que ela mudou.
+                   r'|\b(?:por ?qu[eê]|o que|quem)\b.{0,50}\bentregas?\b.{0,80}\b(?:mud|fez|fiz|feit|mex|us[oa]|escolh|tir|apag|cri)\w*'
+                   r'|\b(?:por ?qu[eê]|o que)\b.{0,30}\b(?:fez|mudou|mexeu|usou|escolheu|tirou)\b.{0,60}\b(?:n[ao]|d[ao]|aquela) entrega\b')
 _DO_CORREIO = re.compile(r'(?i)\b(?:correios?|mercado livre|ifood|encomenda|motoboy|amazon|shopee)\b')
 
 

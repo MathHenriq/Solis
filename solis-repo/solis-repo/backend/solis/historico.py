@@ -65,8 +65,9 @@ def parecidas(e: dict) -> list[dict]:
 
 
 def _conta_algo(e: dict) -> bool:
-    """A proposta que ele só tirou da lista, e a que perdeu a corrida, não ensinam nada."""
-    return e['estado'] != 'descartada' or bool(e['motivo'] and not e['motivo'].startswith('você ficou com'))
+    """A proposta que ele só tirou da lista, a que perdeu a corrida e a que se repete e ninguém viu não ensinam nada."""
+    o = banco.ordem_da_entrega(e['id'])
+    return (e['estado'] != 'descartada' or bool(e['motivo'] and not e['motivo'].startswith('você ficou com'))) and not (o and o['fim'])
 
 
 def o_que_houve(e: dict) -> str:

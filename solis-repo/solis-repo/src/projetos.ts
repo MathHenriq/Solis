@@ -43,6 +43,8 @@ export type Entrega = {
   agente: { id: number; nome: string } | null;
   fase: string;
   espera_por: { id: number; titulo: string; estado: EstadoEntrega }[];
+  /** A rotina de que ela nasceu, e se fechou sem ele: entrou sozinha, ou não havia nada pra mudar. */
+  ordem: { agendada: number; nome: string; fim: '' | 'sozinha' | 'nada' } | null;
 };
 export type ArquivoEntrega = { caminho: string; status: string; mais: number; menos: number; binario: boolean };
 /** Uma do mesmo projeto que já tratou do mesmo assunto, e o fim que teve (historico.py). */

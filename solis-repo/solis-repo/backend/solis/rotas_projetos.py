@@ -34,10 +34,11 @@ def pra_tela(e: dict) -> dict:
     """Uma entrega na lista: o que ela é, como está e por quê."""
     agora = e['estado'] == 'fila' and [{'id': x['id'], 'titulo': x['titulo'], 'estado': x['estado']} for x in entregas.espera_por(e)] or []
     quem = banco.agente(e['agente']) if e['agente'] else None
+    o = banco.ordem_da_entrega(e['id'])
     return {**{k: e[k] for k in ('id', 'projeto', 'titulo', 'pedido', 'pronta_quando', 'estado', 'motivo', 'volta', 'cerebro', 'modelo', 'so_ele', 'corrida',
                                  'conversa', 'feita_por', 'conferida', 'commit_final', 'tentativas', 'criada', 'atualizada', 'depende')},
             'agente': {'id': quem['id'], 'nome': quem['nome']} if quem else None, 'fase': entregas.fase(e['id']) if e['estado'] == 'fazendo' else '',
-            'espera_por': agora}
+            'espera_por': agora, 'ordem': {'agendada': o['agendada'], 'nome': o['nome'], 'fim': o['fim']} if o else None}
 
 
 class Zero(BaseModel):

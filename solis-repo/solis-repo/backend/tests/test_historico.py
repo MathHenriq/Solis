@@ -108,6 +108,14 @@ def test_a_conversa_com_algo_privado_nao_vai_no_registro(projeto, mundo, monkeyp
     assert 'Consertei a soma.' not in asyncio.run(historico.registro(banco.entrega(e['id']), 9000))
 
 
+@pytest.mark.parametrize('frase, e_disso', [
+    ('Por que a entrega dos nomes mudou o pão de queijo?', True), ('o que a entrega 13 mudou?', True), ('por que você fez assim na entrega da página inicial?', True),
+    ('que horas a entrega do mercado livre chega?', False), ('por que a entrega do sofá atrasou?', False), ('o que você fez hoje?', False)])
+def test_a_pergunta_leva_a_ferramenta(frase, e_disso):
+    from solis import construir
+    assert construir.pede(frase) is e_disso
+
+
 def test_perguntar_pela_conversa(projeto, mundo):
     assert _diga('por_que_da_entrega', entrega='frete') == 'Não há nenhuma entrega.'
     mundo.faz = [conserta]
