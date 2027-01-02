@@ -10,6 +10,7 @@ import {
   apagarAgente,
   listarAgentes,
   listarCerebros,
+  naoVoltar,
   pararResposta,
   pedirAoAgente,
   salvarAgente, tirarLicaoDoAgente,
@@ -42,6 +43,7 @@ const ESTADO: Record<EstadoAgente, string> = {
   parado: 'Ainda não trabalhou',
   trabalhando: 'Trabalhando agora',
   esperando: 'Esperando a sua aprovação',
+  volta: 'Parou no meio, e volta sozinho',
   feito: 'Terminou',
   falhou: 'Não conseguiu terminar',
   parou: 'Foi parado',
@@ -284,8 +286,11 @@ function Aberto({ a, aoMudar, aoEditar, aoAbrirConversa }: {
                 {v.pedido || 'Sem o pedido'}
               </button>
               {VIVO.includes(v.estado) && <Acao onClick={() => void pararResposta(v.conversa)}>Parar</Acao>}
+              {v.estado === 'volta' && <Acao onClick={() => void naoVoltar(v.conversa).then(aoMudar)}>Não precisa mais</Acao>}
               <span className={`shrink-0 ${v.estado === 'falhou' ? 'text-[var(--erro)]' : 'text-text-secondary'}`} style={MIUDO}>
-                {VIVO.includes(v.estado) || v.estado !== 'feito' ? ESTADO[v.estado] : quando(v.inicio)}
+                {v.estado === 'volta' && v.volta
+                  ? `${v.motivo ? `${v.motivo}. ` : ''}Volta ${quando(new Date(v.volta * 1000).toISOString())}`
+                  : v.estado !== 'feito' ? ESTADO[v.estado] : quando(v.inicio)}
               </span>
             </li>
           ))}

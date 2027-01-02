@@ -7,7 +7,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from solis import agentes, avisos, banco, corpo, diario, main, olhos, quedas, trabalhando, whatsapp
+from solis import agentes, avisos, banco, corpo, diario, main, missoes, olhos, quedas, trabalhando, whatsapp
 from test_whatsapp import CHAVE, ligado, meta  # noqa: F401
 
 DIA = dt.timedelta(days=1)
@@ -158,17 +158,18 @@ def test_as_rotas(ligado):  # noqa: F811
 
 # — O agente assina ———————————————————————————————————————————————————————————————————————————
 def test_o_agente_diz_de_que_pedido_fala(monkeypatch):
-    idos = []
+    idos, c = [], banco.nova_conversa()
 
     async def mostrar(titulo, texto, tag, **k):
         idos.append((titulo, texto, k))
         return True
 
     async def trabalhar(a, pedido, **k):
-        k['ao_abrir'](1)
-        return {'conversa': 1, 'estado': estado, 'texto': 'O Looker é mais caro.' if estado == 'feito' else '', 'motivo': 'Groq: no limite'}
+        k['ao_abrir'](c)
+        return {'conversa': c, 'estado': estado, 'texto': 'O Looker é mais caro.' if estado == 'feito' else '', 'motivo': 'Groq: no limite'}
     monkeypatch.setattr(avisos, 'mostrar', mostrar)
     monkeypatch.setattr(agentes, 'trabalhar', trabalhar)
+    monkeypatch.setattr(missoes, 'VOLTAS_MAX', 0)  # já voltou o que podia: a falha que se conta é a do fim
     a = agentes.achar('Atlas')
     for estado in ('feito', 'falhou'):
         asyncio.run(agentes._no_fundo(a, 'comparar X e Y', ao_abrir=lambda c: None))

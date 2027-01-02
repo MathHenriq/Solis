@@ -61,6 +61,13 @@ export function rotuloPrazo(prazo: string, hora: string | null, hoje = diaLocal(
   return hora ? `${dia}, ${horaCurta(hora)}` : dia;
 }
 
+/** 54 → "54 s"; 158 → "2 min 38 s"; 4000 → "1 h 7 min". */
+export function tempoDeTrabalho(segundos: number): string {
+  if (segundos < 60) return `${segundos} s`;
+  const min = Math.floor(segundos / 60);
+  return min < 60 ? `${min} min${segundos % 60 ? ` ${segundos % 60} s` : ''}` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+}
+
 /** "45 min", "1h", "1h30" — como a referência 16 escreve a duração. */
 export function duracaoCurta(minutos: number): string {
   if (minutos < 60) return `${minutos} min`;

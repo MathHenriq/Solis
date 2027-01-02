@@ -1023,3 +1023,15 @@ def test_parar_no_meio_sem_avancar_nao_vira_um_ciclo_sem_fim(projeto, mundo):
         voltas()
     e = banco.entrega(e['id'])
     assert e['estado'] == 'parada' and 'sem avançar' in e['motivo'] and 'entregas menores' in e['motivo'] and len(mundo.pedidos) == entregas.PATINADAS_MAX
+
+
+def test_quanto_uma_entrega_gastou(projeto, mundo):
+    """O que ela e quem conferiu pediram às IAs, e quanto tempo quem fez trabalhou."""
+    c = banco.nova_conversa()
+    for t in (4.4, 2.2):
+        m = banco.adicionar(c, 'solis', 'Feito.')
+        banco.guardar_etapas(m, [{'etapa': 'cerebro', 't': 0.1}, {'etapa': 'fim', 't': t}, {'etapa': 'titulo', 't': 90}])
+    assert banco.esforco_da_conversa(c) == {'tokens': 0, 'pedidos': 0, 'segundos': 7}
+    for entrada, saida in ((1000, 200), (None, None)):
+        banco.anotar_consumo('groq', 'm', 'entrega', c, None, entrada, saida, None, None)
+    assert banco.esforco_da_conversa(c) == {'tokens': 1200, 'pedidos': 2, 'segundos': 7}

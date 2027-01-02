@@ -49,8 +49,10 @@ export type Entrega = {
 export type ArquivoEntrega = { caminho: string; status: string; mais: number; menos: number; binario: boolean };
 /** Uma do mesmo projeto que já tratou do mesmo assunto, e o fim que teve (historico.py). */
 export type Parecida = { id: number; titulo: string; estado: EstadoEntrega; houve: string };
+/** O que ela gastou, com quem conferiu, e quanto tempo quem fez trabalhou. */
+export type Esforco = { tokens: number; pedidos: number; segundos: number };
 /** `fotos`: o print da página antes e depois dela (retrato.py), quando há página. */
-export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null; fotos: ('antes' | 'depois')[]; parecidas: Parecida[] };
+export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null; fotos: ('antes' | 'depois')[]; parecidas: Parecida[]; esforco: Esforco | null };
 export type Combinado = { objetivo: string; preparar: string; conferir: string };
 export type Codigo = {
   pasta: string | null;

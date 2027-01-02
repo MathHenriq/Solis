@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Botao } from '../components/Controles';
 import { Icone } from '../components/icons';
+import { tempoDeTrabalho } from '../datas';
+import { tokens } from './CartaoConsumo';
 import { enderecoDaPrevia, entregas, fotoDaEntrega, naoDeu, type ArquivoEntrega, type Comentario, type Entrega, type EntregaInteira } from '../projetos';
 
 /** Uma entrega aberta: o pedido, como foi conferida, os arquivos com o diff e a revisão dele.
@@ -359,6 +361,11 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
       {e.estado === 'revisao' && e.ordem && e.motivo && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{`${e.motivo[0].toUpperCase()}${e.motivo.slice(1)}.`}</p>}
       <Conferencia e={e} />
       {e.conferida?.resumo && e.conferida.por && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.conferida.resumo}</p>}
+      {!andando && inteira?.esforco && inteira.esforco.pedidos > 0 && (
+        <p className="text-text-secondary" style={MIUDO}>
+          {`Quem fez trabalhou ${tempoDeTrabalho(inteira.esforco.segundos)}. Com a conferência, ${inteira.esforco.tokens ? `${tokens(inteira.esforco.tokens)} em ` : ''}${inteira.esforco.pedidos} ${inteira.esforco.pedidos === 1 ? 'pedido' : 'pedidos'} às IAs.`}
+        </p>
+      )}
 
       {!vendo && inteira && inteira.fotos.length > 0 && (
         <div className="flex flex-wrap" style={{ gap: 12 }}>

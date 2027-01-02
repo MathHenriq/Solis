@@ -1150,6 +1150,13 @@ instruções e, se ele quiser, o cérebro que vai primeiro. Cinco vêm de nascen
 - **Peso**: as duas ferramentas somam ~1.270 caracteres aos ~17.700 das outras por pedido escrito (7%); na
   voz, zero (chegam pelo `mais_ferramentas`).
 
+**O trabalho que parou volta sozinho** (`missoes.py`, migração 50, 02/01/2027). Vale pro que um agente faz no fundo: a missão do Gerente, o pedido pela tela e a tarefa agendada com
+agente. A cota acabou, ou o Solis desligou no meio: ele volta na mesma conversa quando dá, com o que a equipe já entregou e a lista do que já fez, pra não pedir nem mandar de novo.
+A tela Agentes mostra por que parou e quando volta, com "Não precisa mais". Depois de 6 voltas (PROVISÓRIO), vira falha e avisa. A conversa em que ele está esperando a resposta não
+entra: ali ele está vendo.
+- **Medido com a Groq grátis:** o servidor foi derrubado à força depois que o Atlas entregou a parte dele. Na volta, o Gerente não pediu de novo ao Atlas e foi direto pra Athena.
+- A resposta de um agente cortada pela cota contava como "terminou". Agora é falha, com o motivo e a parte que ficou pronta.
+
 **A equipe responde ao principal** (31/12/2026). Cada agente tem uma `equipe`: `solis`, `eva`, `ed` ou `assessor` (migração 41; os cinco de
 nascença são do Solis).
 - Quando o Ed responde e tem gente, a nota da resposta diz quem são (`nota_da_equipe`), manda passar o que for da especialidade deles e
@@ -1281,6 +1288,8 @@ Rotinas dele, em Configurações → Agendadas, ou pela conversa.
 - **Medido com a Groq grátis:** a primeira consertou um nome em 8 s; rodada de novo, viu que não havia nada pra mudar e fechou em 12 s. Com uma IA só ligada, nada
   entra sozinho: falta a outra pra conferir.
 - **O que a medida achou e foi consertado:** quem confere, no limite do minuto, desistia na hora em vez de esperar 3 segundos. Valia pra toda entrega.
+
+**O que ela gastou** aparece na revisão: quanto tempo quem fez trabalhou, e os tokens e pedidos dela somados com os de quem conferiu.
 
 **Desfazer** uma entrega que já entrou: sai numa versão nova (`git revert`), e o que ele fez depois fica. Se o que veio depois mexeu no mesmo lugar, nada muda e ele fica sabendo.
 

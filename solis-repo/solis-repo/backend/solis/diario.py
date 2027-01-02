@@ -97,7 +97,7 @@ def _dos_agentes(desde: dt.datetime, ate: dt.datetime, mudou: dict) -> list[dict
             if v['agente'] != a['id']:
                 continue
             e = agentes.estado(v)
-            if e in ('trabalhando', 'esperando', 'feito'):
+            if e in ('trabalhando', 'esperando', 'volta', 'feito'):
                 por['feito' if e == 'feito' else 'agora'].append(v)
             elif e != 'parou':  # o que ele mandou parar não é notícia
                 por['falhou'].append(v)

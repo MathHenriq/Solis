@@ -275,7 +275,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
     try:
         from . import roteador
         quem = {**a, 'cerebro': cerebro or (a['cerebro'] if roteador.ligado(a['cerebro']) else None), 'modelo': modelo, 'entrega': entrega, 'so_ele': so_ele}
-        async for e in await enviar(conversa, pedido if entrega else pedido[:PEDIDO_MAX], quem, privada):
+        async for e in await enviar(conversa, pedido if entrega or not nova else pedido[:PEDIDO_MAX], quem, privada):
             etapa = e.get('etapa')
             if e.get('erro'):
                 motivo = f'{e["cerebro"]}: {e["motivo"]}' if e.get('motivo') else 'nenhum cérebro respondeu'
@@ -285,7 +285,7 @@ async def trabalhar(a: dict, pedido: str, *, de: int | None = None, privada: boo
                     await avisos.esperando(rotulo(a), e.get('resumo') or '', conversa)
             elif etapa == 'aprovacao_resposta':
                 abertos.discard(e.get('id'))
-            elif etapa == 'interrompida' and entrega:
+            elif etapa == 'interrompida':  # a cota acabou no meio: o que ele escreveu é uma parte, não o resultado
                 motivo, no_meio = e.get('motivo') or 'parou no meio', True
             elif etapa == 'fim':
                 como = 'parou' if e.get('parada') else 'falhou' if e.get('cortada') or no_meio else 'feito'
@@ -348,11 +348,23 @@ async def _no_fundo(a: dict, pedido: str, trazer: bool = False, **extra) -> None
 
 
 async def _no_fundo_ate_o_fim(a: dict, pedido: str, trazer: bool, ao_abrir, extra: dict) -> None:
+    from . import missoes
+    minha = 0
+
+    def abriu(conversa: int) -> None:
+        nonlocal minha
+        minha = conversa
+        if not extra.get('no_fim'):  # o protótipo da oficina: quem espera o fim dele é o código que chamou, e não sobrevive a uma queda
+            missoes.comecou(conversa, pedido, {**extra, 'trazer': trazer})
+        ao_abrir(conversa)
     try:
-        r = await trabalhar(a, pedido, ao_abrir=ao_abrir, **extra)
+        r = await trabalhar(a, pedido, ao_abrir=abriu, **extra)
     except Exception:
         log.exception('o agente %s falhou', a['nome'])
         r = {'conversa': 0, 'estado': 'falhou', 'texto': ''}
+    if r['estado'] == 'falhou' and await missoes.adiar(a, minha, r.get('motivo') or ''):
+        return  # parou no meio, e volta sozinho de onde estava
+    missoes.acabou(minha)
     if r['estado'] == 'parou':
         return  # foi ele que parou: não precisa contar
     if trazer and extra.get('de') is not None:

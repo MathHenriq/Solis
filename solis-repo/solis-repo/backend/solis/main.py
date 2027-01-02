@@ -113,6 +113,9 @@ async def _vida(_app):
     # As entregas dos projetos (entregas.py): o que parou no meio volta sozinho. E a cópia de fora, no GitHub (github.py).
     from . import entregas, github
     das_entregas = asyncio.create_task(aqui(entregas.vigiar))
+    # E o trabalho de um agente no fundo que parou no meio (missoes.py).
+    from . import missoes
+    das_missoes = asyncio.create_task(aqui(missoes.vigiar))
     # O Argos (provas.py): a fila das provas dos modelos, só quando nenhuma resposta dele está saindo.
     from . import provas
     provas.ocupado = lambda: bool(_tarefas)
@@ -159,6 +162,7 @@ async def _vida(_app):
     relogio.cancel()
     das_automacoes.cancel()
     das_entregas.cancel()
+    das_missoes.cancel()
     das_provas.cancel()
     do_telegram.cancel()
     de_fora.cancel()
@@ -1982,7 +1986,17 @@ async def apagar_agente(id_: int):
 
 @app.get('/agentes/{id_}/vezes')
 async def vezes_do_agente(id_: int):
-    return {'vezes': [{**v, 'estado': agentes.estado(v)} for v in banco.vezes(id_)]}
+    volta = {m['conversa']: m for m in banco.missoes() if m['volta'] is not None}
+    return {'vezes': [{**v, 'estado': agentes.estado(v), 'volta': (m := volta.get(v['conversa'])) and m['volta'], 'motivo': m and m['motivo']} for v in banco.vezes(id_)]}
+
+
+@app.delete('/agentes/vezes/{conversa}/volta')
+async def nao_voltar(conversa: int):
+    """Ele desistiu do trabalho que ia voltar sozinho (missoes.py)."""
+    m = banco.missao(conversa)
+    if not m or m['volta'] is None:
+        return JSONResponse({'erro': 'nao_existe'}, status_code=404)
+    return {'ok': banco.fechar_missao(conversa, 'parou')}
 
 
 @app.post('/agentes/{id_}/chamar')

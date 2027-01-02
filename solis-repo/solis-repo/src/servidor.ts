@@ -2704,7 +2704,7 @@ export async function rodarAgendada(id: number): Promise<{ conversa: number | nu
 
 // — Agentes (backend/solis/agentes.py) ———————————————————————————————————————————
 
-export type EstadoAgente = 'parado' | 'trabalhando' | 'esperando' | 'feito' | 'falhou' | 'parou' | 'interrompida';
+export type EstadoAgente = 'parado' | 'trabalhando' | 'esperando' | 'volta' | 'feito' | 'falhou' | 'parou' | 'interrompida';
 
 /** Uma vez em que o agente trabalhou: uma conversa inteira. */
 export type Vez = {
@@ -2717,6 +2717,9 @@ export type Vez = {
   estado: EstadoAgente;
   pedido: string;
   cerebro: string | null;
+  /** Parou no meio e volta sozinho (backend/solis/missoes.py): quando, em segundos, e por quê. */
+  volta?: number | null;
+  motivo?: string | null;
 };
 
 /** A quem um agente responde (agentes.EQUIPES). A PSIA não tem equipe: o que ele conta a ela não é passado adiante. */
@@ -2803,6 +2806,11 @@ export async function vezesDoAgente(id: number): Promise<Vez[] | null> {
   } catch {
     return null;
   }
+}
+
+/** Desiste do trabalho que parou no meio e ia voltar sozinho. */
+export async function naoVoltar(conversa: number): Promise<void> {
+  await fetch(`${BASE}/agentes/vezes/${conversa}/volta`, { method: 'DELETE' }).catch(() => null);
 }
 
 /** Põe o agente pra trabalhar no fundo. Devolve a conversa dele, ou null se não deu. */

@@ -883,6 +883,16 @@ MIGRACOES = [
     );
     CREATE INDEX IF NOT EXISTS entregas_ordem_agendada ON entregas_ordem (agendada);
     """,
+    # 50 — o trabalho de um agente no fundo, enquanto não acaba (missoes.py). `volta` nula: está rodando agora.
+    """
+    CREATE TABLE IF NOT EXISTS missoes (
+        conversa INTEGER PRIMARY KEY REFERENCES conversas(id) ON DELETE CASCADE,
+        volta    REAL,
+        voltas   INTEGER NOT NULL DEFAULT 0,
+        motivo   TEXT NOT NULL DEFAULT '',
+        extra    TEXT NOT NULL
+    );
+    """,
 ]
 
 
@@ -2949,9 +2959,9 @@ def vezes_entre(desde: str, ate: str) -> list[dict]:
 
 
 def fechar_vezes_abertas() -> list[str]:
-    """Na subida do servidor nada está rodando: o que ficou aberto parou no meio. Devolve de quem era."""
+    """Na subida do servidor nada está rodando: o que ficou aberto parou no meio. Devolve de quem era o que não volta sozinho (missoes.py)."""
     with _con() as c:
-        nomes = [l[0] for l in c.execute('SELECT DISTINCT a.nome FROM vezes v JOIN agentes a ON a.id = v.agente WHERE v.fim IS NULL')]
+        nomes = [l[0] for l in c.execute('SELECT DISTINCT a.nome FROM vezes v JOIN agentes a ON a.id = v.agente WHERE v.fim IS NULL AND v.conversa NOT IN (SELECT conversa FROM missoes)')]
         c.execute("UPDATE vezes SET fim = ?, estado = 'falhou' WHERE fim IS NULL", (_agora(),))
     return nomes
 
@@ -2979,6 +2989,45 @@ def automacoes_entre(desde: str, ate: str) -> list[dict]:
 
 def mesas_entre(desde: str, ate: str) -> list[dict]:
     return [_mesa(l) for l in _con().execute('SELECT * FROM mesas WHERE criada > ? AND criada <= ? ORDER BY id', (desde, ate))]
+
+
+# — o que um agente faz no fundo e ainda não acabou (missoes.py) ———————————————————————————
+def abrir_missao(conversa: int, extra: dict) -> None:
+    with _con() as c:
+        c.execute('INSERT OR IGNORE INTO missoes (conversa, extra) VALUES (?, ?)', (conversa, json.dumps(extra, ensure_ascii=False)))
+
+
+def missoes() -> list[dict]:
+    return [{**dict(l), 'extra': json.loads(l['extra'])} for l in _con().execute('SELECT * FROM missoes ORDER BY conversa')]
+
+
+def missao(conversa: int) -> dict | None:
+    return next((m for m in missoes() if m['conversa'] == conversa), None)
+
+
+def adiar_missao(conversa: int, volta: float, motivo: str) -> None:
+    with _con() as c:
+        c.execute('UPDATE missoes SET volta = ?, motivo = ?, voltas = voltas + 1 WHERE conversa = ?', (volta, motivo, conversa))
+        c.execute("UPDATE vezes SET fim = ?, estado = 'volta' WHERE conversa = ?", (_agora(), conversa))
+
+
+def soltar_missao(conversa: int) -> None:
+    with _con() as c:
+        c.execute('UPDATE missoes SET volta = NULL WHERE conversa = ?', (conversa,))
+
+
+def fechar_missao(conversa: int, estado: str | None = None) -> bool:
+    """`estado`: o que fica na vez, quando ele desiste de uma que ia voltar."""
+    with _con() as c:
+        foi = c.execute('DELETE FROM missoes WHERE conversa = ?', (conversa,)).rowcount > 0
+        if foi and estado:
+            c.execute('UPDATE vezes SET estado = ? WHERE conversa = ?', (estado, conversa))
+    return foi
+
+
+def vezes_de(conversa: int) -> list[dict]:
+    """Os agentes que esta conversa chamou, na ordem."""
+    return [dict(l) for l in _con().execute('SELECT v.conversa, v.estado, a.nome, a.cargo FROM vezes v JOIN agentes a ON a.id = v.agente WHERE v.de = ? ORDER BY v.id', (conversa,))]
 
 
 def vez_da_conversa(conversa: int) -> dict | None:
@@ -3141,6 +3190,13 @@ def anotar_consumo(cerebro: str, modelo: str, funcao: str, conversa: int | None,
 
 def consumo_desde(desde: str) -> list[dict]:
     return [dict(l) for l in _con().execute('SELECT * FROM consumo WHERE quando >= ? ORDER BY id', (desde,))]
+
+
+def esforco_da_conversa(conversa: int) -> dict:
+    """{'tokens', 'pedidos', 'segundos'}: o que esta conversa gastou, com quem conferiu, e quanto tempo quem respondeu trabalhou nela."""
+    l = _con().execute('SELECT COALESCE(SUM(entrada), 0) + COALESCE(SUM(saida), 0) AS tokens, COUNT(*) AS pedidos FROM consumo WHERE conversa = ?', (conversa,)).fetchone()
+    fins = [next((x for x in e if x.get('etapa') == 'fim'), e[-1]) for m in mensagens(conversa) if m['papel'] == 'solis' and (e := m['etapas'])]
+    return {**dict(l), 'segundos': round(sum(x.get('t') or 0 for x in fins))}
 
 
 def consumo_por_conversa(agente: int, ultimas: int = 10) -> list[dict]:

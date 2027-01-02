@@ -271,7 +271,7 @@ async def ver_entrega(id_: int):
     except Exception:  # noqa: BLE001 — a cópia pode estar sendo criada ou apagada agora
         arquivos = []
     return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}'), 'fotos': retrato.quais(id_),
-            'parecidas': historico.pra_tela(e)}
+            'parecidas': historico.pra_tela(e), 'esforco': banco.esforco_da_conversa(e['conversa']) if e['conversa'] else None}
 
 
 @rotas.get('/entregas/{id_}/foto/{qual}')
