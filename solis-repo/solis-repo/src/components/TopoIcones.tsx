@@ -17,11 +17,13 @@ export function TopoIcones({
   aoAlternarLista,
   notas,
   aoVerNota,
+  aoAgirNota,
 }: {
   aoNova?: () => void;
   aoAlternarLista?: () => void;
   notas: Nota[];
   aoVerNota: (id?: number) => void;
+  aoAgirNota?: (id: number) => void;
 }) {
   return (
     <header
@@ -68,7 +70,7 @@ export function TopoIcones({
         </div>
       )}
       <div className="absolute right-2xl flex items-center gap-xl text-text-secondary pointer-events-auto">
-        <Sino notas={notas} aoVer={aoVerNota} abrePara="baixo" tamanho={22} />
+        <Sino notas={notas} aoVer={aoVerNota} aoAgir={aoAgirNota} abrePara="baixo" tamanho={22} />
         <button type="button" aria-label="Perfil"><Icone nome="perfil" tamanho={22} /></button>
       </div>
     </header>

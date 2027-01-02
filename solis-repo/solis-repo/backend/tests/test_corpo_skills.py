@@ -3,6 +3,7 @@ do corpo): antes só o Claude seguia (PARIDADE.md). A Groq é simulada; as
 skills ficam na casa de mentira dos testes (conftest)."""
 import asyncio
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -97,3 +98,63 @@ def test_sem_skills_nada_muda():
     assert roteador.nota_skills([]) == ''
     c = corpo.Corpo(1, navegar=False)
     assert c.lista_skills() == [] and not c.tem('Skill')
+
+
+@pytest.mark.parametrize('qual, certos', [('escritas_com_a_regra', 18), ('escritas_depois', 15)])
+def test_o_solis_escolhe_a_skill_que_combina(monkeypatch, qual, certos):
+    """Esquecer uma é ruim; abrir a errada é pior: nenhuma a mais. As `escritas_depois` são frases que a regra não conhecia."""
+    d = json.loads((Path(__file__).parent / 'dados' / 'pedidos_de_skill.json').read_text(encoding='utf-8'))[qual]
+    monkeypatch.setattr(skills, 'listar', lambda: [{'nome': n, 'descricao': x, 'origem': 'solis', 'ligada': True} for n, x in d['skills'].items()])
+    monkeypatch.setattr(skills, '_caminho', lambda n: n)
+    achou = [skills.que_combina(t) for t, _ in d['pedem']]
+    assert sum(a == c for a, (_, c) in zip(achou, d['pedem'])) >= certos
+    assert not [a for a, (_, c) in zip(achou, d['pedem']) if a and a != c] and not [t for t in d['nao_pedem'] if skills.que_combina(t)]
+
+
+def _vai(monkeypatch, cerebro: str, texto: str) -> tuple[str, bool, list]:
+    """(o que o cérebro recebeu, se foi com as ferramentas, os passos na tela)."""
+    from solis import cerebros, ollama
+    visto, g = {}, Gravador()
+
+    def fala(**k):
+        async def fluxo():
+            visto.update(k)
+            yield 'ok'
+        return fluxo()
+
+    async def abrir(nome, sistema, prompt, etapas=None, **k):
+        return fala(texto=prompt, corpo=k.get('corpo'))
+
+    async def conversar(modelo, historico, *a, **k):
+        return fala(texto=k['projeto'], corpo=None)
+    monkeypatch.setattr(cerebros, 'abrir', abrir)
+    monkeypatch.setattr(ollama, 'conversar', conversar)
+    monkeypatch.setattr(cerebros, 'pausa', lambda n: None)
+    c = banco.nova_conversa()
+    m = banco.adicionar(c, 'pessoa', texto)
+
+    async def ler():
+        r = await roteador.responder([cerebro], 'qwen3:8b', c, [{'id': m, 'papel': 'pessoa', 'texto': texto, 'privada': False}], [], [], None, texto, g)
+        return await _juntar(r[0])
+    asyncio.run(ler())
+    return visto['texto'], visto['corpo'] is not None, [d['alvo'] for e, d in g.lista if e == 'ferramenta']
+
+
+def test_o_roteiro_vai_junto_do_pedido_comum(com_skills, monkeypatch):
+    """O pedido leve só citava os nomes das skills, e a Groq não avisava que queria uma: respondia sem o roteiro (02/01/2027)."""
+    skills.salvar('post-linkedin', 'Escreve um post curto pro LinkedIn.', 'Três frases e uma pergunta.', ['claude'])
+    for cerebro in ('groq', 'gemini', 'local'):
+        texto, ferramentas, passos = _vai(monkeypatch, cerebro, 'escreve um post pro linkedin sobre o curso')
+        assert 'Três frases e uma pergunta.' in texto and not ferramentas and passos == ['post-linkedin'], cerebro
+    # Claude e Codex abrem as deles; e o pedido que não é disso vai como sempre.
+    for cerebro, pedido in (('claude', 'escreve um post pro linkedin'), ('codex', 'escreve um post pro linkedin'), ('groq', 'quem criou o LinkedIn?'), ('groq', 'cria uma skill de post pro linkedin')):
+        texto, _, passos = _vai(monkeypatch, cerebro, pedido)
+        assert 'Três frases e uma pergunta' not in texto and not passos, pedido
+
+
+def test_a_skill_com_arquivos_vai_com_as_ferramentas(com_skills, monkeypatch):
+    texto, ferramentas, passos = _vai(monkeypatch, 'groq', 'faz os slides da aula do WIT sobre robôs')
+    assert 'Chame Skill com esse nome' in texto and 'roxo lavanda' not in texto and ferramentas and passos == []
+    skills.salvar('post-linkedin', 'Escreve um post curto pro LinkedIn.', 'Salve o post num arquivo .md.', ['claude'])
+    texto, ferramentas, _ = _vai(monkeypatch, 'groq', 'escreve um post pro linkedin sobre o curso')
+    assert 'num arquivo .md' in texto and ferramentas

@@ -25,6 +25,7 @@ export function Sidebar({
   conversas,
   notas,
   aoVerNota,
+  aoAgirNota,
 }: {
   ativo?: string;
   aoTrocar?: (id: string) => void;
@@ -32,6 +33,7 @@ export function Sidebar({
   conversas?: PropsLista;
   notas: Nota[];
   aoVerNota: (id?: number) => void;
+  aoAgirNota?: (id: number) => void;
 }) {
   const principais = ITENS_NAV.filter((i) => i.id !== 'configuracoes');
   const nome = useNome();
@@ -131,7 +133,7 @@ export function Sidebar({
           <span className="text-text-primary truncate flex-1" style={{ fontSize: 'var(--vn-sb-perfil)' }}>
             {nome}
           </span>
-          <Sino notas={notas} aoVer={aoVerNota} abrePara="cima" tamanho={18} />
+          <Sino notas={notas} aoVer={aoVerNota} aoAgir={aoAgirNota} abrePara="cima" tamanho={18} />
         </div>
       )}
     </nav>

@@ -539,6 +539,26 @@ def _skills() -> list[dict]:
         return []
 
 
+# Estes dois acham e abrem as skills sozinhos, da pasta de cada um.
+DONOS_DAS_SKILLS = ('claude', 'codex')
+
+
+def _roteiro(mensagem: str, etapas) -> tuple[str, bool]:
+    """(o que vai junto do pedido, se pede as ferramentas). O passo só aparece se o roteiro foi inteiro: senão, quem o abre é o cérebro."""
+    from . import skills
+    try:
+        nome = skills.que_combina(mensagem)
+        if not nome:
+            return '', False
+        texto, ferramentas, inteiro = skills.pro_pedido(nome)
+    except Exception:  # noqa: BLE001 — uma skill quebrada no disco não pode derrubar a resposta
+        log.exception('a skill que combinava não abriu')
+        return '', False
+    if inteiro:
+        etapas.marcar('ferramenta', ferramenta='Skill', alvo=nome, ok=True, id='skill-antes')
+    return texto, ferramentas
+
+
 def nota_skills(lista: list[dict]) -> str:
     """No sistema de quem tem o corpo: as skills dele, pra chamar com Skill."""
     if not lista:
@@ -952,6 +972,12 @@ async def responder(
         lida, qual = await asyncio.to_thread(reuniao.para_o_pedido, mensagem, conversa)
         etapas.marcar('ferramenta', ferramenta=corpo.SOLIS + 'ata_da_reuniao', alvo=qual, ok=bool(qual),
                       id='reuniao-antes')
+    # A skill dele que combina com o pedido vai junto (skills.que_combina). Claude e Codex abrem as deles.
+    roteiro = ''
+    if CORPO and not da_entrega and NOTA_PESQUISA not in mensagem and grupos != {'nenhum'} and any(c not in DONOS_DAS_SKILLS for c in fila):
+        roteiro, com_ferramentas = await asyncio.to_thread(_roteiro, mensagem, etapas)
+        if com_ferramentas:
+            com_o_corpo = {c for c in fila if com_corpo(c)}
     if canal.de_fora():  # pelo Telegram: o que é privado não entra, nem no modelo do PC
         memorias, trechos = ([i for i in itens if psia.pode_ler(i, 'local', intima)] for itens in (memorias, trechos))
     lidos = None
@@ -1014,7 +1040,7 @@ async def responder(
                 fluxo = await _primeira_palavra(
                     marcacao.sem_marcacao(await ollama.conversar(
                         modelo_local, historico, memorias, trechos, resumo, etapas=etapas,
-                        conversa=conversa, voz=voz, projeto=do_projeto + do_caderno + notas + lida,
+                        conversa=conversa, voz=voz, projeto=do_projeto + do_caderno + notas + lida + roteiro,
                         o_corpo=o_corpo, **modo,
                     )),
                     etapas,
@@ -1065,7 +1091,7 @@ async def responder(
                         # A pesquisa do Claude fala dos ajudantes dele; a dos
                         # outros, das ferramentas do corpo (o navegador, o WebFetch).
                         com_notas.replace(LEIA_OS_ANEXOS, ' — o que tem neles vem no fim desta mensagem:').replace(NOTA_PESQUISA, NOTA_PESQUISA_CORPO if navegar else NOTA_PESQUISA_SEM_BUSCA)
-                        + no_pedido + do_caderno + lida + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
+                        + no_pedido + do_caderno + lida + (roteiro if nome not in DONOS_DAS_SKILLS else '') + (assuntos.lembrete_final(grupos, mensagem) if proprio is not None else '')
                         if nome != 'claude' else com_notas + do_caderno,
                         voz=voz,
                     ),

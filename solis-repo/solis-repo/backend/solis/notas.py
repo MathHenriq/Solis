@@ -152,7 +152,12 @@ def do_whatsapp(agora: dt.datetime) -> list[dict]:
     return whatsapp.notas(agora)
 
 
-CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos, da_memoria, do_whatsapp)
+def do_que_se_repete(agora: dt.datetime) -> list[dict]:
+    from . import repetidos
+    return repetidos.notas(agora)
+
+
+CHECAGENS = (choques, atrasadas, gastos, cotas, treinos, dos_planos, da_memoria, do_whatsapp, do_que_se_repete)
 
 
 def checar(agora: dt.datetime | None = None) -> int:

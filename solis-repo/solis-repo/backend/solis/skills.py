@@ -343,6 +343,58 @@ def faltam(texto: str, ferramentas: list[str]) -> list[str]:
             if re.search(padrao, texto, re.IGNORECASE) and chave not in nomes]
 
 
+# — o Solis escolhe a skill, em código (02/01/2027) ——————————————————————————————————
+# O pedido comum vai leve: cita os nomes das skills e espera o cérebro avisar que quer uma. Visto com a Groq: a de post estava guardada, ele pediu um
+# post, e ela respondeu com uma pergunta, sem avisar. Agora o Solis abre a que combina e manda o roteiro junto. Claude e Codex têm as deles.
+DIRETO_MAX = 6000        # o roteiro que vai inteiro no pedido; maior que isso, o cérebro o abre com Skill (a Groq grátis: 8 mil tokens por minuto)
+_MIUDAS = frozenset('que com sem uma uns por pra pro dos das nos nas ele ela eles elas seu sua seus suas meu minha meus minhas mais menos muito cada quando onde como qual quais '
+                    'quem esse essa isso este esta isto esses essas use usar usa pede pedir pedid faz fazer faca sobre para pelo pela ate tem ter ser esta estao sao foi vai dar '
+                    'diz dele dela fim novo nova outro outra agora hoje aqui skill skills'.split())
+# O pedido é pra produzir algo. "Quanto custa o livro de estatística?" cita as palavras da skill e não a pede.
+_PRODUZIR = re.compile(r'\b(?:escrev|faz|faca|fazer|mont|cri[ae]|ger[ae]|resum|corrig|corrij|correc|revis|analis|organiz|prepar|transform|traduz|reescrev|plane[jg]|quero|preciso|me da|da uma|'
+                       r'usa|segue|aplica|redig|redij|adapt|compar|list[ae]|mostra|quais|arruma|melhor[ae]|convert|explic|ajud)\w*')
+
+
+def _raizes(texto: str) -> set[str]:
+    from . import licoes
+    return {p[:5] for p in licoes._simples(texto).replace('e mail', 'email').split() if len(p) >= 3 and p not in _MIUDAS and not p.isdigit()}
+
+
+def que_combina(mensagem: str) -> str | None:
+    """A skill dele que o pedido chama: todas as palavras do nome dela, ou três palavras em comum com o nome e a descrição (uma delas do nome)."""
+    from . import licoes
+    if QUANDO.search(mensagem):
+        return None
+    inicio = licoes._simples(mensagem[:400])
+    pedido, melhor, pontos = _raizes(inicio), None, 0
+    for s in listar():
+        if s['origem'] not in ('solis', 'conta') or not s['ligada'] or not _caminho(s['nome']):
+            continue
+        if re.search(rf'(?<![\w-]){re.escape(s["nome"])}(?![\w-])', mensagem):
+            return s['nome']
+        nome = _raizes(s['nome'].replace('-', ' '))
+        do_nome, comum = nome & pedido, (nome | _raizes(s['descricao'])) & pedido
+        if (len(nome) >= 2 and do_nome == nome or do_nome and len(comum) >= 3) and len(comum) + len(do_nome) > pontos:
+            melhor, pontos = s['nome'], len(comum) + len(do_nome)
+    return melhor if melhor and _PRODUZIR.search(inicio) else None
+
+
+# O roteiro mexe em arquivo, página ou serviço: vai com as ferramentas. Senão, o pedido segue leve.
+_COM_FERRAMENTA = re.compile(r'(?i)\b(?:arquivos?|pastas?|salv[ae]|grav[ae]|planilhas?|pdf|docx|xlsx|pptx|html|canva|drive|gmail|forms|notion|figma|navegador|sites?|url|internet|terminal|'
+                             r'comando|script|write|read|bash|webfetch|websearch)\b')
+
+
+def pro_pedido(nome: str) -> tuple[str, bool, bool]:
+    """(o que vai junto do pedido, se ele precisa das ferramentas, se é o roteiro inteiro)."""
+    p = _caminho(nome)
+    _, corpo = ler_skill_md(p)
+    corpo, outros = corpo.strip(), any(f.is_file() and f != p for f in p.parent.rglob('*'))
+    if len(corpo) > DIRETO_MAX or outros:
+        return f'\n\n[O usuário tem uma skill pra isto: {nome}. Chame Skill com esse nome antes de qualquer coisa e siga o que voltar.]', True, False
+    return (f'\n\n[O roteiro que o usuário escreveu pra este tipo de pedido (a skill {nome}). Siga ele agora, com o assunto do pedido acima, sem comentar que existe um roteiro. '
+            f'Se o pedido não for disso, ignore.\n\n{corpo}]'), bool(_COM_FERRAMENTA.search(corpo)), True
+
+
 def texto_pro_corpo(nome: str, ferramentas: list[str] | None = None) -> str:
     """As instruções da skill, pro cérebro seguir, e onde ficam os outros
     arquivos dela (que ele lê com Read: a pasta de skill é livre).

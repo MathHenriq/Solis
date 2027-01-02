@@ -30,7 +30,7 @@ import {
 import { useConversa } from './conversa';
 import { useNotas } from './notas';
 import { carregarPessoa } from './pessoa';
-import { avisarResposta, useNuvemFora, useVoltasDoServidor } from './servidor';
+import { avisarResposta, pedidoDaNota, useNuvemFora, useVoltasDoServidor } from './servidor';
 import { useEscuta } from './escuta';
 import { useVozNoLugar } from './lugar';
 import { falaAutomatica, marcarRespostaFalada } from './fala';
@@ -207,6 +207,16 @@ export default function App() {
   const { notas, vista } = useNotas(
     conversa.respondendo || voz.fase !== null || chamada.fase !== null || ouvindo || legenda.fase !== null,
   );
+  // O botão de uma observação ("Criar a skill"): o pedido pronto vai numa conversa nova, como se ele o escrevesse.
+  const agirNota = conversa.respondendo
+    ? undefined
+    : async (id: number) => {
+        const texto = await pedidoDaNota(id);
+        void vista(id);
+        if (!texto) return;
+        definirTela('conversa');
+        void conversa.enviar(texto, undefined, undefined, false, false, true);
+      };
   // A reunião guardada abre na Conversa (o botão Abrir da legenda).
   useEffect(() => {
     const abrir = (e: Event) => {
@@ -326,8 +336,8 @@ export default function App() {
   return (
     <div className="relative flex h-full bg-canvas text-text-primary font-sans">
       <Horizonte />
-      {comSidebar && <Sidebar ativo={tela} aoTrocar={definirTela} conversas={lista} notas={notas} aoVerNota={vista} />}
-      {!comSidebar && <TopoIcones aoNova={lista.aoNova} aoAlternarLista={() => definirGaveta((g) => !g)} notas={notas} aoVerNota={vista} />}
+      {comSidebar && <Sidebar ativo={tela} aoTrocar={definirTela} conversas={lista} notas={notas} aoVerNota={vista} aoAgirNota={agirNota} />}
+      {!comSidebar && <TopoIcones aoNova={lista.aoNova} aoAlternarLista={() => definirGaveta((g) => !g)} notas={notas} aoVerNota={vista} aoAgirNota={agirNota} />}
       {!comSidebar && <GavetaConversas {...lista} visivel={gaveta} aoFechar={() => definirGaveta(false)} />}
       <Fragment key={!TELAS[tela] || tela === 'conversa' ? 'conversa' : `${tela}-${refeita}`}>{(TELAS[tela] ?? TELAS.conversa)()}</Fragment>
       {!comSidebar && <BarraIcones ativo={tela} aoTrocar={definirTela} />}

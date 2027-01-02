@@ -33,7 +33,7 @@ from collections import deque
 
 import numpy as np
 
-from . import agentes, apis, assuntos, ativacao, automacoes, avisos, bases, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, licoes, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
+from . import agentes, apis, assuntos, ativacao, automacoes, avisos, bases, diario, ligacao, quedas, banco, busca, caderno, canal, casa, catalogo, cerebros, cofre, conhecimento, consumo, corpo_remoto, estilos, fala, jeito, juntar, licoes, lugar, mesa, mala, memoria, microfone, notas, nuvem, ocr, oficina, ollama, palavra, pc, personalidades, pessoa, planos, psia, push, raiox, rapidas, registro_voz, regras, repeticao, repetidos, resumo, roteador, selos, telegram, trabalhando, transcricao, treino, voz, whatsapp
 from .etapas import Etapas
 
 log = logging.getLogger('solis.main')
@@ -4190,7 +4190,7 @@ async def avisar_resposta(corpo: dict):
 @app.get('/notas')
 async def ler_notas():
     """As observações que ele ainda não viu, e o urgente que espera uma voz."""
-    return {'notas': [{**n, 'nome': personalidades.de(n['quem']).nome} for n in banco.notas_novas()],
+    return {'notas': [{**n, 'nome': personalidades.de(n['quem']).nome} for x in banco.notas_novas() if (n := repetidos.na_tela(x))],
             'falar': notas.pra_falar(), 'falando': notas.falando()}
 
 
@@ -4202,6 +4202,14 @@ async def ver_todas_as_notas():
 @app.post('/notas/{id_}/vista')
 async def ver_uma_nota(id_: int):
     return {'vistas': banco.ver_nota(id_)}
+
+
+@app.get('/notas/{id_}/pedido')
+async def pedido_da_nota(id_: int):
+    """O que o botão da observação manda numa conversa nova (repetidos.py). A nota é vista por quem clicou, na tela."""
+    n = banco.nota(id_)
+    texto = repetidos.pedido(n['chave']) if n else None
+    return {'texto': texto} if texto else JSONResponse({'erro': 'nao_existe'}, status_code=404)
 
 
 class PegarFala(BaseModel):

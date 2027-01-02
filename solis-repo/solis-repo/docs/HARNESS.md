@@ -52,6 +52,10 @@ O Atlas olha as versões novas de 12 deles toda semana (`pesquisador.HARNESSES`)
 | A página antes e depois, em foto, também no celular | Cursor, Symphony | `retrato.py` |
 | Começar um projeto já dividido, com regras e conferência | Paperclip | `modelos_projeto.py` |
 | "Ele disse que testou, mas não rodou nada" | nosso | a conferência |
+| "Isso vocês já tentaram": o que deu e o que não deu em entregas parecidas vai junto do pedido. Lá é um modelo pequeno; aqui é conta, sem gastar cota | oh-my-opencode | `historico.py` |
+| Perguntar a uma entrega antiga por que ela fez daquele jeito | Gas Town | `historico.py` |
+| Ordem permanente: "toda segunda, atualiza as dependências", com o lugar em que pode mexer e quando chamar ele | OpenClaw | Projetos → Rotinas |
+| Skill que nasce do uso: pediu três vezes, o Solis propõe; só guarda com o OK dele | Hermes | `repetidos.py` |
 
 ## O que o Solis já tinha, e poucos deles têm
 
@@ -74,16 +78,16 @@ No mesmo dia, numa pasta de teste, sem o Claude e sem o Codex:
   dizia ter "verificado manualmente" sem abrir nada.
 - O Gerente com dois agentes, a equipe do Ed, a Arena, o Conselho, o Raio-X e a entrevista também foram medidos no mesmo dia, e cada um tinha algo a consertar: os números
   estão em `backend/README.md`, "Agentes" e "As funções de 28/12/2026".
+- **02/01/2027:** a rotina de um projeto consertou um dado em 8 s e, na vez seguinte, viu que não havia nada pra mudar. A medida achou dois defeitos antigos: quem confere desistia no
+  limite do minuto em vez de esperar 3 segundos, e uma skill guardada não entrava com a Groq.
 
 ## O que vale pegar depois
 
 Na ordem em que eu faria. O filtro é o de sempre: resolve algo que o Matheus vive, e o Claude Code não faz melhor.
 
-1. **Um modelo pequeno que lembra o grande.** Antes de começar, um barato lê o que já foi feito e avisa "isso vocês já tentaram". (oh-my-opencode)
-2. **Skill que nasce do uso.** Fez a mesma coisa três vezes: o Solis propõe virar skill, com um cartão. (Hermes)
-3. **Ordem permanente.** "Toda segunda, atualiza as dependências do projeto X, e só me chama se quebrar": alcance, hora, e quando me chamar. (OpenClaw)
-4. **Perguntar a uma entrega antiga** por que ela fez daquele jeito. (Gas Town)
-5. **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands)
+As quatro primeiras da lista entraram em 02/01/2027 (estão na tabela de cima). Falta uma:
+
+- **Caixa isolada na nuvem** pra rodar o que a IA escreveu sem encostar no resto do servidor. (OpenHands) Só dá pra testar com o servidor dele de pé.
 
 **Depende do Matheus decidir:** orçamento por agente e por projeto com parada automática (Paperclip), deixar a IA rodar qualquer comando dentro da
 cópia, e o Codex escrevendo direto na pasta principal.

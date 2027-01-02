@@ -169,7 +169,7 @@ export function useConversa() {
   /** `desde`: editar ou refazer — a thread volta a antes da fala com esse id
    *  no banco (ela e tudo depois saem) e `texto` vai no lugar dela. */
   const enviar = useCallback(
-    async (texto: string, desde?: number, anexos?: Anexo[], pesquisa = false, privada = false) => {
+    async (texto: string, desde?: number, anexos?: Anexo[], pesquisa = false, privada = false, emNova = false) => {
       // Só o anexo, sem texto, também vale (como no Claude).
       const limpo = texto.trim() || (anexos?.length ? 'Veja o que eu anexei.' : '');
       if (!limpo || respondendo) return;
@@ -182,6 +182,7 @@ export function useConversa() {
       const agora = hora(new Date());
       const id = novoId();
       const pessoa = novoId();
+      if (emNova) nova();
       definirTurnos((ts) => {
         const corte = desde === undefined ? -1 : ts.findIndex((t) => t.mensagem === desde);
         return [
@@ -193,7 +194,7 @@ export function useConversa() {
       definirRespondendo(true);
       let terminou = false;
 
-      const falha = await conversar(conversa, limpo, {
+      const falha = await conversar(emNova ? null : conversa, limpo, {
         aoReceber: (pedaco) => mudar(id, (t) => ({ ...t, texto: t.texto + pedaco })),
         aoCriar: definirConversa,
         aoEtapa: (etapa) => {

@@ -1546,6 +1546,15 @@ _DELE = ("m.papel = 'pessoa' AND c.origem = 'solis' AND m.conversa NOT IN (SELEC
          'AND m.texto NOT IN (SELECT pedido FROM agendadas)')
 
 
+def falas_dele(desde: str, ids: list[int] | None = None) -> list[dict]:
+    """O que ele escreveu desde `desde` (ou só estas mensagens), com o que o Solis usou e respondeu logo depois. Conversa com algo privado não entra."""
+    quais = f'AND m.id IN ({",".join("?" * len(ids))}) ' if ids is not None else ''
+    return [{**dict(l), 'etapas': _etapas(l['etapas'])} for l in _con().execute(
+        'SELECT m.id, m.conversa, m.texto, m.criada, r.etapas, r.texto AS resposta FROM mensagens m JOIN conversas c ON c.id = m.conversa '
+        "LEFT JOIN mensagens r ON r.id = (SELECT MIN(id) FROM mensagens x WHERE x.conversa = m.conversa AND x.id > m.id AND x.papel = 'solis') "
+        f'WHERE {_DELE} AND m.criada >= ? {quais}AND m.conversa NOT IN (SELECT conversa FROM mensagens WHERE privada = 1) ORDER BY m.id', (desde, *(ids or [])))]
+
+
 def falas_intimas(limite: int) -> list[dict]:
     """As mais novas, escritas ou ditas por ele (o pedido a um agente não é fala dele)."""
     return [{**dict(l), 'texto': cofre.abrir(l['texto'])} for l in _con().execute(
@@ -3169,7 +3178,12 @@ def guardar_nota(chave: str, quem: str, texto: str) -> bool:
 
 
 def notas_novas() -> list[dict]:
-    return [dict(l) for l in _con().execute('SELECT id, quem, texto, criada FROM notas WHERE vista IS NULL ORDER BY id DESC')]
+    return [dict(l) for l in _con().execute('SELECT id, chave, quem, texto, criada FROM notas WHERE vista IS NULL ORDER BY id DESC')]
+
+
+def nota(id_: int) -> dict | None:
+    l = _con().execute('SELECT id, chave, quem, texto, criada FROM notas WHERE id = ?', (id_,)).fetchone()
+    return dict(l) if l else None
 
 
 def ver_nota(id_: int | None = None) -> int:

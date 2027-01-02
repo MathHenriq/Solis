@@ -1,0 +1,18 @@
+{
+  "repete": [
+    ["Resume o capítulo 4 do livro de estatística em tópicos, com um exemplo prático em Python no fim", "faz um resumo do capítulo 7 do livro de estatística, em tópicos curtos, com exemplo de Python no final", "Me resume o capítulo 9 de estatística em tópicos e põe um exemplo prático em Python"],
+    ["Escreve um post pro LinkedIn sobre o painel de vendas que eu fiz, curto, sem emoji, e termina com uma pergunta", "Preciso de um post curto pro LinkedIn sobre o curso de SQL que terminei, sem emoji e com uma pergunta no fim", "escreve outro post pro linkedin, sobre limpeza de dados, curto, sem emoji, terminando com uma pergunta"],
+    ["Analisa essa planilha de vendas e me mostra numa tabela os 3 produtos que mais caíram, com a porcentagem", "olha a planilha de vendas de março e monta uma tabela com os 3 produtos que mais caíram e a porcentagem de queda", "Analisa a planilha de vendas da semana, quero a tabela dos 3 produtos que mais caíram com a porcentagem"],
+    ["Corrige o meu texto em inglês, explica cada erro em português e no fim me dá 3 frases pra treinar", "corrige este parágrafo em inglês, explicando cada erro em português, e me dá três frases pra treinar no fim", "Corrige o e-mail em inglês abaixo e explica os erros em português, depois me dá 3 frases pra treinar"],
+    ["Revisa esta consulta SQL: diz se está lenta, reescreve com CTE e comenta cada parte", "revisa a consulta SQL de clientes, reescreve usando CTE e comenta cada parte pra eu entender", "Dá uma revisada nesta consulta SQL, vê se está lenta, reescreve com CTE e comenta as partes"]
+  ],
+  "nao_repete": [
+    "Quanto é 15% de 320?", "gastei 50 no mercado", "gastei 80 no posto", "gastei 32 na farmácia", "qual a diferença entre INNER JOIN e LEFT JOIN em duas frases",
+    "Explica o que é média móvel com um exemplo do dia a dia", "explica o que é desvio padrão com um exemplo simples", "Qual o melhor gráfico pra comparar vendas de doze meses em três lojas?",
+    "Me ajuda a escolher entre Power BI e Looker Studio pro trabalho da faculdade", "como eu instalo o Python no Windows sem dar erro de PATH?",
+    "Monta um roteiro de estudo de pandas pra duas semanas, uma hora por dia", "Escreve um e-mail pedindo prazo maior pro professor de banco de dados", "escreve uma mensagem de aniversário pra minha avó, carinhosa e curta",
+    "Traduz este contrato de aluguel do espanhol e aponta as multas", "por que o meu código em Python dá erro de índice fora da lista quando a planilha vem vazia?",
+    "Compara os planos de internet desta foto e diz qual compensa pra quem joga", "O que mudou na lei de estágio este ano e vale pra quem trabalha meio período?", "Faz um resumo do filme que eu comecei ontem sem contar o final",
+    "Resume a reunião de ontem com o professor em três linhas", "Escreve um post sobre a formatura da turma pro mural da escola, com fotos", "Analisa o meu currículo e diz o que falta pra vaga de analista júnior"
+  ]
+}

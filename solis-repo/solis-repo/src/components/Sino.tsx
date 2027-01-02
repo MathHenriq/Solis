@@ -10,11 +10,14 @@ import { Icone } from './icons';
 export function Sino({
   notas,
   aoVer,
+  aoAgir,
   tamanho = 20,
   abrePara,
 }: {
   notas: Nota[];
   aoVer: (id?: number) => void;
+  /** O botão de uma observação. Vazio enquanto uma resposta está chegando. */
+  aoAgir?: (id: number) => void;
   tamanho?: number;
   abrePara: 'cima' | 'baixo';
 }) {
@@ -66,12 +69,28 @@ export function Sino({
                 <span>{quando(x.criada)}</span>
               </div>
               <p className="text-text-primary" style={{ fontSize: 'var(--cfg-rotulo)', marginTop: 4, textWrap: 'pretty' }}>{x.texto}</p>
-              <button
-                type="button" onClick={() => aoVer(x.id)}
-                className="text-text-secondary hover:text-text-primary hover:underline" style={{ fontSize: 'var(--cfg-dica)', marginTop: 6 }}
-              >
-                Ok, vi
-              </button>
+              {x.citacao && (
+                <p className="text-text-secondary border-l border-divider" style={{ fontSize: 'var(--cfg-dica)', marginTop: 6, paddingLeft: 10, overflowWrap: 'anywhere' }}>
+                  {x.citacao}
+                </p>
+              )}
+              <div className="flex" style={{ gap: 16, marginTop: 6, fontSize: 'var(--cfg-dica)' }}>
+                {x.acao && (
+                  <button
+                    type="button" disabled={!aoAgir} title={aoAgir ? undefined : 'Espere a resposta que está chegando.'}
+                    onClick={() => {
+                      definir(false);
+                      aoAgir?.(x.id);
+                    }}
+                    className="text-accent hover:underline disabled:opacity-50"
+                  >
+                    {x.acao}
+                  </button>
+                )}
+                <button type="button" onClick={() => aoVer(x.id)} className="text-text-secondary hover:text-text-primary hover:underline">
+                  {x.acao ? 'Não precisa' : 'Ok, vi'}
+                </button>
+              </div>
             </div>
           ))}
           {n > 1 && (

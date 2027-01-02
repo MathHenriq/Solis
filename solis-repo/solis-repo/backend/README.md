@@ -1627,6 +1627,21 @@ pasta ficam. Apagar manda a pasta pra lixeira do Solis (`skills-apagadas`, ao la
 Desligar vale pros dois (28/12/2026): no Codex, `skills.fora_do_codex()` passa `-c skills.config=[...]`, conferido
 com o codex 0.180 de verdade. "Transforma isso numa skill" escreve uma pela conversa, com o texto inteiro no cartão.
 
+**O Solis escolhe a skill** (`skills.que_combina`, 02/01/2027), pra todo cérebro que não é o Claude nem o Codex (esses abrem as deles). O pedido comum vai leve: só citava os
+nomes, e a skill dependia de o cérebro avisar que queria uma. Visto com a Groq: a de post estava guardada, ele pediu um post, e veio uma pergunta. Agora a que combina vai junto do
+pedido, com o passo "Segui a skill". A regra é em código: todas as palavras do nome dela no pedido, ou três em comum com a descrição, e o pedido tem que ser pra fazer algo. Se o
+roteiro mexe em arquivo ou serviço, vai com as ferramentas; maior que 6.000 letras, ou com arquivos junto, o cérebro o abre.
+- **Medido com frases inventadas** (`tests/dados/pedidos_de_skill.json`): em 18 pedidos e 8 skills que a regra não conhecia, achou 14 (15 depois de um conserto geral), e não abriu
+  nenhuma errada em 30 pedidos que não eram de skill. Quando ela esquecer, basta dizer o nome da skill.
+- Com a Groq de verdade, os dois posts pedidos depois saíram no formato do roteiro, em menos de 1 s cada.
+
+**Skill que nasce do uso** (`repetidos.py`, 02/01/2027): ele explicou a mesma coisa três vezes, em conversas e dias diferentes, e o Solis deixa uma observação no sino, com o último
+pedido citado e o botão "Criar a skill". O clique abre uma conversa com os pedidos juntos, um cérebro escreve o roteiro, e o cartão mostra o texto inteiro antes de guardar.
+- Achar é conta com as palavras dele, a cada 6 horas, sem gastar cota. Não entra o que é privado, o pedido curto do dia a dia, nem o que uma ferramenta já faz (agenda, gastos, treino).
+- "Não precisa" é um não: a mesma proposta não volta. Se a conversa virar privada ou for apagada, a proposta some junto, porque ela só guarda os números das mensagens.
+- **Medido:** cinco pedidos repetidos no meio de 21 avulsos, todos inventados: achou os cinco e nenhum a mais. Os cortes são PROVISÓRIOS até valerem com os pedidos dele. Com a Groq,
+  do clique ao cartão foram 3 s.
+
 No Claude, o filtro `skills` do SDK recebe a lista de todas as conhecidas menos as
 desligadas (`skills.filtro()`; sem nenhuma desligada, `'all'`). As conhecidas vêm do que o CLI conta
 na abertura de cada sessão (as dele, as de plugin, as da conta como `anthropic-skills:docx`), das

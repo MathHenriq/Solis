@@ -1,0 +1,238 @@
+{
+ "escritas_com_a_regra": {
+  "skills": {
+   "post-linkedin": "Escreve um post curto pro LinkedIn, sem emoji, terminando com uma pergunta. Use quando ele pedir um post sobre um projeto, um curso ou um aprendizado.",
+   "resumo-de-estatistica": "Resume um capítulo do livro de estatística em tópicos, com um exemplo em Python no fim. Use pra estudar um capítulo.",
+   "correcao-de-ingles": "Corrige um texto em inglês, explica cada erro em português e dá 3 frases pra treinar.",
+   "revisar-sql": "Revisa uma consulta SQL: diz se está lenta, reescreve com CTE e comenta cada parte.",
+   "plano-de-aula": "Monta o plano da aula da semana com objetivos, atividades e tempo. Use quando ele falar em planejamento da aula.",
+   "ata-de-reuniao": "Organiza as anotações de uma reunião em decisões, responsáveis e prazos.",
+   "proposta-comercial": "Escreve a proposta pra um cliente, com escopo, prazo e preço.",
+   "analise-de-planilha": "Analisa uma planilha de vendas e mostra numa tabela os produtos que mais caíram, com a porcentagem."
+  },
+  "pedem": [
+   [
+    "escreve um post pro linkedin sobre o dia em que eu apaguei a tabela errada",
+    "post-linkedin"
+   ],
+   [
+    "faz outro post de LinkedIn, agora sobre o curso de Power BI",
+    "post-linkedin"
+   ],
+   [
+    "me dá um post curto, sem emoji, sobre o projeto novo",
+    "post-linkedin"
+   ],
+   [
+    "resume o capítulo 12 de estatística",
+    "resumo-de-estatistica"
+   ],
+   [
+    "preciso do resumo de estatística do capítulo 3",
+    "resumo-de-estatistica"
+   ],
+   [
+    "corrige esse texto em inglês: I have 20 years old",
+    "correcao-de-ingles"
+   ],
+   [
+    "faz a correção do meu inglês aqui: she don't like it",
+    "correcao-de-ingles"
+   ],
+   [
+    "revisa esse SQL pra mim: select * from vendas",
+    "revisar-sql"
+   ],
+   [
+    "dá uma revisada nessa consulta SQL que está lenta",
+    "revisar-sql"
+   ],
+   [
+    "monta o plano de aula sobre redes neurais",
+    "plano-de-aula"
+   ],
+   [
+    "faz o planejamento da aula da semana que vem",
+    "plano-de-aula"
+   ],
+   [
+    "organiza as anotações da reunião de hoje em decisões e prazos",
+    "ata-de-reuniao"
+   ],
+   [
+    "transforma isso numa ata de reunião: falamos do prazo e do site",
+    "ata-de-reuniao"
+   ],
+   [
+    "escreve uma proposta comercial pro cliente da padaria",
+    "proposta-comercial"
+   ],
+   [
+    "monta a proposta pro cliente novo com escopo e preço",
+    "proposta-comercial"
+   ],
+   [
+    "analisa a planilha de vendas de abril",
+    "analise-de-planilha"
+   ],
+   [
+    "quais produtos mais caíram nessa planilha de vendas?",
+    "analise-de-planilha"
+   ],
+   [
+    "usa a skill revisar-sql nisso",
+    "revisar-sql"
+   ]
+  ],
+  "nao_pedem": [
+   "quem criou o LinkedIn?",
+   "o que é um post mortem de incidente?",
+   "quanto custa o livro de estatística?",
+   "qual a diferença entre média e mediana?",
+   "como se fala saudade em inglês?",
+   "me ensina o presente perfeito",
+   "o que significa SQL?",
+   "como eu instalo o PostgreSQL?",
+   "que horas é a minha aula amanhã?",
+   "marca a aula de inglês na quinta às 19h",
+   "qual o meu plano de treino de hoje?",
+   "marca uma reunião com o João na sexta às 10h",
+   "cancela a reunião de hoje",
+   "gastei 50 no mercado",
+   "qual o prazo da entrega do trabalho?",
+   "abre a planilha de gastos",
+   "quanto eu vendi em março?",
+   "o que você acha de trabalhar com vendas?",
+   "me conta uma curiosidade sobre Python",
+   "escreve um e-mail pro professor pedindo prazo",
+   "resume o filme Duna",
+   "corrige o fuso horário do relógio",
+   "explica o que é CTE",
+   "qual a proposta do novo filme do Nolan?",
+   "o cliente da padaria respondeu?",
+   "faz uma tabela com os planetas",
+   "cria uma skill pra escrever post de LinkedIn",
+   "conectei meu LinkedIn no Solis, e agora?",
+   "me lembra de revisar a matéria de banco de dados",
+   "qual a porcentagem de água no corpo?"
+  ]
+ },
+ "escritas_depois": {
+  "skills": {
+   "roteiro-de-video": "Cria o roteiro de um vídeo curto, com gancho nos 3 primeiros segundos, três blocos e chamada no fim. Use pra Reels, TikTok e Shorts.",
+   "receita-fitness": "Adapta uma receita pra ter mais proteína e menos açúcar, com as calorias por porção.",
+   "email-formal": "Escreve e-mails formais, curtos, com assunto e despedida. Use pra professor, empresa e órgão público.",
+   "relatorio-semanal": "Monta o relatório da semana: o que foi feito, o que travou e o que vem depois.",
+   "explicar-codigo": "Explica um código linha por linha pra quem está aprendendo, com analogia e um exercício no fim.",
+   "limpeza-de-dados": "Passo a passo pra limpar uma base: nulos, duplicados, datas e tipos. Usa pandas.",
+   "pesquisa-de-preco": "Compara preços de um produto em três lojas e diz qual compensa, com frete.",
+   "roteiro-de-viagem": "Monta o roteiro de uma viagem por dia, com custo e transporte."
+  },
+  "pedem": [
+   [
+    "cria um roteiro pra um vídeo de 30 segundos sobre Python",
+    "roteiro-de-video"
+   ],
+   [
+    "quero um roteiro de Reels sobre produtividade",
+    "roteiro-de-video"
+   ],
+   [
+    "me ajuda com o vídeo do TikTok de hoje, precisa de gancho",
+    "roteiro-de-video"
+   ],
+   [
+    "adapta essa receita de bolo de cenoura pra ficar mais proteica",
+    "receita-fitness"
+   ],
+   [
+    "faz uma receita fitness de panqueca",
+    "receita-fitness"
+   ],
+   [
+    "escreve um email formal pra faculdade pedindo o histórico",
+    "email-formal"
+   ],
+   [
+    "redige um e-mail pra empresa agradecendo a entrevista",
+    "email-formal"
+   ],
+   [
+    "monta meu relatório semanal",
+    "relatorio-semanal"
+   ],
+   [
+    "faz o relatório da semana",
+    "relatorio-semanal"
+   ],
+   [
+    "me explica esse código: for i in range(10): print(i)",
+    "explicar-codigo"
+   ],
+   [
+    "explica linha por linha o que esse código faz",
+    "explicar-codigo"
+   ],
+   [
+    "me ajuda a limpar essa base de dados cheia de nulos",
+    "limpeza-de-dados"
+   ],
+   [
+    "faz a limpeza dos dados dessa tabela com pandas",
+    "limpeza-de-dados"
+   ],
+   [
+    "compara o preço do iPhone 15 em três lojas",
+    "pesquisa-de-preco"
+   ],
+   [
+    "faz uma pesquisa de preço de cadeira gamer",
+    "pesquisa-de-preco"
+   ],
+   [
+    "monta um roteiro de viagem pra Gramado, 4 dias",
+    "roteiro-de-viagem"
+   ],
+   [
+    "planeja minha viagem pro Chile por dia, com custo",
+    "roteiro-de-viagem"
+   ],
+   [
+    "quero o roteiro dos três dias em Curitiba",
+    "roteiro-de-viagem"
+   ]
+  ],
+  "nao_pedem": [
+   "qual vídeo você recomenda sobre estatística?",
+   "abre o vídeo que eu baixei ontem",
+   "quantas calorias tem uma banana?",
+   "comi 2 ovos e um pão",
+   "chegou algum e-mail importante?",
+   "manda um zap pra minha mãe",
+   "o que eu fiz essa semana?",
+   "qual o código postal de São Paulo?",
+   "o que é um dado primário?",
+   "apaga os duplicados da minha agenda",
+   "quanto custa um iPhone 15?",
+   "qual o preço do dólar?",
+   "vou viajar em março",
+   "marca a viagem na agenda dia 12",
+   "explica a teoria da relatividade",
+   "explica esse meme",
+   "faz um resumo do dia",
+   "cria um lembrete pra pagar a luz",
+   "escreve um poema sobre o mar",
+   "monta um treino de pernas",
+   "me mostra as tarefas de hoje",
+   "analisa esse contrato",
+   "cria uma planilha de gastos",
+   "corrige esse parágrafo",
+   "quero aprender pandas",
+   "me explica o que é frete grátis",
+   "compara o Brasil e a Argentina no futebol",
+   "faz a conta de 15% de 320",
+   "três dicas pra dormir melhor",
+   "ajuda com a lição de história"
+  ]
+ }
+}
