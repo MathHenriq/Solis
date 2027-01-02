@@ -1256,11 +1256,18 @@ uma IA, então abre fechada: sem a origem do Solis, ela não lê nada do servido
 
 **Precisa de você** (`GET /precisa-de-voce`): tudo que está parado esperando ele, num lugar só: cartão aberto, entrega pra rever ou parada, proposta e Arena sem voto.
 
-**Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega`, `ver_entregas` e `recado_na_entrega`, com qualquer cérebro. Aceitar é só na tela.
+**Pela conversa e pela voz** (`construir.py`): `criar_projeto`, `pedir_entrega`, `ver_entregas`, `por_que_da_entrega` e `recado_na_entrega`, com qualquer cérebro. Aceitar é só na tela.
 
 **O que fica das revisões.** Aceita uma entrega que ele corrigiu, uma IA separa o que vale pra sempre naquele projeto ("o botão é sempre verde"), e a regra passa a
 ir em toda conversa dele, com qualquer cérebro, e em quem confere. Só entra o que sai das palavras dele (metade delas, no mínimo), e ele tira o que não servir na aba
 Código. Sem correção, ninguém é chamado.
+
+**"Isso vocês já tentaram"** (`historico.py`). Antes de começar, a entrega recebe as parecidas do mesmo projeto, com o fim que tiveram: entrou, parou, ou ele não quis
+e por quê (ao descartar, ele pode escrever o motivo). É uma conta com as palavras, sem gastar cota: 61 acertos em 62 pedidos inventados, de três projetos, com uma
+lembrança à toa. Nos 16 que ela nunca tinha visto, 15. Falta ver com os projetos dele.
+
+**Perguntar a uma entrega**, de agora ou de meses atrás: "por que você fez assim?". A resposta sai do que ficou registrado (o pedido, o que quem fez contou, o que abriu e
+rodou, o que mudou), e diz quando o porquê não ficou. Na tela, ou pela conversa com `por_que_da_entrega`.
 
 **Desfazer** uma entrega que já entrou: sai numa versão nova (`git revert`), e o que ele fez depois fica. Se o que veio depois mexeu no mesmo lugar, nada muda e ele fica sabendo.
 

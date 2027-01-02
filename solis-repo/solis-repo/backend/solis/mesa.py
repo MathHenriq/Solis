@@ -203,8 +203,9 @@ def _separar(texto: str) -> tuple[str, str]:
     return (texto[:m.start()].strip(), m.group(1).lower()) if m else (texto, 'em parte')
 
 
-async def alguem(funcao: str, sistema: str, prompt: str) -> tuple[str, str]:
-    """(a resposta, quem respondeu): a primeira IA da ordem dele que conseguir. Nao se nenhuma."""
+async def alguem(funcao: str, sistema: str, prompt: str | Callable[[str], str]) -> tuple[str, str]:
+    """(a resposta, quem respondeu): a primeira IA da ordem dele que conseguir. Nao se nenhuma.
+    `prompt` pode ser uma conta que recebe o nome da IA: numa cabe mais texto que noutra."""
     with consumo.como(funcao):
         fila = [l['nome'] for l in lugares()]
         esperas, todas = 0, _ordem()
@@ -213,7 +214,7 @@ async def alguem(funcao: str, sistema: str, prompt: str) -> tuple[str, str]:
                 fila, esperas = [volta], esperas + 1
             nome = fila.pop(0)
             try:
-                return await perguntar(nome, sistema, prompt), nome
+                return await perguntar(nome, sistema, prompt(nome) if callable(prompt) else prompt), nome
             except Exception as e:  # noqa: BLE001 — a próxima tenta
                 log.info('%s: %s não respondeu (%s)', funcao, nome, e)
     raise Nao('Nenhuma IA respondeu agora. Veja em Configurações → Cérebros.')

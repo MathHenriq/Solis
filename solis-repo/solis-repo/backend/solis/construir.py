@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import banco, codigo, entregas, modelos_projeto
+from . import banco, codigo, entregas, historico, modelos_projeto
 
 QUANDO = re.compile(r'(?i)\bentregas?\b|\b(?:cri|come[cç]|mont|abr|inici)\w*\b.{0,25}\bprojeto\b|\b(?:n[oa]s?|d[oa]s?|pr[oa]s?) (?:meus? )?projetos?\b'
                     r'|\bdivid\w+\b.{0,40}\b(?:partes|etapas|entregas)\b')
@@ -119,6 +119,29 @@ async def _ver(args: dict, ctx) -> str:
     return '\n\n'.join(partes) or ('Nenhuma entrega aberta. Projetos: ' + (', '.join(f'"{p["nome"]}"' for p in quais[:12]) or 'nenhum') + '.')
 
 
+def _as_mais_parecidas(qual: str, lista: list[dict]) -> list[dict]:
+    """As de título mais parecido: "a da página inicial" acha "Fazer a página inicial da loja"."""
+    alvo = {p for p in _simples(qual).split() if len(p) > 2}
+    notas = [(len(alvo & set(_simples(e['titulo']).split())), e) for e in lista]
+    melhor = max((n for n, _ in notas), default=0)
+    return [e for n, e in notas if n == melhor] if melhor else lista if len(lista) == 1 else []
+
+
+async def _por_que(args: dict, ctx) -> str:
+    qual, nome = str(args.get('entrega') or '').strip(), str(args.get('projeto') or '').strip()
+    try:
+        dele = achar(nome, ctx.conversa)['id'] if nome else None
+    except Qual as e:
+        return f'{str(e)[0].upper()}{str(e)[1:]}.'
+    todas = [e for e in banco.entregas(dele) if e['estado'] != 'proposta']
+    numero = re.fullmatch(r'\D*(\d+)\D*', qual)
+    achadas = [e for e in todas if numero and e['id'] == int(numero[1])] or _as_mais_parecidas(qual, todas)
+    if len(achadas) != 1:
+        lista = achadas or todas[-12:]
+        return 'Não há nenhuma entrega.' if not todas else 'Não sei qual. As que podem ser:\n' + '\n'.join(f'- {e["id"]}: {e["titulo"]}' for e in lista[:12])
+    return ('O registro dela. Responda só pelo que está aqui; se o porquê não está escrito, diga que não ficou registrado:\n\n' + await historico.registro(achadas[0], 9000))
+
+
 async def _recado(args: dict, ctx) -> str:
     texto, qual, nome = (str(args.get(k) or '').strip() for k in ('texto', 'entrega', 'projeto'))
     try:
@@ -126,11 +149,8 @@ async def _recado(args: dict, ctx) -> str:
     except Qual as e:
         return f'{str(e)[0].upper()}{str(e)[1:]}.'
     abertas = [e for e in banco.entregas(dele) if e['estado'] in (*entregas.VIVAS, 'revisao', 'parada')]
-    if alvo := set(_simples(qual).split()):
-        # A de título mais parecido: "a da página inicial" acha "Fazer a página inicial da loja".
-        notas = [(len({p for p in alvo & set(_simples(e['titulo']).split()) if len(p) > 2}), e) for e in abertas]
-        melhor = max((n for n, _ in notas), default=0)
-        abertas = [e for n, e in notas if n == melhor] if melhor else abertas if len(abertas) == 1 else []
+    if qual:
+        abertas = _as_mais_parecidas(qual, abertas)
     if len(abertas) > 1 and not qual:
         abertas = [e for e in abertas if e['estado'] == 'fazendo'] or abertas
     if len({e['corrida'] or e['id'] for e in abertas}) != 1:
@@ -161,6 +181,8 @@ FERRAMENTAS = [
     ('recado_na_entrega', 'Manda um recado pra quem está fazendo uma entrega que já existe ("avisa que o botão é verde"). Se ela já esperava a revisão, volta com o pedido.',
      {'type': 'object', 'properties': {'texto': {'type': 'string', 'description': 'O recado inteiro, com tudo que ele disse.'},
                                        'entrega': {'type': 'string', 'description': 'O título dela, ou parte.'}, 'projeto': _PROJETO}, 'required': ['texto']}, _recado),
+    ('por_que_da_entrega', 'O registro de uma entrega, de agora ou antiga: o pedido, o que quem fez contou, o que mudou. Use quando o usuário perguntar por que ela foi feita assim ou o que ela mudou.',
+     {'type': 'object', 'properties': {'entrega': {'type': 'string', 'description': 'O título dela, ou parte, ou o número.'}, 'projeto': _PROJETO}, 'required': ['entrega']}, _por_que),
     ('criar_projeto', 'Cria um projeto de código novo, do zero, com a pasta e o git.',
      {'type': 'object', 'properties': {'nome': _T, 'objetivo': {'type': 'string', 'description': 'Pra que ele existe, nas palavras do usuário.'},
                                        'modelo': {'type': 'string', 'enum': list(modelos_projeto.MODELOS),

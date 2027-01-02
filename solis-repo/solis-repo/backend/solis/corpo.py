@@ -710,7 +710,7 @@ _POR_NOME = {f.completo: f for f in DO_SOLIS}
 LIGAR_PC = Ferramenta('ligar_pc', acordar.DESCRICAO, acordar.PARAMETROS, acordar.ferramenta, contexto=True)
 _POR_NOME[LIGAR_PC.completo] = LIGAR_PC
 # Olhar não muda nada no PC: a queda pro próximo cérebro pode olhar de novo.
-_SO_OLHAM = {SOLIS + 'consultar_fontes', SOLIS + 'ver_provas', SOLIS + 'hora', SOLIS + 'resumo_do_dia', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
+_SO_OLHAM = {SOLIS + 'consultar_fontes', SOLIS + 'ver_provas', SOLIS + 'por_que_da_entrega', SOLIS + 'hora', SOLIS + 'resumo_do_dia', SOLIS + 'buscar_memoria', SOLIS + 'olhar_camera', SOLIS + 'olhar_tela',
              SOLIS + 'ata_da_reuniao'}
 
 # As do navegador que vão pros cérebros de API (ver o topo do arquivo), e de

@@ -12,7 +12,7 @@ from . import aprovacoes, banco, navegador, pc
 
 _DO_SOLIS = {
     'hora', 'datas', 'gastos', 'ver_agenda', 'ver_tarefas', 'ata_da_reuniao', 'buscar_memoria', 'sites_vigiados', 'novidades_da_semana', 'cotacao', 'clima', 'jogos',
-    'olhar_camera', 'olhar_tela', 'tela_ver', 'tela_ler', 'conferir_projeto', 'ver_automacoes', 'ver_entregas', 'ver_planos', 'ver_trabalhos', 'consultar_fontes',
+    'olhar_camera', 'olhar_tela', 'tela_ver', 'tela_ler', 'conferir_projeto', 'ver_automacoes', 'ver_entregas', 'por_que_da_entrega', 'ver_planos', 'ver_trabalhos', 'consultar_fontes',
     'ver_provas', 'ver_ligacoes', 'resumo_do_dia', 'ver_treino', 'raio_x', 'mais_ferramentas', *pc.FUNCOES,
 }
 SOLIS = 'mcp__solis__'

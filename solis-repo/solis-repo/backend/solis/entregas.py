@@ -328,6 +328,9 @@ def _pedido(e: dict, projeto: dict, combinado: dict) -> str:
     antes = [x for d in e['depende'] if (x := banco.entrega(d))]
     if antes:
         partes.append('Ela vem depois de: ' + '; '.join(x['titulo'] for x in antes) + '. Isso já está no projeto.')
+    from . import historico
+    if houve := historico.pro_pedido(e):
+        partes.append(houve)
     return '\n\n'.join(partes) + '\n\n' + _regras(combinado)
 
 

@@ -291,6 +291,9 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
   const [avisado, definirAvisado] = useState(false);
   const [descartando, definirDescartando] = useState(false);
   const [desfazendo, definirDesfazendo] = useState(false);
+  const [motivo, definirMotivo] = useState('');
+  const [pergunta, definirPergunta] = useState('');
+  const [resposta, definirResposta] = useState<{ pergunta: string; resposta: string; por: string } | null>(null);
   const [editando, definirEditando] = useState<{ pedido: string; pronta_quando: string } | null>(null);
 
   const ler = useCallback(() => void entregas.ver(e.id).then((r) => !naoDeu(r) && definirInteira(r)), [e.id]);
@@ -311,6 +314,17 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
     }
     aoMudar();
     ler();
+  };
+  // Perguntar não muda nada nela: a resposta sai do que ficou registrado.
+  const perguntar = async () => {
+    const p = pergunta.trim();
+    definirFazendo('perguntar');
+    definirErro(null);
+    const r = await entregas.perguntar(e.id, p);
+    definirFazendo(null);
+    if (naoDeu(r)) return definirErro(r.motivo);
+    definirResposta({ pergunta: p, ...r });
+    definirPergunta('');
   };
   const revendo = e.estado === 'revisao' || e.estado === 'parada';
   const andando = e.estado === 'fila' || e.estado === 'fazendo' || e.estado === 'esperando';
@@ -333,6 +347,14 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
           {e.pedido.trim() !== e.titulo && <p className="text-text-primary whitespace-pre-wrap" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.pedido}</p>}
           {e.pronta_quando && <p className="text-text-secondary whitespace-pre-wrap" style={MIUDO}>{`Está pronta quando:\n${e.pronta_quando}`}</p>}
         </>
+      )}
+      {inteira && inteira.parecidas.length > 0 && (
+        <div style={MIUDO}>
+          <p className="text-text-primary">{inteira.parecidas.length === 1 ? 'Já houve uma parecida, e quem faz esta sabe disso:' : 'Já houve parecidas, e quem faz esta sabe disso:'}</p>
+          <ul className="text-text-secondary list-disc" style={{ paddingLeft: 18, marginTop: 4 }}>
+            {inteira.parecidas.map((p) => <li key={p.id}>{`${p.titulo}: ${p.houve}`}</li>)}
+          </ul>
+        </div>
       )}
       <Conferencia e={e} />
       {e.conferida?.resumo && e.conferida.por && <p className="text-text-primary" style={{ ...MIUDO, textWrap: 'pretty' }}>{e.conferida.resumo}</p>}
@@ -404,6 +426,22 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
           placeholder={mudou ? 'O que mudar, ou clique numa linha do código pra comentar nela' : 'O que fazer agora'} className={`w-full resize-y ${CAMPO}`} style={TEXTO}
         />
       )}
+      {e.conversa !== null && !andando && (
+        <div className="flex flex-wrap items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
+          <input
+            value={pergunta} maxLength={600} onChange={(x) => definirPergunta(x.target.value)} aria-label="Perguntar sobre esta entrega" placeholder="Perguntar: por que você fez assim?"
+            onKeyDown={(x) => x.key === 'Enter' && pergunta.trim() && fazendo === null && void perguntar()} className={`min-w-0 flex-1 ${CAMPO}`} style={TEXTO}
+          />
+          <Botao disabled={!pergunta.trim() || fazendo !== null} onClick={() => void perguntar()}>{fazendo === 'perguntar' ? 'Lendo o registro…' : 'Perguntar'}</Botao>
+          {resposta && (
+            <div role="status" className="w-full" style={MIUDO}>
+              <p className="text-text-secondary">{resposta.pergunta}</p>
+              <p className="text-text-primary whitespace-pre-wrap" style={{ marginTop: 4, textWrap: 'pretty' }}>{resposta.resposta}</p>
+              <p className="text-text-secondary" style={{ marginTop: 4 }}>{`${resposta.por}, pelo que ficou registrado.`}</p>
+            </div>
+          )}
+        </div>
+      )}
       {erro && <p role="alert" className="text-[var(--erro)]" style={MIUDO}>{erro}</p>}
 
       <div className="flex flex-wrap items-center" style={{ gap: 'var(--mac-botao-gap)' }}>
@@ -435,7 +473,13 @@ export function EntregaAberta({ e, aoMudar, aoAbrirConversa }: { e: Entrega; aoM
         {!['pronta', 'descartada'].includes(e.estado) && (descartando ? (
           <>
             <span className="text-text-secondary" style={MIUDO}>{mudou ? 'O que ela fez se perde.' : 'Ela sai da lista.'}</span>
-            <Botao tipo="perigo" disabled={fazendo !== null} onClick={() => void agir('descartar', () => entregas.fazer(e.id, 'descartar'))}>Descartar mesmo</Botao>
+            {mudou && (
+              <input
+                value={motivo} maxLength={300} onChange={(x) => definirMotivo(x.target.value)} aria-label="Por que não serviu" placeholder="Por que não serviu? A próxima parecida vai saber"
+                className={`min-w-0 w-full ${CAMPO}`} style={TEXTO}
+              />
+            )}
+            <Botao tipo="perigo" disabled={fazendo !== null} onClick={() => void agir('descartar', () => entregas.descartar(e.id, motivo))}>Descartar mesmo</Botao>
             <Botao onClick={() => definirDescartando(false)}>Cancelar</Botao>
           </>
         ) : <Botao onClick={() => definirDescartando(true)}>Descartar</Botao>)}

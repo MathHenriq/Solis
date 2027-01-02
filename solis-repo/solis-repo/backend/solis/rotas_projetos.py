@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, modelos_projeto, previa, retrato
+from . import agentes, aprovacoes, banco, cerebros, codigo, entregas, github, historico, modelos_projeto, previa, retrato
 
 rotas = APIRouter()
 
@@ -229,6 +229,15 @@ class Devolver(BaseModel):
     comentarios: list[Comentario] = []
 
 
+class Descartar(BaseModel):
+    # Por que não serviu: fica guardado, e a próxima parecida recebe (historico.py).
+    motivo: str = ''
+
+
+class Pergunta(BaseModel):
+    pergunta: str
+
+
 class Planejar(BaseModel):
     pedido: str
 
@@ -260,7 +269,8 @@ async def ver_entrega(id_: int):
         arquivos = await asyncio.to_thread(entregas.mudancas, e)
     except Exception:  # noqa: BLE001 — a cópia pode estar sendo criada ou apagada agora
         arquivos = []
-    return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}'), 'fotos': retrato.quais(id_)}
+    return {**pra_tela(e), 'arquivos': arquivos, 'previa': await asyncio.to_thread(previa.endereco, f'e{id_}'), 'fotos': retrato.quais(id_),
+            'parecidas': historico.pra_tela(e)}
 
 
 @rotas.get('/entregas/{id_}/foto/{qual}')
@@ -349,8 +359,19 @@ async def aceitar(id_: int):
 
 
 @rotas.post('/entregas/{id_}/descartar')
-async def descartar(id_: int):
-    return await _na_entrega(id_, lambda: entregas.descartar(id_))
+async def descartar(id_: int, corpo: Descartar | None = None):
+    return await _na_entrega(id_, lambda: entregas.descartar(id_, ' '.join((corpo.motivo if corpo else '').split())[:300]))
+
+
+@rotas.post('/entregas/{id_}/pergunta')
+async def perguntar(id_: int, corpo: Pergunta):
+    """"Por que você fez assim?", a uma entrega de agora ou de meses atrás. Não muda nada nela."""
+    if not banco.entrega(id_):
+        return JSONResponse({'erro': 'entrega_inexistente'}, status_code=404)
+    try:
+        return await historico.perguntar(id_, corpo.pergunta)
+    except entregas.NaoDeu as e:
+        return _erro(e, 409)
 
 
 @rotas.post('/projetos/{projeto}/planejar')

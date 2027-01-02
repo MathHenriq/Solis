@@ -45,8 +45,10 @@ export type Entrega = {
   espera_por: { id: number; titulo: string; estado: EstadoEntrega }[];
 };
 export type ArquivoEntrega = { caminho: string; status: string; mais: number; menos: number; binario: boolean };
+/** Uma do mesmo projeto que já tratou do mesmo assunto, e o fim que teve (historico.py). */
+export type Parecida = { id: number; titulo: string; estado: EstadoEntrega; houve: string };
 /** `fotos`: o print da página antes e depois dela (retrato.py), quando há página. */
-export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null; fotos: ('antes' | 'depois')[] };
+export type EntregaInteira = Entrega & { arquivos: ArquivoEntrega[]; previa: string | null; fotos: ('antes' | 'depois')[]; parecidas: Parecida[] };
 export type Combinado = { objetivo: string; preparar: string; conferir: string };
 export type Codigo = {
   pasta: string | null;
@@ -150,7 +152,9 @@ export const entregas = {
   diff: (id: number, arquivo: string) => pedir<{ diff: string }>('GET', `/entregas/${id}/diff?arquivo=${encodeURIComponent(arquivo)}`),
   criar: (e: NovaEntrega) => pedir<{ entregas: Entrega[] }>('POST', '/entregas', e),
   mudar: (id: number, campos: Partial<Pick<Entrega, 'titulo' | 'pedido' | 'pronta_quando' | 'cerebro' | 'so_ele'>>) => pedir<Entrega>('PUT', `/entregas/${id}`, campos),
-  fazer: (id: number, acao: 'comecar' | 'parar' | 'aceitar' | 'descartar' | 'desfazer') => pedir<Entrega>('POST', `/entregas/${id}/${acao}`),
+  descartar: (id: number, motivo: string) => pedir<Entrega>('POST', `/entregas/${id}/descartar`, { motivo }),
+  perguntar: (id: number, pergunta: string) => pedir<{ resposta: string; por: string }>('POST', `/entregas/${id}/pergunta`, { pergunta }),
+  fazer: (id: number, acao: 'comecar' | 'parar' | 'aceitar' | 'desfazer') => pedir<Entrega>('POST', `/entregas/${id}/${acao}`),
   devolver: (id: number, texto: string, comentarios: Comentario[]) => pedir<Entrega>('POST', `/entregas/${id}/devolver`, { texto, comentarios }),
   recado: (id: number, texto: string) => pedir<Entrega>('POST', `/entregas/${id}/recado`, { texto }),
 };
