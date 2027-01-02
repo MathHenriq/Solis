@@ -43,7 +43,7 @@ o que falha se conserta. O quadro do que já passou está no painel (`docs/progr
   passaram em 01/01/2027.
 
 **01/01/2027, O SOLIS É O HARNESS DELE:** *"todos meus projetos, tudo vou usar o solis"*, pra abrir mão dos apps do Claude e do Codex. O mundo é do Solis, tem que dar pra
-entrar por ele, e não é o foco. Ele estava longe e pediu tudo que não depende dele. Está na branch `claude/eloquent-bardeen-u1p9v0`, **fora do `main` até ele dizer**:
+entrar por ele, e não é o foco. Ele estava longe e pediu tudo que não depende dele. **No `main` desde 02/01/2027**, a pedido dele:
 - **Projetos → entregas** (`backend/README.md`, "Projetos: onde o Solis constrói"): cada trabalho numa cópia separada, outra IA confere, ele revê na linha ou apontando na página, e
   segue sozinha quando a cota volta. Com recado no meio, corrida entre duas IAs, desfazer, a aba Arquivos, mandar e trazer do GitHub, a foto da página antes e depois, e os modelos pra começar um site, um painel, um robô ou um script.
 - **Agentes:** base de livros de cada um (`.epub` também), o que aprendem com as correções, "só olha", e a resposta assinada por quem respondeu.
@@ -172,13 +172,13 @@ cd backend && python3 -m venv .venv
 
 ## Conferir no notebook (a bateria)
 
-De 02/01/2027, na branch:
+De 02/01/2027:
 - **uma rotina** de um projeto com "Pode entrar sozinha" ligado, o Claude fazendo e o Codex conferindo: só foi provada com cérebros de mentira, porque a Groq sozinha não confere a si mesma pra isso;
 - **a skill proposta:** o sino aparece pra algo que ele repete de verdade? Aparece à toa? Os cortes de `repetidos.py` e `skills.que_combina` foram acertados com frases inventadas;
 - **a missão que volta** quando é a cota do Claude que acaba, e não a da Groq;
 - perguntar a uma entrega antiga feita pelo Claude ou pelo Codex.
 
-De 01/01/2027, na branch:
+De 01/01/2027:
 - **uma entrega** com o Claude e outra com o Codex (o `workspace-write` dele nunca rodou aqui), num projeto de verdade: passa de primeira? A cota acaba e ela segue sozinha?
 - **o GitHub de verdade:** o token, mandar, trazer e a segunda cópia trancada; e o Atlas lendo as versões novas dos harnesses;
 - **a foto do antes e depois** tirada pelo Edge (na nuvem foi com o Chromium), e um projeto começado pelo modelo de painel, com o Claude: a Groq grátis não dá conta;
